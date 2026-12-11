@@ -1,0 +1,205 @@
+package core
+
+import (
+	"context"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"runtime"
+	"strconv"
+	"strings"
+	"testing"
+)
+
+func useTempDir(t *testing.T) string {
+	t.Helper()
+	dir := filepath.Join(t.TempDir(), "data")
+	t.Setenv(DataDirEnv, dir)
+	return dir
+}
+
+func countProjects(t *testing.T, s *Store) int {
+	t.Helper()
+	var n int
+	if err := s.SQL().QueryRow("SELECT count(*) FROM projects").Scan(&n); err != nil {
+		t.Fatal(err)
+	}
+	return n
+}
+
+func TestFreshDatabaseHasProjectsTable(t *testing.T) {
+	dir := useTempDir(t)
+	s, err := OpenStore()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	if _, err := os.Stat(filepath.Join(dir, dbFile)); err != nil {
+		t.Fatal(err)
+	}
+	if n := countProjects(t, s); n != 0 {
+		t.Fatalf("projects = %d, want 0", n)
+	}
+}
+
+func TestNewDataDirIsPrivate(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows inherits the permissions of the user profile")
+	}
+	dir := useTempDir(t)
+	s, err := OpenStore()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	info, err := os.Stat(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if m := info.Mode().Perm(); m != 0o700 {
+		t.Fatalf("mode = %o, want 700", m)
+	}
+}
+
+func TestReopenChangesNothing(t *testing.T) {
+	dir := useTempDir(t)
+	s, err := OpenStore()
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = s.Write(context.Background(), func(tx Tx) error {
+		_, err := tx.ExecContext(context.Background(),
+			"INSERT INTO projects (id, name, path, created_at) VALUES ('a', 'demo', '/x', '2026-01-01T00:00:00Z')")
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.Close()
+	s, err = OpenStore()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	if n := countProjects(t, s); n != 1 {
+		t.Fatalf("projects = %d, want 1", n)
+	}
+	var versions int
+	if err := s.SQL().QueryRow("SELECT count(*) FROM schema_migrations").Scan(&versions); err != nil || versions != 1 {
+		t.Fatalf("migrations = %d, err %v, want 1", versions, err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "backups")); err == nil {
+		entries, _ := os.ReadDir(filepath.Join(dir, "backups"))
+		if len(entries) != 0 {
+			t.Fatalf("reopen made a backup: %v", entries)
+		}
+	}
+}
+
+func TestHigherMigrationIsRefused(t *testing.T) {
+	useTempDir(t)
+	s, err := OpenStore()
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = s.SQL().Exec("INSERT INTO schema_migrations (version, name, applied_at) VALUES (2, 'future', '2026-01-01T00:00:00Z')")
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.Close()
+	if s, err = OpenStore(); err == nil {
+		s.Close()
+		t.Fatal("database with an unknown newer migration was opened")
+	}
+}
+
+func TestWriteRollsBackOnError(t *testing.T) {
+	useTempDir(t)
+	s, err := OpenStore()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	boom := context.Canceled
+	err = s.Write(context.Background(), func(tx Tx) error {
+		if _, err := tx.ExecContext(context.Background(),
+			"INSERT INTO projects (id, name, path, created_at) VALUES ('a', 'demo', '/x', 't')"); err != nil {
+			return err
+		}
+		return boom
+	})
+	if err == nil {
+		t.Fatal("want error")
+	}
+	if n := countProjects(t, s); n != 0 {
+		t.Fatalf("projects = %d after rollback, want 0", n)
+	}
+}
+
+const (
+	childEnv   = "QARGUS_TEST_CHILD"
+	perProcess = 50
+)
+
+// TestMain doubles as the writer child of TestTwoProcessesWriteConcurrently.
+func TestMain(m *testing.M) {
+	if id := os.Getenv(childEnv); id != "" {
+		os.Exit(runChild(id))
+	}
+	os.Exit(m.Run())
+}
+
+func runChild(id string) int {
+	s, err := OpenStore()
+	if err != nil {
+		println("open:", err.Error())
+		return 1
+	}
+	defer s.Close()
+	for i := range perProcess {
+		key := id + "-" + strconv.Itoa(i)
+		err := s.Write(context.Background(), func(tx Tx) error {
+			var n int
+			if err := tx.QueryRowContext(context.Background(), "SELECT count(*) FROM projects").Scan(&n); err != nil {
+				return err
+			}
+			_, err := tx.ExecContext(context.Background(),
+				"INSERT INTO projects (id, name, path, created_at) VALUES (?, ?, ?, 't')", key, key, "/"+key)
+			return err
+		})
+		if err != nil {
+			println("write:", err.Error())
+			return 1
+		}
+	}
+	return 0
+}
+
+func TestTwoProcessesWriteConcurrently(t *testing.T) {
+	useTempDir(t)
+	var cmds []*exec.Cmd
+	var outs []*strings.Builder
+	for _, id := range []string{"a", "b"} {
+		out := &strings.Builder{}
+		cmd := exec.Command(os.Args[0], "-test.run=^$")
+		cmd.Env = append(os.Environ(), childEnv+"="+id)
+		cmd.Stdout, cmd.Stderr = out, out
+		if err := cmd.Start(); err != nil {
+			t.Fatal(err)
+		}
+		cmds, outs = append(cmds, cmd), append(outs, out)
+	}
+	for i, cmd := range cmds {
+		if err := cmd.Wait(); err != nil {
+			t.Fatalf("child %d: %v\n%s", i, err, outs[i])
+		}
+	}
+	s, err := OpenStore()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	if n := countProjects(t, s); n != 2*perProcess {
+		t.Fatalf("projects = %d, want %d", n, 2*perProcess)
+	}
+}
