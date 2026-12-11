@@ -13,14 +13,16 @@ import (
 	"github.com/castrowithcee/qatlas-argus/internal/core/results"
 )
 
+// The events lines end in "; true" so that make on Windows hands them to sh: a line without a shell
+// metacharacter runs there without a shell, and cmd's echo keeps the single quotes.
 const resultMakefile = `xml:
 	@mkdir -p out
 	@echo '<testsuite name="shop"><testcase classname="shop.Cart" name="adds"/><testcase classname="shop.Cart" name="pays"><failure/></testcase></testsuite>' > out/report.xml
 	@exit 1
 
 events:
-	@echo '{"Action":"pass","Package":"example.test/shop","Test":"TestAdd"}'
-	@echo '{"Action":"skip","Package":"example.test/shop","Test":"TestLater"}'
+	@echo '{"Action":"pass","Package":"example.test/shop","Test":"TestAdd"}'; true
+	@echo '{"Action":"skip","Package":"example.test/shop","Test":"TestLater"}'; true
 
 plain:
 	@echo nothing to read
