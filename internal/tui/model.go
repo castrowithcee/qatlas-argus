@@ -23,6 +23,7 @@ type model struct {
 	dir      string
 	store    *core.Store
 	projects *projectsView
+	code     *codeView
 	prefs    uiprefs.Prefs
 	schema   uiprefs.Schema
 
@@ -70,7 +71,7 @@ func newModel(dir string, profile kit.ColorProfile, charset kit.CharsetMode) (*m
 	if err != nil {
 		return nil, err
 	}
-	m := &model{dir: dir, store: store, projects: &projectsView{recipes: map[string]core.Recipes{}}, prefs: prefs, schema: schema, areas: as, themes: themes, keys: keys, profile: profile,
+	m := &model{dir: dir, store: store, projects: &projectsView{recipes: map[string]core.Recipes{}}, code: &codeView{sortBy: 1}, prefs: prefs, schema: schema, areas: as, themes: themes, keys: keys, profile: profile,
 		charset: charset, area: kit.AreaID(prefs.Start)}
 	if err := m.rebuildText(); err != nil {
 		_ = store.Close()
@@ -80,6 +81,9 @@ func newModel(dir string, profile kit.ColorProfile, charset kit.CharsetMode) (*m
 		m.message = &kit.Message{Kind: kit.MessageWarning, Text: warnings[0].Format(m.text)}
 	}
 	m.restyle()
+	if m.area == areaCode {
+		m.reloadCode()
+	}
 	return m, nil
 }
 
@@ -95,7 +99,11 @@ func (m *model) rebuildText() error {
 		return err
 	}
 	m.projects.list = list
+	if m.code.list, err = newCodeList(m); err != nil {
+		return err
+	}
 	m.reloadProjects()
+	m.fillCode()
 	return nil
 }
 
@@ -221,6 +229,8 @@ func (m *model) run(action kit.ActionID, key string) tea.Cmd {
 		m.save()
 	case actHelp, actHelpF9:
 		m.openHelp()
+	case actSort:
+		m.codeAction(action)
 	case actAdd, actRemove, actUp, actDown, actPageUp, actPageDown, actFirst, actLast:
 		m.projectsAction(action)
 	}
@@ -230,13 +240,20 @@ func (m *model) run(action kit.ActionID, key string) tea.Cmd {
 // setArea opens an area; the projects are read again, as their directories change without qargus.
 func (m *model) setArea(id kit.AreaID) {
 	m.area = id
-	if id == areaProjects {
+	switch id {
+	case areaProjects:
 		m.reloadProjects()
+	case areaCode:
+		m.reloadCode()
 	}
 }
 
 // projectsAction runs the keys of the area Projects; they do nothing in the other areas.
 func (m *model) projectsAction(action kit.ActionID) {
+	if m.area == areaCode {
+		m.codeAction(action)
+		return
+	}
 	if m.area != areaProjects {
 		return
 	}

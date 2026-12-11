@@ -6,19 +6,19 @@ qargus                                        theme: terminal  language: english
   ║                                                                          ║  
   ║ Areas                                                                    ║  
   ║ qargus shows a codebase and its tests. The area Projects lists your      ║  
-  ║ projects; Tests and Code are still empty.                                ║  
+  ║ projects; Code shows their files; Tests is still empty.                  ║  
   ║                                                                          ║  
   ║ • Open an area with its digit (1-3) or step through them with ← and →.   ║  
   ║ • In Projects, add a project with n and remove one with d. Move through  ║  
   ║   the list with ↑ and ↓. Removing only forgets the project: its files    ║  
   ║   stay.                                                                  ║  
+  ║ • In Code, s changes the order of the files.                             ║  
   ║ • Change the theme with t and the language with l. Both are kept for     ║  
   ║   this device.                                                           ║  
   ║ • Quit with q.                                                           ║  
   ║                                                                          ║  
   ║ o overview  / search  ←/→ topic  ↑/↓ scroll  esc/? close                 ║  
   ╚══════════════════════════════════════════════════════════════════════════╝  
-                                                                                
                                                                                 
                                                                                 
 t switch theme  ? help  q quit  n add project  d remove project                 

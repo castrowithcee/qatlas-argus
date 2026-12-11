@@ -40,7 +40,7 @@ func catalog() i18n.Catalogs[kit.TextID] {
 			textAreaCode:       "Code",
 			textEmptyProjects:  "No projects yet. Press {new} to add one.",
 			textEmptyTests:     "No tests yet.\nTests will be listed here.",
-			textEmptyCode:      "No code yet.\nThe code of a project will be shown here.",
+			textEmptyCode:      "No project marked.\nMark a project in Projects to see its code here.",
 			textKeyArea:        "open area",
 			textKeyTheme:       "switch theme",
 			textKeyLanguage:    "switch language",
@@ -56,7 +56,7 @@ func catalog() i18n.Catalogs[kit.TextID] {
 			textAreaCode:       "Code",
 			textEmptyProjects:  "Noch keine Projekte. Mit {new} fügst du eins hinzu.",
 			textEmptyTests:     "Noch keine Tests.\nTests werden hier aufgelistet.",
-			textEmptyCode:      "Noch kein Code.\nDer Code eines Projekts erscheint hier.",
+			textEmptyCode:      "Kein Projekt markiert.\nMarkiere in Projekte ein Projekt, um hier seinen Code zu sehen.",
 			textKeyArea:        "Bereich öffnen",
 			textKeyTheme:       "Thema wechseln",
 			textKeyLanguage:    "Sprache wechseln",
@@ -69,6 +69,7 @@ func catalog() i18n.Catalogs[kit.TextID] {
 	for lang, texts := range c {
 		maps.Copy(texts, projectTexts(lang))
 		maps.Copy(texts, recipeTexts(lang))
+		maps.Copy(texts, codeTexts(lang))
 	}
 	return c
 }

@@ -35,6 +35,7 @@ const (
 	actNext        kit.ActionID = "next"
 	actTheme       kit.ActionID = "set.theme"
 	actLanguage    kit.ActionID = "set.language"
+	actSort        kit.ActionID = "sort"
 )
 
 // keyTable is the key table of the program; the digits of actArea follow the number of areas.
@@ -71,6 +72,7 @@ func keyTable(areas int) []kit.Action {
 		act(actConfirm, kit.LevelConfirm, kit.TextKeyYes, "y"),
 		act(actTheme, kit.LevelLetter, textKeyTheme, "t"),
 		act(actLanguage, kit.LevelLetter, textKeyLanguage, "l"),
+		act(actSort, kit.LevelLetter, textKeySort, "s"),
 		act(actOutline, kit.LevelHelp, kit.TextHelpOutline, "o"),
 	)
 }
