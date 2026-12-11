@@ -1,2 +1,5 @@
 # Go tools expect LF; Windows checkouts would otherwise convert to CRLF and fail gofmt.
 * text=auto eol=lf
+
+# Recipe fixture that must keep CRLF line endings.
+internal/core/testdata/recipes/shop.makefile -text
