@@ -32,7 +32,9 @@ mkdir -p "$work/bin"
 qargus=$work/bin/qargus$(go env GOEXE)
 (cd "$root" && go build -o "$qargus" .)
 
-# Isolated home: nothing of the real one is read or written. Set after the build, which needs the real Go caches.
+# Isolated home: nothing of the real one is read or written. Set after the build, which needs the real Go caches;
+# sections that build again keep using them, so they neither download modules nor fill the isolated home.
+export GOMODCACHE=$(go env GOMODCACHE) GOCACHE=$(go env GOCACHE)
 home=$work/home
 mkdir -p "$home"
 export HOME=$home USERPROFILE=$home APPDATA=$home/appdata LOCALAPPDATA=$home/localappdata \
