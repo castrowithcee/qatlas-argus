@@ -1,0 +1,24 @@
+qargus                                        theme: terminal  language: english
+> [Projects]  Tests   Code                                                      
+────────────────────────────────────────────────────────────────────────────────
+Test:     shop › just check                                                     
+State:    failed · 01:12                                                        
+Exit:     1                                                                     
+Log:      /home/example/.qatlas/argus/logs/1a2b3c4d5e6f.log                     
+                                                                                
+compiling shop                                                                  
+ok   shop/cart  0.4s                                                            
+evil\abell                                                                      
+--- FAIL: TestCheckout                                                          
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+t switch theme  l switch language  ? help  q quit  esc back      ←/→ change area

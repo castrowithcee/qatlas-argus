@@ -5,6 +5,7 @@ scenario_register='
 basics:
 fixtures:
 update:
+testrun:
 '
 
 for f in "$(dirname "$0")"/sections/*.sh; do . "$f"; done

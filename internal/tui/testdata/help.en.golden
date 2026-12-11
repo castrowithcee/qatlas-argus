@@ -1,7 +1,6 @@
 qargus                                        theme: terminal  language: english
-> [Projects]  Tests   Code                                                      
-──╔═ Help ═══════════════════════════════════════════════════════════════════╗──
-  ║ About qargus                                                             ║  
+> ╔═ Help ═══════════════════════════════════════════════════════════════════╗  
+──║ About qargus                                                             ║──
   ║                                                                          ║  
   ║ Areas                                                                    ║  
   ║ qargus shows a codebase and its tests. The area Projects lists your      ║  
@@ -11,6 +10,9 @@ qargus                                        theme: terminal  language: english
   ║ • In Projects, add a project with n and remove one with d. Move through  ║  
   ║   the list with ↑ and ↓. Removing only forgets the project: its files    ║  
   ║   stay.                                                                  ║  
+  ║ • Start a recipe of the marked project as a test with g. The test shows  ║  
+  ║   its time and the end of its log; x cancels it and ends all of its      ║  
+  ║   processes, and esc returns to the list once it has ended.              ║  
   ║ • In Code, s changes the order of the files. h switches to the recorded  ║  
   ║   commits, where b sets the commit to compare with.                      ║  
   ║ • Change the theme with t and the language with l. Both are kept for     ║  
@@ -19,6 +21,4 @@ qargus                                        theme: terminal  language: english
   ║                                                                          ║  
   ║ o overview  / search  ←/→ topic  ↑/↓ scroll  esc/? close                 ║  
   ╚══════════════════════════════════════════════════════════════════════════╝  
-                                                                                
-                                                                                
-t switch theme  ? help  q quit  n add project  d remove project                 
+t switch theme  ? help  q quit  n add project  d remove project  g start test   

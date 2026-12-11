@@ -21,4 +21,4 @@ qargus                                        theme: terminal  language: english
                                                                                 
                                                                                 
                                                                                 
-t switch theme  ? help  q quit  n add project  d remove project                 
+t switch theme  ? help  q quit  n add project  d remove project  g start test   

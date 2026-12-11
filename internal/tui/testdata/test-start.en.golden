@@ -1,0 +1,24 @@
+qargus                                        theme: terminal  language: english
+> [Projects]  Tests   Code                                                      
+────────────────────────────────────────────────────────────────────────────────
+  NAME  PATH                GIT                                                 
+  ──────────────────────────────────────                                        
+  blog  /home/example/blog                                                      
+  old   /home/example/old                                                       
+> shop  ╔═ Start test ═════════════════════════════════════════════════╗        
+        ║ Recipe of shop                                               ║        
+        ║                                                              ║        
+        ║ ch_                                                          ║        
+        ║   check                                                      ║        
+        ║                                                              ║        
+Name:   ║ [ enter Start ]  [ Cancel ]                                  ║        
+Path:   ║ tab complete  ↑/↓ mark  enter Start  esc Cancel              ║        
+Git:    ╚══════════════════════════════════════════════════════════════╝        
+Runners:  just, make                                                            
+Recipes:                                                                        
+  just  build target=all +files  Build the shop                                 
+  just  check                                                                   
+  make  all  Build everything                                                   
+                                                                                
+                                                                                
+t switch theme  ? help  q quit  n add project  d remove project  g start test   

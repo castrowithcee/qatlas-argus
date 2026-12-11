@@ -1,0 +1,203 @@
+// Package runs starts a recipe of a project as a test run, writes its output to a log, records its result and
+// ends its whole process tree when it is cancelled.
+//
+// A run belongs to the process that started it. That process holds the lock file of the run until it has
+// recorded the result, so a running run whose lock is free has lost its owner. Another process cancels a run by
+// asking its owner through the database; only the owner signals the processes, as only it knows they are still
+// the ones it started.
+package runs
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"time"
+
+	"github.com/castrowithcee/qatlas-argus/internal/core"
+)
+
+// State is the state of a run.
+type State string
+
+// The states of a run; every state but Running is final.
+const (
+	Running   State = "running"
+	Passed    State = "passed"
+	Failed    State = "failed"
+	Cancelled State = "cancelled"
+	// Lost: the process that owned the run ended before it recorded the result.
+	Lost State = "lost"
+)
+
+// ErrNoRun is wrapped by the lookup of an unknown run; it wraps core.ErrNotFound.
+var ErrNoRun = fmt.Errorf("%w", core.ErrNotFound)
+
+// ErrNotRunning is wrapped by a cancel of a run that has already ended.
+var ErrNotRunning = errors.New("not running")
+
+// Run is one start of a recipe.
+type Run struct {
+	ID        string
+	ProjectID string
+	// Project is the name of the project; empty when the project was removed since.
+	Project string
+	Recipe  string
+	// Runner is the task runner: "just" or "make".
+	Runner  string
+	Started time.Time
+	// Ended is zero while the run is running.
+	Ended time.Time
+	// ExitCode is nil while the run is running and when its process ended without one, such as by a signal.
+	ExitCode *int
+	State    State
+	// PID is the process the runner was started as; on Linux and macOS also the id of its process group.
+	PID int
+	Log string
+}
+
+// Duration is the time from the start to the end, or to now while the run is running.
+func (r Run) Duration(now time.Time) time.Duration {
+	end := r.Ended
+	if end.IsZero() {
+		end = now
+	}
+	return end.Sub(r.Started)
+}
+
+// stamp is the stored form of a time; it keeps fractions of a second for the duration.
+func stamp(t time.Time) string { return t.UTC().Format(time.RFC3339Nano) }
+
+const selectRun = `SELECT r.id, r.project_id, COALESCE(p.name, ''), r.recipe, r.runner, r.started_at,
+	COALESCE(r.ended_at, ''), r.exit_code, r.state, COALESCE(r.pid, 0), r.log_path
+	FROM runs r LEFT JOIN projects p ON p.id = r.project_id`
+
+type rowQuerier interface {
+	QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row
+}
+
+func getRun(ctx context.Context, q rowQuerier, id string) (Run, error) {
+	var r Run
+	var started, ended string
+	var code sql.NullInt64
+	err := q.QueryRowContext(ctx, selectRun+` WHERE r.id = ?`, id).Scan(&r.ID, &r.ProjectID, &r.Project, &r.Recipe,
+		&r.Runner, &started, &ended, &code, &r.State, &r.PID, &r.Log)
+	if errors.Is(err, sql.ErrNoRows) {
+		return Run{}, fmt.Errorf("%w: no run %q", ErrNoRun, id)
+	}
+	if err != nil {
+		return Run{}, err
+	}
+	r.Started, _ = time.Parse(time.RFC3339Nano, started)
+	if ended != "" {
+		r.Ended, _ = time.Parse(time.RFC3339Nano, ended)
+	}
+	if code.Valid {
+		c := int(code.Int64)
+		r.ExitCode = &c
+	}
+	return r, nil
+}
+
+// Get returns the run with the id, after the runs whose owner has gone are marked lost.
+func Get(ctx context.Context, s *core.Store, id string) (Run, error) {
+	if err := MarkLost(ctx, s); err != nil {
+		return Run{}, err
+	}
+	return getRun(ctx, s.SQL(), id)
+}
+
+func lockPath(s *core.Store, id string) string { return filepath.Join(s.Dir(), "runs", id+".lock") }
+
+// MarkLost sets every running run whose owner has ended to Lost.
+func MarkLost(ctx context.Context, s *core.Store) error {
+	rows, err := s.SQL().QueryContext(ctx, `SELECT id FROM runs WHERE state = 'running'`)
+	if err != nil {
+		return err
+	}
+	var lost []string
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			rows.Close()
+			return err
+		}
+		if ownerGone(lockPath(s, id)) {
+			lost = append(lost, id)
+		}
+	}
+	if err := errors.Join(rows.Err(), rows.Close()); err != nil || len(lost) == 0 {
+		return err
+	}
+	now := stamp(time.Now())
+	return s.Write(ctx, func(tx core.Tx) error {
+		for _, id := range lost {
+			if _, err := tx.ExecContext(ctx, `UPDATE runs SET state = 'lost', ended_at = ? WHERE id = ? AND state = 'running'`,
+				now, id); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
+// ownerGone reports whether nobody holds the lock at path. A lock that cannot be checked counts as held, so a
+// run is never marked lost by mistake.
+func ownerGone(path string) bool {
+	f, err := os.OpenFile(path, os.O_RDWR, 0)
+	if errors.Is(err, os.ErrNotExist) {
+		return true
+	}
+	if err != nil {
+		return false
+	}
+	defer f.Close()
+	free, err := tryLock(f)
+	if err != nil || !free {
+		return false
+	}
+	_ = unlock(f)
+	return true
+}
+
+// cancelWait bounds how long Cancel waits for the owner: it checks the request about every pollEvery, then
+// gives the processes the grace period.
+func cancelWait() time.Duration { return grace + 5*time.Second }
+
+// Cancel asks the owner of a running run to cancel it, waits until the run has ended and returns it.
+func Cancel(ctx context.Context, s *core.Store, id string) (Run, error) {
+	if err := MarkLost(ctx, s); err != nil {
+		return Run{}, err
+	}
+	err := s.Write(ctx, func(tx core.Tx) error {
+		r, err := getRun(ctx, tx, id)
+		if err != nil {
+			return err
+		}
+		if r.State != Running {
+			return fmt.Errorf("%w: run %s has already ended as %s", ErrNotRunning, id, r.State)
+		}
+		_, err = tx.ExecContext(ctx, `UPDATE runs SET cancel_requested = 1 WHERE id = ?`, id)
+		return err
+	})
+	if err != nil {
+		return Run{}, err
+	}
+	end := time.Now().Add(cancelWait())
+	for {
+		r, err := Get(ctx, s, id)
+		if err != nil || r.State != Running {
+			return r, err
+		}
+		if time.Now().After(end) {
+			return r, fmt.Errorf("run %s did not end within %v of the cancel", id, cancelWait())
+		}
+		select {
+		case <-ctx.Done():
+			return r, ctx.Err()
+		case <-time.After(pollEvery):
+		}
+	}
+}

@@ -23,6 +23,7 @@ type model struct {
 	dir      string
 	store    *core.Store
 	projects *projectsView
+	test     *testView
 	code     *codeView
 	prefs    uiprefs.Prefs
 	schema   uiprefs.Schema
@@ -111,8 +112,11 @@ func (m *model) rebuildText() error {
 	return nil
 }
 
-// close releases the database.
-func (m *model) close() error { return m.store.Close() }
+// close ends a running test and releases the database.
+func (m *model) close() error {
+	m.stopTest()
+	return m.store.Close()
+}
 
 // restyle resolves the theme in force; a theme the set does not know falls back to the terminal theme.
 func (m *model) restyle() {
@@ -155,6 +159,8 @@ func (m *model) handle(msg tea.Msg) tea.Cmd {
 		m.takeTerminalColors()
 	case tea.KeyPressMsg:
 		return m.key(msg)
+	case testTickMsg, testEndedMsg:
+		return m.testMsg(msg)
 	case tea.MouseClickMsg:
 		// The help is keyboard only, so a click never reaches the screen behind it.
 		if m.help == nil && m.projects.dialog == nil {
@@ -178,8 +184,7 @@ func (m *model) key(msg tea.KeyPressMsg) tea.Cmd {
 		return tea.Quit
 	}
 	if m.projects.dialog != nil {
-		m.dialogKey(msg)
-		return nil
+		return m.dialogKey(msg)
 	}
 	if m.help != nil {
 		if act, ok := m.help.Update(msg); ok && (act == actBack || act == actHelp) {
@@ -233,8 +238,8 @@ func (m *model) run(action kit.ActionID, key string) tea.Cmd {
 		m.save()
 	case actHelp, actHelpF9:
 		m.openHelp()
-	case actSort, actHistory, actMark:
-		m.codeAction(action)
+	case actStart, actCancel, actBack, actSort, actHistory, actMark:
+		m.areaKey(action)
 	case actAdd, actRemove, actUp, actDown, actPageUp, actPageDown, actFirst, actLast:
 		m.projectsAction(action)
 	}
@@ -258,7 +263,7 @@ func (m *model) projectsAction(action kit.ActionID) {
 		m.codeAction(action)
 		return
 	}
-	if m.area != areaProjects {
+	if m.area != areaProjects || m.test != nil {
 		return
 	}
 	switch action {
@@ -268,5 +273,30 @@ func (m *model) projectsAction(action kit.ActionID) {
 		m.openRemove()
 	default:
 		m.projects.list.Act(action)
+	}
+}
+
+// areaKey hands a key of one area to that area; each ignores it elsewhere.
+func (m *model) areaKey(action kit.ActionID) {
+	switch action {
+	case actSort, actHistory, actMark:
+		m.codeAction(action)
+	default:
+		m.testAction(action)
+	}
+}
+
+// testAction runs the keys of a test run in the area Projects.
+func (m *model) testAction(action kit.ActionID) {
+	if m.area != areaProjects {
+		return
+	}
+	switch action {
+	case actStart:
+		m.openStart()
+	case actCancel:
+		m.openCancel()
+	case actBack:
+		m.closeTest()
 	}
 }

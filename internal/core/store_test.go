@@ -2,6 +2,7 @@ package core
 
 import (
 	"context"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -87,9 +88,13 @@ func TestReopenChangesNothing(t *testing.T) {
 	if n := countProjects(t, s); n != 1 {
 		t.Fatalf("projects = %d, want 1", n)
 	}
+	known, err := fs.ReadDir(migrationFiles, "migrations")
+	if err != nil {
+		t.Fatal(err)
+	}
 	var versions int
-	if err := s.SQL().QueryRow("SELECT count(*) FROM schema_migrations").Scan(&versions); err != nil || versions != 2 {
-		t.Fatalf("migrations = %d, err %v, want 2", versions, err)
+	if err := s.SQL().QueryRow("SELECT count(*) FROM schema_migrations").Scan(&versions); err != nil || versions != len(known) {
+		t.Fatalf("migrations = %d, err %v, want %d", versions, err, len(known))
 	}
 	if _, err := os.Stat(filepath.Join(dir, "backups")); err == nil {
 		entries, _ := os.ReadDir(filepath.Join(dir, "backups"))
@@ -113,6 +118,36 @@ func TestHigherMigrationIsRefused(t *testing.T) {
 	if s, err = OpenStore(); err == nil {
 		s.Close()
 		t.Fatal("database with an unknown newer migration was opened")
+	}
+}
+
+// TestDatabaseBeforeRunsIsMigrated opens a database that only knows the projects, as the first release wrote
+// it, and checks that its project stays and the runs table arrives.
+func TestDatabaseBeforeRunsIsMigrated(t *testing.T) {
+	dir := useTempDir(t)
+	first, err := fs.ReadFile(migrationFiles, "migrations/0001_projects.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	old, err := sqlite.Open(filepath.Join(dir, dbFile), sqlite.Options{Migrations: fstest.MapFS{"0001_projects.sql": {Data: first}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = old.SQL().Exec("INSERT INTO projects (id, name, path, created_at) VALUES ('a', 'demo', '/x', '2026-01-01T00:00:00Z')")
+	if cerr := old.Close(); err != nil || cerr != nil {
+		t.Fatal(err, cerr)
+	}
+	s, err := OpenStore()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = s.Close() })
+	if n := countProjects(t, s); n != 1 {
+		t.Fatalf("projects = %d, want 1", n)
+	}
+	var runs int
+	if err := s.SQL().QueryRow("SELECT count(*) FROM runs").Scan(&runs); err != nil || runs != 0 {
+		t.Fatalf("runs = %d, err %v", runs, err)
 	}
 }
 

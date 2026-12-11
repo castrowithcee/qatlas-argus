@@ -1,0 +1,24 @@
+qargus                                         Thema: terminal  Sprache: deutsch
+> [Projekte]  Tests   Code                                                      
+────────────────────────────────────────────────────────────────────────────────
+  NAME  PFAD                GIT                                                 
+  ──────────────────────────────────────                                        
+  blog  /home/example/blog                                                      
+  old   /home/example/old                                                       
+> shop  ╔═ Test starten ═══════════════════════════════════════════════╗        
+        ║ Rezept von shop                                              ║        
+        ║                                                              ║        
+        ║ ch_                                                          ║        
+        ║   check                                                      ║        
+        ║                                                              ║        
+Name:   ║ [ enter Starten ]  [ Abbrechen ]                             ║        
+Pfad:   ║ tab Übernehmen  ↑/↓ Markieren  enter Starten  esc Abbrechen  ║        
+Git:    ╚══════════════════════════════════════════════════════════════╝        
+Runner:   just, make                                                            
+Rezepte:                                                                        
+  just  build target=all +files  Build the shop                                 
+  just  check                                                                   
+  make  all  Build everything                                                   
+                                                                                
+                                                                                
+? Hilfe  q Beenden  n Projekt hinzufügen  d Projekt entfernen  g Test starten   

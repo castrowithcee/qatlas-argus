@@ -34,7 +34,8 @@ func DataDir() (string, error) {
 
 // Store is the open qargus database.
 type Store struct {
-	db *sqlite.DB
+	db  *sqlite.DB
+	dir string
 }
 
 // OpenStore opens the database in DataDir and applies pending migrations. The directory is created 0700 and the
@@ -61,8 +62,11 @@ func OpenStoreAt(dir string) (*Store, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Store{db: db}, nil
+	return &Store{db: db, dir: dir}, nil
 }
+
+// Dir is the data directory the store lives in; other state of qargus, such as logs, goes beside it.
+func (s *Store) Dir() string { return s.dir }
 
 // SQL returns the underlying handle for reads.
 func (s *Store) SQL() *sql.DB { return s.db.SQL() }

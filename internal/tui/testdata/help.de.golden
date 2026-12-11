@@ -12,13 +12,13 @@ qargus                                         Thema: terminal  Sprache: deutsch
   ║ • Füge in Projekte mit n ein Projekt hinzu und entferne eins mit d. Gehe ║  
   ║   mit ↑ und ↓ durch die Liste. Beim Entfernen bleiben die Dateien des    ║  
   ║   Projekts erhalten.                                                     ║  
+  ║ • Starte mit g ein Rezept des markierten Projekts als Test. Der Test     ║  
+  ║   zeigt seine Laufzeit und das Ende seines Logs. x bricht ihn ab und     ║  
+  ║   beendet alle seine Prozesse, esc führt nach dem Ende zurück zur Liste. ║  
   ║ • In Code ändert s die Reihenfolge der Dateien. h wechselt zu den        ║  
   ║   aufgezeichneten Commits, dort setzt b den Commit, mit dem verglichen   ║  
-  ║   wird.                                                                  ║  
-  ║ • Wechsle das Thema mit t und die Sprache mit l. Beides gilt für dieses  ║  
-  ║   Gerät.                                                                 ║  
-  ║ • Beende mit q.                                                          ║  
+  ║ Zeilen 1-17 von 21                                                       ║  
   ║                                                                          ║  
   ║ o Übersicht  / Suchen  ←/→ Thema  ↑/↓ Scrollen  esc/? Schließen          ║  
   ╚══════════════════════════════════════════════════════════════════════════╝  
-t Thema wechseln  ? Hilfe  q Beenden  n Projekt hinzufügen  d Projekt entfernen 
+? Hilfe  q Beenden  n Projekt hinzufügen  d Projekt entfernen  g Test starten   

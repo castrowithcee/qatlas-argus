@@ -23,6 +23,8 @@ type projectsView struct {
 	dialog   *kit.Dialog
 	// removing is the project the open dialog asks about; empty for the dialog that adds one.
 	removing string
+	// testDialog says which dialog of a test run is open, if any.
+	testDialog int
 	// recipes caches the recipes read for each project id until the projects are read again.
 	recipes map[string]core.Recipes
 }
@@ -131,6 +133,9 @@ func (m *model) detail() string {
 
 // projectsWorkspace is the content of the area: the list over the detail of the marked project.
 func (m *model) projectsWorkspace(room kit.Rect) string {
+	if m.test != nil {
+		return m.testWorkspace(room)
+	}
 	listRows := max(room.Height-detailRows-1, 3)
 	m.projects.list.SetFocused(true)
 	rows, _ := m.projects.list.View(m.styles, room.Width, listRows)
@@ -180,16 +185,19 @@ func (m *model) openDialog(spec kit.DialogSpec, removing string) {
 }
 
 // dialogKey gives a key to the open dialog and acts on its answer.
-func (m *model) dialogKey(msg tea.KeyPressMsg) {
+func (m *model) dialogKey(msg tea.KeyPressMsg) tea.Cmd {
 	pv := m.projects
 	answer, _ := pv.dialog.Update(msg)
+	if pv.testDialog != noTestDialog {
+		return m.testDialogAnswer(answer)
+	}
 	switch answer {
 	case actBack:
 		pv.dialog = nil
 	case actEnter:
 		if _, err := m.store.AddProject(context.Background(), pv.dialog.Value(), ""); err != nil {
 			pv.dialog.SetMessage(&kit.Message{Kind: kit.MessageError, Text: err.Error()})
-			return
+			return nil
 		}
 		pv.dialog = nil
 		m.reloadProjects()
@@ -200,6 +208,7 @@ func (m *model) dialogKey(msg tea.KeyPressMsg) {
 		pv.dialog = nil
 		m.reloadProjects()
 	}
+	return nil
 }
 
 // drawDialog draws the dialog over the screen where it fits, else in the workspace with its keys in the footer.
