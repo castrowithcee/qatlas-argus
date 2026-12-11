@@ -98,16 +98,3 @@ func TestHelpOpensAndCloses(t *testing.T) {
 		t.Fatal("back did not close the help")
 	}
 }
-
-func TestDataDirOverride(t *testing.T) {
-	t.Setenv("QARGUS_DATA_DIR", "/example/argus")
-	if dir, err := dataDir(); err != nil || dir != "/example/argus" {
-		t.Fatalf("dir %q, err %v", dir, err)
-	}
-	t.Setenv("QARGUS_DATA_DIR", "")
-	t.Setenv("HOME", "/example/home")
-	t.Setenv("USERPROFILE", "/example/home")
-	if dir, err := dataDir(); err != nil || dir != filepath.Join("/example/home", ".qatlas", "argus") {
-		t.Fatalf("dir %q, err %v", dir, err)
-	}
-}

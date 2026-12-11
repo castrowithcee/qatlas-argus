@@ -6,12 +6,14 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	kit "github.com/castrowithcee/qatlas-kit/tui"
+
+	"github.com/castrowithcee/qatlas-argus/internal/core"
 )
 
 // Run opens the interface on out and returns when the person quits. The caller makes sure input and output
 // are a terminal.
 func Run(out io.Writer, environ []string) error {
-	dir, err := dataDir()
+	dir, err := core.DataDir()
 	if err != nil {
 		return err
 	}
