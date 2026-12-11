@@ -1,0 +1,142 @@
+package cli
+
+import (
+	"errors"
+	"fmt"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	"github.com/spf13/cobra"
+
+	"github.com/castrowithcee/qatlas-kit/cli"
+	"github.com/castrowithcee/qatlas-kit/cobracli"
+	"github.com/castrowithcee/qatlas-kit/output"
+
+	"github.com/castrowithcee/qatlas-argus/internal/core"
+	"github.com/castrowithcee/qatlas-argus/internal/core/runs"
+)
+
+// exitCancelled is the exit code of a cancelled run, as a shell reports a program ended by Ctrl+C.
+const exitCancelled = 130
+
+// newTestCommand holds the commands of test runs. A finished run sets *exit to the exit code qargus ends with.
+func newTestCommand(program *cobracli.Program, exit *int) *cobra.Command {
+	cmd := &cobra.Command{
+		Use:   "test",
+		Short: "Run a recipe of a project as a test and cancel runs",
+		Long: "A test run starts a recipe of a project through its task runner and records its start, end, exit code\n" +
+			"and state. Its output goes to a log under the data directory of qargus; the project stays unchanged.",
+	}
+	cmd.AddCommand(newTestRun(program, exit), newTestCancel(program))
+	return cmd
+}
+
+// recipeArgs takes the project and the recipe, and further arguments only after "--".
+func recipeArgs(c *cobra.Command, args []string) error {
+	at := c.ArgsLenAtDash()
+	if (at >= 0 && at != 2) || (at < 0 && len(args) != 2) {
+		return fmt.Errorf("accepts <project> <recipe>, then the arguments of the recipe after --; received %d before --", max(at, len(args)))
+	}
+	return nil
+}
+
+func newTestRun(program *cobracli.Program, exit *int) *cobra.Command {
+	return &cobra.Command{
+		Use:   "run <project> <recipe> [-- <argument>...]",
+		Short: "Run a recipe of a project in the foreground and record the run",
+		Long: "Run a recipe of the project through its task runner (just or make) in the project directory. The run id\n" +
+			"and the log path come first on standard error, then the output of the recipe as it runs; the summary of\n" +
+			"the run follows on standard output. Arguments after -- go to the task runner as a list, untouched by any\n" +
+			"shell of qargus. Ctrl+C cancels the run and ends all of its processes, as `qargus test cancel` does.\n" +
+			"qargus exits with the exit code of the recipe, and with 130 when the run was cancelled.",
+		Args: recipeArgs,
+		RunE: func(c *cobra.Command, args []string) error {
+			ctx, stop := signal.NotifyContext(c.Context(), os.Interrupt, syscall.SIGTERM, syscall.SIGHUP)
+			defer stop()
+			return withStore(func(s *core.Store) error {
+				h, err := runs.Start(ctx, s, runs.Request{Project: args[0], Recipe: args[1], Args: args[2:]})
+				if err != nil {
+					return testFailure(err)
+				}
+				_, _ = fmt.Fprintf(c.ErrOrStderr(), "qargus: run %s started, log %s\n", h.Run().ID, h.Run().Log)
+				go func() {
+					select {
+					case <-ctx.Done():
+						h.Cancel()
+					case <-h.Done():
+					}
+				}()
+				followErr := h.Follow(c.ErrOrStderr())
+				r, err := h.Wait()
+				if err != nil {
+					return err
+				}
+				*exit = runExit(r)
+				return errors.Join(followErr, encodeRun(c, program, r))
+			})
+		},
+	}
+}
+
+func newTestCancel(program *cobracli.Program) *cobra.Command {
+	return &cobra.Command{
+		Use:   "cancel <run>",
+		Short: "Cancel a running test run, also one another qargus started",
+		Long: "Ask the qargus that owns the run to cancel it, wait until all processes of the run have ended and show\n" +
+			"the run. The id of a run is printed when `qargus test run` starts it.",
+		Args: cobra.ExactArgs(1),
+		RunE: func(c *cobra.Command, args []string) error {
+			return withStore(func(s *core.Store) error {
+				r, err := runs.Cancel(c.Context(), s, args[0])
+				if err != nil {
+					return testFailure(err)
+				}
+				return encodeRun(c, program, r)
+			})
+		},
+	}
+}
+
+// runExit is the exit code of qargus for a finished run.
+func runExit(r runs.Run) int {
+	switch {
+	case r.State == runs.Passed:
+		return 0
+	case r.State == runs.Cancelled:
+		return exitCancelled
+	case r.ExitCode != nil && *r.ExitCode != 0:
+		return *r.ExitCode
+	}
+	return 1
+}
+
+func encodeRun(c *cobra.Command, program *cobracli.Program, r runs.Run) error {
+	var code, ended any
+	if r.ExitCode != nil {
+		code = *r.ExitCode
+	}
+	if !r.Ended.IsZero() {
+		ended = stamp(r.Ended)
+	}
+	return output.Encode(c.OutOrStdout(), program.Format(), output.Object{Fields: []output.Field{
+		{Name: "id", Value: r.ID}, {Name: "project", Value: r.Project}, {Name: "recipe", Value: r.Recipe},
+		{Name: "runner", Value: r.Runner}, {Name: "state", Value: string(r.State)}, {Name: "exit_code", Value: code},
+		{Name: "started", Value: stamp(r.Started)}, {Name: "ended", Value: ended},
+		{Name: "duration_ms", Value: r.Duration(time.Now()).Milliseconds()}, {Name: "log", Value: r.Log},
+	}})
+}
+
+// testFailure gives the errors of test runs their next step.
+func testFailure(err error) error {
+	switch {
+	case errors.Is(err, runs.ErrNoRecipe):
+		return &cli.Failure{Code: output.CodeNotFound, Message: err.Error(), NextStep: "Run `qargus recipes <project>` to see the recipes."}
+	case errors.Is(err, runs.ErrNotRunning):
+		return &cli.Failure{Code: output.CodeInvalidRequest, Message: err.Error(), NextStep: "Nothing to cancel: the run has ended."}
+	case errors.Is(err, runs.ErrNoRun):
+		return &cli.Failure{Code: output.CodeNotFound, Message: err.Error(), NextStep: "Use the id `qargus test run` printed when it started the run."}
+	}
+	return failure(err)
+}

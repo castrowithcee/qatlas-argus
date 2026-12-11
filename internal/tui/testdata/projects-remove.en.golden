@@ -21,4 +21,4 @@ Recipes:
   make  all  Build everything                                                   
                                                                                 
                                                                                 
-t switch theme  ? help  q quit  n add project  d remove project                 
+t switch theme  ? help  q quit  n add project  d remove project  s start test   

@@ -47,6 +47,8 @@ jobs:
           TEST_SLOTS: "1"
           TEST_JOBS: "4"
           TEST_TIMEOUT: "15m"
+          # Factor for every deadline of the tests (internal/testwait); a whole number, as the scenario counts with it.
+          TEST_TIME_SCALE: "4"
         run: just test
       - name: Build
         run: go build ./...
@@ -106,4 +108,5 @@ jobs:
       - name: Scenario
         env:
           SECTIONS: ${{ needs.plan.outputs.sections }}
+          TEST_TIME_SCALE: "4"
         run: just test-e2e $SECTIONS

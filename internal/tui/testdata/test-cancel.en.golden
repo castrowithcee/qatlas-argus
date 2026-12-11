@@ -1,0 +1,24 @@
+qargus                                        theme: terminal  language: english
+> [Projects]  Tests   Code                                                      
+────────────────────────────────────────────────────────────────────────────────
+Test:     shop › just check                                                     
+State:    running · 01:12                                                       
+Log:      /home/example/.qatlas/argus/logs/1a2b3c4d5e6f.log                     
+                                                                                
+compiling shop                                                                  
+ok   sho╔═ Cancel test ════════════════════════════════════════════════╗        
+evil\abe║ ⚠ Cancel the test "check"?                                   ║        
+--- FAIL║                                                              ║        
+        ║ All processes of the test are ended.                         ║        
+        ║                                                              ║        
+        ║ [ Cancel test ]  [ enter Keep running ]                      ║        
+        ║ y Cancel test  esc/enter Keep running                        ║        
+        ╚══════════════════════════════════════════════════════════════╝        
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+t switch theme  l switch language  ? help  q quit  x cancel test                

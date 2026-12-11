@@ -1,7 +1,11 @@
-# Invented example project: one green and one red recipe.
+# Invented example project: one green and one red recipe, and one that hangs until it is cancelled.
 
 green:
     @echo "demo build ok"
 
 red:
     @echo "demo build broken" >&2; exit 1
+
+# Starts a grandchild that leaves a mark unless its run is cancelled first, then waits.
+hang:
+    @(sleep 5; echo leaked > "${QARGUS_E2E_MARK:-/dev/null}") & echo "hang started"; sleep 300

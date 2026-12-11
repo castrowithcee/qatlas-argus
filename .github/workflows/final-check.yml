@@ -23,6 +23,8 @@ jobs:
       TEST_JOBS: "4"
       TEST_TIMEOUT: "15m"
       TEST_TIMEOUT_E2E: "30m"
+      # Factor for every deadline of the tests (internal/testwait); a whole number, as the scenario counts with it.
+      TEST_TIME_SCALE: "4"
     strategy:
       fail-fast: false
       matrix:

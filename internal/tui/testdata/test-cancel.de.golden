@@ -1,0 +1,24 @@
+qargus                                         Thema: terminal  Sprache: deutsch
+> [Projekte]  Tests   Code                                                      
+────────────────────────────────────────────────────────────────────────────────
+Test:     shop › just check                                                     
+Zustand:  läuft · 01:12                                                         
+Log:      /home/example/.qatlas/argus/logs/1a2b3c4d5e6f.log                     
+                                                                                
+compiling shop                                                                  
+ok   sho╔═ Test abbrechen ═════════════════════════════════════════════╗        
+evil\abe║ ⚠ Den Test "check" abbrechen?                                ║        
+--- FAIL║                                                              ║        
+        ║ Alle Prozesse des Tests werden beendet.                      ║        
+        ║                                                              ║        
+        ║ [ Abbrechen ]  [ enter Weiterlaufen ]                        ║        
+        ║ y Abbrechen  esc/enter Weiterlaufen                          ║        
+        ╚══════════════════════════════════════════════════════════════╝        
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+t Thema wechseln  l Sprache wechseln  ? Hilfe  q Beenden  x Test abbrechen      

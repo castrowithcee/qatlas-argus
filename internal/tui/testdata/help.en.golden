@@ -1,7 +1,6 @@
 qargus                                        theme: terminal  language: english
 > [Projects]  Tests   Code                                                      
-────────────────────────────────────────────────────────────────────────────────
-  ╔═ Help ═══════════════════════════════════════════════════════════════════╗  
+──╔═ Help ═══════════════════════════════════════════════════════════════════╗──
   ║ About qargus                                                             ║  
   ║                                                                          ║  
   ║ Areas                                                                    ║  
@@ -12,6 +11,9 @@ qargus                                        theme: terminal  language: english
   ║ • In Projects, add a project with n and remove one with d. Move through  ║  
   ║   the list with ↑ and ↓. Removing only forgets the project: its files    ║  
   ║   stay.                                                                  ║  
+  ║ • Start a recipe of the marked project as a test with s. The test shows  ║  
+  ║   its time and the end of its log; x cancels it and ends all of its      ║  
+  ║   processes, and esc returns to the list once it has ended.              ║  
   ║ • Change the theme with t and the language with l. Both are kept for     ║  
   ║   this device.                                                           ║  
   ║ • Quit with q.                                                           ║  
@@ -19,6 +21,4 @@ qargus                                        theme: terminal  language: english
   ║ o overview  / search  ←/→ topic  ↑/↓ scroll  esc/? close                 ║  
   ╚══════════════════════════════════════════════════════════════════════════╝  
                                                                                 
-                                                                                
-                                                                                
-t switch theme  ? help  q quit  n add project  d remove project                 
+t switch theme  ? help  q quit  n add project  d remove project  s start test   
