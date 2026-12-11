@@ -1,0 +1,67 @@
+package tui
+
+import (
+	"github.com/castrowithcee/qatlas-kit/i18n"
+	kit "github.com/castrowithcee/qatlas-kit/tui"
+)
+
+// The texts of the program. The IDs are stable and untranslated; a text names the key of an action as
+// "{action}", so a rebinding shows in every text.
+const (
+	textProduct kit.TextID = "argus.product"
+
+	textAreaProjects kit.TextID = "argus.area.projects"
+	textAreaTests    kit.TextID = "argus.area.tests"
+	textAreaCode     kit.TextID = "argus.area.code"
+
+	textEmptyProjects kit.TextID = "argus.empty.projects"
+	textEmptyTests    kit.TextID = "argus.empty.tests"
+	textEmptyCode     kit.TextID = "argus.empty.code"
+
+	textKeyArea     kit.TextID = "argus.key.area"
+	textKeyTheme    kit.TextID = "argus.key.theme"
+	textKeyLanguage kit.TextID = "argus.key.language"
+	textHintStep    kit.TextID = "argus.hint.step"
+
+	textStatusTheme    kit.TextID = "argus.status.theme"
+	textStatusLanguage kit.TextID = "argus.status.language"
+	textTooSmall       kit.TextID = "argus.toosmall"
+)
+
+// catalog returns the texts of the program in English and German.
+func catalog() i18n.Catalogs[kit.TextID] {
+	return i18n.Catalogs[kit.TextID]{
+		i18n.English: {
+			textProduct:        "qargus",
+			textAreaProjects:   "Projects",
+			textAreaTests:      "Tests",
+			textAreaCode:       "Code",
+			textEmptyProjects:  "No projects yet.\nProjects will be listed here.",
+			textEmptyTests:     "No tests yet.\nTests will be listed here.",
+			textEmptyCode:      "No code yet.\nThe code of a project will be shown here.",
+			textKeyArea:        "open area",
+			textKeyTheme:       "switch theme",
+			textKeyLanguage:    "switch language",
+			textHintStep:       "change area",
+			textStatusTheme:    "theme: %s",
+			textStatusLanguage: "language: %s",
+			textTooSmall:       "The terminal is too small.",
+		},
+		i18n.German: {
+			textProduct:        "qargus",
+			textAreaProjects:   "Projekte",
+			textAreaTests:      "Tests",
+			textAreaCode:       "Code",
+			textEmptyProjects:  "Noch keine Projekte.\nProjekte werden hier aufgelistet.",
+			textEmptyTests:     "Noch keine Tests.\nTests werden hier aufgelistet.",
+			textEmptyCode:      "Noch kein Code.\nDer Code eines Projekts erscheint hier.",
+			textKeyArea:        "Bereich öffnen",
+			textKeyTheme:       "Thema wechseln",
+			textKeyLanguage:    "Sprache wechseln",
+			textHintStep:       "Bereich wechseln",
+			textStatusTheme:    "Thema: %s",
+			textStatusLanguage: "Sprache: %s",
+			textTooSmall:       "Das Terminal ist zu klein.",
+		},
+	}
+}

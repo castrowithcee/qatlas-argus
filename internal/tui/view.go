@@ -1,0 +1,112 @@
+package tui
+
+import (
+	"strings"
+
+	tea "charm.land/bubbletea/v2"
+
+	kit "github.com/castrowithcee/qatlas-kit/tui"
+	"github.com/castrowithcee/qatlas-kit/uiprefs"
+)
+
+// current is the open area.
+func (m *model) current() area {
+	for _, a := range m.areas {
+		if a.ID == m.area {
+			return a
+		}
+	}
+	return m.areas[0]
+}
+
+// save keeps the settings of the device; a failure shows as a message and leaves the change in force.
+func (m *model) save() {
+	if err := uiprefs.Save(uiprefs.Path(m.dir), m.prefs, m.schema); err != nil {
+		m.message = &kit.Message{Kind: kit.MessageError, Text: err.Error()}
+	}
+}
+
+func (m *model) openHelp() {
+	h, err := kit.NewHelp(kit.HelpSpec{
+		Pages: helpPages(), Lang: uiprefs.Language(m.prefs.Language),
+		Keys: kit.HelpKeys{Left: actLeft, Right: actRight, Up: actUp, Down: actDown, PageUp: actPageUp,
+			PageDown: actPageDown, First: actFirst, Last: actLast, Back: actBack, Help: actHelp,
+			Outline: actOutline, Enter: actEnter, Search: actSearch},
+	}, m.keys, m.text)
+	if err != nil {
+		m.message = &kit.Message{Kind: kit.MessageError, Text: err.Error()}
+		return
+	}
+	h.OpenScreen(string(m.area))
+	m.help = h
+}
+
+// footerHints name the keys of the screen; help and quit always stay.
+func (m *model) footerHints() []kit.Hint {
+	return []kit.Hint{
+		{Action: actLeft, Label: textHintStep, Kind: kit.HintNavigation},
+		{Action: actRight, Label: textHintStep, Kind: kit.HintNavigation},
+		{Action: actTheme, Label: textKeyTheme, Priority: 2},
+		{Action: actLanguage, Label: textKeyLanguage, Priority: 2},
+		{Action: actHelp, Label: kit.TextKeyHelp, Kind: kit.HintAlways},
+		{Action: actQuit, Label: kit.TextKeyQuit, Kind: kit.HintAlways},
+	}
+}
+
+func (m *model) frameSpec() kit.FrameSpec {
+	// A mark is a click target of the switch it names.
+	mark := func(id kit.TextID, value string, action kit.ActionID) kit.StatusMark {
+		return kit.StatusMark{Text: m.text.Lookup(id, value), Short: []string{value}, Action: action}
+	}
+	return kit.FrameSpec{
+		Width: m.width, Height: m.height, FooterRows: m.prefs.FooterRows,
+		Product: m.text.Lookup(textProduct),
+		Status: []kit.StatusMark{
+			mark(textStatusTheme, m.prefs.Theme, actTheme),
+			mark(textStatusLanguage, m.prefs.Language, actLanguage),
+		},
+		Areas: kitAreas(m.areas), ActiveArea: m.area, ActiveTab: mainTab,
+		Focus: kit.ZoneTabs, Input: kit.InputNavigation,
+		Message: m.message, Footer: m.footerHints(),
+	}
+}
+
+// refresh draws the screen once and keeps its click targets. The mouse map is off where the mouse is
+// switched off and where the terminal is too small.
+func (m *model) refresh() {
+	if m.width < minWidth || m.height < minHeight {
+		m.view = m.text.Lookup(textTooSmall)
+		m.mouse = kit.NewMouseMap(nil, false)
+		return
+	}
+	spec := m.frameSpec()
+	spec.Workspace = strings.Join([]string{"", m.text.Lookup(m.current().empty)}, "\n")
+	view, targets := m.frame.Render(m.styles, spec)
+	if m.help != nil {
+		view, targets = m.drawHelp(spec, view)
+	}
+	m.view = m.styles.Paint(view, m.width, m.height)
+	m.mouse = kit.NewMouseMap(targets, m.prefs.MouseEnabled)
+}
+
+// drawHelp draws the help over the dimmed screen where it fits, else in the workspace with its keys in the
+// footer.
+func (m *model) drawHelp(spec kit.FrameSpec, screen string) (string, []kit.Target) {
+	if view, targets, ok := m.help.Overlay(m.styles, screen, m.width, m.height, kit.Rect{Width: m.width, Height: m.height}); ok {
+		return view, targets
+	}
+	spec.Footer, spec.Input, spec.Message = m.help.Hints(), m.help.Input(), nil
+	room := m.frame.Workspace(spec)
+	spec.Workspace, _ = m.help.View(m.styles, room.Width, room.Height)
+	view, _ := m.frame.Render(m.styles, spec)
+	return view, nil
+}
+
+func (m *model) View() tea.View {
+	v := tea.NewView(m.view)
+	v.AltScreen = true
+	if m.prefs.MouseEnabled {
+		v.MouseMode = tea.MouseModeCellMotion
+	}
+	return v
+}
