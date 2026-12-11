@@ -158,7 +158,9 @@ func (h *Handle) open() error {
 	if free, err := tryLock(h.lock); err != nil || !free {
 		return errors.Join(errors.New("the lock of the new run is taken"), err)
 	}
-	h.log, err = os.OpenFile(h.run.Log, os.O_WRONLY|os.O_CREATE|os.O_EXCL|os.O_APPEND, 0o600)
+	// Not O_APPEND: on Windows that opens the file for appending only, and the MSYS shells that just and make
+	// start there cannot write to such a handle. Every process of the run shares the one offset anyway.
+	h.log, err = os.OpenFile(h.run.Log, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
 	return err
 }
 
