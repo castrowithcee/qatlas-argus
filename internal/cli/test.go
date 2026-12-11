@@ -15,6 +15,7 @@ import (
 	"github.com/castrowithcee/qatlas-kit/output"
 
 	"github.com/castrowithcee/qatlas-argus/internal/core"
+	"github.com/castrowithcee/qatlas-argus/internal/core/results"
 	"github.com/castrowithcee/qatlas-argus/internal/core/runs"
 )
 
@@ -74,7 +75,8 @@ func newTestRun(program *cobracli.Program, exit *int) *cobra.Command {
 					return err
 				}
 				*exit = runExit(r)
-				return errors.Join(followErr, encodeRun(c, program, r))
+				res, rerr := runs.Result(c.Context(), s, r.ID)
+				return errors.Join(followErr, rerr, encodeRun(c, program, r, res))
 			})
 		},
 	}
@@ -93,7 +95,11 @@ func newTestCancel(program *cobracli.Program) *cobra.Command {
 				if err != nil {
 					return testFailure(err)
 				}
-				return encodeRun(c, program, r)
+				res, err := runs.Result(c.Context(), s, r.ID)
+				if err != nil {
+					return testFailure(err)
+				}
+				return encodeRun(c, program, r, res)
 			})
 		},
 	}
@@ -112,7 +118,7 @@ func runExit(r runs.Run) int {
 	return 1
 }
 
-func encodeRun(c *cobra.Command, program *cobracli.Program, r runs.Run) error {
+func encodeRun(c *cobra.Command, program *cobracli.Program, r runs.Run, res *results.Result) error {
 	var code, ended any
 	if r.ExitCode != nil {
 		code = *r.ExitCode
@@ -120,12 +126,13 @@ func encodeRun(c *cobra.Command, program *cobracli.Program, r runs.Run) error {
 	if !r.Ended.IsZero() {
 		ended = stamp(r.Ended)
 	}
-	return output.Encode(c.OutOrStdout(), program.Format(), output.Object{Fields: []output.Field{
+	fields := []output.Field{
 		{Name: "id", Value: r.ID}, {Name: "project", Value: r.Project}, {Name: "recipe", Value: r.Recipe},
 		{Name: "runner", Value: r.Runner}, {Name: "state", Value: string(r.State)}, {Name: "exit_code", Value: code},
 		{Name: "started", Value: stamp(r.Started)}, {Name: "ended", Value: ended},
 		{Name: "duration_ms", Value: r.Duration(time.Now()).Milliseconds()}, {Name: "log", Value: r.Log},
-	}})
+	}
+	return output.Encode(c.OutOrStdout(), program.Format(), output.Object{Fields: append(fields, resultFields(res)...)})
 }
 
 // testFailure gives the errors of test runs their next step.

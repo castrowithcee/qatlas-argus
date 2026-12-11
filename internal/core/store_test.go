@@ -151,6 +151,45 @@ func TestDatabaseBeforeRunsIsMigrated(t *testing.T) {
 	}
 }
 
+// TestDatabaseBeforeResultsIsMigrated opens a database as the release before the test results wrote it, with a
+// project and a run, and checks that both stay and the pattern and the results arrive.
+func TestDatabaseBeforeResultsIsMigrated(t *testing.T) {
+	dir := useTempDir(t)
+	old := fstest.MapFS{}
+	for _, name := range []string{"0001_projects.sql", "0002_code_history.sql", "0003_runs.sql"} {
+		b, err := fs.ReadFile(migrationFiles, "migrations/"+name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		old[name] = &fstest.MapFile{Data: b}
+	}
+	db, err := sqlite.Open(filepath.Join(dir, dbFile), sqlite.Options{Migrations: old})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = db.SQL().Exec(`INSERT INTO projects (id, name, path, created_at) VALUES ('a', 'demo', '/x', '2026-01-01T00:00:00Z');
+		INSERT INTO runs (id, project_id, recipe, runner, started_at, state, log_path) VALUES ('r', 'a', 'check', 'just', '2026-01-01T00:00:00Z', 'passed', '/x.log')`)
+	if cerr := db.Close(); err != nil || cerr != nil {
+		t.Fatal(err, cerr)
+	}
+	s, err := OpenStore()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = s.Close() })
+	p, err := s.FindProject(context.Background(), "demo")
+	if err != nil || p.JUnit != "" {
+		t.Fatalf("project %+v, err %v", p, err)
+	}
+	if p, err = s.SetJUnit(context.Background(), "demo", "out/*.xml"); err != nil || p.JUnit != "out/*.xml" {
+		t.Fatalf("set: %+v, err %v", p, err)
+	}
+	var runs, results int
+	if err := s.SQL().QueryRow("SELECT (SELECT count(*) FROM runs), (SELECT count(*) FROM run_results)").Scan(&runs, &results); err != nil || runs != 1 || results != 0 {
+		t.Fatalf("runs %d, results %d, err %v", runs, results, err)
+	}
+}
+
 func TestWriteRollsBackOnError(t *testing.T) {
 	useTempDir(t)
 	s, err := OpenStore()

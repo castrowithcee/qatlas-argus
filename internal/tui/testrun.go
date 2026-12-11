@@ -28,6 +28,7 @@ const (
 	noTestDialog = iota
 	startDialog
 	cancelDialog
+	junitDialog
 )
 
 type testTickMsg struct{}
@@ -82,6 +83,8 @@ func (m *model) openCancel() {
 func (m *model) testDialogAnswer(answer kit.ActionID) tea.Cmd {
 	pv := m.projects
 	switch {
+	case pv.testDialog == junitDialog:
+		return m.junitAnswer(answer)
 	case answer == actBack:
 	case answer == actEnter && pv.testDialog == startDialog:
 		o, _ := m.marked()

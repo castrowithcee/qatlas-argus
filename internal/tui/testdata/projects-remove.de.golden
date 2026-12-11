@@ -15,10 +15,10 @@ Name:   ║ [ Entfernen ]  [ enter Abbrechen ]                           ║
 Pfad:   ║ y Entfernen  esc/enter Abbrechen                             ║        
 Git:    ╚══════════════════════════════════════════════════════════════╝        
 Runner:   just, make                                                            
+JUnit:    nicht gesetzt                                                         
 Rezepte:                                                                        
   just  build target=all +files  Build the shop                                 
   just  check                                                                   
   make  all  Build everything                                                   
-                                                                                
                                                                                 
 ? Hilfe  q Beenden  n Projekt hinzufügen  d Projekt entfernen  g Test starten   

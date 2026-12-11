@@ -149,7 +149,7 @@ func TestRecipesInDetail(t *testing.T) {
 	}
 	m.refresh()
 	view := ansi.Strip(m.view)
-	if strings.Contains(m.view, "\x1b[2J") || !strings.Contains(view, "just is not installed") || !strings.Contains(view, "… and 3 more") {
+	if strings.Contains(m.view, "\x1b[2J") || !strings.Contains(view, "just is not installed") || !strings.Contains(view, "… and 4 more") {
 		t.Fatalf("unexpected recipes:\n%s", view)
 	}
 }

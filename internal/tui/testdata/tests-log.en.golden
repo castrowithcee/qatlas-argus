@@ -4,15 +4,15 @@ qargus                                        theme: terminal  language: english
 Test:     shop › just check                                                     
 State:    failed · 01:35                                                        
 Exit:     1                                                                     
+Tests:    41 passed, 2 failed, 1 skipped                                        
 Log:      /home/example/.qatlas/argus/logs/2b3c4d5e6f7a.log                     
+Failed:   shop.cart.CartTest › removes an item                                  
+Failed:   shop.pay › refuses a \x1b[31mbad\a card                               
                                                                                 
 compiling shop                                                                  
 ok   shop/cart  0.4s                                                            
 evil\abell                                                                      
 --- FAIL: TestCheckout                                                          
-                                                                                
-                                                                                
-                                                                                
                                                                                 
                                                                                 
                                                                                 

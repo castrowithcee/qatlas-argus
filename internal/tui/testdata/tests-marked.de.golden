@@ -19,6 +19,6 @@ Frühere Läufe: 3
 Test:     shop › just check                                                     
 Zustand:  fehlgeschlagen · 01:35                                                
 Exitcode: 1                                                                     
+Tests:    41 bestanden, 2 fehlgeschlagen, 1 übersprungen                        
 Log:      /home/example/.qatlas/argus/logs/2b3c4d5e6f7a.log                     
-                                                                                
 t Thema wechseln  l Sprache wechseln  ? Hilfe  q Beenden  enter Log ansehen     

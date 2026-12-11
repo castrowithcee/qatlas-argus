@@ -11,6 +11,7 @@ import (
 
 	kit "github.com/castrowithcee/qatlas-kit/tui"
 
+	"github.com/castrowithcee/qatlas-argus/internal/core/results"
 	"github.com/castrowithcee/qatlas-argus/internal/core/runs"
 )
 
@@ -43,6 +44,8 @@ type testsView struct {
 	err     string
 	// log is the open log; nil shows the list.
 	log *logView
+	// results keeps the result read for each ended run, nil where it has none.
+	results map[string]*results.Result
 }
 
 // logView is the end of the log of one run.
@@ -199,6 +202,7 @@ func (m *model) runHeader(r runs.Run, elapsed time.Duration) string {
 	if r.ExitCode != nil {
 		lines = append(lines, m.text.Lookup(textTestExit, *r.ExitCode))
 	}
+	lines = append(lines, m.resultLines(r, false)...)
 	return escapeLines(append(lines, m.text.Lookup(textTestLog, r.Log)))
 }
 
@@ -206,6 +210,9 @@ func (m *model) runHeader(r runs.Run, elapsed time.Duration) string {
 // and every other control character is escaped.
 func (m *model) runScreen(room kit.Rect, r runs.Run, elapsed time.Duration, log []string) string {
 	head := m.runHeader(r, elapsed) + "\n"
+	if res := m.resultLines(r, true); len(res) > 1 {
+		head += escapeLines(res[1:]) + "\n"
+	}
 	if len(log) == 0 {
 		log = []string{m.text.Lookup(textTestNoOutput)}
 	}
