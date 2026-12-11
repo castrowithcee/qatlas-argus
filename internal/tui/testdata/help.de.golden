@@ -4,21 +4,21 @@ qargus                                         Thema: terminal  Sprache: deutsch
   ║                                                                          ║  
   ║ Bereiche                                                                 ║  
   ║ qargus macht eine Codebasis und ihre Tests sichtbar. Der Bereich         ║  
-  ║ Projekte listet deine Projekte, Tests und Code sind noch leer.           ║  
+  ║ Projekte listet deine Projekte, Code zeigt ihre Dateien, Tests ist noch  ║  
+  ║ leer.                                                                    ║  
   ║                                                                          ║  
   ║ • Öffne einen Bereich mit seiner Ziffer (1-3) oder gehe mit ← und →      ║  
   ║   durch sie.                                                             ║  
   ║ • Füge in Projekte mit n ein Projekt hinzu und entferne eins mit d. Gehe ║  
   ║   mit ↑ und ↓ durch die Liste. Beim Entfernen bleiben die Dateien des    ║  
   ║   Projekts erhalten.                                                     ║  
-  ║ • Starte mit s ein Rezept des markierten Projekts als Test. Der Test     ║  
+  ║ • Starte mit g ein Rezept des markierten Projekts als Test. Der Test     ║  
   ║   zeigt seine Laufzeit und das Ende seines Logs. x bricht ihn ab und     ║  
   ║   beendet alle seine Prozesse, esc führt nach dem Ende zurück zur Liste. ║  
-  ║ • Wechsle das Thema mit t und die Sprache mit l. Beides gilt für dieses  ║  
-  ║   Gerät.                                                                 ║  
-  ║ • Beende mit q.                                                          ║  
+  ║ • In Code ändert s die Reihenfolge der Dateien. h wechselt zu den        ║  
+  ║   aufgezeichneten Commits, dort setzt b den Commit, mit dem verglichen   ║  
+  ║ Zeilen 1-17 von 21                                                       ║  
   ║                                                                          ║  
   ║ o Übersicht  / Suchen  ←/→ Thema  ↑/↓ Scrollen  esc/? Schließen          ║  
   ╚══════════════════════════════════════════════════════════════════════════╝  
-                                                                                
-? Hilfe  q Beenden  n Projekt hinzufügen  d Projekt entfernen  s Test starten   
+? Hilfe  q Beenden  n Projekt hinzufügen  d Projekt entfernen  g Test starten   

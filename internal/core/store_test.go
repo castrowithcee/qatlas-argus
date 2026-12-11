@@ -241,3 +241,34 @@ func TestTwoProcessesWriteConcurrently(t *testing.T) {
 		t.Fatalf("projects = %d, want %d", n, 2*perProcess)
 	}
 }
+
+// TestOlderDatabaseIsMigratedDirectly opens a database in the state of the first migration, with data, and
+// expects the current schema to take it over.
+func TestOlderDatabaseIsMigratedDirectly(t *testing.T) {
+	dir := useTempDir(t)
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	first, err := migrationFiles.ReadFile("migrations/0001_projects.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	old, err := sqlite.Open(filepath.Join(dir, dbFile), sqlite.Options{
+		Migrations: fstest.MapFS{"0001_projects.sql": {Data: first}}, Label: "qargus"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := old.SQL().Exec(`INSERT INTO projects (id, name, path, created_at) VALUES ('p1', 'shop', '/srv/shop', '2026-01-01T00:00:00Z')`); err != nil {
+		t.Fatal(err)
+	}
+	old.Close()
+	s, err := OpenStore()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	var n int
+	if err := s.SQL().QueryRow(`SELECT (SELECT count(*) FROM projects) + (SELECT count(*) FROM code_commits)`).Scan(&n); err != nil || n != 1 {
+		t.Fatalf("projects + commits = %d, %v", n, err)
+	}
+}

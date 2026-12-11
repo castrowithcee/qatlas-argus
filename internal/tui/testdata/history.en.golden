@@ -1,0 +1,24 @@
+qargus                                        theme: terminal  language: english
+>  Projects   Tests  [Code]                                                     
+────────────────────────────────────────────────────────────────────────────────
+Project:  shop                                                                  
+History:  3 commits recorded                                                    
+Compare:  with the previous commit (h shows the files)                          
+                                                                                
+  COMMIT    DATE        LINES  CODE  COMM.  COMM. %  SUBJECT                    
+  ──────────────────────────────────────────────────────────                    
+> 519fd8c1  2026-01-02      8     3      2    40.0%  third                      
+  a61283b7  2026-01-02      7     3      2    40.0%  second                     
+  c380169f  2026-01-02      2     1      0     0.0%  first                      
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+Compare:  a61283b7 to 519fd8c1, 1 files changed                                 
+Total:    lines +1, code +0, comment +0, blank +0                               
+  changed notes.txt: lines +1, code +0, comm. +0                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+t switch theme  l switch language  ? help  q quit  h history  b compare base    

@@ -42,7 +42,7 @@ func TestGoldenTestRun(t *testing.T) {
 		}
 		shape(m)
 		m.Update(tea.KeyPressMsg{Code: tea.KeyEnd})
-		press(m, "s")
+		press(m, "g")
 		typeText(m, "ch")
 		checkGolden(t, "test-start."+lang.code+".golden", m)
 		m.Update(tea.KeyPressMsg{Code: tea.KeyEscape})
@@ -85,7 +85,7 @@ func TestStartAndCancelFromProject(t *testing.T) {
 	press(m, "n")
 	typeText(m, dir)
 	enter(m)
-	press(m, "s")
+	press(m, "g")
 	typeText(m, "slow")
 	enter(m)
 	if m.test == nil || m.test.handle == nil {

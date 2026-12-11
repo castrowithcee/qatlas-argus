@@ -1,0 +1,82 @@
+package tui
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/charmbracelet/x/ansi"
+
+	"github.com/castrowithcee/qatlas-kit/uiprefs"
+)
+
+// codeModel is a model on the area Code with the invented project "shop" marked.
+func codeModel(t *testing.T, files map[string]string) *model {
+	t.Helper()
+	m := newTestModel(t)
+	t.Cleanup(func() { _ = m.close() })
+	dir := t.TempDir()
+	for name, text := range files {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := m.store.SQL().Exec(`INSERT INTO projects (id, name, path, created_at) VALUES ('p1', 'shop', ?, '2026-01-02T03:04:05Z')`, dir); err != nil {
+		t.Fatal(err)
+	}
+	m.reloadProjects()
+	press(m, "3")
+	return m
+}
+
+var inventedFiles = map[string]string{
+	"main.go":   "// Package main is invented.\n// It greets.\npackage main\n\n/*\nA longer note\nabout the greeting.\n*/\nfunc main() {\n\tprintln(\"// hello\") // say it\n}\n",
+	"tool.py":   "# helper\nx = 1\n",
+	"notes.txt": "plain\n\ntext\n",
+}
+
+func TestGoldenCode(t *testing.T) {
+	for _, lang := range []struct{ code, pref string }{{"en", uiprefs.LanguageEnglish}, {"de", uiprefs.LanguageGerman}} {
+		m := codeModel(t, inventedFiles)
+		m.prefs.Language = lang.pref
+		if err := m.rebuildText(); err != nil {
+			t.Fatal(err)
+		}
+		m.reloadCode()
+		m.refresh()
+		checkGolden(t, "code."+lang.code+".golden", m)
+		press(m, "s")
+		press(m, "s")
+		checkGolden(t, "code-sorted."+lang.code+".golden", m)
+	}
+}
+
+func TestCodeWithoutProjectIsEmpty(t *testing.T) {
+	m := newTestModel(t)
+	t.Cleanup(func() { _ = m.close() })
+	press(m, "3")
+	if !strings.Contains(m.view, "No project marked.") {
+		t.Fatalf("the empty view is missing:\n%s", m.view)
+	}
+}
+
+func TestCodeSortKeepsTheMarkedFile(t *testing.T) {
+	m := codeModel(t, inventedFiles)
+	if f, _ := m.markedFile(); f.Path != "main.go" {
+		t.Fatalf("marked %q, want the longest file", f.Path)
+	}
+	press(m, "s") // code lines: main.go still first
+	press(m, "s") // comment lines
+	press(m, "s") // blank lines
+	if f, _ := m.markedFile(); f.Path != "main.go" {
+		t.Fatalf("the mark left its file: %q", f.Path)
+	}
+}
+
+func TestCodeControlCharactersStayOutOfTheScreen(t *testing.T) {
+	m := codeModel(t, map[string]string{"a.go": "// evil \x1b[2J \x07 text\npackage a\n"})
+	if strings.Contains(m.view, "\x1b[2J") || strings.Contains(m.view, "\x07") || !strings.Contains(ansi.Strip(m.view), `\x1b[2J`) {
+		t.Fatalf("a control character of a comment reached the screen:\n%q", m.view)
+	}
+}

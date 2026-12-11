@@ -61,6 +61,14 @@ func (m *model) footerHints() []kit.Hint {
 	default:
 		hints = append(hints, kit.Hint{Action: actBack, Label: kit.TextKeyBack})
 	}
+	if m.area == areaCode {
+		hints = append(hints, kit.Hint{Action: actHistory, Label: textHintHistory})
+		if m.code.hist.on {
+			hints = append(hints, kit.Hint{Action: actMark, Label: textHintMark})
+		} else {
+			hints = append(hints, kit.Hint{Action: actSort, Label: textHintSort})
+		}
+	}
 	return hints
 }
 
@@ -92,8 +100,11 @@ func (m *model) refresh() {
 	}
 	spec := m.frameSpec()
 	spec.Workspace = strings.Join([]string{"", m.text.Lookup(m.current().empty)}, "\n")
-	if m.area == areaProjects {
+	switch m.area {
+	case areaProjects:
 		spec.Workspace = m.projectsWorkspace(m.frame.Workspace(spec))
+	case areaCode:
+		spec.Workspace = m.codeWorkspace(m.frame.Workspace(spec))
 	}
 	view, targets := m.frame.Render(m.styles, spec)
 	switch {
