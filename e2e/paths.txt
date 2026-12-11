@@ -1,3 +1,4 @@
 # Pull requests that change a path matching the pattern run the listed sections as the check "scenarios".
 # One rule per line: <extended regex without spaces> <sections...>. Later tasks add rules here.
 ^(e2e/|scripts/test-run$|justfile$|internal/cli/|\.github/workflows/ci\.yml$) basics fixtures
+^(internal/cli/update|internal/release/|internal/releasefake/|internal/core/transitions|e2e/fakerelease/|release\.json$|\.github/release-allowed-signers$) update
