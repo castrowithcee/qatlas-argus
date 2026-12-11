@@ -1,0 +1,24 @@
+qargus                                        theme: terminal  language: english
+>  Projects  [Tests]  Code                                                      
+────────────────────────────────────────────────────────────────────────────────
+Running tests: 1                                                                
+Earlier runs: 3                                                                 
+                                                                                
+  PROJECT  RECIPE  STATE     TIME  EXIT  STARTED                                
+  ───────────────────────────────────────────────────────                       
+  shop     check   running  01:12        2026-01-02 04:02                       
+> shop     check   failed   01:35     1  2026-01-02 03:04                       
+  blog     build   passed   00:03     0  2026-01-02 02:04                       
+  blog     build   lost     01:00        2026-01-02 01:04                       
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+Test:     shop › just check                                                     
+State:    failed · 01:35                                                        
+Exit:     1                                                                     
+Log:      /home/example/.qatlas/argus/logs/2b3c4d5e6f7a.log                     
+                                                                                
+t switch theme  l switch language  ? help  q quit  enter show log               

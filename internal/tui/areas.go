@@ -20,7 +20,7 @@ func areas() []area {
 	}
 	return []area{
 		one(areaProjects, textAreaProjects, textEmptyProjects),
-		one("tests", textAreaTests, textEmptyTests),
+		one(areaTests, textAreaTests, textEmptyTests),
 		one(areaCode, textAreaCode, textEmptyCode),
 	}
 }

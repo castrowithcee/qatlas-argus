@@ -24,6 +24,7 @@ type model struct {
 	store    *core.Store
 	projects *projectsView
 	test     *testView
+	tests    *testsView
 	code     *codeView
 	prefs    uiprefs.Prefs
 	schema   uiprefs.Schema
@@ -72,7 +73,7 @@ func newModel(dir string, profile kit.ColorProfile, charset kit.CharsetMode) (*m
 	if err != nil {
 		return nil, err
 	}
-	m := &model{dir: dir, store: store, projects: &projectsView{recipes: map[string]core.Recipes{}}, code: &codeView{sortBy: 1, hist: &historyView{}}, prefs: prefs, schema: schema, areas: as, themes: themes, keys: keys, profile: profile,
+	m := &model{dir: dir, store: store, projects: &projectsView{recipes: map[string]core.Recipes{}}, code: &codeView{sortBy: 1, hist: &historyView{}}, tests: &testsView{}, prefs: prefs, schema: schema, areas: as, themes: themes, keys: keys, profile: profile,
 		charset: charset, area: kit.AreaID(prefs.Start)}
 	if err := m.rebuildText(); err != nil {
 		_ = store.Close()
@@ -82,8 +83,11 @@ func newModel(dir string, profile kit.ColorProfile, charset kit.CharsetMode) (*m
 		m.message = &kit.Message{Kind: kit.MessageWarning, Text: warnings[0].Format(m.text)}
 	}
 	m.restyle()
-	if m.area == areaCode {
+	switch m.area {
+	case areaCode:
 		m.reloadCode()
+	case areaTests:
+		m.reloadTests()
 	}
 	return m, nil
 }
@@ -106,8 +110,12 @@ func (m *model) rebuildText() error {
 	if m.code.hist.list, err = newHistoryList(m); err != nil {
 		return err
 	}
+	if m.tests.list, err = newTestsList(m); err != nil {
+		return err
+	}
 	m.reloadProjects()
 	m.fillCode()
+	m.fillTests()
 	m.reloadHistory()
 	return nil
 }
@@ -130,9 +138,9 @@ func (m *model) restyle() {
 
 func (m *model) Init() tea.Cmd {
 	if m.themes.AsksTerminalColors(m.prefs.Theme, m.profile) {
-		return tea.Batch(tea.RequestForegroundColor, tea.RequestBackgroundColor)
+		return tea.Batch(testsTick(), tea.RequestForegroundColor, tea.RequestBackgroundColor)
 	}
-	return nil
+	return testsTick()
 }
 
 func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
@@ -159,6 +167,8 @@ func (m *model) handle(msg tea.Msg) tea.Cmd {
 		m.takeTerminalColors()
 	case tea.KeyPressMsg:
 		return m.key(msg)
+	case testsTickMsg:
+		return m.testsMsg()
 	case testTickMsg, testEndedMsg:
 		return m.testMsg(msg)
 	case tea.MouseClickMsg:
@@ -240,7 +250,7 @@ func (m *model) run(action kit.ActionID, key string) tea.Cmd {
 		m.openHelp()
 	case actStart, actCancel, actBack, actSort, actHistory, actMark:
 		m.areaKey(action)
-	case actAdd, actRemove, actUp, actDown, actPageUp, actPageDown, actFirst, actLast:
+	case actEnter, actAdd, actRemove, actUp, actDown, actPageUp, actPageDown, actFirst, actLast:
 		m.projectsAction(action)
 	}
 	return nil
@@ -254,13 +264,19 @@ func (m *model) setArea(id kit.AreaID) {
 		m.reloadProjects()
 	case areaCode:
 		m.reloadCode()
+	case areaTests:
+		m.reloadTests()
 	}
 }
 
 // projectsAction runs the keys of the area Projects; they do nothing in the other areas.
 func (m *model) projectsAction(action kit.ActionID) {
-	if m.area == areaCode {
+	switch m.area {
+	case areaCode:
 		m.codeAction(action)
+		return
+	case areaTests:
+		m.testsAction(action)
 		return
 	}
 	if m.area != areaProjects || m.test != nil {
@@ -288,6 +304,12 @@ func (m *model) areaKey(action kit.ActionID) {
 
 // testAction runs the keys of a test run in the area Projects.
 func (m *model) testAction(action kit.ActionID) {
+	if m.area == areaTests {
+		if action == actBack {
+			m.testsAction(action)
+		}
+		return
+	}
 	if m.area != areaProjects {
 		return
 	}

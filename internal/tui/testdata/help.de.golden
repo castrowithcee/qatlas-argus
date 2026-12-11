@@ -4,8 +4,8 @@ qargus                                         Thema: terminal  Sprache: deutsch
   ║                                                                          ║  
   ║ Bereiche                                                                 ║  
   ║ qargus macht eine Codebasis und ihre Tests sichtbar. Der Bereich         ║  
-  ║ Projekte listet deine Projekte, Code zeigt ihre Dateien, Tests ist noch  ║  
-  ║ leer.                                                                    ║  
+  ║ Projekte listet deine Projekte, Tests zeigt die laufenden Tests und      ║  
+  ║ frühere Läufe, Code zeigt ihre Dateien.                                  ║  
   ║                                                                          ║  
   ║ • Öffne einen Bereich mit seiner Ziffer (1-3) oder gehe mit ← und →      ║  
   ║   durch sie.                                                             ║  
@@ -15,9 +15,9 @@ qargus                                         Thema: terminal  Sprache: deutsch
   ║ • Starte mit g ein Rezept des markierten Projekts als Test. Der Test     ║  
   ║   zeigt seine Laufzeit und das Ende seines Logs. x bricht ihn ab und     ║  
   ║   beendet alle seine Prozesse, esc führt nach dem Ende zurück zur Liste. ║  
-  ║ • In Code ändert s die Reihenfolge der Dateien. h wechselt zu den        ║  
-  ║   aufgezeichneten Commits, dort setzt b den Commit, mit dem verglichen   ║  
-  ║ Zeilen 1-17 von 21                                                       ║  
+  ║ • In Tests stehen die laufenden Tests aller Projekte zuerst, dann        ║  
+  ║   frühere Läufe mit Zustand, Dauer und Exitcode. enter öffnet das Log    ║  
+  ║ Zeilen 1-17 von 25                                                       ║  
   ║                                                                          ║  
   ║ o Übersicht  / Suchen  ←/→ Thema  ↑/↓ Scrollen  esc/? Schließen          ║  
   ╚══════════════════════════════════════════════════════════════════════════╝  

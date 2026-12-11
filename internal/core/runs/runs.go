@@ -79,15 +79,20 @@ type rowQuerier interface {
 }
 
 func getRun(ctx context.Context, q rowQuerier, id string) (Run, error) {
-	var r Run
-	var started, ended string
-	var code sql.NullInt64
-	err := q.QueryRowContext(ctx, selectRun+` WHERE r.id = ?`, id).Scan(&r.ID, &r.ProjectID, &r.Project, &r.Recipe,
-		&r.Runner, &started, &ended, &code, &r.State, &r.PID, &r.Log)
+	r, err := scanRun(q.QueryRowContext(ctx, selectRun+` WHERE r.id = ?`, id))
 	if errors.Is(err, sql.ErrNoRows) {
 		return Run{}, fmt.Errorf("%w: no run %q", ErrNoRun, id)
 	}
-	if err != nil {
+	return r, err
+}
+
+// scanRun reads a row of selectRun.
+func scanRun(row interface{ Scan(...any) error }) (Run, error) {
+	var r Run
+	var started, ended string
+	var code sql.NullInt64
+	if err := row.Scan(&r.ID, &r.ProjectID, &r.Project, &r.Recipe, &r.Runner, &started, &ended, &code, &r.State,
+		&r.PID, &r.Log); err != nil {
 		return Run{}, err
 	}
 	r.Started, _ = time.Parse(time.RFC3339Nano, started)

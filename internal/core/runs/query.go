@@ -1,0 +1,117 @@
+package runs
+
+import (
+	"context"
+	"fmt"
+	"io"
+	"os"
+	"time"
+
+	"github.com/castrowithcee/qatlas-argus/internal/core"
+)
+
+// DefaultLimit is how many runs History returns when the filter sets no limit.
+const DefaultLimit = 20
+
+// Filter narrows History; an empty field matches every run.
+type Filter struct {
+	// Project is the name or path of a project.
+	Project string
+	Recipe  string
+	// Limit is the most runs returned; zero or less means DefaultLimit.
+	Limit int
+}
+
+// Active returns the running runs of all projects, the oldest first.
+func Active(ctx context.Context, s *core.Store) ([]Run, error) {
+	if err := MarkLost(ctx, s); err != nil {
+		return nil, err
+	}
+	return queryRuns(ctx, s, ` WHERE r.state = 'running' ORDER BY r.started_at, r.id`)
+}
+
+// History returns the runs that match the filter, the newest first.
+func History(ctx context.Context, s *core.Store, f Filter) ([]Run, error) {
+	if err := MarkLost(ctx, s); err != nil {
+		return nil, err
+	}
+	where, args := ` WHERE 1 = 1`, []any{}
+	if f.Project != "" {
+		p, err := s.FindProject(ctx, f.Project)
+		if err != nil {
+			return nil, err
+		}
+		where, args = where+` AND r.project_id = ?`, append(args, p.ID)
+	}
+	if f.Recipe != "" {
+		where, args = where+` AND r.recipe = ?`, append(args, f.Recipe)
+	}
+	if f.Limit <= 0 {
+		f.Limit = DefaultLimit
+	}
+	return queryRuns(ctx, s, where+` ORDER BY r.started_at DESC, r.id DESC LIMIT ?`, append(args, f.Limit)...)
+}
+
+func queryRuns(ctx context.Context, s *core.Store, tail string, args ...any) ([]Run, error) {
+	rows, err := s.SQL().QueryContext(ctx, selectRun+tail, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []Run
+	for rows.Next() {
+		r, err := scanRun(rows)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, r)
+	}
+	return out, rows.Err()
+}
+
+// Follow writes the log of the run to w from the byte offset from on, as it grows, and returns once the run
+// has ended and the whole log is written or ctx ends. It opens the log for reading only and takes no lock, so it
+// never blocks the process that writes.
+func Follow(ctx context.Context, s *core.Store, id string, from int64, w io.Writer) error {
+	r, err := Get(ctx, s, id)
+	if err != nil {
+		return err
+	}
+	f, err := os.Open(r.Log)
+	if err != nil {
+		return fmt.Errorf("the log of run %s: %w", id, err)
+	}
+	defer f.Close()
+	if _, err := f.Seek(from, io.SeekStart); err != nil {
+		return err
+	}
+	for {
+		// The state is read before the copy, so a run that has ended is copied out completely.
+		r, err := Get(ctx, s, id)
+		if err != nil {
+			return err
+		}
+		if _, err := io.Copy(w, f); err != nil {
+			return err
+		}
+		if r.State != Running {
+			return nil
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(pollEvery):
+		}
+	}
+}
+
+// Print writes the whole log of the run to w without holding it in memory.
+func Print(r Run, w io.Writer) error {
+	f, err := os.Open(r.Log)
+	if err != nil {
+		return fmt.Errorf("the log of run %s: %w", r.ID, err)
+	}
+	defer f.Close()
+	_, err = io.Copy(w, f)
+	return err
+}
