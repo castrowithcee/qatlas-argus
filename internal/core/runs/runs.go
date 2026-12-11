@@ -22,8 +22,10 @@ import (
 // State is the state of a run.
 type State string
 
-// The states of a run; every state but Running is final.
+// The states of a run; every state but Queued and Running is final.
 const (
+	// Queued: the run waits for a place under the budget of the machine.
+	Queued    State = "queued"
 	Running   State = "running"
 	Passed    State = "passed"
 	Failed    State = "failed"
@@ -46,7 +48,8 @@ type Run struct {
 	Project string
 	Recipe  string
 	// Runner is the task runner: "just" or "make".
-	Runner  string
+	Runner string
+	// Started is the time the run began; while it is queued, the time it was queued.
 	Started time.Time
 	// Ended is zero while the run is running.
 	Ended time.Time
@@ -56,7 +59,28 @@ type Run struct {
 	// PID is the process the runner was started as; on Linux and macOS also the id of its process group.
 	PID int
 	Log string
+	// Position is the place in the queue, 1 for the run that is next; 0 unless the run is queued.
+	Position int
+	// Reason is why a run failed, ReasonTimeout for one that ran into its time limit; empty otherwise.
+	Reason string
+	// Notice is a stable code, NoticeLimitsUnavailable for a run whose limits of CPU and memory could not be
+	// enforced; empty otherwise. NoticeText gives its English text.
+	Notice string
 }
+
+// NoticeLimitsUnavailable is the notice of a run that has limits of CPU and memory the system cannot enforce.
+const NoticeLimitsUnavailable = "limits-unavailable"
+
+// NoticeText is the English text of a notice code; an unknown code stands for itself.
+func NoticeText(code string) string {
+	if code == NoticeLimitsUnavailable {
+		return "the limits of CPU and memory could not be enforced for this run"
+	}
+	return code
+}
+
+// ReasonTimeout is the reason of a run that was ended because it ran longer than the budget allows.
+const ReasonTimeout = "timeout"
 
 // Duration is the time from the start to the end, or to now while the run is running.
 func (r Run) Duration(now time.Time) time.Duration {
@@ -71,7 +95,8 @@ func (r Run) Duration(now time.Time) time.Duration {
 func stamp(t time.Time) string { return t.UTC().Format(time.RFC3339Nano) }
 
 const selectRun = `SELECT r.id, r.project_id, COALESCE(p.name, ''), r.recipe, r.runner, r.started_at,
-	COALESCE(r.ended_at, ''), r.exit_code, r.state, COALESCE(r.pid, 0), r.log_path
+	COALESCE(r.ended_at, ''), r.exit_code, r.state, COALESCE(r.pid, 0), r.log_path,
+	COALESCE(r.reason, ''), COALESCE(r.notice, '')
 	FROM runs r LEFT JOIN projects p ON p.id = r.project_id`
 
 type rowQuerier interface {
@@ -92,7 +117,7 @@ func scanRun(row interface{ Scan(...any) error }) (Run, error) {
 	var started, ended string
 	var code sql.NullInt64
 	if err := row.Scan(&r.ID, &r.ProjectID, &r.Project, &r.Recipe, &r.Runner, &started, &ended, &code, &r.State,
-		&r.PID, &r.Log); err != nil {
+		&r.PID, &r.Log, &r.Reason, &r.Notice); err != nil {
 		return Run{}, err
 	}
 	r.Started, _ = time.Parse(time.RFC3339Nano, started)
@@ -116,9 +141,9 @@ func Get(ctx context.Context, s *core.Store, id string) (Run, error) {
 
 func lockPath(s *core.Store, id string) string { return filepath.Join(s.Dir(), "runs", id+".lock") }
 
-// MarkLost sets every running run whose owner has ended to Lost.
+// MarkLost sets every queued or running run whose owner has ended to Lost; it gives up its place in the queue.
 func MarkLost(ctx context.Context, s *core.Store) error {
-	rows, err := s.SQL().QueryContext(ctx, `SELECT id FROM runs WHERE state = 'running'`)
+	rows, err := s.SQL().QueryContext(ctx, `SELECT id FROM runs WHERE state IN ('queued', 'running')`)
 	if err != nil {
 		return err
 	}
@@ -139,7 +164,7 @@ func MarkLost(ctx context.Context, s *core.Store) error {
 	now := stamp(time.Now())
 	return s.Write(ctx, func(tx core.Tx) error {
 		for _, id := range lost {
-			if _, err := tx.ExecContext(ctx, `UPDATE runs SET state = 'lost', ended_at = ? WHERE id = ? AND state = 'running'`,
+			if _, err := tx.ExecContext(ctx, `UPDATE runs SET state = 'lost', ended_at = ? WHERE id = ? AND state IN ('queued', 'running')`,
 				now, id); err != nil {
 				return err
 			}
@@ -171,7 +196,7 @@ func ownerGone(path string) bool {
 // gives the processes the grace period.
 func cancelWait() time.Duration { return grace + 5*time.Second }
 
-// Cancel asks the owner of a running run to cancel it, waits until the run has ended and returns it.
+// Cancel asks the owner of a queued or running run to cancel it, waits until the run has ended and returns it.
 func Cancel(ctx context.Context, s *core.Store, id string) (Run, error) {
 	if err := MarkLost(ctx, s); err != nil {
 		return Run{}, err
@@ -181,7 +206,7 @@ func Cancel(ctx context.Context, s *core.Store, id string) (Run, error) {
 		if err != nil {
 			return err
 		}
-		if r.State != Running {
+		if r.State != Running && r.State != Queued {
 			return fmt.Errorf("%w: run %s has already ended as %s", ErrNotRunning, id, r.State)
 		}
 		_, err = tx.ExecContext(ctx, `UPDATE runs SET cancel_requested = 1 WHERE id = ?`, id)
@@ -193,7 +218,7 @@ func Cancel(ctx context.Context, s *core.Store, id string) (Run, error) {
 	end := time.Now().Add(cancelWait())
 	for {
 		r, err := Get(ctx, s, id)
-		if err != nil || r.State != Running {
+		if err != nil || (r.State != Running && r.State != Queued) {
 			return r, err
 		}
 		if time.Now().After(end) {

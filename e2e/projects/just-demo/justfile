@@ -9,3 +9,7 @@ red:
 # Starts a grandchild that leaves a mark unless its run is cancelled first, then waits.
 hang:
     @(sleep 5; echo leaked > "${QARGUS_E2E_MARK:-/dev/null}") & echo "hang started"; sleep 300
+
+# Takes a couple of seconds, long enough for a second run to queue behind it.
+nap:
+    @echo "nap started"; sleep 3; echo "nap done"

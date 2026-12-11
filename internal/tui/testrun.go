@@ -82,6 +82,8 @@ func (m *model) openCancel() {
 func (m *model) testDialogAnswer(answer kit.ActionID) tea.Cmd {
 	pv := m.projects
 	switch {
+	case pv.testDialog == budgetDialog:
+		return m.budgetAnswer(answer)
 	case answer == actBack:
 	case answer == actEnter && pv.testDialog == startDialog:
 		o, _ := m.marked()
@@ -126,6 +128,12 @@ func (m *model) testMsg(msg tea.Msg) tea.Cmd {
 // readTest reads the time and the end of the log; the screen shows what it read last.
 func (m *model) readTest() {
 	tv := m.test
+	if tv.handle != nil && tv.run.State == runs.Queued {
+		tv.run = tv.handle.Run()
+		if tv.run.State == runs.Queued {
+			tv.run.Position, _ = runs.Position(context.Background(), m.store, tv.run.ID)
+		}
+	}
 	tv.elapsed = tv.run.Duration(time.Now())
 	if lines, err := runs.Tail(tv.run.Log, 200); err == nil {
 		tv.lines = lines

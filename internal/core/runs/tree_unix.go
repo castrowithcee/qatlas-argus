@@ -13,8 +13,8 @@ import (
 type tree struct{ pgid int }
 
 // startTree starts cmd as the leader of a new process group, so a signal to the group reaches its children and
-// a Ctrl+C at the terminal reaches only qargus, which then cancels the run.
-func startTree(cmd *exec.Cmd) (*tree, error) {
+// a Ctrl+C at the terminal reaches only qargus, which then cancels the run. The limits are set by limitArgv.
+func startTree(cmd *exec.Cmd, _ Limits) (*tree, error) {
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	if err := cmd.Start(); err != nil {
 		return nil, err

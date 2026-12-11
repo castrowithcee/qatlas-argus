@@ -18,7 +18,7 @@ import (
 const (
 	areaTests kit.AreaID = "tests"
 	// testsHeadRows and testsDetailRows are the rows above the list and below it.
-	testsHeadRows   = 2
+	testsHeadRows   = 5
 	testsDetailRows = 5
 	// historyRuns is how many earlier runs the list holds besides the running ones.
 	historyRuns = 100
@@ -37,10 +37,11 @@ func testsTick() tea.Cmd {
 type testsView struct {
 	list *kit.List
 	runs []runs.Run
-	// running is how many of runs are running; they come first.
-	running int
-	now     time.Time
-	err     string
+	// running is how many of runs are running; they come first, then the waiting ones, then earlier runs.
+	running, waiting int
+	budget           runs.BudgetInfo
+	now              time.Time
+	err              string
 	// log is the open log; nil shows the list.
 	log *logView
 }
@@ -73,16 +74,29 @@ func newTestsList(m *model) (*kit.List, error) {
 func (m *model) reloadTests() {
 	v := m.tests
 	ctx := context.Background()
+	var err error
 	v.err, v.now = "", time.Now()
-	active, err := runs.Active(ctx, m.store)
+	var active, queue, past []runs.Run
+	v.budget, err = runs.ReadBudget(ctx, m.store)
 	if err == nil {
-		var past []runs.Run
-		if past, err = runs.History(ctx, m.store, runs.Filter{Limit: historyRuns}); err == nil {
-			v.runs, v.running = active, len(active)
-			for _, r := range past {
-				if r.State != runs.Running {
-					v.runs = append(v.runs, r)
-				}
+		active, err = runs.Active(ctx, m.store)
+	}
+	if err == nil {
+		queue, err = runs.Queue(ctx, m.store)
+	}
+	if err == nil {
+		past, err = runs.History(ctx, m.store, runs.Filter{Limit: historyRuns})
+	}
+	if err == nil {
+		v.runs, v.running, v.waiting = active, len(active), 0
+		for _, r := range queue {
+			if r.State == runs.Queued {
+				v.runs, v.waiting = append(v.runs, r), v.waiting+1
+			}
+		}
+		for _, r := range past {
+			if r.State != runs.Running && r.State != runs.Queued {
+				v.runs = append(v.runs, r)
 			}
 		}
 	}
@@ -103,7 +117,7 @@ func (m *model) fillTests() {
 			exit = strconv.Itoa(*r.ExitCode)
 		}
 		items[i] = kit.ListItem{ID: kit.ItemID(r.ID), Cells: []string{kit.Escape(r.Project), kit.Escape(r.Recipe),
-			m.text.Lookup(stateTexts[r.State]), clock(r.Duration(v.now)), exit, r.Started.Local().Format("2006-01-02 15:04")}}
+			m.stateText(r), clock(r.Duration(v.now)), exit, r.Started.Local().Format("2006-01-02 15:04")}}
 	}
 	if err := v.list.SetItems(items); err != nil {
 		m.fail(err)
@@ -162,10 +176,11 @@ func (m *model) testsAction(action kit.ActionID) {
 // testsHead names how many tests run and how many earlier runs are listed.
 func (m *model) testsHead() string {
 	v := m.tests
-	return escapeLines([]string{
+	return escapeLines(append(m.budgetHead(),
 		m.text.Lookup(textTestsRunning, v.running),
-		m.text.Lookup(textTestsEarlier, len(v.runs)-v.running),
-	})
+		m.text.Lookup(textTestsWaiting, v.waiting),
+		m.text.Lookup(textTestsEarlier, len(v.runs)-v.running-v.waiting),
+	))
 }
 
 // testsWorkspace is the content of the area: head, list and the marked run, or the open log.
@@ -178,7 +193,7 @@ func (m *model) testsWorkspace(room kit.Rect) string {
 		return m.testsHead() + "\n\n" + kit.Escape(m.text.Lookup(textCodeError, v.err))
 	}
 	if len(v.runs) == 0 {
-		return strings.Join([]string{"", m.text.Lookup(textEmptyTests)}, "\n")
+		return m.testsHead() + "\n\n" + m.text.Lookup(textEmptyTests)
 	}
 	listRows := max(room.Height-testsHeadRows-testsDetailRows-2, 3)
 	v.list.SetFocused(true)
@@ -194,10 +209,16 @@ func (m *model) testsWorkspace(room kit.Rect) string {
 func (m *model) runHeader(r runs.Run, elapsed time.Duration) string {
 	lines := []string{
 		m.text.Lookup(textTestRecipe, r.Project, r.Runner, r.Recipe),
-		m.text.Lookup(textTestState, m.text.Lookup(stateTexts[r.State]), clock(elapsed)),
+		m.text.Lookup(textTestState, m.stateText(r), clock(elapsed)),
 	}
 	if r.ExitCode != nil {
 		lines = append(lines, m.text.Lookup(textTestExit, *r.ExitCode))
+	}
+	if r.Reason == runs.ReasonTimeout {
+		lines = append(lines, m.text.Lookup(textTestReason, m.text.Lookup(textReasonTimeout)))
+	}
+	if r.Notice != "" {
+		lines = append(lines, m.text.Lookup(textTestNotice, m.noticeText(r.Notice)))
 	}
 	return escapeLines(append(lines, m.text.Lookup(textTestLog, r.Log)))
 }

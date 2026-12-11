@@ -1,7 +1,10 @@
 qargus                                         Thema: terminal  Sprache: deutsch
 >  Projekte  [Tests]  Code                                                      
 ────────────────────────────────────────────────────────────────────────────────
+Budget:   8 Tests gleichzeitig                                                  
+Je Test:  CPU unbegrenzt · Speicher unbegrenzt · Zeit 15m                       
 Laufende Tests: 1                                                               
+Wartend: 0                                                                      
 Frühere Läufe: 3                                                                
                                                                                 
   PROJEKT  REZEPT  ZUSTAND         DAUER  EXIT  GESTARTET                       
@@ -13,12 +16,9 @@ Frühere Läufe: 3
                                                                                 
                                                                                 
                                                                                 
-                                                                                
-                                                                                
-                                                                                
 Test:     shop › just check                                                     
 Zustand:  fehlgeschlagen · 01:35                                                
 Exitcode: 1                                                                     
 Log:      /home/example/.qatlas/argus/logs/2b3c4d5e6f7a.log                     
                                                                                 
-t Thema wechseln  l Sprache wechseln  ? Hilfe  q Beenden  enter Log ansehen     
+t Thema wechseln  ? Hilfe  q Beenden  w Budget ändern  enter Log ansehen        

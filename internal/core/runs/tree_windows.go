@@ -6,6 +6,7 @@ import (
 	"errors"
 	"os"
 	"os/exec"
+	"runtime"
 	"syscall"
 	"unsafe"
 
@@ -18,7 +19,7 @@ type tree struct{ job windows.Handle }
 // startTree starts cmd suspended, puts it into a new job object and only then lets it run, so no child can be
 // started outside the job. The job ends its processes when its last handle closes, also when qargus dies. The new
 // process group keeps a Ctrl+C at the console from reaching the run; qargus gets it and cancels the run.
-func startTree(cmd *exec.Cmd) (*tree, error) {
+func startTree(cmd *exec.Cmd, lim Limits) (*tree, error) {
 	job, err := windows.CreateJobObject(nil, nil)
 	if err != nil {
 		return nil, err
@@ -26,8 +27,16 @@ func startTree(cmd *exec.Cmd) (*tree, error) {
 	info := windows.JOBOBJECT_EXTENDED_LIMIT_INFORMATION{
 		BasicLimitInformation: windows.JOBOBJECT_BASIC_LIMIT_INFORMATION{LimitFlags: windows.JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE},
 	}
+	if lim.MemoryMB > 0 {
+		info.BasicLimitInformation.LimitFlags |= windows.JOB_OBJECT_LIMIT_JOB_MEMORY
+		info.JobMemoryLimit = uintptr(lim.MemoryMB) << 20
+	}
 	if _, err := windows.SetInformationJobObject(job, windows.JobObjectExtendedLimitInformation,
 		uintptr(unsafe.Pointer(&info)), uint32(unsafe.Sizeof(info))); err != nil {
+		_ = windows.CloseHandle(job)
+		return nil, err
+	}
+	if err := limitCPU(job, lim.CPUPercent); err != nil {
 		_ = windows.CloseHandle(job)
 		return nil, err
 	}
@@ -43,6 +52,27 @@ func startTree(cmd *exec.Cmd) (*tree, error) {
 		return nil, err
 	}
 	return &tree{job: job}, nil
+}
+
+// cpuRateControl is JOBOBJECT_CPU_RATE_CONTROL_INFORMATION, which x/sys/windows does not define.
+type cpuRateControl struct{ ControlFlags, CPURate uint32 }
+
+const (
+	cpuRateEnable  = 0x1
+	cpuRateHardCap = 0x4
+)
+
+// limitCPU caps the job at percent of one core. The job object counts a share of all cores in hundredths of a
+// percent, so the share is the percent divided by the number of cores, at least one hundredth.
+func limitCPU(job windows.Handle, percent int) error {
+	if percent <= 0 {
+		return nil
+	}
+	rate := min(max(uint32(percent*100/runtime.NumCPU()), 1), 10000)
+	info := cpuRateControl{ControlFlags: cpuRateEnable | cpuRateHardCap, CPURate: rate}
+	_, err := windows.SetInformationJobObject(job, windows.JobObjectCpuRateControlInformation,
+		uintptr(unsafe.Pointer(&info)), uint32(unsafe.Sizeof(info)))
+	return err
 }
 
 func assignAndResume(job windows.Handle, pid uint32) error {

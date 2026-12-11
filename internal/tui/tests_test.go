@@ -33,6 +33,12 @@ func inventRuns(m *model) {
 	m.refresh()
 }
 
+// fixBudget replaces the default budget, which follows the cores of the machine, with a fixed one.
+func fixBudget(m *model) {
+	m.tests.budget = runs.BudgetInfo{Budget: runs.Budget{MaxRuns: 8, Timeout: 15 * time.Minute}}
+	m.refresh()
+}
+
 func TestGoldenTests(t *testing.T) {
 	for _, lang := range []struct{ code, pref string }{{"en", uiprefs.LanguageEnglish}, {"de", uiprefs.LanguageGerman}} {
 		m := newTestModel(t)
@@ -41,6 +47,7 @@ func TestGoldenTests(t *testing.T) {
 			t.Fatal(err)
 		}
 		press(m, "2")
+		fixBudget(m)
 		checkGolden(t, "tests-empty."+lang.code+".golden", m)
 		inventRuns(m)
 		checkGolden(t, "tests."+lang.code+".golden", m)
