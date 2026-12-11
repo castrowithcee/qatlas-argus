@@ -1,0 +1,24 @@
+qargus                                        theme: terminal  language: english
+> [Projects]  Tests   Code                                                      
+────────────────────────────────────────────────────────────────────────────────
+Test:     shop › just check                                                     
+State:    failed · 00:08                                                        
+Reason:   time limit reached                                                    
+Notice:   the limits of CPU and memory do not apply                             
+Log:      /home/example/.qatlas/argus/logs/1a2b3c4d5e6f.log                     
+                                                                                
+No output yet.                                                                  
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+t switch theme  l switch language  ? help  q quit  esc back      ←/→ change area

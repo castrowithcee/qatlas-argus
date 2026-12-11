@@ -151,6 +151,47 @@ func TestDatabaseBeforeRunsIsMigrated(t *testing.T) {
 	}
 }
 
+// TestDatabaseBeforeQueueIsMigrated opens a database as the release with test runs wrote it and checks that its
+// runs stay, that a queued run is possible and that the budget has a table.
+func TestDatabaseBeforeQueueIsMigrated(t *testing.T) {
+	dir := useTempDir(t)
+	old := fstest.MapFS{}
+	for _, name := range []string{"0001_projects.sql", "0002_code_history.sql", "0003_runs.sql"} {
+		b, err := fs.ReadFile(migrationFiles, "migrations/"+name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		old[name] = &fstest.MapFile{Data: b}
+	}
+	db, err := sqlite.Open(filepath.Join(dir, dbFile), sqlite.Options{Migrations: old})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = db.SQL().Exec(`INSERT INTO runs (id, project_id, recipe, runner, started_at, state, exit_code, log_path)
+		VALUES ('a', 'p', 'check', 'just', '2026-01-01T00:00:00Z', 'failed', 3, '/x.log')`)
+	if cerr := db.Close(); err != nil || cerr != nil {
+		t.Fatal(err, cerr)
+	}
+	s, err := OpenStore()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = s.Close() })
+	var state, queued string
+	var code int
+	if err := s.SQL().QueryRow("SELECT state, exit_code, queued_at FROM runs WHERE id = 'a'").Scan(&state, &code, &queued); err != nil ||
+		state != "failed" || code != 3 || queued != "2026-01-01T00:00:00Z" {
+		t.Fatalf("run %q %d %q, err %v", state, code, queued, err)
+	}
+	if _, err := s.SQL().Exec(`INSERT INTO runs (id, project_id, recipe, runner, started_at, state, log_path)
+		VALUES ('b', 'p', 'check', 'just', 't', 'queued', '/y.log')`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.SQL().Exec("INSERT INTO budget (name, value) VALUES ('runs', 2)"); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestWriteRollsBackOnError(t *testing.T) {
 	useTempDir(t)
 	s, err := OpenStore()

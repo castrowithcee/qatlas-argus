@@ -6,6 +6,7 @@ basics:
 fixtures:
 update:
 testrun:
+queue:
 '
 
 for f in "$(dirname "$0")"/sections/*.sh; do . "$f"; done

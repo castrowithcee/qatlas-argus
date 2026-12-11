@@ -1,0 +1,24 @@
+qargus                                         Thema: terminal  Sprache: deutsch
+>  Projekte  [Tests]  Code                                                      
+────────────────────────────────────────────────────────────────────────────────
+Budget:   2 Tests gleichzeitig                                                  
+Je Test:  CPU unbegrenzt · Speicher 4096 MB · Zeit 15m                          
+                                                                                
+läuft        shop › check · 01:12                                               
+läuft        blog › build · 00:05                                               
+wartet (1)   shop › e2e · 00:00                                                 
+wartet (2)   old › check · 00:00                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+t Thema wechseln  l Sprache wechseln  ? Hilfe  q Beenden  w Budget ändern       

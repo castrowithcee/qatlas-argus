@@ -52,6 +52,8 @@ func (m *model) footerHints() []kit.Hint {
 		{Action: actQuit, Label: kit.TextKeyQuit, Kind: kit.HintAlways},
 	}
 	switch {
+	case m.area == areaTests:
+		hints = append(hints, kit.Hint{Action: actBudget, Label: textKeyBudget})
 	case m.area != areaProjects:
 	case m.test == nil:
 		hints = append(hints, kit.Hint{Action: actAdd, Label: textHintAdd}, kit.Hint{Action: actRemove, Label: textHintRemove},
@@ -105,6 +107,8 @@ func (m *model) refresh() {
 		spec.Workspace = m.projectsWorkspace(m.frame.Workspace(spec))
 	case areaCode:
 		spec.Workspace = m.codeWorkspace(m.frame.Workspace(spec))
+	case areaTests:
+		spec.Workspace = m.testsWorkspace(m.frame.Workspace(spec))
 	}
 	view, targets := m.frame.Render(m.styles, spec)
 	switch {

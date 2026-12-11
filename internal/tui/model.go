@@ -24,6 +24,7 @@ type model struct {
 	store    *core.Store
 	projects *projectsView
 	test     *testView
+	queue    queueView
 	code     *codeView
 	prefs    uiprefs.Prefs
 	schema   uiprefs.Schema
@@ -130,9 +131,9 @@ func (m *model) restyle() {
 
 func (m *model) Init() tea.Cmd {
 	if m.themes.AsksTerminalColors(m.prefs.Theme, m.profile) {
-		return tea.Batch(tea.RequestForegroundColor, tea.RequestBackgroundColor)
+		return tea.Batch(tea.RequestForegroundColor, tea.RequestBackgroundColor, queueTick())
 	}
-	return nil
+	return queueTick()
 }
 
 func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
@@ -161,6 +162,8 @@ func (m *model) handle(msg tea.Msg) tea.Cmd {
 		return m.key(msg)
 	case testTickMsg, testEndedMsg:
 		return m.testMsg(msg)
+	case queueTickMsg:
+		return m.queueMsg()
 	case tea.MouseClickMsg:
 		// The help is keyboard only, so a click never reaches the screen behind it.
 		if m.help == nil && m.projects.dialog == nil {
@@ -238,7 +241,7 @@ func (m *model) run(action kit.ActionID, key string) tea.Cmd {
 		m.save()
 	case actHelp, actHelpF9:
 		m.openHelp()
-	case actStart, actCancel, actBack, actSort, actHistory, actMark:
+	case actStart, actCancel, actBack, actSort, actHistory, actMark, actBudget:
 		m.areaKey(action)
 	case actAdd, actRemove, actUp, actDown, actPageUp, actPageDown, actFirst, actLast:
 		m.projectsAction(action)
@@ -254,6 +257,8 @@ func (m *model) setArea(id kit.AreaID) {
 		m.reloadProjects()
 	case areaCode:
 		m.reloadCode()
+	case areaTests:
+		m.reloadQueue()
 	}
 }
 
@@ -281,6 +286,8 @@ func (m *model) areaKey(action kit.ActionID) {
 	switch action {
 	case actSort, actHistory, actMark:
 		m.codeAction(action)
+	case actBudget:
+		m.openBudget()
 	default:
 		m.testAction(action)
 	}

@@ -60,7 +60,6 @@ func newTestRun(program *cobracli.Program, exit *int) *cobra.Command {
 				if err != nil {
 					return testFailure(err)
 				}
-				_, _ = fmt.Fprintf(c.ErrOrStderr(), "qargus: run %s started, log %s\n", h.Run().ID, h.Run().Log)
 				go func() {
 					select {
 					case <-ctx.Done():
@@ -68,6 +67,7 @@ func newTestRun(program *cobracli.Program, exit *int) *cobra.Command {
 					case <-h.Done():
 					}
 				}()
+				announceRun(c, h)
 				followErr := h.Follow(c.ErrOrStderr())
 				r, err := h.Wait()
 				if err != nil {
@@ -125,6 +125,7 @@ func encodeRun(c *cobra.Command, program *cobracli.Program, r runs.Run) error {
 		{Name: "runner", Value: r.Runner}, {Name: "state", Value: string(r.State)}, {Name: "exit_code", Value: code},
 		{Name: "started", Value: stamp(r.Started)}, {Name: "ended", Value: ended},
 		{Name: "duration_ms", Value: r.Duration(time.Now()).Milliseconds()}, {Name: "log", Value: r.Log},
+		{Name: "position", Value: int64(r.Position)}, {Name: "reason", Value: r.Reason}, {Name: "notice", Value: r.Notice},
 	}})
 }
 
@@ -139,4 +140,18 @@ func testFailure(err error) error {
 		return &cli.Failure{Code: output.CodeNotFound, Message: err.Error(), NextStep: "Use the id `qargus test run` printed when it started the run."}
 	}
 	return failure(err)
+}
+
+// announceRun tells where the log is, first for a run that has to wait for its place and then once it has one.
+func announceRun(c *cobra.Command, h *runs.Handle) {
+	r := h.Run()
+	if r.State == runs.Queued {
+		_, _ = fmt.Fprintf(c.ErrOrStderr(), "qargus: run %s queued at position %d, log %s\n", r.ID, r.Position, r.Log)
+		select {
+		case <-h.Begun():
+		case <-h.Done():
+			return
+		}
+	}
+	_, _ = fmt.Fprintf(c.ErrOrStderr(), "qargus: run %s started, log %s\n", r.ID, r.Log)
 }

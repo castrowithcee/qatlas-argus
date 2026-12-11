@@ -1,0 +1,24 @@
+qargus                                        theme: terminal  language: english
+>  Projects  [Tests]  Code                                                      
+────────────────────────────────────────────────────────────────────────────────
+Budget:   2 tests at a time                                                     
+Per test: CPU no limit · memory 4096 MB · time 15m                              
+        ╔═ Change budget ══════════════════════════════════════════════╗        
+running ║ Setting and value, such as: runs 2, cpu 200, memory 4096,    ║        
+running ║ timeout 15m. Use default to reset.                           ║        
+waiting ║                                                              ║        
+waiting ║ _                                                            ║        
+        ║   runs                                                       ║        
+        ║   cpu                                                        ║        
+        ║   memory                                                     ║        
+        ║   timeout                                                    ║        
+        ║                                                              ║        
+        ║ [ enter Change ]  [ Cancel ]                                 ║        
+        ║ tab complete  ↑/↓ mark  enter Change  esc Cancel             ║        
+        ╚══════════════════════════════════════════════════════════════╝        
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+t switch theme  l switch language  ? help  q quit  w change budget              

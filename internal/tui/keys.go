@@ -40,6 +40,7 @@ const (
 	actSort        kit.ActionID = "sort"
 	actHistory     kit.ActionID = "history"
 	actMark        kit.ActionID = "mark"
+	actBudget      kit.ActionID = "budget"
 )
 
 // keyTable is the key table of the program; the digits of actArea follow the number of areas.
@@ -81,6 +82,7 @@ func keyTable(areas int) []kit.Action {
 		act(actSort, kit.LevelLetter, textKeySort, "s"),
 		act(actHistory, kit.LevelLetter, textKeyHistory, "h"),
 		act(actMark, kit.LevelLetter, textKeyMark, "b"),
+		act(actBudget, kit.LevelLetter, textKeyBudget, "w"),
 		act(actOutline, kit.LevelHelp, kit.TextHelpOutline, "o"),
 	)
 }
