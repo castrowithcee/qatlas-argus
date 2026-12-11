@@ -31,6 +31,8 @@ section_queue() {
 	out=$("$qargus" --output json test run queue-demo hang 2>/dev/null) || code=$?
 	[ "$code" -ne 0 ] || fail "a run over its time limit exited zero"
 	case $out in *'"state":"failed"'*'"reason":"timeout"'*) ;; *) fail "timeout: $out" ;; esac
+	# Later sections share the data folder and must not inherit one place and a one-second limit.
+	"$qargus" budget set --runs default --timeout default >/dev/null || fail "budget reset"
 }
 
 # queue_wait waits until the file holds the text.
