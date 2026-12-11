@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"errors"
 	"io"
 
 	tea "charm.land/bubbletea/v2"
@@ -25,5 +26,5 @@ func Run(out io.Writer, environ []string) error {
 	program := tea.NewProgram(m, tea.WithFilter(filter.Filter), tea.WithOutput(out), tea.WithEnvironment(environ))
 	filter.Attach(program.Send)
 	_, err = program.Run()
-	return err
+	return errors.Join(err, m.close())
 }

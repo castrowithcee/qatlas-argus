@@ -44,6 +44,11 @@ func OpenStore() (*Store, error) {
 	if err != nil {
 		return nil, err
 	}
+	return OpenStoreAt(dir)
+}
+
+// OpenStoreAt is OpenStore for the data directory dir.
+func OpenStoreAt(dir string) (*Store, error) {
 	// The kit's own mkdir fails with EEXIST when two first calls race, so create the directory here.
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return nil, err

@@ -2,6 +2,9 @@ package tui
 
 import kit "github.com/castrowithcee/qatlas-kit/tui"
 
+// areaProjects is the ID of the area Projects.
+const areaProjects kit.AreaID = "projects"
+
 // mainTab is the only tab of every area until the areas get views of their own.
 const mainTab kit.TabID = "main"
 
@@ -16,7 +19,7 @@ func areas() []area {
 		return area{Area: kit.Area{ID: id, Title: title, Tabs: []kit.Tab{{ID: mainTab, Title: title}}}, empty: empty}
 	}
 	return []area{
-		one("projects", textAreaProjects, textEmptyProjects),
+		one(areaProjects, textAreaProjects, textEmptyProjects),
 		one("tests", textAreaTests, textEmptyTests),
 		one("code", textAreaCode, textEmptyCode),
 	}

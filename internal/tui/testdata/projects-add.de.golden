@@ -1,0 +1,24 @@
+qargus                                         Thema: terminal  Sprache: deutsch
+> [Projekte]  Tests   Code                                                      
+────────────────────────────────────────────────────────────────────────────────
+  NAME  PFAD                GIT                                                 
+  ──────────────────────────────────────                                        
+  blog  /home/example/blog                                                      
+  old   /home/example/old                                                       
+> shop  ╔═ Projekt hinzufügen ═════════════════════════════════════════╗        
+        ║ Pfad des Projektverzeichnisses                               ║        
+        ║                                                              ║        
+        ║ _                                                            ║        
+        ║   ~/                                                         ║        
+        ║                                                              ║        
+        ║ [ enter Hinzufügen ]  [ Abbrechen ]                          ║        
+        ║ tab Übernehmen  enter Hinzufügen  esc Abbrechen              ║        
+        ╚══════════════════════════════════════════════════════════════╝        
+                                                                                
+                                                                                
+Name:     shop                                                                  
+Pfad:     /home/example/shop                                                    
+Git:      main 1a2b3c4                                                          
+Runner:   just, make                                                            
+                                                                                
+t Thema wechseln  ? Hilfe  q Beenden  n Projekt hinzufügen  d Projekt entfernen 

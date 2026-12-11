@@ -1,0 +1,24 @@
+qargus                                        theme: terminal  language: english
+> [Projects]  Tests   Code                                                      
+────────────────────────────────────────────────────────────────────────────────
+  NAME  PATH                GIT                                                 
+  ──────────────────────────────────────                                        
+  blog  /home/example/blog                                                      
+  old   /home/example/old                                                       
+> shop  /home/example/shop  main 1a2b3c4                                        
+        ╔═ Remove project ═════════════════════════════════════════════╗        
+        ║ ⚠ Remove the project "shop"?                                 ║        
+        ║                                                              ║        
+        ║ Only the entry is removed. The files of the project stay.    ║        
+        ║                                                              ║        
+        ║ [ Remove ]  [ enter Cancel ]                                 ║        
+        ║ y Remove  esc/enter Cancel                                   ║        
+        ╚══════════════════════════════════════════════════════════════╝        
+                                                                                
+                                                                                
+Name:     shop                                                                  
+Path:     /home/example/shop                                                    
+Git:      main 1a2b3c4                                                          
+Runners:  just, make                                                            
+                                                                                
+t switch theme  ? help  q quit  n add project  d remove project                 

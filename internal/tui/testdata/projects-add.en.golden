@@ -1,0 +1,24 @@
+qargus                                        theme: terminal  language: english
+> [Projects]  Tests   Code                                                      
+────────────────────────────────────────────────────────────────────────────────
+  NAME  PATH                GIT                                                 
+  ──────────────────────────────────────                                        
+  blog  /home/example/blog                                                      
+  old   /home/example/old                                                       
+> shop  ╔═ Add project ════════════════════════════════════════════════╗        
+        ║ Path of the project directory                                ║        
+        ║                                                              ║        
+        ║ _                                                            ║        
+        ║   ~/                                                         ║        
+        ║                                                              ║        
+        ║ [ enter Add ]  [ Cancel ]                                    ║        
+        ║ tab complete  ↑/↓ mark  enter Add  esc Cancel                ║        
+        ╚══════════════════════════════════════════════════════════════╝        
+                                                                                
+                                                                                
+Name:     shop                                                                  
+Path:     /home/example/shop                                                    
+Git:      main 1a2b3c4                                                          
+Runners:  just, make                                                            
+                                                                                
+t switch theme  ? help  q quit  n add project  d remove project                 
