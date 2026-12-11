@@ -7,7 +7,6 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/charmbracelet/x/ansi"
 
 	kit "github.com/castrowithcee/qatlas-kit/tui"
 
@@ -161,29 +160,8 @@ var stateTexts = map[runs.State]kit.TextID{
 	runs.Cancelled: textStateCancelled, runs.Lost: textStateLost,
 }
 
-// testWorkspace shows the run and the end of its log. The log is output of the project: escape sequences are
-// dropped and every other control character is escaped.
+// testWorkspace shows the test started from the detail of a project.
 func (m *model) testWorkspace(room kit.Rect) string {
 	tv := m.test
-	r := tv.run
-	lines := []string{
-		m.text.Lookup(textTestRecipe, r.Project, r.Runner, r.Recipe),
-		m.text.Lookup(textTestState, m.text.Lookup(stateTexts[r.State]), clock(tv.elapsed)),
-	}
-	if r.ExitCode != nil {
-		lines = append(lines, m.text.Lookup(textTestExit, *r.ExitCode))
-	}
-	lines = append(lines, m.text.Lookup(textTestLog, r.Log), "")
-	for i, l := range lines {
-		lines[i] = kit.Escape(l)
-	}
-	log := tv.lines
-	if len(log) == 0 {
-		log = []string{m.text.Lookup(textTestNoOutput)}
-	}
-	log = log[max(len(log)-(room.Height-len(lines)), 0):]
-	for _, l := range log {
-		lines = append(lines, ansi.Truncate(kit.Escape(ansi.Strip(l)), room.Width, "…"))
-	}
-	return strings.Join(lines, "\n")
+	return m.runScreen(room, tv.run, tv.elapsed, tv.lines)
 }
