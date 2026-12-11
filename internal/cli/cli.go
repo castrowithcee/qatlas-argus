@@ -29,6 +29,7 @@ func Run(args []string, stdout, stderr io.Writer) int {
 		_, _ = io.WriteString(stderr, "qargus: "+err.Error()+"\n")
 		return 1
 	}
-	root.AddCommand(newVersionCommand(program), newManpageCommand(program))
+	cleanupLeftovers()
+	root.AddCommand(newVersionCommand(program), newManpageCommand(program), newUpdateCommand(program))
 	return program.Execute(args, stdout, stderr)
 }
