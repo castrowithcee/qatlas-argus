@@ -71,7 +71,7 @@ func newModel(dir string, profile kit.ColorProfile, charset kit.CharsetMode) (*m
 	if err != nil {
 		return nil, err
 	}
-	m := &model{dir: dir, store: store, projects: &projectsView{}, code: &codeView{sortBy: 1}, prefs: prefs, schema: schema, areas: as, themes: themes, keys: keys, profile: profile,
+	m := &model{dir: dir, store: store, projects: &projectsView{recipes: map[string]core.Recipes{}}, code: &codeView{sortBy: 1}, prefs: prefs, schema: schema, areas: as, themes: themes, keys: keys, profile: profile,
 		charset: charset, area: kit.AreaID(prefs.Start)}
 	if err := m.rebuildText(); err != nil {
 		_ = store.Close()

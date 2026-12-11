@@ -42,7 +42,7 @@ func RunWith(args []string, stdout, stderr io.Writer, interactive func() error) 
 		return 1
 	}
 	cleanupLeftovers()
-	root.AddCommand(newProjectCommand(program), newCodeCommand(program), newVersionCommand(program),
-		newManpageCommand(program), newUpdateCommand(program))
+	root.AddCommand(newProjectCommand(program), newRecipesCommand(program), newCodeCommand(program),
+		newVersionCommand(program), newManpageCommand(program), newUpdateCommand(program))
 	return program.Execute(args, stdout, stderr)
 }

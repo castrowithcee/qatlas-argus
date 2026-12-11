@@ -68,3 +68,33 @@ func TestProjectAddFailures(t *testing.T) {
 		t.Fatalf("duplicate: code %d, err %q", code, errOut)
 	}
 }
+
+func TestRecipes(t *testing.T) {
+	dir := setup(t)
+	if err := os.WriteFile(filepath.Join(dir, "Makefile"), []byte("# Build it\nbuild:\n\techo hi\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	run(t, "project", "add", dir)
+	code, out, errOut := run(t, "--output", "json", "recipes", "shop")
+	var rows []map[string]any
+	if err := json.Unmarshal([]byte(out), &rows); code != 0 || err != nil || len(rows) != 1 ||
+		rows[0]["name"] != "build" || rows[0]["source"] != "make" || rows[0]["description"] != "Build it" {
+		t.Fatalf("recipes: code %d, out %q, err %q", code, out, errOut)
+	}
+	if code, _, _ := run(t, "recipes", "nope"); code != 1 {
+		t.Fatalf("unknown project: code %d, want 1", code)
+	}
+}
+
+func TestRecipesWithoutJust(t *testing.T) {
+	dir := setup(t)
+	if err := os.WriteFile(filepath.Join(dir, "justfile"), []byte("build:\n\techo hi\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	run(t, "project", "add", dir)
+	t.Setenv("PATH", t.TempDir())
+	code, out, _ := run(t, "--output", "json", "recipes", "shop")
+	if code != 0 || !strings.Contains(out, "not installed") {
+		t.Fatalf("code %d, out %q", code, out)
+	}
+}
