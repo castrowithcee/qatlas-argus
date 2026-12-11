@@ -1,0 +1,24 @@
+qargus                                         Thema: terminal  Sprache: deutsch
+>  Projekte   Tests  [Code]                                                     
+────────────────────────────────────────────────────────────────────────────────
+Projekt:   shop                                                                 
+Summe:     3 Dateien, 16 Zeilen, 5 Code, 7 Komm., 2 leer, Anteil 58.3%          
+Sortiert:  nach Zeilen                                                          
+                                                                                
+  DATEI      ZEILEN  CODE  KOMM.  LEER  KOMM. %                                 
+  ─────────────────────────────────────────────                                 
+> main.go        11     4      6     1    60.0%                                 
+  notes.txt       3     0      0     1        -                                 
+  tool.py         2     1      1     0    50.0%                                 
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+Datei:     main.go (go)                                                         
+Zeilen:    11 (Code 4, Kommentar 6, leer 1)                                     
+Längste Kommentare:                                                             
+  Zeilen 5-8 (4): A longer note                                                 
+  Zeilen 1-2 (2): Package main is invented.                                     
+                                                                                
+                                                                                
+t Thema wechseln  l Sprache wechseln  ? Hilfe  q Beenden  s sortieren           

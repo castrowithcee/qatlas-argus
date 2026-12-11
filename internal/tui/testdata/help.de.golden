@@ -1,24 +1,24 @@
 qargus                                         Thema: terminal  Sprache: deutsch
 > [Projekte]  Tests   Code                                                      
-────────────────────────────────────────────────────────────────────────────────
-  ╔═ Hilfe ══════════════════════════════════════════════════════════════════╗  
+──╔═ Hilfe ══════════════════════════════════════════════════════════════════╗──
   ║ Über qargus                                                              ║  
   ║                                                                          ║  
   ║ Bereiche                                                                 ║  
   ║ qargus macht eine Codebasis und ihre Tests sichtbar. Der Bereich         ║  
-  ║ Projekte listet deine Projekte, Tests und Code sind noch leer.           ║  
+  ║ Projekte listet deine Projekte, Code zeigt ihre Dateien, Tests ist noch  ║  
+  ║ leer.                                                                    ║  
   ║                                                                          ║  
   ║ • Öffne einen Bereich mit seiner Ziffer (1-3) oder gehe mit ← und →      ║  
   ║   durch sie.                                                             ║  
   ║ • Füge in Projekte mit n ein Projekt hinzu und entferne eins mit d. Gehe ║  
   ║   mit ↑ und ↓ durch die Liste. Beim Entfernen bleiben die Dateien des    ║  
   ║   Projekts erhalten.                                                     ║  
+  ║ • In Code ändert s die Reihenfolge der Dateien.                          ║  
   ║ • Wechsle das Thema mit t und die Sprache mit l. Beides gilt für dieses  ║  
   ║   Gerät.                                                                 ║  
   ║ • Beende mit q.                                                          ║  
   ║                                                                          ║  
   ║ o Übersicht  / Suchen  ←/→ Thema  ↑/↓ Scrollen  esc/? Schließen          ║  
   ╚══════════════════════════════════════════════════════════════════════════╝  
-                                                                                
                                                                                 
 t Thema wechseln  ? Hilfe  q Beenden  n Projekt hinzufügen  d Projekt entfernen 
