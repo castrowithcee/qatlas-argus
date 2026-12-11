@@ -3,22 +3,22 @@ qargus                                        theme: terminal  language: english
 ────────────────────────────────────────────────────────────────────────────────
 Budget:   2 tests at a time                                                     
 Per test: CPU no limit · memory 4096 MB · time 15m                              
+Running tests: 2                                                                
+Waiting: 2                                                                      
+Earlier runs: 1                                                                 
                                                                                 
-running      shop › check · 01:12                                               
-running      blog › build · 00:05                                               
-waiting (1)  shop › e2e · 00:00                                                 
-waiting (2)  old › check · 00:00                                                
-                                                                                
-                                                                                
-                                                                                
-                                                                                
-                                                                                
-                                                                                
-                                                                                
-                                                                                
+  PROJECT  RECIPE  STATE              TIME  EXIT  STARTED                       
+  ────────────────────────────────────────────────────────────────              
+> shop     check   running           01:12        2026-01-02 03:02              
+  blog     build   running           00:05        2026-01-02 03:04              
+  shop     e2e     waiting, place 1  00:03        2026-01-02 03:04              
+  old      check   waiting, place 2  00:02        2026-01-02 03:04              
+  shop     check   passed            00:09     0  2026-01-02 02:04              
                                                                                 
                                                                                 
+Test:     shop ›  check                                                         
+State:    running · 01:12                                                       
+Log:                                                                            
                                                                                 
                                                                                 
-                                                                                
-t switch theme  l switch language  ? help  q quit  w change budget              
+t switch theme  ? help  q quit  w change budget  enter show log                 

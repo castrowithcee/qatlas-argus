@@ -2,5 +2,5 @@
 # One rule per line: <extended regex without spaces> <sections...>. Later tasks add rules here.
 ^(e2e/|scripts/test-run$|justfile$|internal/cli/|\.github/workflows/ci\.yml$) basics fixtures
 ^(internal/cli/update|internal/release/|internal/releasefake/|internal/core/transitions|e2e/fakerelease/|release\.json$|\.github/release-allowed-signers$) update
-^(internal/core/|internal/cli/test|e2e/sections/testrun|e2e/projects/) testrun
+^(internal/core/|internal/cli/(runs|test)|e2e/sections/(testrun|history)|e2e/projects/) testrun history
 ^(internal/core/|internal/cli/(queue|budget|test)|internal/tui/|e2e/sections/queue|e2e/projects/) queue

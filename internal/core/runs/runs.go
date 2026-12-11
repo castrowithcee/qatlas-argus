@@ -63,8 +63,20 @@ type Run struct {
 	Position int
 	// Reason is why a run failed, ReasonTimeout for one that ran into its time limit; empty otherwise.
 	Reason string
-	// Notice says that a limit of the budget could not be enforced for the run; empty otherwise.
+	// Notice is a stable code, NoticeLimitsUnavailable for a run whose limits of CPU and memory could not be
+	// enforced; empty otherwise. NoticeText gives its English text.
 	Notice string
+}
+
+// NoticeLimitsUnavailable is the notice of a run that has limits of CPU and memory the system cannot enforce.
+const NoticeLimitsUnavailable = "limits-unavailable"
+
+// NoticeText is the English text of a notice code; an unknown code stands for itself.
+func NoticeText(code string) string {
+	if code == NoticeLimitsUnavailable {
+		return "the limits of CPU and memory could not be enforced for this run"
+	}
+	return code
 }
 
 // ReasonTimeout is the reason of a run that was ended because it ran longer than the budget allows.
@@ -92,15 +104,20 @@ type rowQuerier interface {
 }
 
 func getRun(ctx context.Context, q rowQuerier, id string) (Run, error) {
-	var r Run
-	var started, ended string
-	var code sql.NullInt64
-	err := q.QueryRowContext(ctx, selectRun+` WHERE r.id = ?`, id).Scan(&r.ID, &r.ProjectID, &r.Project, &r.Recipe,
-		&r.Runner, &started, &ended, &code, &r.State, &r.PID, &r.Log, &r.Reason, &r.Notice)
+	r, err := scanRun(q.QueryRowContext(ctx, selectRun+` WHERE r.id = ?`, id))
 	if errors.Is(err, sql.ErrNoRows) {
 		return Run{}, fmt.Errorf("%w: no run %q", ErrNoRun, id)
 	}
-	if err != nil {
+	return r, err
+}
+
+// scanRun reads a row of selectRun.
+func scanRun(row interface{ Scan(...any) error }) (Run, error) {
+	var r Run
+	var started, ended string
+	var code sql.NullInt64
+	if err := row.Scan(&r.ID, &r.ProjectID, &r.Project, &r.Recipe, &r.Runner, &started, &ended, &code, &r.State,
+		&r.PID, &r.Log, &r.Reason, &r.Notice); err != nil {
 		return Run{}, err
 	}
 	r.Started, _ = time.Parse(time.RFC3339Nano, started)

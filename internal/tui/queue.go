@@ -7,58 +7,14 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/charmbracelet/x/ansi"
 
 	kit "github.com/castrowithcee/qatlas-kit/tui"
 
 	"github.com/castrowithcee/qatlas-argus/internal/core/runs"
 )
 
-// areaTests is the ID of the area Tests.
-const areaTests kit.AreaID = "tests"
-
 // budgetDialog is the dialog that changes the budget; it comes after the dialogs of a test run.
 const budgetDialog = cancelDialog + 1
-
-// now is the clock of the queue, a variable so a test can stop it.
-var now = time.Now
-
-// queueView is what the area Tests shows: the budget of the machine and the runs that run or wait under it.
-type queueView struct {
-	budget runs.BudgetInfo
-	list   []runs.Run
-}
-
-type queueTickMsg struct{}
-
-// queueTick comes every two seconds, as other qargus processes change the queue without this one.
-func queueTick() tea.Cmd {
-	return tea.Tick(2*time.Second, func(time.Time) tea.Msg { return queueTickMsg{} })
-}
-
-// reloadQueue reads the budget and the queue again; a failure shows as a message and keeps what was read before.
-func (m *model) reloadQueue() {
-	ctx := context.Background()
-	b, err := runs.ReadBudget(ctx, m.store)
-	if err != nil {
-		m.fail(err)
-		return
-	}
-	list, err := runs.Queue(ctx, m.store)
-	if err != nil {
-		m.fail(err)
-		return
-	}
-	m.queue = queueView{budget: b, list: list}
-}
-
-// queueMsg reloads the queue on its tick and arms the next one.
-func (m *model) queueMsg() tea.Cmd {
-	if m.area == areaTests && m.projects.dialog == nil {
-		m.reloadQueue()
-	}
-	return queueTick()
-}
 
 // stateText names the state of a run; a queued run names its place.
 func (m *model) stateText(r runs.Run) string {
@@ -73,31 +29,6 @@ func (m *model) limitText(n int, unit string) string {
 		return m.text.Lookup(textNoLimit)
 	}
 	return fmt.Sprintf("%d%s", n, unit)
-}
-
-// testsWorkspace shows the budget and the queue.
-func (m *model) testsWorkspace(room kit.Rect) string {
-	b := m.queue.budget
-	lines := []string{
-		m.text.Lookup(textBudgetRuns, b.MaxRuns),
-		m.text.Lookup(textBudgetLimits, m.limitText(b.CPUPercent, "%"), m.limitText(b.MemoryMB, " MB"), whole(b.Timeout)),
-		"",
-	}
-	if len(m.queue.list) == 0 {
-		lines = append(lines, m.text.Lookup(textQueueEmpty))
-	}
-	for _, r := range m.queue.list {
-		what := r.Project + " › " + r.Recipe
-		if r.State == runs.Queued {
-			lines = append(lines, m.text.Lookup(textQueueWaiting, r.Position, what, clock(now().Sub(r.Started))))
-		} else {
-			lines = append(lines, m.text.Lookup(textQueueRunning, what, clock(now().Sub(r.Started))))
-		}
-	}
-	for i, l := range lines {
-		lines[i] = ansi.Truncate(kit.Escape(l), room.Width, "…")
-	}
-	return strings.Join(lines[:min(len(lines), room.Height)], "\n")
 }
 
 // openBudget asks for a setting and its value.
@@ -137,7 +68,7 @@ func (m *model) budgetAnswer(answer kit.ActionID) tea.Cmd {
 			pv.dialog.SetMessage(&kit.Message{Kind: kit.MessageError, Text: err.Error()})
 			return nil
 		}
-		m.reloadQueue()
+		m.reloadTests()
 	} else if answer != actBack {
 		return nil
 	}
@@ -155,4 +86,23 @@ func whole(d time.Duration) string {
 		s = t + "h"
 	}
 	return s
+}
+
+// budgetHead names the budget in two lines.
+func (m *model) budgetHead() []string {
+	b := m.tests.budget
+	return []string{
+		m.text.Lookup(textBudgetRuns, b.MaxRuns),
+		m.text.Lookup(textBudgetLimits, m.limitText(b.CPUPercent, "%"), m.limitText(b.MemoryMB, " MB"), whole(b.Timeout)),
+	}
+}
+
+var noticeTexts = map[string]kit.TextID{runs.NoticeLimitsUnavailable: textNoticeLimits}
+
+// noticeText names a notice of a run in the language in force; a code the catalog does not know stands for itself.
+func (m *model) noticeText(code string) string {
+	if id, ok := noticeTexts[code]; ok {
+		return m.text.Lookup(id)
+	}
+	return code
 }

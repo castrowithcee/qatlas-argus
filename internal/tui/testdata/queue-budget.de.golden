@@ -3,22 +3,22 @@ qargus                                         Thema: terminal  Sprache: deutsch
 ────────────────────────────────────────────────────────────────────────────────
 Budget:   2 Tests gleichzeitig                                                  
 Je Test:  CPU unbegrenzt · Speicher 4096 MB · Zeit 15m                          
-        ╔═ Budget ändern ══════════════════════════════════════════════╗        
-läuft   ║ Einstellung und Wert, etwa: runs 2, cpu 200, memory 4096,    ║        
-läuft   ║ timeout 15m. Mit default zurücksetzen.                       ║        
-wartet (║                                                              ║        
-wartet (║ _                                                            ║        
-        ║   runs                                                       ║        
-        ║   cpu                                                        ║        
-        ║   memory                                                     ║        
-        ║   timeout                                                    ║        
+Laufende╔═ Budget ändern ══════════════════════════════════════════════╗        
+Wartend:║ Einstellung und Wert, etwa: runs 2, cpu 200, memory 4096,    ║        
+Frühere ║ timeout 15m. Mit default zurücksetzen.                       ║        
         ║                                                              ║        
-        ║ [ enter Ändern ]  [ Abbrechen ]                              ║        
+  PROJEK║ _                                                            ║        
+  ──────║   runs                                                       ║        
+> shop  ║   cpu                                                        ║        
+  blog  ║   memory                                                     ║        
+  shop  ║   timeout                                                    ║        
+  old   ║                                                              ║        
+  shop  ║ [ enter Ändern ]  [ Abbrechen ]                              ║        
         ║ tab Übernehmen  ↑/↓ Markieren  enter Ändern  esc Abbrechen   ║        
         ╚══════════════════════════════════════════════════════════════╝        
+Test:     shop ›  check                                                         
+Zustand:  läuft · 01:12                                                         
+Log:                                                                            
                                                                                 
                                                                                 
-                                                                                
-                                                                                
-                                                                                
-t Thema wechseln  l Sprache wechseln  ? Hilfe  q Beenden  w Budget ändern       
+t Thema wechseln  ? Hilfe  q Beenden  w Budget ändern  enter Log ansehen        

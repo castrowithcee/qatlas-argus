@@ -1,0 +1,24 @@
+qargus                                         Thema: terminal  Sprache: deutsch
+>  Projekte  [Tests]  Code                                                      
+────────────────────────────────────────────────────────────────────────────────
+Budget:   8 Tests gleichzeitig                                                  
+Je Test:  CPU unbegrenzt · Speicher unbegrenzt · Zeit 15m                       
+Laufende Tests: 1                                                               
+Wartend: 0                                                                      
+Frühere Läufe: 3                                                                
+                                                                                
+  PROJEKT  REZEPT  ZUSTAND         DAUER  EXIT  GESTARTET                       
+  ──────────────────────────────────────────────────────────────                
+  shop     check   läuft           01:12        2026-01-02 04:02                
+> shop     check   fehlgeschlagen  01:35     1  2026-01-02 03:04                
+  blog     build   bestanden       00:03     0  2026-01-02 02:04                
+  blog     build   verloren        01:00        2026-01-02 01:04                
+                                                                                
+                                                                                
+                                                                                
+Test:     shop › just check                                                     
+Zustand:  fehlgeschlagen · 01:35                                                
+Exitcode: 1                                                                     
+Log:      /home/example/.qatlas/argus/logs/2b3c4d5e6f7a.log                     
+                                                                                
+t Thema wechseln  ? Hilfe  q Beenden  w Budget ändern  enter Log ansehen        

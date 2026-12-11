@@ -1,0 +1,24 @@
+qargus                                         Thema: terminal  Sprache: deutsch
+>  Projekte  [Tests]  Code                                                      
+────────────────────────────────────────────────────────────────────────────────
+Test:     shop › just check                                                     
+Zustand:  fehlgeschlagen · 01:35                                                
+Exitcode: 1                                                                     
+Log:      /home/example/.qatlas/argus/logs/2b3c4d5e6f7a.log                     
+                                                                                
+compiling shop                                                                  
+ok   shop/cart  0.4s                                                            
+evil\abell                                                                      
+--- FAIL: TestCheckout                                                          
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+t Thema wechseln  ? Hilfe  q Beenden  w Budget ändern  esc Zurück               

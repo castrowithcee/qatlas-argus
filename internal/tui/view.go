@@ -63,6 +63,13 @@ func (m *model) footerHints() []kit.Hint {
 	default:
 		hints = append(hints, kit.Hint{Action: actBack, Label: kit.TextKeyBack})
 	}
+	if m.area == areaTests {
+		if m.tests.log != nil {
+			hints = append(hints, kit.Hint{Action: actBack, Label: kit.TextKeyBack})
+		} else if len(m.tests.runs) > 0 {
+			hints = append(hints, kit.Hint{Action: actEnter, Label: textHintLog})
+		}
+	}
 	if m.area == areaCode {
 		hints = append(hints, kit.Hint{Action: actHistory, Label: textHintHistory})
 		if m.code.hist.on {

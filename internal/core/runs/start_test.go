@@ -57,14 +57,14 @@ func TestMakeGreenAndRed(t *testing.T) {
 	project(t, s, "make", "Makefile", "green:\n\t@echo all good $(V)\n\nred:\n\t@echo broken >&2; exit 3\n")
 	r, out := runToEnd(t, s, "green", "V=-n")
 	if r.State != Passed || r.ExitCode == nil || *r.ExitCode != 0 || r.Runner != "make" || !strings.Contains(out, "all good -n") {
-		t.Fatalf("green: %+v, output %q", r, out)
+		t.Fatalf("green: %s, output %q", show(r), out)
 	}
 	if r.Ended.Before(r.Started) || r.Project != "shop" || r.PID == 0 {
-		t.Fatalf("green: %+v", r)
+		t.Fatalf("green: %s", show(r))
 	}
 	r, out = runToEnd(t, s, "red")
 	if r.State != Failed || r.ExitCode == nil || *r.ExitCode == 0 || !strings.Contains(out, "broken") {
-		t.Fatalf("red: %+v, output %q", r, out)
+		t.Fatalf("red: %s, output %q", show(r), out)
 	}
 	checkPrivateLog(t, s, r)
 }
@@ -86,7 +86,7 @@ func TestJustPassesArgumentsAsTheyAre(t *testing.T) {
 	project(t, s, "just", "justfile", "red *args:\n    @echo \"got {{args}}\"; exit 4\n")
 	r, out := runToEnd(t, s, "red", "--verbose", "--justfile")
 	if r.State != Failed || r.ExitCode == nil || *r.ExitCode != 4 || !strings.Contains(out, "got --verbose --justfile") {
-		t.Fatalf("run %+v, exit %v, output %q", r, r.ExitCode, out)
+		t.Fatalf("run %s, output %q", show(r), out)
 	}
 }
 

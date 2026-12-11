@@ -4,8 +4,8 @@ qargus                                        theme: terminal  language: english
   ║                                                                          ║  
   ║ Areas                                                                    ║  
   ║ qargus shows a codebase and its tests. The area Projects lists your      ║  
-  ║ projects; Code shows their files; Tests shows the budget of this machine ║  
-  ║ and the tests that run or wait.                                          ║  
+  ║ projects; Tests shows the budget of this machine, the running and        ║  
+  ║ waiting tests and earlier runs; Code shows their files.                  ║  
   ║                                                                          ║  
   ║ • Open an area with its digit (1-3) or step through them with ← and →.   ║  
   ║ • In Projects, add a project with n and remove one with d. Move through  ║  
@@ -14,10 +14,10 @@ qargus                                        theme: terminal  language: english
   ║ • Start a recipe of the marked project as a test with g. The test shows  ║  
   ║   its time and the end of its log; x cancels it and ends all of its      ║  
   ║   processes, and esc returns to the list once it has ended.              ║  
-  ║ • In Tests, w changes the budget: how many tests run at a time and the   ║  
-  ║   CPU, memory and time of one test. A test that finds no free place      ║  
-  ║   waits, and its place in the queue is shown.                            ║  
-  ║ lines 1-17 of 22                                                         ║  
+  ║ • In Tests, the running tests of all projects come first, then the       ║  
+  ║   waiting ones with their place in the queue, then the earlier runs with ║  
+  ║   state, time and exit code. enter opens the log of the marked run; it   ║  
+  ║ lines 1-17 of 25                                                         ║  
   ║                                                                          ║  
   ║ o overview  / search  ←/→ topic  ↑/↓ scroll  esc/? close                 ║  
   ╚══════════════════════════════════════════════════════════════════════════╝  

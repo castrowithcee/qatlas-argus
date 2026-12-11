@@ -4,7 +4,7 @@ qargus                                         Thema: terminal  Sprache: deutsch
 Test:     shop › just check                                                     
 Zustand:  fehlgeschlagen · 00:08                                                
 Grund:    Zeitüberschreitung                                                    
-Hinweis:  the limits of CPU and memory do not apply                             
+Hinweis:  Die Grenzen für CPU und Speicher greifen bei diesem Test nicht.       
 Log:      /home/example/.qatlas/argus/logs/1a2b3c4d5e6f.log                     
                                                                                 
 Noch keine Ausgabe.                                                             

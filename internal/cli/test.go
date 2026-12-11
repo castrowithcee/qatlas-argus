@@ -125,7 +125,8 @@ func encodeRun(c *cobra.Command, program *cobracli.Program, r runs.Run) error {
 		{Name: "runner", Value: r.Runner}, {Name: "state", Value: string(r.State)}, {Name: "exit_code", Value: code},
 		{Name: "started", Value: stamp(r.Started)}, {Name: "ended", Value: ended},
 		{Name: "duration_ms", Value: r.Duration(time.Now()).Milliseconds()}, {Name: "log", Value: r.Log},
-		{Name: "position", Value: int64(r.Position)}, {Name: "reason", Value: r.Reason}, {Name: "notice", Value: r.Notice},
+		{Name: "position", Value: int64(r.Position)}, {Name: "reason", Value: r.Reason},
+		{Name: "notice", Value: noticeField(program, r.Notice)}, {Name: "notice_text", Value: runs.NoticeText(r.Notice)},
 	}})
 }
 
@@ -154,4 +155,12 @@ func announceRun(c *cobra.Command, h *runs.Handle) {
 		}
 	}
 	_, _ = fmt.Fprintf(c.ErrOrStderr(), "qargus: run %s started, log %s\n", r.ID, r.Log)
+}
+
+// noticeField is the notice as its stable code for JSON, and as its English text where a person reads it.
+func noticeField(program *cobracli.Program, code string) string {
+	if program.Format() == output.FormatJSON {
+		return code
+	}
+	return runs.NoticeText(code)
 }

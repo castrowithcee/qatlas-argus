@@ -1,0 +1,24 @@
+qargus                                        theme: terminal  language: english
+>  Projects  [Tests]  Code                                                      
+────────────────────────────────────────────────────────────────────────────────
+Budget:   8 tests at a time                                                     
+Per test: CPU no limit · memory no limit · time 15m                             
+Running tests: 1                                                                
+Waiting: 0                                                                      
+Earlier runs: 3                                                                 
+                                                                                
+  PROJECT  RECIPE  STATE     TIME  EXIT  STARTED                                
+  ───────────────────────────────────────────────────────                       
+> shop     check   running  01:12        2026-01-02 04:02                       
+  shop     check   failed   01:35     1  2026-01-02 03:04                       
+  blog     build   passed   00:03     0  2026-01-02 02:04                       
+  blog     build   lost     01:00        2026-01-02 01:04                       
+                                                                                
+                                                                                
+                                                                                
+Test:     shop › just check                                                     
+State:    running · 01:12                                                       
+Log:      /home/example/.qatlas/argus/logs/1a2b3c4d5e6f.log                     
+                                                                                
+                                                                                
+t switch theme  ? help  q quit  w change budget  enter show log                 

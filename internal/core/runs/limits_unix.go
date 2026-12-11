@@ -28,7 +28,7 @@ func userManagerReachable() bool {
 
 // limitArgv puts argv under the limits. Linux with a user manager gets a systemd scope, which enforces both
 // limits for the whole process tree. Every other case, macOS included, has no limit it can enforce, so the run
-// gets a lower priority and a notice says that the limits do not apply.
+// gets a lower priority and the second result says, in English, why the limits do not apply.
 func limitArgv(argv []string, l Limits) ([]string, string) {
 	if !l.any() {
 		return argv, ""

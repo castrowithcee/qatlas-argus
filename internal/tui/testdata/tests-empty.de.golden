@@ -1,16 +1,14 @@
-qargus                                        theme: terminal  language: english
->  Projects  [Tests]  Code                                                      
+qargus                                         Thema: terminal  Sprache: deutsch
+>  Projekte  [Tests]  Code                                                      
 ────────────────────────────────────────────────────────────────────────────────
-Budget:   8 tests at a time                                                     
-Per test: CPU no limit · memory no limit · time 15m                             
+Budget:   8 Tests gleichzeitig                                                  
+Je Test:  CPU unbegrenzt · Speicher unbegrenzt · Zeit 15m                       
+Laufende Tests: 0                                                               
+Wartend: 0                                                                      
+Frühere Läufe: 0                                                                
                                                                                 
-No test is running or waiting.                                                  
-                                                                                
-                                                                                
-                                                                                
-                                                                                
-                                                                                
-                                                                                
+Noch keine Tests gelaufen.                                                      
+Starte einen in Projekte mit g.                                                 
                                                                                 
                                                                                 
                                                                                 
@@ -21,4 +19,6 @@ No test is running or waiting.
                                                                                 
                                                                                 
                                                                                 
-t switch theme  l switch language  ? help  q quit  w change budget              
+                                                                                
+                                                                                
+t Thema wechseln  l Sprache wechseln  ? Hilfe  q Beenden  w Budget ändern       

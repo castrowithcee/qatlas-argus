@@ -3,6 +3,7 @@ package runs
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"os/exec"
 	"os/signal"
@@ -53,6 +54,15 @@ func child(part string) int {
 	}
 	time.Sleep(time.Hour)
 	return 0
+}
+
+// show prints a run with its exit code as a value, not as the pointer %+v would print.
+func show(r Run) string {
+	code := "none"
+	if r.ExitCode != nil {
+		code = strconv.Itoa(*r.ExitCode)
+	}
+	return fmt.Sprintf("%+v exit=%s", r, code)
 }
 
 func openStore(t *testing.T) *core.Store {
@@ -106,7 +116,7 @@ func TestCancelEndsGrandchildren(t *testing.T) {
 	h.Cancel()
 	r, err := h.Wait()
 	if err != nil || r.State != Cancelled || r.Ended.IsZero() {
-		t.Fatalf("run %+v, err %v", r, err)
+		t.Fatalf("run %s, err %v", show(r), err)
 	}
 	checkTreeEnded(t, pids)
 }
@@ -119,7 +129,7 @@ func TestCancelKillsWhatIgnoresTheSignal(t *testing.T) {
 	h, pids := startChildTree(t, s, "stubborn")
 	h.Cancel()
 	if r, err := h.Wait(); err != nil || r.State != Cancelled {
-		t.Fatalf("run %+v, err %v", r, err)
+		t.Fatalf("run %s, err %v", show(r), err)
 	}
 	checkTreeEnded(t, pids)
 }
@@ -130,7 +140,7 @@ func TestCancelFromAnotherProcess(t *testing.T) {
 	h, pids := startChildTree(t, s, "polite")
 	r, err := Cancel(context.Background(), s, h.Run().ID)
 	if err != nil || r.State != Cancelled {
-		t.Fatalf("run %+v, err %v", r, err)
+		t.Fatalf("run %s, err %v", show(r), err)
 	}
 	checkTreeEnded(t, pids)
 	if _, err := Cancel(context.Background(), s, h.Run().ID); !errors.Is(err, ErrNotRunning) {
@@ -164,14 +174,14 @@ func TestRunWithoutOwnerIsLost(t *testing.T) {
 		t.Fatal(ok, err)
 	}
 	if r, err := Get(context.Background(), s, "gone"); err != nil || r.State != Lost || r.Ended.IsZero() {
-		t.Fatalf("gone: %+v, err %v", r, err)
+		t.Fatalf("gone: %s, err %v", show(r), err)
 	}
 	if r, err := Get(context.Background(), s, "held"); err != nil || r.State != Running {
-		t.Fatalf("held: %+v, err %v", r, err)
+		t.Fatalf("held: %s, err %v", show(r), err)
 	}
 	_ = unlock(held)
 	if r, _ := Get(context.Background(), s, "held"); r.State != Lost {
-		t.Fatalf("released: %+v", r)
+		t.Fatalf("released: %s", show(r))
 	}
 }
 

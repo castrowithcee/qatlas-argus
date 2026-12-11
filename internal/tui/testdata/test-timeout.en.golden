@@ -4,7 +4,7 @@ qargus                                        theme: terminal  language: english
 Test:     shop › just check                                                     
 State:    failed · 00:08                                                        
 Reason:   time limit reached                                                    
-Notice:   the limits of CPU and memory do not apply                             
+Notice:   The limits of CPU and memory do not apply to this test.               
 Log:      /home/example/.qatlas/argus/logs/1a2b3c4d5e6f.log                     
                                                                                 
 No output yet.                                                                  

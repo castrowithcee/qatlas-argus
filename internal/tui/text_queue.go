@@ -15,9 +15,8 @@ const (
 	textBudgetQuestion kit.TextID = "argus.budget.question"
 	textBudgetUsage    kit.TextID = "argus.budget.usage"
 	textAnswerChange   kit.TextID = "argus.answer.change"
-	textQueueEmpty     kit.TextID = "argus.queue.empty"
-	textQueueRunning   kit.TextID = "argus.queue.running"
-	textQueueWaiting   kit.TextID = "argus.queue.waiting"
+	textNoticeLimits   kit.TextID = "argus.notice.limits"
+	textTestsWaiting   kit.TextID = "argus.tests.waiting"
 	textStateQueued    kit.TextID = "argus.state.queued"
 	textTestReason     kit.TextID = "argus.test.reason"
 	textTestNotice     kit.TextID = "argus.test.notice"
@@ -36,13 +35,12 @@ func queueTexts(lang i18n.Lang) map[kit.TextID]string {
 			textBudgetQuestion: "Einstellung und Wert, etwa: runs 2, cpu 200, memory 4096, timeout 15m. Mit default zurücksetzen.",
 			textBudgetUsage:    "Gib die Einstellung und den Wert an, etwa: runs 2",
 			textAnswerChange:   "Ändern",
-			textQueueEmpty:     "Kein Test läuft oder wartet.",
-			textQueueRunning:   "läuft        %s · %s",
-			textQueueWaiting:   "wartet (%d)   %s · %s",
 			textStateQueued:    "wartet, Platz %d",
 			textTestReason:     "Grund:    %s",
 			textTestNotice:     "Hinweis:  %s",
 			textReasonTimeout:  "Zeitüberschreitung",
+			textNoticeLimits:   "Die Grenzen für CPU und Speicher greifen bei diesem Test nicht.",
+			textTestsWaiting:   "Wartend: %d",
 		}
 	}
 	return map[kit.TextID]string{
@@ -54,12 +52,11 @@ func queueTexts(lang i18n.Lang) map[kit.TextID]string {
 		textBudgetQuestion: "Setting and value, such as: runs 2, cpu 200, memory 4096, timeout 15m. Use default to reset.",
 		textBudgetUsage:    "Give the setting and the value, such as: runs 2",
 		textAnswerChange:   "Change",
-		textQueueEmpty:     "No test is running or waiting.",
-		textQueueRunning:   "running      %s · %s",
-		textQueueWaiting:   "waiting (%d)  %s · %s",
 		textStateQueued:    "waiting, place %d",
 		textTestReason:     "Reason:   %s",
 		textTestNotice:     "Notice:   %s",
 		textReasonTimeout:  "time limit reached",
+		textNoticeLimits:   "The limits of CPU and memory do not apply to this test.",
+		textTestsWaiting:   "Waiting: %d",
 	}
 }
