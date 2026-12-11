@@ -57,7 +57,8 @@ func (m *model) footerHints() []kit.Hint {
 	case m.area != areaProjects:
 	case m.test == nil:
 		hints = append(hints, kit.Hint{Action: actAdd, Label: textHintAdd}, kit.Hint{Action: actRemove, Label: textHintRemove},
-			kit.Hint{Action: actStart, Label: textKeyStart})
+			kit.Hint{Action: actStart, Label: textKeyStart},
+			kit.Hint{Action: actJUnit, Label: textKeyJUnit, Priority: 3})
 	case m.test.handle != nil:
 		hints = append(hints, kit.Hint{Action: actCancel, Label: textKeyCancel})
 	default:

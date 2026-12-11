@@ -121,6 +121,11 @@ func (m *model) detail() string {
 		m.text.Lookup(textDetailGit, git),
 		m.text.Lookup(textDetailRunners, runners),
 	}
+	junit := o.JUnit
+	if junit == "" {
+		junit = m.text.Lookup(textJUnitNone)
+	}
+	lines = append(lines, m.text.Lookup(textDetailJUnit, junit))
 	if !o.Exists {
 		lines = append(lines, m.text.Lookup(textDetailMissing))
 	}

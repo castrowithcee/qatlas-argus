@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/castrowithcee/qatlas-argus/internal/core"
+	"github.com/castrowithcee/qatlas-argus/internal/core/results"
 )
 
 // grace is the time the processes of a cancelled run get to end after the polite signal, before they are killed.
@@ -146,7 +147,7 @@ func start(ctx context.Context, s *core.Store, r Run, dir string, argv []string)
 	}
 	granted, err := h.tryGrant(ctx)
 	if err != nil {
-		_, rerr := h.record(Failed, nil)
+		_, rerr := h.record(Failed, nil, nil)
 		h.release()
 		return nil, errors.Join(err, rerr)
 	}
@@ -217,7 +218,7 @@ func (h *Handle) waitForPlace(ctx context.Context) {
 
 // finish records the end of a run that never started its process.
 func (h *Handle) finish(state State) {
-	r, err := h.record(state, nil)
+	r, err := h.record(state, nil, nil)
 	h.final, h.err = r, errors.Join(h.err, err)
 	h.release()
 	close(h.done)
@@ -244,7 +245,7 @@ func (h *Handle) launch(ctx context.Context) error {
 	var err error
 	if h.tree, err = startTree(h.cmd, lim); err != nil {
 		_, _ = fmt.Fprintf(h.log, "qargus: %s could not start: %v\n", strings.Join(argv, " "), err)
-		_, rerr := h.record(Failed, nil)
+		_, rerr := h.record(Failed, nil, nil)
 		h.release()
 		return errors.Join(err, rerr)
 	}
@@ -385,18 +386,21 @@ func (h *Handle) watch() {
 	if code >= 0 {
 		exit = &code
 	}
-	h.final, h.err = h.record(state, exit)
+	h.final, h.err = h.record(state, exit, h.collect(h.cmd.Dir))
 	h.release()
 	close(h.done)
 }
 
 // record stores the end of the run. It does not use the context of the caller, which a signal may have ended.
-func (h *Handle) record(state State, code *int) (Run, error) {
+func (h *Handle) record(state State, code *int, res *results.Result) (Run, error) {
 	ctx := context.Background()
 	err := h.s.Write(ctx, func(tx core.Tx) error {
 		_, err := tx.ExecContext(ctx, `UPDATE runs SET state = ?, ended_at = ?, exit_code = ?, reason = NULLIF(?, '') WHERE id = ?`,
 			string(state), stamp(time.Now()), code, h.reason, h.run.ID)
-		return err
+		if err != nil {
+			return err
+		}
+		return saveResult(ctx, tx, h.run.ID, res)
 	})
 	if err != nil {
 		return h.run, err

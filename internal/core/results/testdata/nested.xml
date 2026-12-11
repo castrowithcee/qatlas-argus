@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="shop" tests="99" failures="99">
+  <testsuite name="cart" tests="4" failures="1" errors="1" skipped="1">
+    <testcase classname="shop.cart.CartTest" name="adds an item" time="0.01"/>
+    <testcase classname="shop.cart.CartTest" name="removes an item" time="0.02">
+      <failure message="expected 0 but was 1">stack</failure>
+    </testcase>
+    <testsuite name="totals">
+      <testcase name="sums prices" time="0.01"/>
+      <testcase name="rounds&#10;up" time="0.01">
+        <error message="boom" type="RuntimeError">trace</error>
+      </testcase>
+      <testcase classname="shop.cart.TotalsTest" name="applies a coupon">
+        <skipped message="not yet"/>
+      </testcase>
+    </testsuite>
+  </testsuite>
+  <testsuite name="blog">
+    <testcase classname="blog.PostTest" name="renders"/>
+  </testsuite>
+</testsuites>

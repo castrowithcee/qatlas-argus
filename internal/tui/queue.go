@@ -16,6 +16,9 @@ import (
 // budgetDialog is the dialog that changes the budget; it comes after the dialogs of a test run.
 const budgetDialog = cancelDialog + 1
 
+// junitDialog is the dialog that sets the pattern of the JUnit files.
+const junitDialog = budgetDialog + 1
+
 // stateText names the state of a run; a queued run names its place.
 func (m *model) stateText(r runs.Run) string {
 	if r.State == runs.Queued {

@@ -82,6 +82,8 @@ func (m *model) openCancel() {
 func (m *model) testDialogAnswer(answer kit.ActionID) tea.Cmd {
 	pv := m.projects
 	switch {
+	case pv.testDialog == junitDialog:
+		return m.junitAnswer(answer)
 	case pv.testDialog == budgetDialog:
 		return m.budgetAnswer(answer)
 	case answer == actBack:

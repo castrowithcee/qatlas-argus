@@ -1,0 +1,24 @@
+qargus                                        theme: terminal  language: english
+> [Projects]  Tests   Code                                                      
+────────────────────────────────────────────────────────────────────────────────
+  NAME  PATH                GIT                                                 
+  ──────────────────────────────────────                                        
+> blog  /home/example/blog                                                      
+  old   /home/example/old                                                       
+  shop  ╔═ JUnit files ════════════════════════════════════════════════╗        
+        ║ Pattern of the JUnit XML files of blog, relative to the      ║        
+        ║ project (empty clears it)                                    ║        
+        ║                                                              ║        
+        ║ _                                                            ║        
+        ║                                                              ║        
+Name:   ║ [ enter Save ]  [ Cancel ]                                   ║        
+Path:   ║ enter Save  esc Cancel                                       ║        
+Git:    ╚══════════════════════════════════════════════════════════════╝        
+Runners:  none found                                                            
+JUnit:    not set                                                               
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+t switch theme  ? help  q quit  n add project  d remove project  g start test   

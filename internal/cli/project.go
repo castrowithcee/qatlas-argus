@@ -22,7 +22,8 @@ func newProjectCommand(program *cobracli.Program) *cobra.Command {
 		Long: "A project is a directory on this machine that qargus works on. qargus keeps its records outside the\n" +
 			"project and never changes the project.",
 	}
-	cmd.AddCommand(newProjectAdd(program), newProjectRemove(program), newProjectList(program), newProjectShow(program))
+	cmd.AddCommand(newProjectAdd(program), newProjectRemove(program), newProjectList(program), newProjectShow(program),
+		newProjectSet(program))
 	return cmd
 }
 
@@ -145,7 +146,8 @@ func newProjectShow(program *cobracli.Program) *cobra.Command {
 				if o.Git != nil {
 					fields = append(fields, output.Field{Name: "branch", Value: o.Git.Branch}, output.Field{Name: "commit", Value: o.Git.Commit})
 				}
-				fields = append(fields, output.Field{Name: "runners", Value: strings.Join(o.Runners, ",")})
+				fields = append(fields, output.Field{Name: "runners", Value: strings.Join(o.Runners, ",")},
+					output.Field{Name: "junit", Value: o.JUnit})
 				return output.Encode(c.OutOrStdout(), program.Format(), output.Object{Fields: fields})
 			})
 		},

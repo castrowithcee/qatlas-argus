@@ -40,6 +40,7 @@ const (
 	actSort        kit.ActionID = "sort"
 	actHistory     kit.ActionID = "history"
 	actMark        kit.ActionID = "mark"
+	actJUnit       kit.ActionID = "junit"
 	actBudget      kit.ActionID = "budget"
 )
 
@@ -82,6 +83,7 @@ func keyTable(areas int) []kit.Action {
 		act(actSort, kit.LevelLetter, textKeySort, "s"),
 		act(actHistory, kit.LevelLetter, textKeyHistory, "h"),
 		act(actMark, kit.LevelLetter, textKeyMark, "b"),
+		act(actJUnit, kit.LevelLetter, textKeyJUnit, "j"),
 		act(actBudget, kit.LevelLetter, textKeyBudget, "w"),
 		act(actOutline, kit.LevelHelp, kit.TextHelpOutline, "o"),
 	)

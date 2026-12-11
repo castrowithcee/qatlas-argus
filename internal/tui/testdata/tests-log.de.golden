@@ -4,15 +4,15 @@ qargus                                         Thema: terminal  Sprache: deutsch
 Test:     shop › just check                                                     
 Zustand:  fehlgeschlagen · 01:35                                                
 Exitcode: 1                                                                     
+Tests:    41 bestanden, 2 fehlgeschlagen, 1 übersprungen                        
 Log:      /home/example/.qatlas/argus/logs/2b3c4d5e6f7a.log                     
+Fehler:   shop.cart.CartTest › removes an item                                  
+Fehler:   shop.pay › refuses a \x1b[31mbad\a card                               
                                                                                 
 compiling shop                                                                  
 ok   shop/cart  0.4s                                                            
 evil\abell                                                                      
 --- FAIL: TestCheckout                                                          
-                                                                                
-                                                                                
-                                                                                
                                                                                 
                                                                                 
                                                                                 

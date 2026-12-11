@@ -1,0 +1,10 @@
+just: running check
+{"Time":"2026-01-02T03:04:05Z","Action":"start","Package":"example.test/shop"}
+{"Time":"2026-01-02T03:04:05Z","Action":"run","Package":"example.test/shop","Test":"TestAdd"}
+{"Time":"2026-01-02T03:04:05Z","Action":"pass","Package":"example.test/shop","Test":"TestAdd","Elapsed":0}
+{"Time":"2026-01-02T03:04:05Z","Action":"run","Package":"example.test/shop","Test":"TestTotal"}
+{"Time":"2026-01-02T03:04:05Z","Action":"output","Package":"example.test/shop","Test":"TestTotal","Output":"    total_test.go:9: got 3\n"}
+{"Time":"2026-01-02T03:04:05Z","Action":"fail","Package":"example.test/shop","Test":"TestTotal","Elapsed":0}
+{"Time":"2026-01-02T03:04:05Z","Action":"skip","Package":"example.test/shop","Test":"TestLater","Elapsed":0}
+{"Time":"2026-01-02T03:04:05Z","Action":"fail","Package":"example.test/shop","Elapsed":0.1}
+{not json

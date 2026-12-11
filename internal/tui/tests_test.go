@@ -10,6 +10,7 @@ import (
 
 	"github.com/castrowithcee/qatlas-kit/uiprefs"
 
+	"github.com/castrowithcee/qatlas-argus/internal/core/results"
 	"github.com/castrowithcee/qatlas-argus/internal/core/runs"
 )
 
@@ -29,6 +30,11 @@ func inventRuns(m *model) {
 			Ended: at.Add(-2*time.Hour + time.Minute), Log: "/home/example/.qatlas/argus/logs/4d5e6f7a8b9c.log"},
 	}
 	m.tests.running = 1
+	m.tests.results = map[string]*results.Result{
+		"2b3c4d5e6f7a": {Passed: 41, Failed: 2, Skipped: 1, Format: results.FormatJUnit, Failures: []results.Failure{
+			{Suite: "shop.cart.CartTest", Name: "removes an item"}, {Suite: "shop.pay", Name: "refuses a \x1b[31mbad\x07 card"}}},
+		"3c4d5e6f7a8b": {Passed: 12, Format: results.FormatGoJSON},
+	}
 	m.fillTests()
 	m.refresh()
 }

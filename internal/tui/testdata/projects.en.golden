@@ -15,10 +15,10 @@ Name:     shop
 Path:     /home/example/shop                                                    
 Git:      main 1a2b3c4                                                          
 Runners:  just, make                                                            
+JUnit:    not set                                                               
 Recipes:                                                                        
   just  build target=all +files  Build the shop                                 
   just  check                                                                   
   make  all  Build everything                                                   
-                                                                                
                                                                                 
 t switch theme  ? help  q quit  n add project  d remove project  g start test   
