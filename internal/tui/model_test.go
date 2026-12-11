@@ -27,6 +27,8 @@ func newTestModel(t *testing.T) *model {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// Windows cannot remove the temporary folder while the database is open.
+	t.Cleanup(func() { _ = m.close() })
 	m.Update(tea.WindowSizeMsg{Width: testWidth, Height: testHeight})
 	return m
 }
@@ -69,6 +71,7 @@ func TestSettingsAreKeptPerDevice(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	t.Cleanup(func() { _ = m.close() })
 	m.Update(tea.WindowSizeMsg{Width: testWidth, Height: testHeight})
 	press(m, "l")
 	press(m, "t")
@@ -79,6 +82,7 @@ func TestSettingsAreKeptPerDevice(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	t.Cleanup(func() { _ = again.close() })
 	if again.prefs.Language != uiprefs.LanguageGerman || again.prefs.Theme != m.prefs.Theme || again.prefs.Theme == kit.ThemeTerminal {
 		t.Fatalf("the settings were not kept: %+v", again.prefs)
 	}
