@@ -1,0 +1,24 @@
+qargus                                         Thema: terminal  Sprache: deutsch
+> [Projekte]  Tests   Code                                                      
+────────────────────────────────────────────────────────────────────────────────
+                                                                                
+No╔═ Hilfe ══════════════════════════════════════════════════════════════════╗  
+Pr║ Über qargus                                                              ║  
+  ║                                                                          ║  
+  ║ Bereiche                                                                 ║  
+  ║ qargus macht eine Codebasis und ihre Tests sichtbar. Die Bereiche        ║  
+  ║ Projekte, Tests und Code sind noch leer.                                 ║  
+  ║                                                                          ║  
+  ║ • Öffne einen Bereich mit seiner Ziffer (1-3) oder gehe mit ← und →      ║  
+  ║   durch sie.                                                             ║  
+  ║ • Wechsle das Thema mit t und die Sprache mit l. Beides gilt für dieses  ║  
+  ║   Gerät.                                                                 ║  
+  ║ • Beende mit q.                                                          ║  
+  ║                                                                          ║  
+  ║ o Übersicht  / Suchen  ←/→ Thema  ↑/↓ Scrollen  esc/? Schließen          ║  
+  ╚══════════════════════════════════════════════════════════════════════════╝  
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+t Thema wechseln  l Sprache wechseln  ? Hilfe  q Beenden    ←/→ Bereich wechseln
