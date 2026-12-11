@@ -11,14 +11,14 @@ qargus                                         Thema: terminal  Sprache: deutsch
         ║ _                                                            ║        
         ║   ~/                                                         ║        
         ║                                                              ║        
-        ║ [ enter Hinzufügen ]  [ Abbrechen ]                          ║        
-        ║ tab Übernehmen  enter Hinzufügen  esc Abbrechen              ║        
-        ╚══════════════════════════════════════════════════════════════╝        
-                                                                                
-                                                                                
-Name:     shop                                                                  
-Pfad:     /home/example/shop                                                    
-Git:      main 1a2b3c4                                                          
+Name:   ║ [ enter Hinzufügen ]  [ Abbrechen ]                          ║        
+Pfad:   ║ tab Übernehmen  enter Hinzufügen  esc Abbrechen              ║        
+Git:    ╚══════════════════════════════════════════════════════════════╝        
 Runner:   just, make                                                            
+Rezepte:                                                                        
+  just  build target=all +files  Build the shop                                 
+  just  check                                                                   
+  make  all  Build everything                                                   
+                                                                                
                                                                                 
 t Thema wechseln  ? Hilfe  q Beenden  n Projekt hinzufügen  d Projekt entfernen 

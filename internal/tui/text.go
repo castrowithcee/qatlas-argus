@@ -68,6 +68,7 @@ func catalog() i18n.Catalogs[kit.TextID] {
 	}
 	for lang, texts := range c {
 		maps.Copy(texts, projectTexts(lang))
+		maps.Copy(texts, recipeTexts(lang))
 	}
 	return c
 }

@@ -11,14 +11,14 @@ qargus                                        theme: terminal  language: english
         ║ _                                                            ║        
         ║   ~/                                                         ║        
         ║                                                              ║        
-        ║ [ enter Add ]  [ Cancel ]                                    ║        
-        ║ tab complete  ↑/↓ mark  enter Add  esc Cancel                ║        
-        ╚══════════════════════════════════════════════════════════════╝        
-                                                                                
-                                                                                
-Name:     shop                                                                  
-Path:     /home/example/shop                                                    
-Git:      main 1a2b3c4                                                          
+Name:   ║ [ enter Add ]  [ Cancel ]                                    ║        
+Path:   ║ tab complete  ↑/↓ mark  enter Add  esc Cancel                ║        
+Git:    ╚══════════════════════════════════════════════════════════════╝        
 Runners:  just, make                                                            
+Recipes:                                                                        
+  just  build target=all +files  Build the shop                                 
+  just  check                                                                   
+  make  all  Build everything                                                   
+                                                                                
                                                                                 
 t switch theme  ? help  q quit  n add project  d remove project                 
