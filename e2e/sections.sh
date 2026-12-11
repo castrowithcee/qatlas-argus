@@ -6,6 +6,7 @@ basics:
 fixtures:
 update:
 testrun:
+queue:
 history: testrun
 results:
 '

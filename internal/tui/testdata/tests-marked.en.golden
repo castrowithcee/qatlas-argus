@@ -1,7 +1,10 @@
 qargus                                        theme: terminal  language: english
 >  Projects  [Tests]  Code                                                      
 ────────────────────────────────────────────────────────────────────────────────
+Budget:   8 tests at a time                                                     
+Per test: CPU no limit · memory no limit · time 15m                             
 Running tests: 1                                                                
+Waiting: 0                                                                      
 Earlier runs: 3                                                                 
                                                                                 
   PROJECT  RECIPE  STATE     TIME  EXIT  STARTED                                
@@ -13,12 +16,9 @@ Earlier runs: 3
                                                                                 
                                                                                 
                                                                                 
-                                                                                
-                                                                                
-                                                                                
 Test:     shop › just check                                                     
 State:    failed · 01:35                                                        
 Exit:     1                                                                     
 Tests:    41 passed, 2 failed, 1 skipped                                        
 Log:      /home/example/.qatlas/argus/logs/2b3c4d5e6f7a.log                     
-t switch theme  l switch language  ? help  q quit  enter show log               
+t switch theme  ? help  q quit  w change budget  enter show log                 

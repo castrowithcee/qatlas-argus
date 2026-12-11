@@ -1,6 +1,11 @@
 qargus                                        theme: terminal  language: english
 >  Projects  [Tests]  Code                                                      
 ────────────────────────────────────────────────────────────────────────────────
+Budget:   8 tests at a time                                                     
+Per test: CPU no limit · memory no limit · time 15m                             
+Running tests: 0                                                                
+Waiting: 0                                                                      
+Earlier runs: 0                                                                 
                                                                                 
 No tests have run yet.                                                          
 Start one in Projects with g.                                                   
@@ -16,9 +21,4 @@ Start one in Projects with g.
                                                                                 
                                                                                 
                                                                                 
-                                                                                
-                                                                                
-                                                                                
-                                                                                
-                                                                                
-t switch theme  l switch language  ? help  q quit                ←/→ change area
+t switch theme  l switch language  ? help  q quit  w change budget              

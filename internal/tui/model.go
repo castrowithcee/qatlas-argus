@@ -248,7 +248,7 @@ func (m *model) run(action kit.ActionID, key string) tea.Cmd {
 		m.save()
 	case actHelp, actHelpF9:
 		m.openHelp()
-	case actStart, actCancel, actBack, actSort, actHistory, actMark, actJUnit:
+	case actStart, actCancel, actBack, actSort, actHistory, actMark, actJUnit, actBudget:
 		m.areaKey(action)
 	case actEnter, actAdd, actRemove, actUp, actDown, actPageUp, actPageDown, actFirst, actLast:
 		m.projectsAction(action)
@@ -297,6 +297,8 @@ func (m *model) areaKey(action kit.ActionID) {
 	switch action {
 	case actSort, actHistory, actMark:
 		m.codeAction(action)
+	case actBudget:
+		m.openBudget()
 	default:
 		m.testAction(action)
 	}

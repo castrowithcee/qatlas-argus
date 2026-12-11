@@ -1,0 +1,24 @@
+qargus                                         Thema: terminal  Sprache: deutsch
+>  Projekte  [Tests]  Code                                                      
+────────────────────────────────────────────────────────────────────────────────
+Budget:   2 Tests gleichzeitig                                                  
+Je Test:  CPU unbegrenzt · Speicher 4096 MB · Zeit 15m                          
+Laufende Tests: 2                                                               
+Wartend: 2                                                                      
+Frühere Läufe: 1                                                                
+                                                                                
+  PROJEKT  REZEPT  ZUSTAND          DAUER  EXIT  GESTARTET                      
+  ───────────────────────────────────────────────────────────────               
+> shop     check   läuft            01:12        2026-01-02 03:02               
+  blog     build   läuft            00:05        2026-01-02 03:04               
+  shop     e2e     wartet, Platz 1  00:03        2026-01-02 03:04               
+  old      check   wartet, Platz 2  00:02        2026-01-02 03:04               
+  shop     check   bestanden        00:09     0  2026-01-02 02:04               
+                                                                                
+                                                                                
+Test:     shop ›  check                                                         
+Zustand:  läuft · 01:12                                                         
+Log:                                                                            
+                                                                                
+                                                                                
+t Thema wechseln  ? Hilfe  q Beenden  w Budget ändern  enter Log ansehen        

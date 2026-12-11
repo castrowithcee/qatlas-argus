@@ -83,10 +83,24 @@ type Handle struct {
 	tree *tree
 	lock *os.File
 	log  *os.File
+	// budget is the budget in force when the run got its place.
+	budget Budget
+
+	dir  string
+	argv []string
+	// abort is closed by a cancel while the run still waits in the queue.
+	abort chan struct{}
+	// begun is closed when the process of the run has started.
+	begun chan struct{}
+	timer *time.Timer
+	// reason is why the run failed, set before its end is recorded.
+	reason string
 
 	mu         sync.Mutex
 	exited     bool
 	cancelling bool
+	launched   bool
+	timedOut   bool
 	stopped    chan struct{}
 
 	done  chan struct{}
@@ -102,8 +116,9 @@ func newID() (string, error) {
 	return hex.EncodeToString(b[:]), nil
 }
 
-// start records the run and starts argv in dir. The lock is held before the row exists, so no other process
-// ever sees the run without its owner.
+// start queues the run and starts argv in dir once the budget has a place for it, at once if it has. The lock
+// is held before the row exists, so no other process ever sees the run without its owner. A run that has to wait
+// is started by its own goroutine; Start returns at once with the run queued.
 func start(ctx context.Context, s *core.Store, r Run, dir string, argv []string) (*Handle, error) {
 	if err := MarkLost(ctx, s); err != nil {
 		return nil, err
@@ -112,16 +127,17 @@ func start(ctx context.Context, s *core.Store, r Run, dir string, argv []string)
 	if err != nil {
 		return nil, err
 	}
-	r.ID, r.State, r.Started = id, Running, time.Now().UTC()
+	r.ID, r.State, r.Started = id, Queued, time.Now().UTC()
 	r.Log = filepath.Join(s.Dir(), "logs", id+".log")
-	h := &Handle{s: s, run: r, stopped: make(chan struct{}), done: make(chan struct{})}
+	h := &Handle{s: s, run: r, dir: dir, argv: argv, stopped: make(chan struct{}), done: make(chan struct{}),
+		abort: make(chan struct{}), begun: make(chan struct{})}
 	if err := h.open(); err != nil {
 		h.release()
 		return nil, err
 	}
 	err = s.Write(ctx, func(tx core.Tx) error {
-		_, err := tx.ExecContext(ctx, `INSERT INTO runs (id, project_id, recipe, runner, started_at, state, log_path)
-			VALUES (?, ?, ?, ?, ?, 'running', ?)`, r.ID, r.ProjectID, r.Recipe, r.Runner, stamp(r.Started), r.Log)
+		_, err := tx.ExecContext(ctx, `INSERT INTO runs (id, project_id, recipe, runner, started_at, queued_at, state, log_path)
+			VALUES (?, ?, ?, ?, ?, ?, 'queued', ?)`, r.ID, r.ProjectID, r.Recipe, r.Runner, stamp(r.Started), stamp(r.Started), r.Log)
 		return err
 	})
 	if err != nil {
@@ -129,19 +145,137 @@ func start(ctx context.Context, s *core.Store, r Run, dir string, argv []string)
 		_ = os.Remove(r.Log)
 		return nil, err
 	}
-	h.cmd = exec.Command(argv[0], argv[1:]...)
-	h.cmd.Dir, h.cmd.Stdout, h.cmd.Stderr = dir, h.log, h.log
-	if h.tree, err = startTree(h.cmd); err != nil {
-		_, _ = fmt.Fprintf(h.log, "qargus: %s could not start: %v\n", strings.Join(argv, " "), err)
+	granted, err := h.tryGrant(ctx)
+	if err != nil {
 		_, rerr := h.record(Failed, nil, nil)
 		h.release()
 		return nil, errors.Join(err, rerr)
 	}
-	h.run.PID = h.cmd.Process.Pid
-	_, _ = s.SQL().ExecContext(context.WithoutCancel(ctx), `UPDATE runs SET pid = ? WHERE id = ?`, h.run.PID, id)
+	if granted {
+		return h, h.launch(ctx)
+	}
+	go h.waitForPlace(context.WithoutCancel(ctx))
+	return h, nil
+}
+
+// tryGrant asks the budget for a place; it keeps the budget and the state of the run, or the place in the queue.
+func (h *Handle) tryGrant(ctx context.Context) (bool, error) {
+	var b Budget
+	var position int
+	now := time.Now().UTC()
+	err := h.s.Write(ctx, func(tx core.Tx) (err error) {
+		b, position, err = grant(ctx, tx, h.run.ID, now)
+		return err
+	})
+	if err != nil {
+		return false, err
+	}
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.run.Position = position
+	if position > 0 {
+		return false, nil
+	}
+	h.budget, h.run.State, h.run.Started = b, Running, now
+	return true, nil
+}
+
+// waitForPlace waits in the queue until the run has a place, then starts it. A cancel, also one asked for by
+// another process, ends the wait.
+func (h *Handle) waitForPlace(ctx context.Context) {
+	t := time.NewTicker(pollEvery)
+	defer t.Stop()
+	for {
+		select {
+		case <-h.abort:
+			h.finish(Cancelled)
+			return
+		case <-t.C:
+		}
+		var asked int
+		if err := h.s.SQL().QueryRow(`SELECT cancel_requested FROM runs WHERE id = ?`, h.run.ID).Scan(&asked); err == nil && asked == 1 {
+			h.finish(Cancelled)
+			return
+		}
+		granted, err := false, MarkLost(ctx, h.s)
+		if err == nil {
+			granted, err = h.tryGrant(ctx)
+		}
+		if err != nil {
+			h.err = err
+			h.finish(Failed)
+			return
+		}
+		if granted {
+			if err := h.launch(ctx); err != nil {
+				h.err = err
+				close(h.done)
+			}
+			return
+		}
+	}
+}
+
+// finish records the end of a run that never started its process.
+func (h *Handle) finish(state State) {
+	r, err := h.record(state, nil, nil)
+	h.final, h.err = r, errors.Join(h.err, err)
+	h.release()
+	close(h.done)
+}
+
+// launch starts the process of a run that has its place.
+func (h *Handle) launch(ctx context.Context) error {
+	h.mu.Lock()
+	if h.cancelling {
+		h.mu.Unlock()
+		h.finish(Cancelled)
+		return nil
+	}
+	h.launched = true
+	h.mu.Unlock()
+	lim := Limits{CPUPercent: h.budget.CPUPercent, MemoryMB: h.budget.MemoryMB}
+	argv, detail := limitArgv(h.argv, lim)
+	notice := ""
+	if detail != "" {
+		notice = NoticeLimitsUnavailable
+	}
+	h.cmd = exec.Command(argv[0], argv[1:]...)
+	h.cmd.Dir, h.cmd.Stdout, h.cmd.Stderr = h.dir, h.log, h.log
+	var err error
+	if h.tree, err = startTree(h.cmd, lim); err != nil {
+		_, _ = fmt.Fprintf(h.log, "qargus: %s could not start: %v\n", strings.Join(argv, " "), err)
+		_, rerr := h.record(Failed, nil, nil)
+		h.release()
+		return errors.Join(err, rerr)
+	}
+	if detail != "" {
+		_, _ = fmt.Fprintf(h.log, "qargus: %s\n", detail)
+	}
+	h.mu.Lock()
+	h.run.PID, h.run.Notice = h.cmd.Process.Pid, notice
+	h.mu.Unlock()
+	_, _ = h.s.SQL().ExecContext(context.WithoutCancel(ctx), `UPDATE runs SET pid = ?, notice = NULLIF(?, '') WHERE id = ?`,
+		h.cmd.Process.Pid, notice, h.run.ID)
+	if h.budget.Timeout > 0 {
+		h.timer = time.AfterFunc(h.budget.Timeout, h.timeout)
+	}
+	close(h.begun)
 	go h.watch()
 	go h.pollCancel()
-	return h, nil
+	return nil
+}
+
+// timeout ends the process tree of a run that ran longer than the budget allows.
+func (h *Handle) timeout() {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if h.exited || h.cancelling {
+		return
+	}
+	h.timedOut, h.cancelling = true, true
+	_, _ = fmt.Fprintf(h.log, "qargus: the run is ended: it ran longer than the time limit of %v\n", h.budget.Timeout)
+	go h.stop()
 }
 
 // open takes the lock of the run and creates its log; both are only for the user.
@@ -177,8 +311,15 @@ func (h *Handle) release() {
 	}
 }
 
-// Run is the run as it was started.
-func (h *Handle) Run() Run { return h.run }
+// Run is the run as it is now: queued with its position, or running. Its end is in the run Wait returns.
+func (h *Handle) Run() Run {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	return h.run
+}
+
+// Begun is closed when the process of the run has started; it stays open for a run that ends in the queue.
+func (h *Handle) Begun() <-chan struct{} { return h.begun }
 
 // Done is closed when the run has ended and its result is recorded.
 func (h *Handle) Done() <-chan struct{} { return h.done }
@@ -198,6 +339,10 @@ func (h *Handle) Cancel() {
 		return
 	}
 	h.cancelling = true
+	if !h.launched && h.abort != nil {
+		close(h.abort)
+		return
+	}
 	go h.stop()
 }
 
@@ -216,9 +361,12 @@ func (h *Handle) stop() {
 // watch waits for the runner, and after a cancel for the rest of its tree, then records the result.
 func (h *Handle) watch() {
 	_ = h.cmd.Wait()
+	if h.timer != nil {
+		h.timer.Stop()
+	}
 	h.mu.Lock()
 	h.exited = true
-	cancelled := h.cancelling
+	cancelled, timedOut := h.cancelling, h.timedOut
 	h.mu.Unlock()
 	if cancelled {
 		<-h.stopped
@@ -227,6 +375,8 @@ func (h *Handle) watch() {
 	state := Passed
 	code := h.cmd.ProcessState.ExitCode()
 	switch {
+	case timedOut:
+		state, h.reason = Failed, ReasonTimeout
 	case cancelled:
 		state = Cancelled
 	case code != 0:
@@ -245,8 +395,8 @@ func (h *Handle) watch() {
 func (h *Handle) record(state State, code *int, res *results.Result) (Run, error) {
 	ctx := context.Background()
 	err := h.s.Write(ctx, func(tx core.Tx) error {
-		_, err := tx.ExecContext(ctx, `UPDATE runs SET state = ?, ended_at = ?, exit_code = ? WHERE id = ?`,
-			string(state), stamp(time.Now()), code, h.run.ID)
+		_, err := tx.ExecContext(ctx, `UPDATE runs SET state = ?, ended_at = ?, exit_code = ?, reason = NULLIF(?, '') WHERE id = ?`,
+			string(state), stamp(time.Now()), code, h.reason, h.run.ID)
 		if err != nil {
 			return err
 		}

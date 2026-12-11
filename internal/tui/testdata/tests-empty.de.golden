@@ -1,6 +1,11 @@
 qargus                                         Thema: terminal  Sprache: deutsch
 >  Projekte  [Tests]  Code                                                      
 ────────────────────────────────────────────────────────────────────────────────
+Budget:   8 Tests gleichzeitig                                                  
+Je Test:  CPU unbegrenzt · Speicher unbegrenzt · Zeit 15m                       
+Laufende Tests: 0                                                               
+Wartend: 0                                                                      
+Frühere Läufe: 0                                                                
                                                                                 
 Noch keine Tests gelaufen.                                                      
 Starte einen in Projekte mit g.                                                 
@@ -16,9 +21,4 @@ Starte einen in Projekte mit g.
                                                                                 
                                                                                 
                                                                                 
-                                                                                
-                                                                                
-                                                                                
-                                                                                
-                                                                                
-t Thema wechseln  l Sprache wechseln  ? Hilfe  q Beenden    ←/→ Bereich wechseln
+t Thema wechseln  l Sprache wechseln  ? Hilfe  q Beenden  w Budget ändern       
