@@ -1,7 +1,6 @@
 qargus                                        theme: terminal  language: english
 > [Projects]  Tests   Code                                                      
-────────────────────────────────────────────────────────────────────────────────
-  ╔═ Help ═══════════════════════════════════════════════════════════════════╗  
+──╔═ Help ═══════════════════════════════════════════════════════════════════╗──
   ║ About qargus                                                             ║  
   ║                                                                          ║  
   ║ Areas                                                                    ║  
@@ -12,7 +11,8 @@ qargus                                        theme: terminal  language: english
   ║ • In Projects, add a project with n and remove one with d. Move through  ║  
   ║   the list with ↑ and ↓. Removing only forgets the project: its files    ║  
   ║   stay.                                                                  ║  
-  ║ • In Code, s changes the order of the files.                             ║  
+  ║ • In Code, s changes the order of the files. h switches to the recorded  ║  
+  ║   commits, where b sets the commit to compare with.                      ║  
   ║ • Change the theme with t and the language with l. Both are kept for     ║  
   ║   this device.                                                           ║  
   ║ • Quit with q.                                                           ║  

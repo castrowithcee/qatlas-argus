@@ -9,6 +9,9 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"testing/fstest"
+
+	"github.com/castrowithcee/qatlas-kit/sqlite"
 )
 
 func useTempDir(t *testing.T) string {
@@ -85,8 +88,8 @@ func TestReopenChangesNothing(t *testing.T) {
 		t.Fatalf("projects = %d, want 1", n)
 	}
 	var versions int
-	if err := s.SQL().QueryRow("SELECT count(*) FROM schema_migrations").Scan(&versions); err != nil || versions != 1 {
-		t.Fatalf("migrations = %d, err %v, want 1", versions, err)
+	if err := s.SQL().QueryRow("SELECT count(*) FROM schema_migrations").Scan(&versions); err != nil || versions != 2 {
+		t.Fatalf("migrations = %d, err %v, want 2", versions, err)
 	}
 	if _, err := os.Stat(filepath.Join(dir, "backups")); err == nil {
 		entries, _ := os.ReadDir(filepath.Join(dir, "backups"))
@@ -102,7 +105,7 @@ func TestHigherMigrationIsRefused(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, err = s.SQL().Exec("INSERT INTO schema_migrations (version, name, applied_at) VALUES (2, 'future', '2026-01-01T00:00:00Z')")
+	_, err = s.SQL().Exec("INSERT INTO schema_migrations (version, name, applied_at) VALUES (99, 'future', '2026-01-01T00:00:00Z')")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -201,5 +204,36 @@ func TestTwoProcessesWriteConcurrently(t *testing.T) {
 	defer s.Close()
 	if n := countProjects(t, s); n != 2*perProcess {
 		t.Fatalf("projects = %d, want %d", n, 2*perProcess)
+	}
+}
+
+// TestOlderDatabaseIsMigratedDirectly opens a database in the state of the first migration, with data, and
+// expects the current schema to take it over.
+func TestOlderDatabaseIsMigratedDirectly(t *testing.T) {
+	dir := useTempDir(t)
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	first, err := migrationFiles.ReadFile("migrations/0001_projects.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	old, err := sqlite.Open(filepath.Join(dir, dbFile), sqlite.Options{
+		Migrations: fstest.MapFS{"0001_projects.sql": {Data: first}}, Label: "qargus"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := old.SQL().Exec(`INSERT INTO projects (id, name, path, created_at) VALUES ('p1', 'shop', '/srv/shop', '2026-01-01T00:00:00Z')`); err != nil {
+		t.Fatal(err)
+	}
+	old.Close()
+	s, err := OpenStore()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	var n int
+	if err := s.SQL().QueryRow(`SELECT (SELECT count(*) FROM projects) + (SELECT count(*) FROM code_commits)`).Scan(&n); err != nil || n != 1 {
+		t.Fatalf("projects + commits = %d, %v", n, err)
 	}
 }

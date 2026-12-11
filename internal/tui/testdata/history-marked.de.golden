@@ -1,0 +1,24 @@
+qargus                                         Thema: terminal  Sprache: deutsch
+>  Projekte   Tests  [Code]                                                     
+────────────────────────────────────────────────────────────────────────────────
+Projekt:   shop                                                                 
+Verlauf:   3 Commits aufgezeichnet                                              
+Vergleich: mit c380169f (h zeigt die Dateien)                                   
+                                                                                
+  COMMIT    DATUM       ZEILEN  CODE  KOMM.  KOMM. %  BETREFF                   
+  ───────────────────────────────────────────────────────────                   
+> 519fd8c1  2026-01-02       8     3      2    40.0%  third                     
+  a61283b7  2026-01-02       7     3      2    40.0%  second                    
+  c380169f  2026-01-02       2     1      0     0.0%  first                     
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+Vergleich: c380169f bis 519fd8c1, 3 Dateien geändert                            
+Summe:     Zeilen +6, Code +2, Kommentar +2, leer +1                            
+  geändert main.go: Zeilen +3, Code +1, Komm. +1                                
+  geändert notes.txt: Zeilen +1, Code +0, Komm. +0                              
+  neu tool.py: Zeilen +2, Code +1, Komm. +1                                     
+                                                                                
+                                                                                
+t Thema wechseln  ? Hilfe  q Beenden  h Verlauf  b Vergleichsstand              

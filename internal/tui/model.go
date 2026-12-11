@@ -71,7 +71,7 @@ func newModel(dir string, profile kit.ColorProfile, charset kit.CharsetMode) (*m
 	if err != nil {
 		return nil, err
 	}
-	m := &model{dir: dir, store: store, projects: &projectsView{}, code: &codeView{sortBy: 1}, prefs: prefs, schema: schema, areas: as, themes: themes, keys: keys, profile: profile,
+	m := &model{dir: dir, store: store, projects: &projectsView{}, code: &codeView{sortBy: 1, hist: &historyView{}}, prefs: prefs, schema: schema, areas: as, themes: themes, keys: keys, profile: profile,
 		charset: charset, area: kit.AreaID(prefs.Start)}
 	if err := m.rebuildText(); err != nil {
 		_ = store.Close()
@@ -102,8 +102,12 @@ func (m *model) rebuildText() error {
 	if m.code.list, err = newCodeList(m); err != nil {
 		return err
 	}
+	if m.code.hist.list, err = newHistoryList(m); err != nil {
+		return err
+	}
 	m.reloadProjects()
 	m.fillCode()
+	m.reloadHistory()
 	return nil
 }
 
@@ -229,7 +233,7 @@ func (m *model) run(action kit.ActionID, key string) tea.Cmd {
 		m.save()
 	case actHelp, actHelpF9:
 		m.openHelp()
-	case actSort:
+	case actSort, actHistory, actMark:
 		m.codeAction(action)
 	case actAdd, actRemove, actUp, actDown, actPageUp, actPageDown, actFirst, actLast:
 		m.projectsAction(action)

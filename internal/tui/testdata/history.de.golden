@@ -1,0 +1,24 @@
+qargus                                         Thema: terminal  Sprache: deutsch
+>  Projekte   Tests  [Code]                                                     
+────────────────────────────────────────────────────────────────────────────────
+Projekt:   shop                                                                 
+Verlauf:   3 Commits aufgezeichnet                                              
+Vergleich: mit dem vorherigen Commit (h zeigt die Dateien)                      
+                                                                                
+  COMMIT    DATUM       ZEILEN  CODE  KOMM.  KOMM. %  BETREFF                   
+  ───────────────────────────────────────────────────────────                   
+> 519fd8c1  2026-01-02       8     3      2    40.0%  third                     
+  a61283b7  2026-01-02       7     3      2    40.0%  second                    
+  c380169f  2026-01-02       2     1      0     0.0%  first                     
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+Vergleich: a61283b7 bis 519fd8c1, 1 Dateien geändert                            
+Summe:     Zeilen +1, Code +0, Kommentar +0, leer +0                            
+  geändert notes.txt: Zeilen +1, Code +0, Komm. +0                              
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+t Thema wechseln  ? Hilfe  q Beenden  h Verlauf  b Vergleichsstand              

@@ -34,6 +34,74 @@ const (
 	textSortRatio      kit.TextID = "argus.sort.ratio"
 )
 
+// The texts of the history view of the area Code.
+const (
+	textKeyHistory     kit.TextID = "argus.key.history"
+	textHintHistory    kit.TextID = "argus.hint.history"
+	textKeyMark        kit.TextID = "argus.key.mark"
+	textHintMark       kit.TextID = "argus.hint.mark"
+	textEmptyHistory   kit.TextID = "argus.empty.history"
+	textColCommit      kit.TextID = "argus.col.commit"
+	textColDate        kit.TextID = "argus.col.date"
+	textColSubject     kit.TextID = "argus.col.subject"
+	textHistoryCount   kit.TextID = "argus.history.count"
+	textHistoryBase    kit.TextID = "argus.history.base"
+	textHistoryAuto    kit.TextID = "argus.history.auto"
+	textHistoryNothing kit.TextID = "argus.history.nothing"
+	textHistoryCompare kit.TextID = "argus.history.compare"
+	textHistoryDelta   kit.TextID = "argus.history.delta"
+	textHistoryChange  kit.TextID = "argus.history.change"
+	textStatusNew      kit.TextID = "argus.status.new"
+	textStatusRemoved  kit.TextID = "argus.status.removed"
+	textStatusChanged  kit.TextID = "argus.status.changed"
+)
+
+// historyTexts are the texts of the history view in one language.
+func historyTexts(lang i18n.Lang) map[kit.TextID]string {
+	if lang == i18n.German {
+		return map[kit.TextID]string{
+			textKeyHistory:     "Dateien und Verlauf wechseln",
+			textHintHistory:    "Verlauf",
+			textKeyMark:        "Vergleichsstand markieren",
+			textHintMark:       "Vergleichsstand",
+			textEmptyHistory:   "Noch keine Commits aufgezeichnet.\nZeichne mit `qargus code <Projekt> --record` auf.",
+			textColCommit:      "Commit",
+			textColDate:        "Datum",
+			textColSubject:     "Betreff",
+			textHistoryCount:   "Verlauf:   %d Commits aufgezeichnet",
+			textHistoryBase:    "Vergleich: mit %s ({history} zeigt die Dateien)",
+			textHistoryAuto:    "dem vorherigen Commit",
+			textHistoryNothing: "Commit %s: kein älterer Commit zum Vergleichen.",
+			textHistoryCompare: "Vergleich: %s bis %s, %d Dateien geändert",
+			textHistoryDelta:   "Summe:     Zeilen %+d, Code %+d, Kommentar %+d, leer %+d",
+			textHistoryChange:  "  %s %s: Zeilen %+d, Code %+d, Komm. %+d",
+			textStatusNew:      "neu",
+			textStatusRemoved:  "entfernt",
+			textStatusChanged:  "geändert",
+		}
+	}
+	return map[kit.TextID]string{
+		textKeyHistory:     "switch between files and history",
+		textHintHistory:    "history",
+		textKeyMark:        "mark the commit to compare with",
+		textHintMark:       "compare base",
+		textEmptyHistory:   "No commits recorded yet.\nRecord with `qargus code <project> --record`.",
+		textColCommit:      "Commit",
+		textColDate:        "Date",
+		textColSubject:     "Subject",
+		textHistoryCount:   "History:  %d commits recorded",
+		textHistoryBase:    "Compare:  with %s ({history} shows the files)",
+		textHistoryAuto:    "the previous commit",
+		textHistoryNothing: "Commit %s: no older commit to compare with.",
+		textHistoryCompare: "Compare:  %s to %s, %d files changed",
+		textHistoryDelta:   "Total:    lines %+d, code %+d, comment %+d, blank %+d",
+		textHistoryChange:  "  %s %s: lines %+d, code %+d, comm. %+d",
+		textStatusNew:      "new",
+		textStatusRemoved:  "removed",
+		textStatusChanged:  "changed",
+	}
+}
+
 // sortTexts names the sort keys of the core.
 var sortTexts = map[string]kit.TextID{"path": textSortPath, "lines": textSortLines, "code": textSortCode,
 	"comment": textSortComment, "blank": textSortBlank, "ratio": textSortRatio}
