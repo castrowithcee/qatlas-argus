@@ -31,6 +31,7 @@ type codeView struct {
 	err string
 	// sortBy is the index of the sort key in code.SortKeys; the files start ordered by lines.
 	sortBy int
+	hist   *historyView
 }
 
 func newCodeList(m *model) (*kit.List, error) {
@@ -64,6 +65,7 @@ func (m *model) reloadCode() {
 		v.report = r
 	}
 	m.fillCode()
+	m.reloadHistory()
 }
 
 // fillCode orders the files and shows them in the list.
@@ -93,7 +95,16 @@ func (m *model) codeAction(action kit.ActionID) {
 	if m.area != areaCode {
 		return
 	}
-	if action != actSort {
+	switch {
+	case action == actHistory:
+		m.code.hist.on = !m.code.hist.on
+		return
+	case m.code.hist.on:
+		m.historyAction(action)
+		return
+	case action == actMark:
+		return
+	case action != actSort:
 		m.code.list.Act(action)
 		return
 	}
@@ -172,6 +183,9 @@ func (m *model) codeWorkspace(room kit.Rect) string {
 	}
 	if v.err != "" {
 		return m.codeHead() + "\n\n" + kit.Escape(m.text.Lookup(textCodeError, v.err))
+	}
+	if v.hist.on {
+		return m.historyWorkspace(room)
 	}
 	listRows := max(room.Height-codeHeadRows-codeDetailRows-2, 3)
 	v.list.SetFocused(true)

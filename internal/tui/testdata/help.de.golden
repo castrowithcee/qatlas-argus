@@ -1,7 +1,6 @@
 qargus                                         Thema: terminal  Sprache: deutsch
-> [Projekte]  Tests   Code                                                      
-──╔═ Hilfe ══════════════════════════════════════════════════════════════════╗──
-  ║ Über qargus                                                              ║  
+> ╔═ Hilfe ══════════════════════════════════════════════════════════════════╗  
+──║ Über qargus                                                              ║──
   ║                                                                          ║  
   ║ Bereiche                                                                 ║  
   ║ qargus macht eine Codebasis und ihre Tests sichtbar. Der Bereich         ║  
@@ -13,12 +12,13 @@ qargus                                         Thema: terminal  Sprache: deutsch
   ║ • Füge in Projekte mit n ein Projekt hinzu und entferne eins mit d. Gehe ║  
   ║   mit ↑ und ↓ durch die Liste. Beim Entfernen bleiben die Dateien des    ║  
   ║   Projekts erhalten.                                                     ║  
-  ║ • In Code ändert s die Reihenfolge der Dateien.                          ║  
+  ║ • In Code ändert s die Reihenfolge der Dateien. h wechselt zu den        ║  
+  ║   aufgezeichneten Commits, dort setzt b den Commit, mit dem verglichen   ║  
+  ║   wird.                                                                  ║  
   ║ • Wechsle das Thema mit t und die Sprache mit l. Beides gilt für dieses  ║  
   ║   Gerät.                                                                 ║  
   ║ • Beende mit q.                                                          ║  
   ║                                                                          ║  
   ║ o Übersicht  / Suchen  ←/→ Thema  ↑/↓ Scrollen  esc/? Schließen          ║  
   ╚══════════════════════════════════════════════════════════════════════════╝  
-                                                                                
 t Thema wechseln  ? Hilfe  q Beenden  n Projekt hinzufügen  d Projekt entfernen 

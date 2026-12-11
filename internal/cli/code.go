@@ -31,6 +31,7 @@ func percent(ratio float64, ok bool) any {
 func newCodeCommand(program *cobracli.Program) *cobra.Command {
 	var sortKey, lang, show string
 	var limit int
+	var record bool
 	cmd := &cobra.Command{
 		Use:   "code <project>",
 		Short: "Show lines, comment share and the longest comments of the files of a project",
@@ -43,9 +44,14 @@ func newCodeCommand(program *cobracli.Program) *cobra.Command {
 			"--show files (the default) lists the files, --show comments the longest comment blocks of the project\n" +
 			"with their lines, --show totals the sums of the project. --sort orders the files: path ascending, every\n" +
 			"other key (" + strings.Join(code.SortKeys[1:], ", ") + ") descending. --lang keeps one language: " +
-			strings.Join(code.Languages, ", ") + ", other. --limit keeps the first n rows.",
+			strings.Join(code.Languages, ", ") + ", other. --limit keeps the first n rows.\n\n" +
+			"--record stores the numbers of the current commit instead of showing them, once per commit, and only for a\n" +
+			"Git working tree without uncommitted or untracked changes. See `code history` and `code diff`.",
 		Args: cobra.ExactArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
+			if record {
+				return recordCommit(c, program, args[0])
+			}
 			if limit < 0 || show != showFiles && show != showComments && show != showTotals {
 				return failure(fmt.Errorf("%w: --limit needs 0 or more and --show one of %s, %s, %s", core.ErrInvalid,
 					showFiles, showComments, showTotals))
@@ -71,6 +77,8 @@ func newCodeCommand(program *cobracli.Program) *cobra.Command {
 	cmd.Flags().IntVar(&limit, "limit", 0, "show only the first n rows (0 shows all)")
 	cmd.Flags().StringVar(&lang, "lang", "", "only files of one language: "+strings.Join(code.Languages, ", ")+", other")
 	cmd.Flags().StringVar(&show, "show", showFiles, "what to show: files, comments or totals")
+	cmd.Flags().BoolVar(&record, "record", false, "store the numbers of the current commit (clean Git working tree only)")
+	cmd.AddCommand(newCodeHistory(program), newCodeDiff(program))
 	return cmd
 }
 
