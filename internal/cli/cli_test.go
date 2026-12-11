@@ -74,3 +74,15 @@ func TestManpageTree(t *testing.T) {
 		}
 	}
 }
+
+func TestDefaultActionStartsInteractiveOrShowsHelp(t *testing.T) {
+	var out, errOut bytes.Buffer
+	started := false
+	if code := RunWith(nil, &out, &errOut, func() error { started = true; return nil }); code != 0 || !started {
+		t.Fatalf("code %d, started %v", code, started)
+	}
+	out.Reset()
+	if code := RunWith(nil, &out, &errOut, nil); code != 0 || !strings.Contains(out.String(), "Usage") {
+		t.Fatalf("code %d, output %q", code, out.String())
+	}
+}
