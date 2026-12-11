@@ -49,12 +49,23 @@ func (p Project) Overview() Overview {
 	return o
 }
 
-// findRunners matches the exact names in the listing, so a case-insensitive file system does not report one
-// file twice.
+// findRunners lists the task runners whose file is in dir.
 func findRunners(dir string) []string {
+	var out []string
+	for _, r := range runnerFiles {
+		if runnerFile(dir, r.name) != "" {
+			out = append(out, r.name)
+		}
+	}
+	return out
+}
+
+// runnerFile is the name of the file of a task runner in dir, "" when there is none. It matches the exact names
+// in the listing, so a case-insensitive file system does not report one file twice.
+func runnerFile(dir, runner string) string {
 	entries, err := os.ReadDir(dir)
 	if err != nil {
-		return nil
+		return ""
 	}
 	have := map[string]bool{}
 	for _, e := range entries {
@@ -62,16 +73,17 @@ func findRunners(dir string) []string {
 			have[e.Name()] = true
 		}
 	}
-	var out []string
 	for _, r := range runnerFiles {
+		if r.name != runner {
+			continue
+		}
 		for _, f := range r.files {
 			if have[f] {
-				out = append(out, r.name)
-				break
+				return f
 			}
 		}
 	}
-	return out
+	return ""
 }
 
 const shortCommit = 7

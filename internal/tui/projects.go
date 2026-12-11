@@ -14,7 +14,7 @@ import (
 )
 
 // detailRows is the room of the detail below the list of projects.
-const detailRows = 5
+const detailRows = 10
 
 // projectsView is the area Projects: the list, the detail of the marked project and the open dialog.
 type projectsView struct {
@@ -23,6 +23,8 @@ type projectsView struct {
 	dialog   *kit.Dialog
 	// removing is the project the open dialog asks about; empty for the dialog that adds one.
 	removing string
+	// recipes caches the recipes read for each project id until the projects are read again.
+	recipes map[string]core.Recipes
 }
 
 func newProjectList(m *model) (*kit.List, error) {
@@ -46,6 +48,7 @@ func (m *model) reloadProjects() {
 		return
 	}
 	m.projects.overview = m.projects.overview[:0]
+	clear(m.projects.recipes)
 	for _, p := range all {
 		m.projects.overview = append(m.projects.overview, p.Overview())
 	}
@@ -119,6 +122,7 @@ func (m *model) detail() string {
 	if !o.Exists {
 		lines = append(lines, m.text.Lookup(textDetailMissing))
 	}
+	lines = append(lines, m.recipeLines(o, detailRows-len(lines))...)
 	for i, l := range lines {
 		lines[i] = kit.Escape(l)
 	}

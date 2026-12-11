@@ -45,6 +45,11 @@ func shape(m *model) {
 		switch o := &m.projects.overview[i]; o.Name {
 		case "shop":
 			o.Exists, o.Git, o.Runners = true, &core.GitState{Branch: "main", Commit: "1a2b3c4"}, []string{"just", "make"}
+			m.projects.recipes[o.ID] = core.Recipes{Recipes: []core.Recipe{
+				{Source: "just", Name: "build", Params: "target=all +files", Description: "Build the shop"},
+				{Source: "just", Name: "check"},
+				{Source: "make", Name: "all", Description: "Build everything"},
+			}}
 		case "blog":
 			o.Exists = true
 		}
@@ -128,5 +133,23 @@ func TestControlCharactersStayOutOfTheScreen(t *testing.T) {
 	m.refresh()
 	if strings.Contains(m.view, "\x1b[2J") {
 		t.Fatal("a control sequence of a branch name reached the screen")
+	}
+}
+
+func TestRecipesInDetail(t *testing.T) {
+	m := newTestModel(t)
+	invent(t, m)
+	m.Update(tea.KeyPressMsg{Code: tea.KeyEnd})
+	m.projects.recipes["shop"] = core.Recipes{
+		Notes: []core.Note{{Source: "just", Reason: core.NoteMissing}},
+		Recipes: []core.Recipe{
+			{Source: "make", Name: "evil\x1b[2Jname", Description: "a"}, {Source: "make", Name: "b"}, {Source: "make", Name: "c"},
+			{Source: "make", Name: "d"}, {Source: "make", Name: "e"}, {Source: "make", Name: "f"},
+		},
+	}
+	m.refresh()
+	view := ansi.Strip(m.view)
+	if strings.Contains(m.view, "\x1b[2J") || !strings.Contains(view, "just is not installed") || !strings.Contains(view, "… and 3 more") {
+		t.Fatalf("unexpected recipes:\n%s", view)
 	}
 }

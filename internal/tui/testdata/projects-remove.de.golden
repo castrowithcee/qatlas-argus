@@ -11,14 +11,14 @@ qargus                                         Thema: terminal  Sprache: deutsch
         ║ Nur der Eintrag wird entfernt. Die Dateien des Projekts      ║        
         ║ bleiben.                                                     ║        
         ║                                                              ║        
-        ║ [ Entfernen ]  [ enter Abbrechen ]                           ║        
-        ║ y Entfernen  esc/enter Abbrechen                             ║        
-        ╚══════════════════════════════════════════════════════════════╝        
-                                                                                
-                                                                                
-Name:     shop                                                                  
-Pfad:     /home/example/shop                                                    
-Git:      main 1a2b3c4                                                          
+Name:   ║ [ Entfernen ]  [ enter Abbrechen ]                           ║        
+Pfad:   ║ y Entfernen  esc/enter Abbrechen                             ║        
+Git:    ╚══════════════════════════════════════════════════════════════╝        
 Runner:   just, make                                                            
+Rezepte:                                                                        
+  just  build target=all +files  Build the shop                                 
+  just  check                                                                   
+  make  all  Build everything                                                   
+                                                                                
                                                                                 
 t Thema wechseln  ? Hilfe  q Beenden  n Projekt hinzufügen  d Projekt entfernen 
