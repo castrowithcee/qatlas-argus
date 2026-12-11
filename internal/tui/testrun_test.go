@@ -108,7 +108,7 @@ func TestStartAndCancelFromProject(t *testing.T) {
 	})
 	m.Update(testEndedMsg{})
 	if m.test.handle != nil || m.test.run.State != runs.Cancelled {
-		t.Fatalf("test %+v", m.test.run)
+		t.Fatalf("test %s, exit %v", m.test.run.State, m.test.run.ExitCode != nil)
 	}
 	m.Update(tea.KeyPressMsg{Code: tea.KeyEscape})
 	if m.test != nil {
