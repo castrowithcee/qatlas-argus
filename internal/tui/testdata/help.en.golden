@@ -1,16 +1,17 @@
 qargus                                        theme: terminal  language: english
 > [Projects]  Tests   Code                                                      
 ────────────────────────────────────────────────────────────────────────────────
-                                                                                
-No projects yet.                                                                
-Pr╔═ Help ═══════════════════════════════════════════════════════════════════╗  
+  ╔═ Help ═══════════════════════════════════════════════════════════════════╗  
   ║ About qargus                                                             ║  
   ║                                                                          ║  
   ║ Areas                                                                    ║  
-  ║ qargus shows a codebase and its tests. The areas Projects, Tests and     ║  
-  ║ Code are still empty.                                                    ║  
+  ║ qargus shows a codebase and its tests. The area Projects lists your      ║  
+  ║ projects; Tests and Code are still empty.                                ║  
   ║                                                                          ║  
   ║ • Open an area with its digit (1-3) or step through them with ← and →.   ║  
+  ║ • In Projects, add a project with n and remove one with d. Move through  ║  
+  ║   the list with ↑ and ↓. Removing only forgets the project: its files    ║  
+  ║   stay.                                                                  ║  
   ║ • Change the theme with t and the language with l. Both are kept for     ║  
   ║   this device.                                                           ║  
   ║ • Quit with q.                                                           ║  
@@ -20,5 +21,4 @@ Pr╔═ Help ══════════════════════
                                                                                 
                                                                                 
                                                                                 
-                                                                                
-t switch theme  l switch language  ? help  q quit                ←/→ change area
+t switch theme  ? help  q quit  n add project  d remove project                 

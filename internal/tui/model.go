@@ -7,6 +7,8 @@ import (
 
 	kit "github.com/castrowithcee/qatlas-kit/tui"
 	"github.com/castrowithcee/qatlas-kit/uiprefs"
+
+	"github.com/castrowithcee/qatlas-argus/internal/core"
 )
 
 // minWidth and minHeight are the smallest terminal the frame is drawn in.
@@ -18,9 +20,11 @@ const (
 // model is the state of the interface. Every change of state ends in refresh, which draws the frame once and
 // keeps its click targets, so a click always meets the screen the person sees.
 type model struct {
-	dir    string
-	prefs  uiprefs.Prefs
-	schema uiprefs.Schema
+	dir      string
+	store    *core.Store
+	projects *projectsView
+	prefs    uiprefs.Prefs
+	schema   uiprefs.Schema
 
 	areas   []area
 	themes  *kit.ThemeSet
@@ -62,9 +66,14 @@ func newModel(dir string, profile kit.ColorProfile, charset kit.CharsetMode) (*m
 	if err != nil {
 		return nil, err
 	}
-	m := &model{dir: dir, prefs: prefs, schema: schema, areas: as, themes: themes, keys: keys, profile: profile,
+	store, err := core.OpenStoreAt(dir)
+	if err != nil {
+		return nil, err
+	}
+	m := &model{dir: dir, store: store, projects: &projectsView{}, prefs: prefs, schema: schema, areas: as, themes: themes, keys: keys, profile: profile,
 		charset: charset, area: kit.AreaID(prefs.Start)}
 	if err := m.rebuildText(); err != nil {
+		_ = store.Close()
 		return nil, err
 	}
 	if len(warnings) > 0 {
@@ -81,8 +90,17 @@ func (m *model) rebuildText() error {
 		return err
 	}
 	m.text, m.frame = text, kit.NewFrame(m.keys, text)
+	list, err := newProjectList(m)
+	if err != nil {
+		return err
+	}
+	m.projects.list = list
+	m.reloadProjects()
 	return nil
 }
+
+// close releases the database.
+func (m *model) close() error { return m.store.Close() }
 
 // restyle resolves the theme in force; a theme the set does not know falls back to the terminal theme.
 func (m *model) restyle() {
@@ -127,7 +145,7 @@ func (m *model) handle(msg tea.Msg) tea.Cmd {
 		return m.key(msg)
 	case tea.MouseClickMsg:
 		// The help is keyboard only, so a click never reaches the screen behind it.
-		if m.help == nil {
+		if m.help == nil && m.projects.dialog == nil {
 			if res := m.mouse.Handle(msg); res.Handled {
 				return m.click(res)
 			}
@@ -144,10 +162,14 @@ func (m *model) takeTerminalColors() {
 }
 
 func (m *model) key(msg tea.KeyPressMsg) tea.Cmd {
+	if msg.String() == "ctrl+c" && (m.help != nil || m.projects.dialog != nil) {
+		return tea.Quit
+	}
+	if m.projects.dialog != nil {
+		m.dialogKey(msg)
+		return nil
+	}
 	if m.help != nil {
-		if msg.String() == "ctrl+c" {
-			return tea.Quit
-		}
 		if act, ok := m.help.Update(msg); ok && (act == actBack || act == actHelp) {
 			m.help = nil
 		}
@@ -164,7 +186,7 @@ func (m *model) click(res kit.MouseResult) tea.Cmd {
 	case res.Action != "":
 		return m.run(res.Action, "")
 	case res.Area != "":
-		m.area = res.Area
+		m.setArea(res.Area)
 	}
 	return nil
 }
@@ -176,12 +198,12 @@ func (m *model) run(action kit.ActionID, key string) tea.Cmd {
 		return tea.Quit
 	case actArea:
 		if n, err := strconv.Atoi(key); err == nil && n >= 1 && n <= len(m.areas) {
-			m.area = m.areas[n-1].ID
+			m.setArea(m.areas[n-1].ID)
 		}
 	case actLeft:
-		m.area = kit.StepArea(kitAreas(m.areas), m.area, -1)
+		m.setArea(kit.StepArea(kitAreas(m.areas), m.area, -1))
 	case actRight:
-		m.area = kit.StepArea(kitAreas(m.areas), m.area, 1)
+		m.setArea(kit.StepArea(kitAreas(m.areas), m.area, 1))
 	case actTheme:
 		m.prefs.Theme = m.themes.Step(m.prefs.Theme, 1)
 		m.restyle()
@@ -199,6 +221,31 @@ func (m *model) run(action kit.ActionID, key string) tea.Cmd {
 		m.save()
 	case actHelp, actHelpF9:
 		m.openHelp()
+	case actAdd, actRemove, actUp, actDown, actPageUp, actPageDown, actFirst, actLast:
+		m.projectsAction(action)
 	}
 	return nil
+}
+
+// setArea opens an area; the projects are read again, as their directories change without qargus.
+func (m *model) setArea(id kit.AreaID) {
+	m.area = id
+	if id == areaProjects {
+		m.reloadProjects()
+	}
+}
+
+// projectsAction runs the keys of the area Projects; they do nothing in the other areas.
+func (m *model) projectsAction(action kit.ActionID) {
+	if m.area != areaProjects {
+		return
+	}
+	switch action {
+	case actAdd:
+		m.openAdd()
+	case actRemove:
+		m.openRemove()
+	default:
+		m.projects.list.Act(action)
+	}
 }

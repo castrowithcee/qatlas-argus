@@ -1,6 +1,8 @@
 package tui
 
 import (
+	"maps"
+
 	"github.com/castrowithcee/qatlas-kit/i18n"
 	kit "github.com/castrowithcee/qatlas-kit/tui"
 )
@@ -30,13 +32,13 @@ const (
 
 // catalog returns the texts of the program in English and German.
 func catalog() i18n.Catalogs[kit.TextID] {
-	return i18n.Catalogs[kit.TextID]{
+	c := i18n.Catalogs[kit.TextID]{
 		i18n.English: {
 			textProduct:        "qargus",
 			textAreaProjects:   "Projects",
 			textAreaTests:      "Tests",
 			textAreaCode:       "Code",
-			textEmptyProjects:  "No projects yet.\nProjects will be listed here.",
+			textEmptyProjects:  "No projects yet. Press {new} to add one.",
 			textEmptyTests:     "No tests yet.\nTests will be listed here.",
 			textEmptyCode:      "No code yet.\nThe code of a project will be shown here.",
 			textKeyArea:        "open area",
@@ -52,7 +54,7 @@ func catalog() i18n.Catalogs[kit.TextID] {
 			textAreaProjects:   "Projekte",
 			textAreaTests:      "Tests",
 			textAreaCode:       "Code",
-			textEmptyProjects:  "Noch keine Projekte.\nProjekte werden hier aufgelistet.",
+			textEmptyProjects:  "Noch keine Projekte. Mit {new} fügst du eins hinzu.",
 			textEmptyTests:     "Noch keine Tests.\nTests werden hier aufgelistet.",
 			textEmptyCode:      "Noch kein Code.\nDer Code eines Projekts erscheint hier.",
 			textKeyArea:        "Bereich öffnen",
@@ -64,4 +66,8 @@ func catalog() i18n.Catalogs[kit.TextID] {
 			textTooSmall:       "Das Terminal ist zu klein.",
 		},
 	}
+	for lang, texts := range c {
+		maps.Copy(texts, projectTexts(lang))
+	}
+	return c
 }

@@ -1,0 +1,168 @@
+package core
+
+import (
+	"context"
+	"crypto/rand"
+	"database/sql"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"runtime"
+	"strings"
+	"time"
+	"unicode"
+	"unicode/utf8"
+
+	"github.com/castrowithcee/qatlas-kit/projectpath"
+)
+
+// The kinds of failure a caller tells apart; every error of the project operations wraps one of them.
+var (
+	ErrInvalid  = errors.New("invalid request")
+	ErrNotFound = errors.New("not found")
+	ErrExists   = errors.New("already exists")
+)
+
+// Project is a directory the person works on.
+type Project struct {
+	ID        string
+	Name      string
+	Path      string
+	CreatedAt time.Time
+}
+
+// caseFold reports whether paths differ only by case on this system's usual file systems.
+var caseFold = runtime.GOOS == "windows" || runtime.GOOS == "darwin"
+
+func samePath(a, b string) bool {
+	if caseFold {
+		return strings.EqualFold(a, b)
+	}
+	return a == b
+}
+
+// CanonicalDir turns a typed path into the absolute path with symbolic links resolved. The path must name an
+// existing directory.
+func CanonicalDir(entry string) (string, error) {
+	entry, err := projectpath.Expand(strings.TrimSpace(entry))
+	if err != nil {
+		return "", fmt.Errorf("%w: %v", ErrInvalid, err)
+	}
+	if entry == "" {
+		return "", fmt.Errorf("%w: the path is empty", ErrInvalid)
+	}
+	dir := projectpath.Canonical(entry)
+	info, err := os.Stat(dir)
+	if err != nil || !info.IsDir() {
+		return "", fmt.Errorf("%w: %q is not an existing directory", ErrInvalid, entry)
+	}
+	return dir, nil
+}
+
+func validName(name string) error {
+	if strings.TrimSpace(name) == "" || !utf8.ValidString(name) || strings.IndexFunc(name, unicode.IsControl) >= 0 ||
+		strings.ContainsAny(name, `/\`) {
+		return fmt.Errorf("%w: %q is not a usable project name", ErrInvalid, name)
+	}
+	return nil
+}
+
+// AddProject registers the directory at entry. An empty name becomes the name of the directory. Nothing is
+// written into the directory.
+func (s *Store) AddProject(ctx context.Context, entry, name string) (Project, error) {
+	dir, err := CanonicalDir(entry)
+	if err != nil {
+		return Project{}, err
+	}
+	if name == "" {
+		name = filepath.Base(dir)
+	}
+	if err := validName(name); err != nil {
+		return Project{}, fmt.Errorf("%w (use --name)", err)
+	}
+	var id [16]byte
+	if _, err := rand.Read(id[:]); err != nil {
+		return Project{}, err
+	}
+	p := Project{ID: hex.EncodeToString(id[:]), Name: name, Path: dir, CreatedAt: time.Now().UTC().Truncate(time.Second)}
+	err = s.Write(ctx, func(tx Tx) error {
+		existing, err := queryProjects(ctx, tx)
+		if err != nil {
+			return err
+		}
+		for _, e := range existing {
+			if samePath(e.Path, dir) {
+				return fmt.Errorf("%w: %q is already the project %q", ErrExists, dir, e.Name)
+			}
+			if strings.EqualFold(e.Name, name) {
+				return fmt.Errorf("%w: a project named %q exists at %q (use --name)", ErrExists, e.Name, e.Path)
+			}
+		}
+		_, err = tx.ExecContext(ctx, `INSERT INTO projects (id, name, path, created_at) VALUES (?, ?, ?, ?)`,
+			p.ID, p.Name, p.Path, p.CreatedAt.Format(time.RFC3339))
+		return err
+	})
+	return p, err
+}
+
+// RemoveProject drops the entry of the project; its files stay untouched.
+func (s *Store) RemoveProject(ctx context.Context, name string) (Project, error) {
+	var p Project
+	err := s.Write(ctx, func(tx Tx) error {
+		var err error
+		if p, err = findProject(ctx, tx, name); err != nil {
+			return err
+		}
+		_, err = tx.ExecContext(ctx, `DELETE FROM projects WHERE id = ?`, p.ID)
+		return err
+	})
+	return p, err
+}
+
+// Projects lists the projects by name.
+func (s *Store) Projects(ctx context.Context) ([]Project, error) {
+	return queryProjects(ctx, s.db.SQL())
+}
+
+// FindProject returns the project with the name; case does not matter, as names are unique without it.
+func (s *Store) FindProject(ctx context.Context, name string) (Project, error) {
+	return findProject(ctx, s.db.SQL(), name)
+}
+
+type querier interface {
+	QueryContext(ctx context.Context, query string, args ...any) (*sql.Rows, error)
+}
+
+func findProject(ctx context.Context, q querier, name string) (Project, error) {
+	all, err := queryProjects(ctx, q)
+	if err != nil {
+		return Project{}, err
+	}
+	for _, p := range all {
+		if strings.EqualFold(p.Name, name) {
+			return p, nil
+		}
+	}
+	return Project{}, fmt.Errorf("%w: no project named %q", ErrNotFound, name)
+}
+
+func queryProjects(ctx context.Context, q querier) ([]Project, error) {
+	rows, err := q.QueryContext(ctx, `SELECT id, name, path, created_at FROM projects ORDER BY name COLLATE NOCASE, id`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []Project
+	for rows.Next() {
+		var p Project
+		var created string
+		if err := rows.Scan(&p.ID, &p.Name, &p.Path, &created); err != nil {
+			return nil, err
+		}
+		p.CreatedAt, _ = time.Parse(time.RFC3339, created)
+		out = append(out, p)
+	}
+	return out, rows.Err()
+}

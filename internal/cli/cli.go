@@ -41,6 +41,6 @@ func RunWith(args []string, stdout, stderr io.Writer, interactive func() error) 
 		_, _ = io.WriteString(stderr, "qargus: "+err.Error()+"\n")
 		return 1
 	}
-	root.AddCommand(newVersionCommand(program), newManpageCommand(program))
+	root.AddCommand(newProjectCommand(program), newVersionCommand(program), newManpageCommand(program))
 	return program.Execute(args, stdout, stderr)
 }

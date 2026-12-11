@@ -1,9 +1,7 @@
 qargus                                        theme: terminal  language: english
 > [Projects]  Tests   Code                                                      
 ────────────────────────────────────────────────────────────────────────────────
-                                                                                
-No projects yet.                                                                
-Projects will be listed here.                                                   
+  No projects yet. Press n to add one.                                          
                                                                                 
                                                                                 
                                                                                 
@@ -21,4 +19,6 @@ Projects will be listed here.
                                                                                 
                                                                                 
                                                                                 
-t switch theme  l switch language  ? help  q quit                ←/→ change area
+                                                                                
+                                                                                
+t switch theme  ? help  q quit  n add project  d remove project                 

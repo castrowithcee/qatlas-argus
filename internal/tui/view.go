@@ -43,7 +43,7 @@ func (m *model) openHelp() {
 
 // footerHints name the keys of the screen; help and quit always stay.
 func (m *model) footerHints() []kit.Hint {
-	return []kit.Hint{
+	hints := []kit.Hint{
 		{Action: actLeft, Label: textHintStep, Kind: kit.HintNavigation},
 		{Action: actRight, Label: textHintStep, Kind: kit.HintNavigation},
 		{Action: actTheme, Label: textKeyTheme, Priority: 2},
@@ -51,6 +51,10 @@ func (m *model) footerHints() []kit.Hint {
 		{Action: actHelp, Label: kit.TextKeyHelp, Kind: kit.HintAlways},
 		{Action: actQuit, Label: kit.TextKeyQuit, Kind: kit.HintAlways},
 	}
+	if m.area == areaProjects {
+		hints = append(hints, kit.Hint{Action: actAdd, Label: textHintAdd}, kit.Hint{Action: actRemove, Label: textHintRemove})
+	}
+	return hints
 }
 
 func (m *model) frameSpec() kit.FrameSpec {
@@ -81,9 +85,15 @@ func (m *model) refresh() {
 	}
 	spec := m.frameSpec()
 	spec.Workspace = strings.Join([]string{"", m.text.Lookup(m.current().empty)}, "\n")
+	if m.area == areaProjects {
+		spec.Workspace = m.projectsWorkspace(m.frame.Workspace(spec))
+	}
 	view, targets := m.frame.Render(m.styles, spec)
-	if m.help != nil {
+	switch {
+	case m.help != nil:
 		view, targets = m.drawHelp(spec, view)
+	case m.projects.dialog != nil:
+		view, targets = m.drawDialog(spec, view)
 	}
 	m.view = m.styles.Paint(view, m.width, m.height)
 	m.mouse = kit.NewMouseMap(targets, m.prefs.MouseEnabled)

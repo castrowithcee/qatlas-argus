@@ -15,20 +15,26 @@ const (
 	actHelpF9    = kit.ActionHelpF9
 	actBack      = kit.ActionBack
 	actSearch    = kit.ActionSearch
+	actAdd       = kit.ActionNew
+	actRemove    = kit.ActionDelete
 
-	actArea     kit.ActionID = "area"
-	actLeft     kit.ActionID = "left"
-	actRight    kit.ActionID = "right"
-	actUp       kit.ActionID = "up"
-	actDown     kit.ActionID = "down"
-	actPageUp   kit.ActionID = "page.up"
-	actPageDown kit.ActionID = "page.down"
-	actFirst    kit.ActionID = "first"
-	actLast     kit.ActionID = "last"
-	actEnter    kit.ActionID = "enter"
-	actOutline  kit.ActionID = "help.outline"
-	actTheme    kit.ActionID = "set.theme"
-	actLanguage kit.ActionID = "set.language"
+	actArea        kit.ActionID = "area"
+	actLeft        kit.ActionID = "left"
+	actRight       kit.ActionID = "right"
+	actUp          kit.ActionID = "up"
+	actDown        kit.ActionID = "down"
+	actPageUp      kit.ActionID = "page.up"
+	actPageDown    kit.ActionID = "page.down"
+	actFirst       kit.ActionID = "first"
+	actLast        kit.ActionID = "last"
+	actEnter       kit.ActionID = "enter"
+	actOutline     kit.ActionID = "help.outline"
+	actSuggestUp   kit.ActionID = "suggest.up"
+	actSuggestDown kit.ActionID = "suggest.down"
+	actConfirm     kit.ActionID = "confirm"
+	actNext        kit.ActionID = "next"
+	actTheme       kit.ActionID = "set.theme"
+	actLanguage    kit.ActionID = "set.language"
 )
 
 // keyTable is the key table of the program; the digits of actArea follow the number of areas.
@@ -40,13 +46,14 @@ func keyTable(areas int) []kit.Action {
 	act := func(id kit.ActionID, level kit.KeyLevel, help kit.TextID, keys ...string) kit.Action {
 		return kit.Action{ID: id, Level: level, DefaultKeys: keys, Help: help}
 	}
-	shared := []kit.ActionID{actQuit, actForceQuit, actHelp, actHelpF9, actBack, actSearch}
+	shared := []kit.ActionID{actQuit, actForceQuit, actHelp, actHelpF9, actBack, actSearch, actAdd, actRemove}
 	var table []kit.Action
 	for _, a := range kit.StandardActions() {
 		if slices.Contains(shared, a.ID) {
 			table = append(table, a)
 		}
 	}
+	second := func(a kit.Action, of kit.ActionID) kit.Action { a.SecondWayOf = of; return a }
 	return append(table,
 		act(actArea, kit.LevelGlobal, textKeyArea, digits...),
 		act(actLeft, kit.LevelMove, kit.TextKeyLeft, "left"),
@@ -58,6 +65,10 @@ func keyTable(areas int) []kit.Action {
 		act(actFirst, kit.LevelMove, kit.TextKeyFirst, "home"),
 		act(actLast, kit.LevelMove, kit.TextKeyLast, "end"),
 		act(actEnter, kit.LevelMove, kit.TextKeyEnter, "enter"),
+		act(actNext, kit.LevelMove, kit.TextKeyComplete, "tab"),
+		second(act(actSuggestUp, kit.LevelCtrl, kit.TextKeyUp, "ctrl+p"), actUp),
+		second(act(actSuggestDown, kit.LevelCtrl, kit.TextKeyDown, "ctrl+n"), actDown),
+		act(actConfirm, kit.LevelConfirm, kit.TextKeyYes, "y"),
 		act(actTheme, kit.LevelLetter, textKeyTheme, "t"),
 		act(actLanguage, kit.LevelLetter, textKeyLanguage, "l"),
 		act(actOutline, kit.LevelHelp, kit.TextHelpOutline, "o"),
