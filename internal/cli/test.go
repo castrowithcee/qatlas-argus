@@ -45,20 +45,26 @@ func recipeArgs(c *cobra.Command, args []string) error {
 }
 
 func newTestRun(program *cobracli.Program, exit *int) *cobra.Command {
-	return &cobra.Command{
+	var commit string
+	cmd := &cobra.Command{
 		Use:   "run <project> <recipe> [-- <argument>...]",
 		Short: "Run a recipe of a project in the foreground and record the run",
 		Long: "Run a recipe of the project through its task runner (just or make) in the project directory. The run id\n" +
 			"and the log path come first on standard error, then the output of the recipe as it runs; the summary of\n" +
 			"the run follows on standard output. Arguments after -- go to the task runner as a list, untouched by any\n" +
 			"shell of qargus. Ctrl+C cancels the run and ends all of its processes, as `qargus test cancel` does.\n" +
-			"qargus exits with the exit code of the recipe, and with 130 when the run was cancelled.",
+			"qargus exits with the exit code of the recipe, and with 130 when the run was cancelled.\n\n" +
+			"--commit <id> tests that commit instead of the project directory: the full ID (40 or 64 hex characters)\n" +
+			"of a commit that a branch or tag of the remote of the project holds (see `qargus project set --remote`).\n" +
+			"qargus fetches only branches and tags into a mirror of its own, checks the commit out into a directory of\n" +
+			"its own, runs the recipe there and removes the directory afterwards. The project is not changed. A commit\n" +
+			"that no branch or tag of the remote reaches is refused as invalid: only commits of the own repository run.",
 		Args: recipeArgs,
 		RunE: func(c *cobra.Command, args []string) error {
 			ctx, stop := signal.NotifyContext(c.Context(), os.Interrupt, syscall.SIGTERM, syscall.SIGHUP)
 			defer stop()
 			return withStore(func(s *core.Store) error {
-				h, err := runs.Start(ctx, s, runs.Request{Project: args[0], Recipe: args[1], Args: args[2:]})
+				h, err := runs.Start(ctx, s, runs.Request{Project: args[0], Recipe: args[1], Args: args[2:], Commit: commit})
 				if err != nil {
 					return testFailure(err)
 				}
@@ -81,6 +87,8 @@ func newTestRun(program *cobracli.Program, exit *int) *cobra.Command {
 			})
 		},
 	}
+	cmd.Flags().StringVar(&commit, "commit", "", "full ID of a commit of the remote of the project to test instead of the project directory")
+	return cmd
 }
 
 func newTestCancel(program *cobracli.Program) *cobra.Command {
