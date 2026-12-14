@@ -104,7 +104,7 @@ func resolveCommit(ctx context.Context, s *core.Store, project, ref string) (Com
 	case err != nil:
 		return Commit{}, err
 	case len(cs) == 0:
-		return Commit{}, fmt.Errorf("%w: commit %s is not recorded; record it with `qargus code <project> --record`", core.ErrNotFound, ref)
+		return Commit{}, fmt.Errorf("%w: commit %s is not recorded; record it with `qargus code record <project>`", core.ErrNotFound, ref)
 	case len(cs) > 1:
 		return Commit{}, fmt.Errorf("%w: %s names more than one recorded commit", core.ErrInvalid, ref)
 	}

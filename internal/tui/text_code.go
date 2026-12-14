@@ -11,6 +11,8 @@ const (
 	textHintSort       kit.TextID = "argus.hint.sort"
 	textEmptyCodeFiles kit.TextID = "argus.empty.codefiles"
 	textColFile        kit.TextID = "argus.col.file"
+	textColTest        kit.TextID = "argus.col.test"
+	textCodeTestFile   kit.TextID = "argus.code.testfile"
 	textColLines       kit.TextID = "argus.col.lines"
 	textColCode        kit.TextID = "argus.col.code"
 	textColComment     kit.TextID = "argus.col.comment"
@@ -64,7 +66,7 @@ func historyTexts(lang i18n.Lang) map[kit.TextID]string {
 			textHintHistory:    "Verlauf",
 			textKeyMark:        "Vergleichsstand markieren",
 			textHintMark:       "Vergleichsstand",
-			textEmptyHistory:   "Noch keine Commits aufgezeichnet.\nZeichne mit `qargus code <Projekt> --record` auf.",
+			textEmptyHistory:   "Noch keine Commits aufgezeichnet.\nZeichne mit `qargus code record <Projekt>` auf.",
 			textColCommit:      "Commit",
 			textColDate:        "Datum",
 			textColSubject:     "Betreff",
@@ -85,7 +87,7 @@ func historyTexts(lang i18n.Lang) map[kit.TextID]string {
 		textHintHistory:    "history",
 		textKeyMark:        "mark the commit to compare with",
 		textHintMark:       "compare base",
-		textEmptyHistory:   "No commits recorded yet.\nRecord with `qargus code <project> --record`.",
+		textEmptyHistory:   "No commits recorded yet.\nRecord with `qargus code record <project>`.",
 		textColCommit:      "Commit",
 		textColDate:        "Date",
 		textColSubject:     "Subject",
@@ -105,6 +107,14 @@ func historyTexts(lang i18n.Lang) map[kit.TextID]string {
 // sortTexts names the sort keys of the core.
 var sortTexts = map[string]kit.TextID{"path": textSortPath, "lines": textSortLines, "code": textSortCode,
 	"comment": textSortComment, "blank": textSortBlank, "ratio": textSortRatio}
+
+// testFileTexts are the texts that mark test files in the area Code.
+func testFileTexts(lang i18n.Lang) map[kit.TextID]string {
+	if lang == i18n.German {
+		return map[kit.TextID]string{textColTest: "Test", textCodeTestFile: "Testdatei"}
+	}
+	return map[kit.TextID]string{textColTest: "Test", textCodeTestFile: "test file"}
+}
 
 // codeTexts are the texts of the area Code in one language.
 func codeTexts(lang i18n.Lang) map[kit.TextID]string {

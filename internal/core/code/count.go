@@ -37,18 +37,20 @@ func (b Block) Lines() int { return b.End - b.Start + 1 }
 type File struct {
 	// Path is relative to the project with "/".
 	Path string
-	// Language is one of Languages, or Other when comments are not detected.
+	// Language is one of Languages, or Other for an unknown file.
 	Language string
 	// Lines is the total; Code, Comment and Blank add up to it for a language with detection. A line with code
-	// and a trailing comment counts as code. Other files count only Blank besides Lines.
+	// and a trailing comment counts as code. Files without detection (text, JSON, other) count only Blank besides Lines.
 	Lines, Code, Comment, Blank int
 	// Blocks are the longest comment blocks, longest first.
 	Blocks []Block
+	// Test is true for a file that holds tests, by the naming patterns of its language.
+	Test bool
 }
 
-// Ratio is the share of comment lines in the lines that are no blank; it is false for a file without detection.
+// Ratio is the share of comment lines in the lines that are no blank; it is false where no line has detection.
 func (f File) Ratio() (float64, bool) {
-	if f.Language == Other || f.Code+f.Comment == 0 {
+	if f.Code+f.Comment == 0 {
 		return 0, false
 	}
 	return float64(f.Comment) / float64(f.Code+f.Comment), true
@@ -65,7 +67,10 @@ func countFile(r io.Reader, rel string, syn *syntax) (f File, ok bool, err error
 	f = File{Path: rel, Language: Other}
 	var sc *scanner
 	if syn != nil {
-		f.Language, sc = syn.name, &scanner{syn: syn}
+		f.Language, f.Test = syn.name, syn.tests.match(rel)
+		if !syn.plain {
+			sc = &scanner{syn: syn}
+		}
 	}
 	run := Block{Path: rel}
 	endRun := func() {

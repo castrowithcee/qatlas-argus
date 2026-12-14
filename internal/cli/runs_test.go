@@ -24,7 +24,7 @@ func twoRuns(t *testing.T) []map[string]any {
 	makeProject(t)
 	run(t, "test", "run", "shop", "green")
 	run(t, "test", "run", "shop", "red")
-	_, out, _ := run(t, "--output", "json", "history", "shop")
+	_, out, _ := run(t, "--output", "json", "test", "history", "shop")
 	return decodeRows(t, out)
 }
 
@@ -34,40 +34,40 @@ func TestHistory(t *testing.T) {
 		rows[1]["state"] != "passed" || rows[1]["duration_ms"] == nil {
 		t.Fatalf("history: %v", rows)
 	}
-	if _, out, _ := run(t, "--output", "json", "history", "--recipe", "green"); len(decodeRows(t, out)) != 1 {
+	if _, out, _ := run(t, "--output", "json", "test", "history", "--recipe", "green"); len(decodeRows(t, out)) != 1 {
 		t.Fatalf("recipe filter: %q", out)
 	}
-	if _, out, _ := run(t, "--output", "json", "history", "--limit", "1"); len(decodeRows(t, out)) != 1 {
+	if _, out, _ := run(t, "--output", "json", "test", "history", "--limit", "1"); len(decodeRows(t, out)) != 1 {
 		t.Fatalf("limit: %q", out)
 	}
-	if code, _, _ := run(t, "history", "--limit", "0"); code != 2 {
+	if code, _, _ := run(t, "test", "history", "--limit", "0"); code != 2 {
 		t.Fatalf("limit 0: code %d", code)
 	}
-	if code, _, errOut := run(t, "history", "nope"); code != 1 || !strings.Contains(errOut, "not-found") {
+	if code, _, errOut := run(t, "test", "history", "nope"); code != 1 || !strings.Contains(errOut, "not-found") {
 		t.Fatalf("unknown project: code %d, err %q", code, errOut)
 	}
 }
 
 func TestLog(t *testing.T) {
 	rows := twoRuns(t)
-	if code, out, _ := run(t, "log", rows[1]["id"].(string)); code != 0 || out != "all good\n" {
+	if code, out, _ := run(t, "test", "log", rows[1]["id"].(string)); code != 0 || out != "all good\n" {
 		t.Fatalf("log: code %d, out %q", code, out)
 	}
-	if code, out, _ := run(t, "log", "--tail", "1", rows[0]["id"].(string)); code != 0 || strings.Count(out, "\n") != 1 || !strings.Contains(out, "make:") {
+	if code, out, _ := run(t, "test", "log", "--tail", "1", rows[0]["id"].(string)); code != 0 || strings.Count(out, "\n") != 1 || !strings.Contains(out, "make:") {
 		t.Fatalf("tail: code %d, out %q", code, out)
 	}
-	if code, _, errOut := run(t, "log", "nope"); code != 1 || !strings.Contains(errOut, "not-found") {
+	if code, _, errOut := run(t, "test", "log", "nope"); code != 1 || !strings.Contains(errOut, "not-found") {
 		t.Fatalf("unknown run: code %d, err %q", code, errOut)
 	}
 }
 
 func TestStatusAndFollowOfRunningTest(t *testing.T) {
 	makeProject(t)
-	if _, out, _ := run(t, "--output", "json", "status"); len(decodeRows(t, out)) != 0 {
+	if _, out, _ := run(t, "--output", "json", "test", "status"); len(decodeRows(t, out)) != 0 {
 		t.Fatalf("status of an idle machine: %q", out)
 	}
 	id, done := startSlow(t)
-	_, out, _ := run(t, "--output", "json", "status")
+	_, out, _ := run(t, "--output", "json", "test", "status")
 	rows := decodeRows(t, out)
 	if len(rows) != 1 || rows[0]["id"] != id || rows[0]["project"] != "shop" || rows[0]["state"] != "running" ||
 		rows[0]["exit_code"] != nil {
@@ -76,7 +76,7 @@ func TestStatusAndFollowOfRunningTest(t *testing.T) {
 	followed := make(chan string, 1)
 	go func() {
 		var buf bytes.Buffer
-		Run([]string{"log", "--follow", id}, &buf, &bytes.Buffer{})
+		Run([]string{"test", "log", "--follow", id}, &buf, &bytes.Buffer{})
 		followed <- buf.String()
 	}()
 	// Following must not end while the run lives.

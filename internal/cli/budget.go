@@ -18,7 +18,7 @@ func newBudgetCommand(program *cobracli.Program) *cobra.Command {
 		Use:   "budget",
 		Short: "Show and change what this machine allows test runs",
 		Long: "The budget of the machine limits the test runs of qargus: how many run at the same time and, for each\n" +
-			"run, its CPU, its memory and its time. A run that finds no free place waits in the queue, see `qargus queue`.\n" +
+			"run, its CPU, its memory and its time. A run that finds no free place waits in the queue, see `qargus test queue`.\n" +
 			"Without a setting, half the cores run tests at the same time (at least one), CPU and memory are not\n" +
 			"limited and a run may take 15 minutes.",
 	}
