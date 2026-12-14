@@ -185,8 +185,14 @@ func TestCancelInTheQueueReportsCancelled(t *testing.T) {
 	if err != nil || r.State != Cancelled {
 		t.Fatalf("run %s, err %v", show(r), err)
 	}
-	got := calls(t, out)
-	if len(got) != 1 || got[0]["QARGUS_STATE"] != "cancelled" || got[0]["QARGUS_RUN"] != r.ID {
+	// The start call of the first run may come after the command was set; only the calls of the second count.
+	var got []map[string]string
+	for _, c := range calls(t, out) {
+		if c["QARGUS_RUN"] == r.ID {
+			got = append(got, c)
+		}
+	}
+	if len(got) != 1 || got[0]["QARGUS_STATE"] != "cancelled" {
 		t.Fatalf("calls %v", got)
 	}
 	if _, ok := got[0]["QARGUS_EXIT_CODE"]; ok {
