@@ -1,0 +1,24 @@
+qargus                                        theme: terminal  language: english
+>  Projects   Tests  [Code]                                                     
+────────────────────────────────────────────────────────────────────────────────
+Project:  shop                                                                  
+Check:    0 violations, 0 notices                                               
+Lists:    0 frozen, 0 exceptions                                                
+                                                                                
+  No violations.                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+Limits:   lines-code 500, lines-test 1000, lines-markdown 300                   
+          lines-other off, comment-ratio off, comment-block off                 
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+t switch theme  ? help  q quit  esc back  v limit  p exception                  

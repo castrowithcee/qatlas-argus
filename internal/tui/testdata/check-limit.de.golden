@@ -1,0 +1,24 @@
+qargus                                         Thema: terminal  Sprache: deutsch
+>  Projekte   Tests  [Code]                                                     
+────────────────────────────────────────────────────────────────────────────────
+Projekt:   shop                                                                 
+Prüfung:  1 Verstöße, 0 Hinweise                                                
+Listen:   0 eingefroren, 0 Ausnahmen                                            
+        ╔═ Grenzwert ändern ═══════════════════════════════════════════╗        
+  DATEI ║ Regel und Wert, etwa: lines-code 400, lines-markdown off.    ║        
+  ──────║ Mit default zurücksetzen. Regeln: lines-code, lines-test,    ║        
+> main.g║ lines-markdown, lines-other, comment-ratio, comment-block.   ║        
+        ║                                                              ║        
+        ║ lines-co_                                                    ║        
+        ║   lines-code                                                 ║        
+        ║                                                              ║        
+        ║ [ enter Ändern ]  [ Abbrechen ]                              ║        
+        ║ tab Übernehmen  ↑/↓ Markieren  enter Ändern  esc Abbrechen   ║        
+Grenzen:╚══════════════════════════════════════════════════════════════╝        
+          lines-other off, comment-ratio off, comment-block off                 
+          * für das Projekt gesetzt                                             
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+t Thema wechseln  ? Hilfe  q Beenden  esc Zurück  v Grenzwert  p Ausnahme       

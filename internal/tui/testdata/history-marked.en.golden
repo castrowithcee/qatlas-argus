@@ -21,4 +21,4 @@ Total:    lines +6, code +2, comment +2, blank +1
   new tool.py: lines +2, code +1, comm. +1                                      
                                                                                 
                                                                                 
-t switch theme  l switch language  ? help  q quit  h history  b compare base    
+t switch theme  ? help  q quit  a check  h history  b compare base              
