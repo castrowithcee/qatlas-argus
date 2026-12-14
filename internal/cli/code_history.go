@@ -23,19 +23,28 @@ func commitFields(c code.Commit) []output.Field {
 		{Name: "subject", Value: c.Subject}}, totalFields(c.Total)...)
 }
 
-func recordCommit(c *cobra.Command, program *cobracli.Program, name string) error {
-	return withStore(func(s *core.Store) error {
-		p, err := s.FindProject(c.Context(), name)
-		if err != nil {
-			return failure(err)
-		}
-		r, err := code.Record(c.Context(), s, p)
-		if err != nil {
-			return failure(err)
-		}
-		fields := append([]output.Field{{Name: "recorded", Value: r.New}}, commitFields(r.Commit)...)
-		return output.Encode(c.OutOrStdout(), program.Format(), output.Object{Fields: fields})
-	})
+func newCodeRecord(program *cobracli.Program) *cobra.Command {
+	return &cobra.Command{
+		Use:   "record <project>",
+		Short: "Store the numbers of the current commit of a project",
+		Long: "Store the numbers that `code show` counts for the current commit, once per commit, and only for a Git\n" +
+			"working tree without uncommitted or untracked changes. See `code history` and `code diff`.",
+		Args: cobra.ExactArgs(1),
+		RunE: func(c *cobra.Command, args []string) error {
+			return withStore(func(s *core.Store) error {
+				p, err := s.FindProject(c.Context(), args[0])
+				if err != nil {
+					return failure(err)
+				}
+				r, err := code.Record(c.Context(), s, p)
+				if err != nil {
+					return failure(err)
+				}
+				fields := append([]output.Field{{Name: "recorded", Value: r.New}}, commitFields(r.Commit)...)
+				return output.Encode(c.OutOrStdout(), program.Format(), output.Object{Fields: fields})
+			})
+		},
+	}
 }
 
 func newCodeHistory(program *cobracli.Program) *cobra.Command {
@@ -43,7 +52,7 @@ func newCodeHistory(program *cobracli.Program) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "history <project>",
 		Short: "Show the recorded numbers of a project, commit by commit",
-		Long: "List the commits recorded with `code <project> --record`, the newest commit first, with the sums of\n" +
+		Long: "List the commits recorded with `code record`, the newest commit first, with the sums of\n" +
 			"files, lines, code, comment and blank lines and the comment share. --limit keeps the first n commits.",
 		Args: cobra.ExactArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
