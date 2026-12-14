@@ -1,0 +1,15 @@
+---
+title: Hosts
+order: 3
+keywords: [hosts, remote, source, service]
+screens: [hosts]
+---
+# Hosts
+
+The area Hosts lists this device ("Local") and every registered host with its state, the version of qargus and the number of running and waiting tests. A host that does not answer is shown as not reachable and does not block the interface. Open the area with {hosts}; the list is read again every few seconds.
+
+- Press {enter} on a row to choose it as the source. The area Tests then shows the running and waiting tests and the log of that host, and its head names the source. Choose "Local" to return to this device.
+- Add a host with {new}: its name and its address, which must be on this machine (loopback) or a socket. Remove the marked host with {delete}; this only forgets the entry.
+- In Tests on a host, {test.start} starts a test of a project of that host and {test.cancel} cancels the marked run.
+- A test started on a host belongs to the service of that host. Quitting qargus does not cancel it.
+- A host carries only running and waiting tests, their log, start and cancel. The budget, earlier runs, Projects and Code stay with this device.

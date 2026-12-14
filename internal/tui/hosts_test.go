@@ -12,6 +12,7 @@ import (
 	"github.com/castrowithcee/qatlas-argus/internal/core"
 	"github.com/castrowithcee/qatlas-argus/internal/core/results"
 	"github.com/castrowithcee/qatlas-argus/internal/core/runs"
+	"github.com/castrowithcee/qatlas-kit/uiprefs"
 )
 
 // fakeHost is an invented source on another machine: it answers from lists and notes what the interface asks.
@@ -276,5 +277,30 @@ func TestNoHostsLeavesTheAreasAsTheyWere(t *testing.T) {
 	press(m, "1")
 	if len(m.areas) != 3 {
 		t.Fatalf("%d areas after leaving the empty area Hosts", len(m.areas))
+	}
+}
+
+func TestGoldenHosts(t *testing.T) {
+	for _, lang := range []struct{ code, pref string }{{"en", uiprefs.LanguageEnglish}, {"de", uiprefs.LanguageGerman}} {
+		m := newTestModel(t)
+		m.prefs.Language = lang.pref
+		if err := m.rebuildText(); err != nil {
+			t.Fatal(err)
+		}
+		withHosts(t, m)
+		press(m, "H")
+		settle(m, m.probeHosts())
+		checkGolden(t, "hosts."+lang.code+".golden", m)
+		press(m, "down")
+		_, cmd := m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
+		settle(m, cmd)
+		v := m.tests
+		v.now = epoch
+		for i := range v.runs {
+			v.runs[i].Started = epoch.Add(-time.Duration(i+1) * time.Minute)
+		}
+		m.fillTests()
+		m.refresh()
+		checkGolden(t, "hosts-tests."+lang.code+".golden", m)
 	}
 }

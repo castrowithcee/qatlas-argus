@@ -1,0 +1,24 @@
+qargus                                         Thema: terminal  Sprache: deutsch
+>  Projekte   Tests   Code  [Hosts]                                             
+────────────────────────────────────────────────────────────────────────────────
+  NAME      ADRESSE                  ZUSTAND           VERSION  LAUFEND  WARTEND
+  ──────────────────────────────────────────────────────────────────────────────
+> › Lokal                            dieser Rechner                   0        0
+    build1  127.0.0.1:7001           erreichbar        9.9.9          1        1
+    build2  /run/example/build2.so…  nicht erreichbar                           
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+? Hilfe  q Beenden  enter Host verwenden  n Host eintragen  d Host entfernen    
