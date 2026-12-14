@@ -1,0 +1,95 @@
+# watch: a service that watches a project starts exactly one run for a new commit of a watched branch and one for
+# a new watched tag, both with the origin poll, and starts nothing for the state it first sees or after a
+# restart. The remote is a local bare repository. The interval is shortened for the test only. Skipped outside
+# Linux, where the service does not run.
+section_watch() {
+	case $(uname -s) in
+	Linux) ;;
+	*)
+		printf 'e2e: section watch skipped: the service runs on Linux only\n'
+		return 0
+		;;
+	esac
+	watch_data=$work/watch-data
+	watch_run=$work/watch-run
+	remote=$work/watch-remote.git
+	dir=$work/watch-demo
+	clone=$work/watch-clone
+	git_user="-c user.name=Example -c user.email=example@example.invalid"
+	mkdir -p "$watch_data" "$watch_run"
+
+	git init -q --bare "$remote" || fail "git init --bare"
+	mkdir "$dir"
+	printf 'show:\n\t@echo from-watch\n' >"$dir/Makefile"
+	git -C "$dir" init -q -b main || fail "git init"
+	git -C "$dir" add Makefile
+	git -C "$dir" $git_user commit -q -m "demo" || fail "git commit"
+	git -C "$dir" remote add origin "file://$remote"
+	git -C "$dir" push -q origin main || fail "git push"
+	export QARGUS_DATA_DIR=$watch_data
+	"$qargus" project add "$dir" --name watch-demo >/dev/null || fail "project add watch-demo"
+	"$qargus" project set watch-demo --watch-branches main --watch-tags 'v*' --watch-recipe show >/dev/null || fail "project set --watch"
+
+	watch_start
+	sleep $((1 * ${TEST_TIME_SCALE:-1}))
+	[ "$(watch_runs)" -eq 0 ] || fail "the first state started a run: $(watch_history)"
+
+	git clone -q -b main "file://$remote" "$clone" || fail "git clone"
+	printf 'show:\n\t@echo second\n' >"$clone/Makefile"
+	git -C "$clone" $git_user commit -q -a -m "second" || fail "git commit in the clone"
+	git -C "$clone" push -q origin main || fail "git push of the commit"
+	watch_wait 1 "the new commit on main"
+	git -C "$clone" tag v1
+	git -C "$clone" push -q origin v1 || fail "git push of the tag"
+	watch_wait 2 "the new tag v1"
+	sleep $((1 * ${TEST_TIME_SCALE:-1}))
+	[ "$(watch_runs)" -eq 2 ] || fail "expected exactly two runs: $(watch_history)"
+	case $(watch_history) in *'"origin":"poll"'*) ;; *) fail "the runs do not have the origin poll: $(watch_history)" ;; esac
+	[ "$(watch_history | grep -o '"origin":"poll"' | grep -c .)" -eq 2 ] || fail "both runs need the origin poll: $(watch_history)"
+
+	watch_stop
+	watch_start
+	sleep $((1 * ${TEST_TIME_SCALE:-1}))
+	[ "$(watch_runs)" -eq 2 ] || fail "a restart of the service started a run again: $(watch_history)"
+	watch_stop
+	unset QARGUS_DATA_DIR
+}
+
+# watch_history prints the runs of the project as JSON, one run per line.
+watch_history() {
+	"$qargus" --output json test history watch-demo --limit 50 | sed 's/},{/},\n{/g'
+}
+
+watch_runs() {
+	watch_history | grep -c '"recipe"' || true
+}
+
+# watch_wait waits with a limit until the project has n runs.
+watch_wait() {
+	i=0
+	until [ "$(watch_runs)" -ge "$1" ]; do
+		i=$((i + 1))
+		[ "$i" -lt $((300 * ${TEST_TIME_SCALE:-1})) ] || fail "no run for $2: $(cat "$work/watch-serve.err")"
+		sleep 0.1
+	done
+}
+
+# watch_start runs the service in the background, with queries every 200 ms, and waits for its socket.
+watch_start() {
+	QARGUS_TEST_WATCH_INTERVAL=200 XDG_RUNTIME_DIR=$watch_run "$qargus" serve >/dev/null 2>>"$work/watch-serve.err" &
+	watch_pid=$!
+	i=0
+	until [ -S "$watch_run/qatlas-argus/serve.sock" ]; do
+		i=$((i + 1))
+		[ "$i" -lt $((300 * ${TEST_TIME_SCALE:-1})) ] || fail "the service did not listen: $(cat "$work/watch-serve.err")"
+		sleep 0.1
+	done
+}
+
+# watch_stop ends the service if one runs; also called from the exit trap of run.sh.
+watch_stop() {
+	[ -z "${watch_pid:-}" ] || { kill "$watch_pid" 2>/dev/null; wait "$watch_pid" 2>/dev/null; }
+	watch_pid=
+	rm -f "${watch_run:-/nonexistent}/qatlas-argus/serve.sock" 2>/dev/null
+	return 0
+}

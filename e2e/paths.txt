@@ -8,3 +8,4 @@
 ^internal/(service|client|protocol)/ basics
 ^(internal/core/|internal/cli/(test|project)|internal/service/|e2e/(sections/commit|statushook/)) commit
 ^(internal/cli/(host|remote)|internal/client/|internal/service/|internal/core/host|e2e/sections/host) host
+^(internal/service/|internal/core/(watch|project_watch)|internal/core/runs/poll|internal/cli/project|e2e/sections/watch) watch

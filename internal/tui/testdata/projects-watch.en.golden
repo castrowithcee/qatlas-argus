@@ -1,0 +1,24 @@
+qargus                                        theme: terminal  language: english
+> [Projects]  Tests   Code                                                      
+────────────────────────────────────────────────────────────────────────────────
+  NAME  PATH                GIT                                                 
+  ──────────────────────────────────────                                        
+> blog  /home/example/blog                                                      
+  old   /home/example/old                                                       
+  shop  /home/example/shop  main 1a2b3c4                                        
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+Name:     blog                                                                  
+Path:     /home/example/blog                                                    
+Git:      not a Git repository                                                  
+Runners:  none found                                                            
+JUnit:    not set                                                               
+Polling:  branches main, tags -, recipe check, every 60 s                       
+Message:  remote \x1b[31munreachable                                            
+                                                                                
+                                                                                
+                                                                                
+t switch theme  ? help  q quit  n add project  d remove project  g start test   
