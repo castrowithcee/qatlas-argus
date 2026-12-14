@@ -71,8 +71,12 @@ func (m *model) footerHints() []kit.Hint {
 			hints = append(hints, kit.Hint{Action: actEnter, Label: textHintLog})
 		}
 	}
-	if m.area == areaCode {
-		hints = append(hints, kit.Hint{Action: actHistory, Label: textHintHistory})
+	if m.area == areaCode && m.code.check.on {
+		hints = append(hints, kit.Hint{Action: actBack, Label: kit.TextKeyBack}, kit.Hint{Action: actLimit, Label: textHintLimit},
+			kit.Hint{Action: actException, Label: textHintException}, kit.Hint{Action: actRemove, Label: textHintUnexcept, Priority: 3},
+			kit.Hint{Action: actFreeze, Label: textHintFreeze, Priority: 3}, kit.Hint{Action: actLower, Label: textHintLower, Priority: 3})
+	} else if m.area == areaCode {
+		hints = append(hints, kit.Hint{Action: actCheck, Label: textHintCheck}, kit.Hint{Action: actHistory, Label: textHintHistory})
 		if m.code.hist.on {
 			hints = append(hints, kit.Hint{Action: actMark, Label: textHintMark})
 		} else {

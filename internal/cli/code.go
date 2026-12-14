@@ -34,9 +34,10 @@ func newCodeCommand(program *cobracli.Program) *cobra.Command {
 		Short: "Show, record and compare lines, comment share and the longest comments of a project",
 		Long: "Measure the files of a project: `code show` counts the lines of the current files, `code record` stores\n" +
 			"the numbers of the current commit, `code history` lists the recorded commits and `code diff` compares two\n" +
-			"of them. Files are only read.",
+			"of them. `code check` tests the files against limits that `code limits` sets per project. Files are only read.",
 	}
-	cmd.AddCommand(newCodeShow(program), newCodeRecord(program), newCodeHistory(program), newCodeDiff(program))
+	cmd.AddCommand(newCodeShow(program), newCodeRecord(program), newCodeHistory(program), newCodeDiff(program),
+		newCodeCheck(program), newCodeLimits(program))
 	return cmd
 }
 

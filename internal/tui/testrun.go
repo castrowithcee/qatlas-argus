@@ -86,6 +86,8 @@ func (m *model) testDialogAnswer(answer kit.ActionID) tea.Cmd {
 		return m.junitAnswer(answer)
 	case pv.testDialog == budgetDialog:
 		return m.budgetAnswer(answer)
+	case pv.testDialog >= limitDialog:
+		return m.limitAnswer(answer)
 	case answer == actBack:
 	case answer == actEnter && pv.testDialog == startDialog:
 		o, _ := m.marked()

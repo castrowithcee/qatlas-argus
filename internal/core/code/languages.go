@@ -78,7 +78,7 @@ var syntaxes = []*syntax{
 		quotes: []quote{dq, sq}},
 	{name: "make", exts: []string{".mk"}, names: []string{"Makefile", "GNUmakefile", "makefile"}, lineComments: hashes,
 		codeEscape: true, quotes: []quote{dq, {open: `'`, close: `'`}}},
-	{name: "markdown", exts: []string{".md", ".markdown"}, block: [2]string{"<!--", "-->"}},
+	{name: "markdown", exts: []string{".md", ".markdown"}, block: [2]string{"<!--", "-->"}, documentation: true},
 	{name: "text", exts: []string{".txt", ".text"}, plain: true},
 	{name: "json", exts: []string{".json"}, plain: true},
 }
@@ -116,4 +116,16 @@ func syntaxFor(name string) *syntax {
 		return s
 	}
 	return byExt[strings.ToLower(path.Ext(base))]
+}
+
+// Programming reports whether lang counts as a programming language for the rule lines-code: every language
+// with comment detection except markdown. Text, JSON and other files do not; YAML, TOML, HTML, CSS, SCSS,
+// SQL, Dockerfile and Makefile do.
+func Programming(lang string) bool {
+	for _, s := range syntaxes {
+		if s.name == lang {
+			return !s.plain && !s.documentation
+		}
+	}
+	return false
 }

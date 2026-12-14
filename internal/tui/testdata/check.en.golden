@@ -1,0 +1,24 @@
+qargus                                        theme: terminal  language: english
+>  Projects   Tests  [Code]                                                     
+────────────────────────────────────────────────────────────────────────────────
+Project:  shop                                                                  
+Check:    1 violations, 0 notices                                               
+Lists:    0 frozen, 0 exceptions                                                
+                                                                                
+  FILE     RULE        VALUE  LIMIT  ORIGIN                                     
+  ──────────────────────────────────────────                                    
+> main.go  lines-code     11      3  project                                    
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+Limits:   lines-code 3*, lines-test 1000, lines-markdown 300                    
+          lines-other off, comment-ratio off, comment-block off                 
+          * set for the project                                                 
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+t switch theme  ? help  q quit  esc back  v limit  p exception                  

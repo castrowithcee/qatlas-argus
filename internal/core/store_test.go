@@ -231,6 +231,53 @@ func TestDatabaseBeforeResultsIsMigrated(t *testing.T) {
 	}
 }
 
+// TestDatabaseBeforeCodeLimitsIsMigrated opens a database as the release before the code check wrote it, with a
+// project, and checks that the project stays and the tables of limits, exceptions and the frozen list arrive.
+func TestDatabaseBeforeCodeLimitsIsMigrated(t *testing.T) {
+	dir := useTempDir(t)
+	old := fstest.MapFS{}
+	for _, name := range []string{"0001_projects.sql", "0002_code_history.sql", "0003_runs.sql", "0004_queue.sql", "0005_results.sql"} {
+		b, err := fs.ReadFile(migrationFiles, "migrations/"+name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		old[name] = &fstest.MapFile{Data: b}
+	}
+	db, err := sqlite.Open(filepath.Join(dir, dbFile), sqlite.Options{Migrations: old})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = db.SQL().Exec("INSERT INTO projects (id, name, path, created_at) VALUES ('a', 'demo', '/x', '2026-01-01T00:00:00Z')")
+	if cerr := db.Close(); err != nil || cerr != nil {
+		t.Fatal(err, cerr)
+	}
+	s, err := OpenStore()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = s.Close() })
+	if n := countProjects(t, s); n != 1 {
+		t.Fatalf("projects = %d, want 1", n)
+	}
+	for _, q := range []string{
+		"INSERT INTO code_limits (project_id, rule, value) VALUES ('a', 'lines-code', NULL)",
+		"INSERT INTO code_exceptions (project_id, rule, key, value, reason) VALUES ('a', 'lines-code', 'x.go', 900, 'tables')",
+		"INSERT INTO code_frozen (project_id, rule, key, value) VALUES ('a', 'lines-code', 'x.go', 900)",
+	} {
+		if _, err := s.SQL().Exec(q); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := s.RemoveProject(context.Background(), "demo"); err != nil {
+		t.Fatal(err)
+	}
+	var n int
+	if err := s.SQL().QueryRow(`SELECT (SELECT count(*) FROM code_limits) + (SELECT count(*) FROM code_exceptions) +
+		(SELECT count(*) FROM code_frozen)`).Scan(&n); err != nil || n != 0 {
+		t.Fatalf("entries left: %d, %v", n, err)
+	}
+}
+
 func TestWriteRollsBackOnError(t *testing.T) {
 	useTempDir(t)
 	s, err := OpenStore()

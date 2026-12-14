@@ -73,7 +73,7 @@ func newModel(dir string, profile kit.ColorProfile, charset kit.CharsetMode) (*m
 	if err != nil {
 		return nil, err
 	}
-	m := &model{dir: dir, store: store, projects: &projectsView{recipes: map[string]core.Recipes{}}, code: &codeView{sortBy: 1, hist: &historyView{}}, tests: &testsView{}, prefs: prefs, schema: schema, areas: as, themes: themes, keys: keys, profile: profile,
+	m := &model{dir: dir, store: store, projects: &projectsView{recipes: map[string]core.Recipes{}}, code: &codeView{sortBy: 1, hist: &historyView{}, check: &checkView{}}, tests: &testsView{}, prefs: prefs, schema: schema, areas: as, themes: themes, keys: keys, profile: profile,
 		charset: charset, area: kit.AreaID(prefs.Start)}
 	if err := m.rebuildText(); err != nil {
 		_ = store.Close()
@@ -110,11 +110,15 @@ func (m *model) rebuildText() error {
 	if m.code.hist.list, err = newHistoryList(m); err != nil {
 		return err
 	}
+	if m.code.check.list, err = newCheckList(m); err != nil {
+		return err
+	}
 	if m.tests.list, err = newTestsList(m); err != nil {
 		return err
 	}
 	m.reloadProjects()
 	m.fillCode()
+	m.fillCheck()
 	m.fillTests()
 	m.reloadHistory()
 	return nil
@@ -248,7 +252,8 @@ func (m *model) run(action kit.ActionID, key string) tea.Cmd {
 		m.save()
 	case actHelp, actHelpF9:
 		m.openHelp()
-	case actStart, actCancel, actBack, actSort, actHistory, actMark, actJUnit, actBudget:
+	case actStart, actCancel, actBack, actSort, actHistory, actMark, actJUnit, actBudget,
+		actCheck, actLimit, actException, actFreeze, actLower:
 		m.areaKey(action)
 	case actEnter, actAdd, actRemove, actUp, actDown, actPageUp, actPageDown, actFirst, actLast:
 		m.projectsAction(action)
@@ -295,8 +300,14 @@ func (m *model) projectsAction(action kit.ActionID) {
 // areaKey hands a key of one area to that area; each ignores it elsewhere.
 func (m *model) areaKey(action kit.ActionID) {
 	switch action {
-	case actSort, actHistory, actMark:
+	case actSort, actHistory, actMark, actCheck, actLimit, actException, actFreeze, actLower:
 		m.codeAction(action)
+	case actBack:
+		if m.area == areaCode && m.code.check.on {
+			m.codeAction(action)
+		} else {
+			m.testAction(action)
+		}
 	case actBudget:
 		m.openBudget()
 	default:

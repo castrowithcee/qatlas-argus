@@ -1,0 +1,24 @@
+qargus                                         Thema: terminal  Sprache: deutsch
+>  Projekte   Tests  [Code]                                                     
+────────────────────────────────────────────────────────────────────────────────
+Projekt:   shop                                                                 
+Prüfung:  1 Verstöße, 1 Hinweise                                                
+Listen:   0 eingefroren, 2 Ausnahmen                                            
+                                                                                
+  DATEI    REGEL       WERT  GRENZE  HERKUNFT                                   
+  ───────────────────────────────────────────                                   
+> main.go  lines-code    11       8  Ausnahme                                   
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+Grenzen:  lines-code 3*, lines-test 1000, lines-markdown 300                    
+          lines-other off, comment-ratio off, comment-block off                 
+          * für das Projekt gesetzt                                             
+Hinweis:  Ausnahme für gone.go (lines-code) trifft keine Datei mehr: removed fil
+                                                                                
+                                                                                
+                                                                                
+t Thema wechseln  ? Hilfe  q Beenden  esc Zurück  v Grenzwert  p Ausnahme       

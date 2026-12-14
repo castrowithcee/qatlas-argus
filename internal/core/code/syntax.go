@@ -36,7 +36,9 @@ type syntax struct {
 	shebang bool
 	// plain marks a format without comments: only lines and blank lines are counted.
 	plain bool
-	tests testRule
+	// documentation marks prose that has comment detection but is no programming language.
+	documentation bool
+	tests         testRule
 }
 
 type mode uint8
