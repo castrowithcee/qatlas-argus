@@ -42,6 +42,7 @@ const (
 	actMark        kit.ActionID = "mark"
 	actJUnit       kit.ActionID = "junit"
 	actStatus      kit.ActionID = "status.command"
+	actWatch       kit.ActionID = "watch"
 	actBudget      kit.ActionID = "budget"
 	actCheck       kit.ActionID = "check"
 	actLimit       kit.ActionID = "check.limit"
@@ -92,6 +93,7 @@ func keyTable(areas int) []kit.Action {
 		act(actMark, kit.LevelLetter, textKeyMark, "b"),
 		act(actJUnit, kit.LevelLetter, textKeyJUnit, "j"),
 		act(actStatus, kit.LevelLetter, textKeyStatus, "S"),
+		act(actWatch, kit.LevelLetter, textKeyWatch, "W"),
 		act(actBudget, kit.LevelLetter, textKeyBudget, "w"),
 		act(actCheck, kit.LevelLetter, textKeyCheck, "a"),
 		act(actLimit, kit.LevelLetter, textKeyLimit, "v"),

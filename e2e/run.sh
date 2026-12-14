@@ -24,7 +24,7 @@ expect_fail() {
 selected=$(sections_select "$@") || exit 1
 
 work=$(mktemp -d "${TMPDIR:-/tmp}/qargus-e2e.XXXXXX")
-trap 'host_stop; rm -rf "$work"' EXIT INT TERM
+trap 'host_stop; watch_stop; rm -rf "$work"' EXIT INT TERM
 # The Windows program needs a path it understands.
 case $(uname -s) in MINGW* | MSYS* | CYGWIN*) work=$(cygpath -m "$work") ;; esac
 

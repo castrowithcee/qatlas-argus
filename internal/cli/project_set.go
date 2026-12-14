@@ -2,6 +2,7 @@ package cli
 
 import (
 	"fmt"
+	"slices"
 
 	"github.com/spf13/cobra"
 
@@ -13,9 +14,10 @@ import (
 
 func newProjectSet(program *cobracli.Program) *cobra.Command {
 	var junit, remote, statusCommand string
+	var watch watchFlags
 	cmd := &cobra.Command{
-		Use:   "set <name> [--junit <pattern>] [--remote <name>] [--status-command <program>]",
-		Short: "Set the JUnit pattern, the remote or the status command of a project",
+		Use:   "set <name> [--junit <pattern>] [--remote <name>] [--status-command <program>] [--watch-branches <patterns>] [--watch-tags <patterns>] [--watch-recipe <recipe>] [--watch-interval <seconds>]",
+		Short: "Set the JUnit pattern, the remote, the status command or the automatic runs of a project",
 		Long: "--junit sets the pattern of the JUnit XML files a test run of the project writes, so qargus can count the\n" +
 			"tests that passed, failed or were skipped. The pattern is relative to the project directory and uses / as\n" +
 			"separator on every system; * ? and [...] match within one part, as in `reports/*.xml`. A pattern that\n" +
@@ -29,45 +31,54 @@ func newProjectSet(program *cobracli.Program) *cobra.Command {
 			"shell. An empty value (--status-command \"\") removes it. See `qargus help status-command`.",
 		Args: cobra.ExactArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
-			setJUnit, setRemote := c.Flags().Changed("junit"), c.Flags().Changed("remote")
-			setStatus := c.Flags().Changed("status-command")
-			if !setJUnit && !setRemote && !setStatus {
-				return failure(fmt.Errorf("%w: nothing to set; give --junit, --remote or --status-command", core.ErrInvalid))
+			ctx, name, f := c.Context(), args[0], c.Flags()
+			wc, _ := watch.change(c)
+			steps := []setStep{
+				{f.Changed("junit"), func(s *core.Store) (core.Project, error) { return s.SetJUnit(ctx, name, junit) },
+					func(p core.Project) []output.Field { return []output.Field{{Name: "junit", Value: p.JUnit}} }},
+				{f.Changed("remote"), func(s *core.Store) (core.Project, error) { return s.SetRemote(ctx, name, remote) },
+					func(p core.Project) []output.Field { return []output.Field{{Name: "remote", Value: p.RemoteName()}} }},
+				{f.Changed("status-command"), func(s *core.Store) (core.Project, error) { return s.SetStatusCommand(ctx, name, statusCommand) },
+					func(p core.Project) []output.Field {
+						return []output.Field{{Name: "status_command", Value: p.StatusCommand}}
+					}},
+				{watch.given(c), func(s *core.Store) (core.Project, error) { return s.SetWatch(ctx, name, wc) },
+					func(p core.Project) []output.Field { return watchFields(wc, p) }},
 			}
-			return withStore(func(s *core.Store) error {
-				p := core.Project{Name: args[0]}
-				var err error
-				if setJUnit {
-					if p, err = s.SetJUnit(c.Context(), args[0], junit); err != nil {
-						return failure(err)
-					}
-				}
-				if setRemote {
-					if p, err = s.SetRemote(c.Context(), args[0], remote); err != nil {
-						return failure(err)
-					}
-				}
-				if setStatus {
-					if p, err = s.SetStatusCommand(c.Context(), args[0], statusCommand); err != nil {
-						return failure(err)
-					}
-				}
-				fields := []output.Field{{Name: "name", Value: p.Name}}
-				if setJUnit {
-					fields = append(fields, output.Field{Name: "junit", Value: p.JUnit})
-				}
-				if setRemote {
-					fields = append(fields, output.Field{Name: "remote", Value: p.RemoteName()})
-				}
-				if setStatus {
-					fields = append(fields, output.Field{Name: "status_command", Value: p.StatusCommand})
-				}
-				return output.Encode(c.OutOrStdout(), program.Format(), output.Object{Fields: fields})
-			})
+			return runSetSteps(c, program, name, steps)
 		},
 	}
 	cmd.Flags().StringVar(&junit, "junit", "", "pattern of the JUnit XML files, relative to the project (empty clears it)")
 	cmd.Flags().StringVar(&remote, "remote", "", "Git remote that commits are tested from (empty restores origin)")
 	cmd.Flags().StringVar(&statusCommand, "status-command", "", "program called with the state of every run on a commit (empty removes it)")
+	watch.register(cmd)
 	return cmd
+}
+
+// setStep is one group of options of `project set`: whether it was given, how it is stored and what it reports.
+type setStep struct {
+	given  bool
+	apply  func(*core.Store) (core.Project, error)
+	fields func(core.Project) []output.Field
+}
+
+func runSetSteps(c *cobra.Command, program *cobracli.Program, name string, steps []setStep) error {
+	if !slices.ContainsFunc(steps, func(st setStep) bool { return st.given }) {
+		return failure(fmt.Errorf("%w: nothing to set; give --junit, --remote, --status-command or a --watch option", core.ErrInvalid))
+	}
+	return withStore(func(s *core.Store) error {
+		fields := []output.Field{{Name: "name", Value: name}}
+		for _, st := range steps {
+			if !st.given {
+				continue
+			}
+			p, err := st.apply(s)
+			if err != nil {
+				return failure(err)
+			}
+			fields[0].Value = p.Name
+			fields = append(fields, st.fields(p)...)
+		}
+		return output.Encode(c.OutOrStdout(), program.Format(), output.Object{Fields: fields})
+	})
 }

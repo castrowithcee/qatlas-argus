@@ -131,6 +131,7 @@ func (m *model) detail() string {
 	if o.StatusCommand != "" {
 		lines = append(lines, m.text.Lookup(textDetailStatus, o.StatusCommand))
 	}
+	lines = append(lines, m.watchLines(o.Watch)...)
 	if !o.Exists {
 		lines = append(lines, m.text.Lookup(textDetailMissing))
 	}

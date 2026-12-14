@@ -67,11 +67,20 @@ type Run struct {
 	// Commit is the full ID of the commit the run tested in a checkout of its own; empty for a run in the
 	// project directory.
 	Commit string
+	// Origin is OriginManual for a run somebody asked for and OriginPoll for one the service started because a
+	// watched ref got a new commit.
+	Origin string
 	// Notice is a stable code, NoticeLimitsUnavailable for a run whose limits of CPU and memory could not be
 	// enforced, NoticeStatusCommandFailed for a failed status command; empty otherwise, and the first one that
 	// arises stays. NoticeText gives its English text.
 	Notice string
 }
+
+// The origins of a run.
+const (
+	OriginManual = "manual"
+	OriginPoll   = "poll"
+)
 
 // NoticeLimitsUnavailable is the notice of a run that has limits of CPU and memory the system cannot enforce.
 const NoticeLimitsUnavailable = "limits-unavailable"
@@ -111,7 +120,7 @@ func stamp(t time.Time) string { return t.UTC().Format(time.RFC3339Nano) }
 
 const selectRun = `SELECT r.id, r.project_id, COALESCE(p.name, ''), r.recipe, r.runner, r.started_at,
 	COALESCE(r.ended_at, ''), r.exit_code, r.state, COALESCE(r.pid, 0), r.log_path,
-	COALESCE(r.reason, ''), COALESCE(r.notice, ''), r.commit_id
+	COALESCE(r.reason, ''), COALESCE(r.notice, ''), r.commit_id, r.origin
 	FROM runs r LEFT JOIN projects p ON p.id = r.project_id`
 
 type rowQuerier interface {
@@ -132,7 +141,7 @@ func scanRun(row interface{ Scan(...any) error }) (Run, error) {
 	var started, ended string
 	var code sql.NullInt64
 	if err := row.Scan(&r.ID, &r.ProjectID, &r.Project, &r.Recipe, &r.Runner, &started, &ended, &code, &r.State,
-		&r.PID, &r.Log, &r.Reason, &r.Notice, &r.Commit); err != nil {
+		&r.PID, &r.Log, &r.Reason, &r.Notice, &r.Commit, &r.Origin); err != nil {
 		return Run{}, err
 	}
 	r.Started, _ = time.Parse(time.RFC3339Nano, started)

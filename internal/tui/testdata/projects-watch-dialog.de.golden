@@ -1,0 +1,24 @@
+qargus                                         Thema: terminal  Sprache: deutsch
+> [Projekte]  Tests   Code                                                      
+────────────────────────────────────────────────────────────────────────────────
+  NAME  PFAD                GIT                                                 
+  ──────────────────────────────────────                                        
+> blog  /home/example/blog                                                      
+  old   /home/example/old                                                       
+  shop  ╔═ Automatische Läufe ═════════════════════════════════════════╗        
+        ║ Branch-Muster, Tag-Muster, Rezept und Abstand in Sekunden    ║        
+        ║ (mindestens 30) für blog, mit - für leer, zum Beispiel:      ║        
+        ║ main,release/* v* check 60                                   ║        
+        ║                                                              ║        
+        ║ - - - 60_                                                    ║        
+Name:   ║                                                              ║        
+Pfad:   ║ [ enter Speichern ]  [ Abbrechen ]                           ║        
+Git:    ║ enter Speichern  esc Abbrechen                               ║        
+Runner: ╚══════════════════════════════════════════════════════════════╝        
+JUnit:    nicht gesetzt                                                         
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+? Hilfe  q Beenden  n Projekt hinzufügen  d Projekt entfernen  g Test starten   

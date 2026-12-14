@@ -27,7 +27,8 @@ func newStatusCommand(program *cobracli.Program) *cobra.Command {
 		Use:   "status",
 		Short: "Show which projects are testing now and for how long",
 		Long: "List the runs that are running now, in all projects, the oldest first, with the time each has run so\n" +
-			"far. A run whose qargus has ended without recording a result is shown as lost, not as running. --host <name>\n" +
+			"far. A run whose qargus has ended without recording a result is shown as lost, not as running. A project's\n" +
+			"failed query of its remote (see `qargus project set --help`) is told on standard error. --host <name>\n" +
 			"shows the runs of a host (see `qargus host`).",
 		Args: cobra.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
@@ -39,10 +40,25 @@ func newStatusCommand(program *cobracli.Program) *cobra.Command {
 				if err != nil {
 					return testFailure(err)
 				}
-				return encodeRuns(c, program, list)
+				if err := encodeRuns(c, program, list); err != nil {
+					return err
+				}
+				return reportWatchErrors(c, s)
 			})
 		},
 	}
+}
+
+// reportWatchErrors tells on standard error which projects have a failed query of their remote, so the table
+// or JSON on standard output stays as it was.
+func reportWatchErrors(c *cobra.Command, s *core.Store) error {
+	all, err := s.Projects(c.Context())
+	for _, p := range all {
+		if p.Watch.Error != "" {
+			fmt.Fprintf(c.ErrOrStderr(), "project %s: automatic runs: %s\n", p.Name, p.Watch.Error)
+		}
+	}
+	return err
 }
 
 func newHistoryCommand(program *cobracli.Program) *cobra.Command {

@@ -37,6 +37,9 @@ type server struct {
 	conns    map[net.Conn]struct{}
 	owned    sync.WaitGroup
 	handlers sync.WaitGroup
+	// watching counts the watch loop and its queries; stopWatch ends them.
+	watching  sync.WaitGroup
+	stopWatch context.CancelFunc
 }
 
 func newServer(s *core.Store, version string) *server {
@@ -50,6 +53,10 @@ func (sv *server) serve(ctx context.Context, l net.Listener) error {
 	defer cancel()
 	stop := context.AfterFunc(ctx, func() { _ = l.Close() })
 	defer stop()
+	var wctx context.Context
+	wctx, sv.stopWatch = context.WithCancel(ctx)
+	sv.watching.Add(1)
+	go sv.watchLoop(wctx)
 	var err error
 	for {
 		c, aerr := l.Accept()
@@ -93,6 +100,11 @@ func (sv *server) untrack(c net.Conn) {
 func (sv *server) shutdown(cancel context.CancelFunc) {
 	sv.mu.Lock()
 	sv.stopping = true
+	sv.mu.Unlock()
+	// The queries end first, so that no run they start escapes the cancel below.
+	sv.stopWatch()
+	sv.watching.Wait()
+	sv.mu.Lock()
 	for _, h := range sv.runs {
 		h.CancelWith(runs.ReasonServiceStopped)
 	}
@@ -123,6 +135,18 @@ func (sv *server) start(ctx context.Context, req runs.Request) (*runs.Handle, er
 	if err != nil {
 		return nil, err
 	}
+	sv.adoptLocked(h)
+	return h, nil
+}
+
+// adopt makes a run that a query of the watch started belong to the service, as start does.
+func (sv *server) adopt(h *runs.Handle) {
+	sv.mu.Lock()
+	defer sv.mu.Unlock()
+	sv.adoptLocked(h)
+}
+
+func (sv *server) adoptLocked(h *runs.Handle) {
 	id := h.Run().ID
 	sv.runs[id] = h
 	sv.owned.Add(1)
@@ -133,5 +157,4 @@ func (sv *server) start(ctx context.Context, req runs.Request) (*runs.Handle, er
 		sv.mu.Unlock()
 		sv.owned.Done()
 	}()
-	return h, nil
 }

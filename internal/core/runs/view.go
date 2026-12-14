@@ -58,7 +58,7 @@ func Summary(r Run, res *results.Result, now time.Time, textNotice bool) output.
 		{Name: "runner", Value: r.Runner}, {Name: "state", Value: string(r.State)}, {Name: "exit_code", Value: exitValue(r)},
 		{Name: "started", Value: shown(r.Started)}, {Name: "ended", Value: ended},
 		{Name: "duration_ms", Value: r.Duration(now).Milliseconds()}, {Name: "log", Value: r.Log},
-		{Name: "commit", Value: CommitValue(r, textNotice)}, {Name: "position", Value: int64(r.Position)}, {Name: "reason", Value: r.Reason},
+		{Name: "commit", Value: CommitValue(r, textNotice)}, {Name: "origin", Value: originOf(r)}, {Name: "position", Value: int64(r.Position)}, {Name: "reason", Value: r.Reason},
 		{Name: "notice", Value: notice}, {Name: "notice_text", Value: NoticeText(r.Notice)},
 	}
 	return output.Object{Fields: append(fields, ResultFields(res)...)}
@@ -73,18 +73,34 @@ func ResultFields(res *results.Result) []output.Field {
 	return f
 }
 
-// List is a list of runs with ListColumns, and the column commit after them when a run of the list has one, so
-// a list without commits stays as it was. short gives the commits in short form, for tables.
+// originOf is the origin of a run, manual for one recorded before origins existed.
+func originOf(r Run) string {
+	if r.Origin == "" {
+		return OriginManual
+	}
+	return r.Origin
+}
+
+// OriginField is the field origin of a run, for views other than Summary.
+func OriginField(r Run) output.Field { return output.Field{Name: "origin", Value: originOf(r)} }
+
+// List is a list of runs with ListColumns, and the column commit after them when a run of the list has one and
+// the column origin when a run of the list started on its own, so a list without them stays as it was. short gives the commits in short form, for tables.
 func List(list []Run, now time.Time, short bool) output.Collection {
 	columns := ListColumns
+	withCommit, withOrigin := false, false
 	rows := make([]output.Row, len(list))
 	for i, r := range list {
 		rows[i] = output.Row{"id": r.ID, "project": r.Project, "recipe": r.Recipe, "runner": r.Runner,
 			"state": string(r.State), "exit_code": exitValue(r), "started": shown(r.Started),
-			"duration_ms": r.Duration(now).Milliseconds(), "log": r.Log, "commit": CommitValue(r, short)}
-		if r.Commit != "" {
-			columns = append(slices.Clone(ListColumns), "commit")
-		}
+			"duration_ms": r.Duration(now).Milliseconds(), "log": r.Log, "commit": CommitValue(r, short), "origin": originOf(r)}
+		withCommit, withOrigin = withCommit || r.Commit != "", withOrigin || r.Origin == OriginPoll
+	}
+	if withCommit {
+		columns = append(slices.Clone(columns), "commit")
+	}
+	if withOrigin {
+		columns = append(slices.Clone(columns), "origin")
 	}
 	return output.Collection{Columns: columns, Rows: rows}
 }

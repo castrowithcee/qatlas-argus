@@ -11,6 +11,7 @@ history: testrun
 results:
 commit:
 host:
+watch:
 '
 
 for f in "$(dirname "$0")"/sections/*.sh; do . "$f"; done

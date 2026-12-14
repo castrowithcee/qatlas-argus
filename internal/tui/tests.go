@@ -128,6 +128,9 @@ func (m *model) fillTests() {
 			// shortcut: the commit shares the recipe cell so lists without commits stay as they are; give it a column when it hurts.
 			recipe += " @ " + c.(string)
 		}
+		if r.Origin == runs.OriginPoll {
+			recipe += " (" + m.text.Lookup(textOriginPoll) + ")"
+		}
 		items[i] = kit.ListItem{ID: kit.ItemID(r.ID), Cells: []string{kit.Escape(r.Project), kit.Escape(recipe),
 			m.stateText(r), clock(r.Duration(v.now)), exit, r.Started.Local().Format("2006-01-02 15:04")}}
 	}
@@ -242,6 +245,9 @@ func (m *model) runHeader(r runs.Run, elapsed time.Duration) string {
 	}
 	if r.Commit != "" {
 		lines = append(lines, m.text.Lookup(textTestCommit, r.Commit))
+	}
+	if r.Origin == runs.OriginPoll {
+		lines = append(lines, m.text.Lookup(textTestOrigin, m.text.Lookup(textOriginPoll)))
 	}
 	if r.ExitCode != nil {
 		lines = append(lines, m.text.Lookup(textTestExit, *r.ExitCode))

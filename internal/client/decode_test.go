@@ -10,14 +10,15 @@ import (
 func TestDecodeRunsReadsStatusAndQueueEntries(t *testing.T) {
 	raw := json.RawMessage(`[
 	 {"id":"a1","project":"shop","recipe":"check","runner":"just","state":"failed","exit_code":1,
-	  "started":"2026-01-02T03:04:05Z","ended":"2026-01-02T03:05:00Z","log":"/x/a1.log","commit":"0123456789abcdef","reason":"timeout"},
+	  "started":"2026-01-02T03:04:05Z","ended":"2026-01-02T03:05:00Z","log":"/x/a1.log","commit":"0123456789abcdef","reason":"timeout","origin":"poll"},
 	 {"position":2,"id":"a2","project":"blog","recipe":"build","state":"queued","since":"2026-01-02T03:06:00Z"}]`)
 	list, err := DecodeRuns(raw)
 	if err != nil || len(list) != 2 {
 		t.Fatalf("%v, %v", list, err)
 	}
 	a, b := list[0], list[1]
-	if a.State != runs.Failed || *a.ExitCode != 1 || a.Commit != "0123456789abcdef" || a.Ended.IsZero() || a.Reason != "timeout" {
+	if a.State != runs.Failed || *a.ExitCode != 1 || a.Commit != "0123456789abcdef" || a.Ended.IsZero() || a.Reason != "timeout" ||
+		a.Origin != runs.OriginPoll {
 		t.Fatalf("status entry: %+v", a)
 	}
 	if b.State != runs.Queued || b.Position != 2 || b.Started.IsZero() || b.ExitCode != nil {
