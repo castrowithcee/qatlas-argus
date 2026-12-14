@@ -29,10 +29,14 @@ type Request struct {
 	Project string
 	Recipe  string
 	Args    []string
+	// Commit is the full ID of a commit of the project's remote to test in a directory of its own; empty runs in
+	// the project directory.
+	Commit string
 }
 
-// Start runs the recipe through its task runner in the project directory. The runner gets the recipe and the
-// arguments as a list, so no shell of qargus interprets them; stdout and stderr of the recipe go to the log.
+// Start runs the recipe through its task runner in the project directory, or with a commit in a checkout of that
+// commit that the run owns and removes when it ends. The runner gets the recipe and the arguments as a list, so
+// no shell of qargus interprets them; stdout and stderr of the recipe go to the log.
 func Start(ctx context.Context, s *core.Store, req Request) (*Handle, error) {
 	p, err := s.FindProject(ctx, req.Project)
 	if err != nil {
@@ -41,10 +45,22 @@ func Start(ctx context.Context, s *core.Store, req Request) (*Handle, error) {
 	if !p.Overview().Exists {
 		return nil, fmt.Errorf("%w: the directory %q of the project is missing", core.ErrInvalid, p.Path)
 	}
+	if req.Commit != "" {
+		return startCommit(ctx, s, p, req)
+	}
 	rec, err := findRecipe(ctx, p, req.Recipe)
 	if err != nil {
 		return nil, err
 	}
+	argv, err := recipeArgv(rec, req.Args)
+	if err != nil {
+		return nil, err
+	}
+	return start(ctx, s, Run{ProjectID: p.ID, Project: p.Name, Recipe: rec.Name, Runner: rec.Source}, p.Path, argv)
+}
+
+// recipeArgv is the command that runs the recipe with the arguments.
+func recipeArgv(rec core.Recipe, args []string) ([]string, error) {
 	argv := []string{"just", rec.Name}
 	if rec.Source == "make" {
 		// "--" keeps an argument that starts with "-" from being read as an option of make.
@@ -53,8 +69,7 @@ func Start(ctx context.Context, s *core.Store, req Request) (*Handle, error) {
 	if _, err := exec.LookPath(argv[0]); err != nil {
 		return nil, fmt.Errorf("%w: %s is not installed or not on the search path", core.ErrInvalid, argv[0])
 	}
-	return start(ctx, s, Run{ProjectID: p.ID, Project: p.Name, Recipe: rec.Name, Runner: rec.Source}, p.Path,
-		append(argv, req.Args...))
+	return append(argv, args...), nil
 }
 
 // ErrNoRecipe is wrapped by a start of a recipe the project does not have.
@@ -120,6 +135,13 @@ func newID() (string, error) {
 // is held before the row exists, so no other process ever sees the run without its owner. A run that has to wait
 // is started by its own goroutine; Start returns at once with the run queued.
 func start(ctx context.Context, s *core.Store, r Run, dir string, argv []string) (*Handle, error) {
+	return startWith(ctx, s, r, func(*Run) (string, []string, error) { return dir, argv, nil })
+}
+
+// startWith is start for a run whose directory and command are only known once it has its ID: prepare gets the
+// run, may set its recipe and runner, and returns the directory and the command. It leaves nothing behind when
+// it fails.
+func startWith(ctx context.Context, s *core.Store, r Run, prepare func(*Run) (string, []string, error)) (*Handle, error) {
 	if err := MarkLost(ctx, s); err != nil {
 		return nil, err
 	}
@@ -129,6 +151,10 @@ func start(ctx context.Context, s *core.Store, r Run, dir string, argv []string)
 	}
 	r.ID, r.State, r.Started = id, Queued, time.Now().UTC()
 	r.Log = filepath.Join(s.Dir(), "logs", id+".log")
+	dir, argv, err := prepare(&r)
+	if err != nil {
+		return nil, err
+	}
 	h := &Handle{s: s, run: r, dir: dir, argv: argv, stopped: make(chan struct{}), done: make(chan struct{}),
 		abort: make(chan struct{}), begun: make(chan struct{})}
 	if err := h.open(); err != nil {
@@ -136,8 +162,8 @@ func start(ctx context.Context, s *core.Store, r Run, dir string, argv []string)
 		return nil, err
 	}
 	err = s.Write(ctx, func(tx core.Tx) error {
-		_, err := tx.ExecContext(ctx, `INSERT INTO runs (id, project_id, recipe, runner, started_at, queued_at, state, log_path)
-			VALUES (?, ?, ?, ?, ?, ?, 'queued', ?)`, r.ID, r.ProjectID, r.Recipe, r.Runner, stamp(r.Started), stamp(r.Started), r.Log)
+		_, err := tx.ExecContext(ctx, `INSERT INTO runs (id, project_id, recipe, runner, started_at, queued_at, state, log_path, commit_id)
+			VALUES (?, ?, ?, ?, ?, ?, 'queued', ?, ?)`, r.ID, r.ProjectID, r.Recipe, r.Runner, stamp(r.Started), stamp(r.Started), r.Log, r.Commit)
 		return err
 	})
 	if err != nil {
@@ -299,8 +325,11 @@ func (h *Handle) open() error {
 	return err
 }
 
-// release closes the log and gives up the lock; the run is recorded by then.
+// release closes the log and gives up the lock and removes the checkout of the run; the run is recorded by then.
 func (h *Handle) release() {
+	if h.run.Commit != "" {
+		_ = h.s.RemoveCheckout(context.Background(), h.run.ProjectID, h.dir)
+	}
 	if h.log != nil {
 		_ = h.log.Close()
 	}

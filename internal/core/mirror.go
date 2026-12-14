@@ -2,10 +2,8 @@ package core
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -26,6 +24,23 @@ func (s *Store) MirrorDir(p Project) string { return filepath.Join(s.dir, "mirro
 // mirror and returns the mirror's directory once commit, a full ID, is reachable from one of them. Any other
 // commit, such as one only a fork or a pull request holds, is rejected as ErrInvalid. The project is only read.
 func (s *Store) EnsureCommit(ctx context.Context, p Project, remote, commit string) (string, error) {
+	unlock, err := s.lockMirror(p)
+	if err != nil {
+		return "", err
+	}
+	defer unlock()
+	return s.ensureCommit(ctx, p, remote, commit)
+}
+
+func checkRemoteName(remote string) error {
+	if !remoteName.MatchString(remote) || strings.Contains(remote, "..") {
+		return fmt.Errorf("%w: %q is not a usable remote name", ErrInvalid, remote)
+	}
+	return nil
+}
+
+// ensureCommit is EnsureCommit for a caller that holds the lock of the mirror.
+func (s *Store) ensureCommit(ctx context.Context, p Project, remote, commit string) (string, error) {
 	commit = strings.ToLower(commit)
 	if !commitID.MatchString(commit) {
 		return "", fmt.Errorf("%w: %q is not a full commit ID (40 or 64 hexadecimal characters)", ErrInvalid, commit)
@@ -33,8 +48,8 @@ func (s *Store) EnsureCommit(ctx context.Context, p Project, remote, commit stri
 	if remote == "" {
 		remote = DefaultRemote
 	}
-	if !remoteName.MatchString(remote) || strings.Contains(remote, "..") {
-		return "", fmt.Errorf("%w: %q is not a usable remote name", ErrInvalid, remote)
+	if err := checkRemoteName(remote); err != nil {
+		return "", err
 	}
 	url, err := Git(ctx, p.Path, "ls-remote", "--get-url", remote)
 	url = strings.TrimSpace(url)
@@ -58,12 +73,7 @@ func (s *Store) EnsureCommit(ctx context.Context, p Project, remote, commit stri
 	}
 	if _, err := Git(ctx, mirror, "fetch", "-q", "--no-tags", "--prune", "--force", "--", url,
 		"+refs/heads/*:refs/heads/*", "+refs/tags/*:refs/tags/*"); err != nil {
-		var ee *exec.ExitError
-		if errors.As(err, &ee) {
-			line, _, _ := strings.Cut(strings.TrimSpace(string(ee.Stderr)), "\n")
-			return "", fmt.Errorf("cannot fetch remote %q: %s", remote, line)
-		}
-		return "", fmt.Errorf("cannot fetch remote %q: %w", remote, err)
+		return "", fmt.Errorf("cannot fetch remote %q: %s", remote, gitReason(err))
 	}
 	out, err := Git(ctx, mirror, "for-each-ref", "--count=1", "--format=%(refname)", "--contains", commit,
 		"refs/heads", "refs/tags")
