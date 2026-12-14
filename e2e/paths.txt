@@ -6,5 +6,5 @@
 ^(internal/core/|internal/cli/(result|project|test)|e2e/sections/results) results
 ^(internal/core/|internal/cli/(queue|budget|test)|internal/tui/|e2e/sections/queue|e2e/projects/) queue
 ^internal/(service|client|protocol)/ basics
-^(internal/core/|internal/cli/(test|project)|internal/service/|e2e/sections/commit) commit
+^(internal/core/|internal/cli/(test|project)|internal/service/|e2e/(sections/commit|statushook/)) commit
 ^(internal/cli/(host|remote)|internal/client/|internal/service/|internal/core/host|e2e/sections/host) host

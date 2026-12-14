@@ -60,3 +60,36 @@ func TestTestsShowTheStoredResult(t *testing.T) {
 		t.Fatalf("result not shown:\n%s", view)
 	}
 }
+
+func TestGoldenStatusDialog(t *testing.T) {
+	for _, lang := range []struct{ code, pref string }{{"en", uiprefs.LanguageEnglish}, {"de", uiprefs.LanguageGerman}} {
+		m := newTestModel(t)
+		invent(t, m)
+		m.prefs.Language = lang.pref
+		if err := m.rebuildText(); err != nil {
+			t.Fatal(err)
+		}
+		shape(m)
+		press(m, "S")
+		checkGolden(t, "projects-status."+lang.code+".golden", m)
+	}
+}
+
+func TestStatusCommandIsSetAndRefused(t *testing.T) {
+	m := newTestModel(t)
+	invent(t, m)
+	press(m, "S")
+	typeText(m, "-bad")
+	enter(m)
+	if m.projects.dialog == nil {
+		t.Fatalf("a status command with a leading dash was not refused:\n%s", ansi.Strip(m.view))
+	}
+	m.Update(tea.KeyPressMsg{Code: tea.KeyEscape})
+	press(m, "S")
+	typeText(m, "report-status")
+	enter(m)
+	p, err := m.store.FindProject(context.Background(), "blog")
+	if err != nil || m.projects.dialog != nil || p.StatusCommand != "report-status" || !strings.Contains(ansi.Strip(m.view), "Status:   report-status") {
+		t.Fatalf("status command %q, err %v:\n%s", p.StatusCommand, err, ansi.Strip(m.view))
+	}
+}

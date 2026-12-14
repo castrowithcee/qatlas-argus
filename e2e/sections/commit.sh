@@ -1,5 +1,6 @@
 # commit: a run of a commit pushed to the remote of the project runs in its own directory, shows the commit in
-# JSON and leaves the project as it was, and a commit that only a foreign clone holds is refused as invalid.
+# JSON and leaves the project as it was, and a commit that only a foreign clone holds is refused as invalid. A status command set
+# for the project is called for the run of a commit.
 section_commit() {
 	remote=$work/commit-remote.git
 	dir=$work/commit-demo
@@ -35,4 +36,28 @@ section_commit() {
 	out=$("$qargus" --output json test run commit-demo show --commit "$foreign" 2>&1) || code=$?
 	[ "$code" -ne 0 ] || fail "a commit of a foreign clone ran: $out"
 	case $out in *invalid*) ;; *) fail "a commit of a foreign clone was not refused as invalid: $out" ;; esac
+	commit_status
+}
+
+# commit_status: a status command set with project set is called with running at the start and with passed and the
+# commit at the end of a run of a commit, and a run without a commit does not call it. The command is a small Go
+# program, because a script does not start without a shell on Windows.
+commit_status() {
+	exe=$(go env GOEXE)
+	hook=$work/statushook$exe
+	(cd "$root" && go build -o "$hook" ./e2e/statushook) || fail "go build statushook"
+	"$qargus" project set commit-demo --status-command "$hook" >/dev/null || fail "project set --status-command"
+	out=$("$qargus" --output json project show commit-demo) || fail "project show"
+	case $out in *'"status_command":'*statushook*) ;; *) fail "project show does not show the status command: $out" ;; esac
+
+	export QARGUS_E2E_STATUS_FILE=$work/commit-status.txt
+	rm -f "$QARGUS_E2E_STATUS_FILE"
+	"$qargus" test run commit-demo show >/dev/null 2>&1 || fail "test run without a commit"
+	[ ! -e "$QARGUS_E2E_STATUS_FILE" ] || fail "a run without a commit called the status command"
+
+	"$qargus" test run commit-demo show --commit "$sha" >/dev/null 2>&1 || fail "test run --commit with a status command"
+	[ "$(grep -c . "$QARGUS_E2E_STATUS_FILE")" -eq 2 ] || fail "expected two calls: $(cat "$QARGUS_E2E_STATUS_FILE")"
+	grep -q "QARGUS_STATE=running" "$QARGUS_E2E_STATUS_FILE" || fail "no call with running: $(cat "$QARGUS_E2E_STATUS_FILE")"
+	grep "QARGUS_STATE=passed" "$QARGUS_E2E_STATUS_FILE" | grep -q "QARGUS_COMMIT=$sha" || fail "no call with passed and the commit: $(cat "$QARGUS_E2E_STATUS_FILE")"
+	unset QARGUS_E2E_STATUS_FILE
 }
