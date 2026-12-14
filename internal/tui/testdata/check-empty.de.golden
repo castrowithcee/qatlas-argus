@@ -11,11 +11,11 @@ Listen:   0 eingefroren, 0 Ausnahmen
                                                                                 
                                                                                 
                                                                                 
-                                                                                
-                                                                                
-                                                                                
 Grenzen:  lines-code 500, lines-test 1000, lines-markdown 300                   
           lines-other off, comment-ratio off, comment-block off                 
+          func-lines 60, func-complexity 15                                     
+                                                                                
+                                                                                
                                                                                 
                                                                                 
                                                                                 

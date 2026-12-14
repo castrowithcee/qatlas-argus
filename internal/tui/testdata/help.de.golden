@@ -17,7 +17,7 @@ qargus                                         Thema: terminal  Sprache: deutsch
   ║   zeigt seine Laufzeit und das Ende seines Logs. x bricht ihn ab und     ║  
   ║   beendet alle seine Prozesse, esc führt nach dem Ende zurück zur Liste. ║  
   ║ • In Tests stehen die laufenden Tests aller Projekte zuerst, dann die    ║  
-  ║ Zeilen 1-17 von 37                                                       ║  
+  ║ Zeilen 1-17 von 39                                                       ║  
   ║                                                                          ║  
   ║ o Übersicht  / Suchen  ←/→ Thema  ↑/↓ Scrollen  esc/? Schließen          ║  
   ╚══════════════════════════════════════════════════════════════════════════╝  

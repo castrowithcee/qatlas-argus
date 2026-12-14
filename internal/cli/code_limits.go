@@ -13,12 +13,15 @@ import (
 	"github.com/castrowithcee/qatlas-argus/internal/core/code"
 )
 
-const ruleHelp = "lines-code (500) and lines-test (1000) and lines-markdown (300) are on by default; lines-other, comment-ratio\n" +
+const ruleHelp = "lines-code (500), lines-test (1000) and lines-markdown (300) are on by default; lines-other, comment-ratio\n" +
 	"and comment-block are off. lines-code counts the lines of a source file of a programming language that is no test\n" +
 	"file: every language with comment detection except Markdown, so YAML, TOML, HTML, CSS, SCSS, SQL, Dockerfile and\n" +
 	"Makefile count, and text, JSON and other files do not. lines-test counts the lines of a test file, lines-markdown\n" +
 	"of a Markdown file and lines-other of every other file. comment-ratio is the highest comment share of a file in\n" +
-	"percent, comment-block the lines of its longest comment block."
+	"percent, comment-block the lines of its longest comment block. func-lines (60) and func-complexity (15) are on by\n" +
+	"by default and check each Go function: its lines from the declaration to its end, and its complexity counted\n" +
+	"like gocyclo. They are limited per function, so an exception or a frozen entry is named <path>:<function>, such\n" +
+	"as src/a.go:Parse, and a method Type.Method, such as src/a.go:Server.Run."
 
 func newCodeLimits(program *cobracli.Program) *cobra.Command {
 	cmd := &cobra.Command{
@@ -151,7 +154,8 @@ func newLimitsExcept(program *cobracli.Program) *cobra.Command {
 		Use:   "except <project> <path> --<rule> <value>|off --reason <text>",
 		Short: "Give one file its own limit for a rule, or switch the rule off for it",
 		Long: "Give the file at <path> its own limit for each given rule, a whole number or off, and show the limits\n" +
-			"afterwards. The path is relative to the project and written with /; an absolute path and .. are refused.\n" +
+			"afterwards. The path is relative to the project and written with /; an absolute path and .. are refused. For\n" +
+			"func-lines and func-complexity give <path>:<function> instead.\n" +
 			"The reason is required. An exception for the same file and rule is replaced, and it beats a frozen entry,\n" +
 			"the limit of the project and the default. If the file does not exist any more, `code check` says so.\n\n" + ruleHelp,
 		Args: cobra.ExactArgs(2),
@@ -228,7 +232,7 @@ func newLimitsLower(program *cobracli.Program) *cobra.Command {
 		Use:   "lower <project>",
 		Short: "Lower the frozen list to the current values",
 		Long: "Set each frozen value to the current value of its file if that is lower, and remove an entry whose file\n" +
-			"is within its limit again or no longer exists. It never adds an entry and never raises a value. The\n" +
+			"or function is within its limit again or no longer exists. It never adds an entry and never raises a value. The\n" +
 			"limits afterwards are shown.",
 		Args: cobra.ExactArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {

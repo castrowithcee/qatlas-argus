@@ -176,7 +176,7 @@ func AddException(ctx context.Context, s *core.Store, p core.Project, path, rule
 	if err != nil {
 		return Limits{}, err
 	}
-	if err := CheckPath(path); err != nil {
+	if err := CheckPath(r, path); err != nil {
 		return Limits{}, err
 	}
 	l, err := ParseLimit(r, value)

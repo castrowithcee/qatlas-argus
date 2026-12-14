@@ -4,21 +4,21 @@ qargus                                         Thema: terminal  Sprache: deutsch
 Projekt:   shop                                                                 
 Summe:     4 Dateien, 20 Zeilen, 7 Code, 8 Komm., 3 leer, Anteil 53.3%          
 Sortiert:  nach Kommentaren                                                     
+Funktion: main.go:main (3 Zeilen, Komplexität 1)                                
                                                                                 
   DATEI         TEST  ZEILEN  CODE  KOMM.  LEER  KOMM. %                        
   ──────────────────────────────────────────────────────                        
 > main.go                 11     4      6     1    60.0%                        
   main_test.go  x          4     2      1     1    33.3%                        
   tool.py                  2     1      1     0    50.0%                        
-  notes.txt                3     0      0     1        -                        
-                                                                                
-                                                                                
                                                                                 
 Datei:     main.go (go)                                                         
 Zeilen:    11 (Code 4, Kommentar 6, leer 1)                                     
 Längste Kommentare:                                                             
   Zeilen 5-8 (4): A longer note                                                 
   Zeilen 1-2 (2): Package main is invented.                                     
+Längste Funktionen:                                                             
+  main: Zeilen 9-11 (3), Komplexität 1                                          
                                                                                 
                                                                                 
 t Thema wechseln  ? Hilfe  q Beenden  a prüfen  h Verlauf  s sortieren          

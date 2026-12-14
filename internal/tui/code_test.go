@@ -92,3 +92,27 @@ func TestCodeMarksTestFiles(t *testing.T) {
 		t.Fatalf("the detail does not name the test file (%q):\n%s", f.Path, m.view)
 	}
 }
+
+func TestCodeShowsFunctionsOfTheProjectAndTheFile(t *testing.T) {
+	long := "package a\n\nfunc Slow(a bool) {\n" + strings.Repeat("\tif a {\n\t}\n", 3) + "}\n"
+	m := codeModel(t, map[string]string{"a.go": long, "bad.go": "package b\nfunc {\n"})
+	view := ansi.Strip(m.view)
+	if !strings.Contains(view, "Function: a.go:Slow (8 lines, complexity 4)") {
+		t.Fatalf("the longest function is missing:\n%s", view)
+	}
+	if f, _ := m.markedFile(); f.Path != "a.go" || !strings.Contains(view, "Slow: lines 3-10 (8), complexity 4") {
+		t.Fatalf("the detail does not list the function (%q):\n%s", f.Path, view)
+	}
+	press(m, "down")
+	if view := ansi.Strip(m.view); !strings.Contains(view, "Functions not measured: ") {
+		t.Fatalf("the parse error is not named:\n%s", view)
+	}
+}
+
+func TestCheckViewListsFunctionViolations(t *testing.T) {
+	m := codeModel(t, map[string]string{"a.go": "package a\n\nfunc Long() {\n" + strings.Repeat("\t_ = 1\n", 70) + "}\n"})
+	press(m, "a")
+	if view := ansi.Strip(m.view); !strings.Contains(view, "a.go:Long") || !strings.Contains(view, "func-lines") {
+		t.Fatalf("the function violation is missing:\n%s", view)
+	}
+}
