@@ -27,7 +27,8 @@ func newStatusCommand(program *cobracli.Program) *cobra.Command {
 		Use:   "status",
 		Short: "Show which projects are testing now and for how long",
 		Long: "List the runs that are running now, in all projects, the oldest first, with the time each has run so\n" +
-			"far. A run whose qargus has ended without recording a result is shown as lost, not as running.",
+			"far. A run whose qargus has ended without recording a result is shown as lost, not as running. --host <name>\n" +
+			"shows the runs of a host (see `qargus host`).",
 		Args: cobra.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
 			if host, ok := hostName(c); ok {
@@ -84,7 +85,7 @@ func newLogCommand(*cobracli.Program) *cobra.Command {
 		Long: "Write the log of a run to standard output as the recipe wrote it. --tail shows only the last n lines\n" +
 			"and reads only the end of the file, so a large log stays out of memory. --follow keeps writing what the\n" +
 			"run adds and ends when the run has ended or on Ctrl+C. The log is output of the project and is not\n" +
-			"filtered: it may hold control characters.",
+			"filtered: it may hold control characters. --host <name> shows the log of a run on a host (see `qargus host`).",
 		Args: cobra.ExactArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
 			if tail < 0 {

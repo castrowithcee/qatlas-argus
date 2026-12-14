@@ -61,7 +61,8 @@ func newTestRun(program *cobracli.Program, exit *int) *cobra.Command {
 			"of a commit that a branch or tag of the remote of the project holds (see `qargus project set --remote`).\n" +
 			"qargus fetches only branches and tags into a mirror of its own, checks the commit out into a directory of\n" +
 			"its own, runs the recipe there and removes the directory afterwards. The project is not changed. A commit\n" +
-			"that no branch or tag of the remote reaches is refused as invalid: only commits of the own repository run.",
+			"that no branch or tag of the remote reaches is refused as invalid: only commits of the own repository run.\n\n" +
+			"--host <name> runs the recipe on a host instead of this machine (see `qargus host`).",
 		Args: recipeArgs,
 		RunE: func(c *cobra.Command, args []string) error {
 			if host, ok := hostName(c); ok {
@@ -102,7 +103,8 @@ func newTestCancel(program *cobracli.Program) *cobra.Command {
 		Use:   "cancel <run>",
 		Short: "Cancel a running test run, also one another qargus started",
 		Long: "Ask the qargus that owns the run to cancel it, wait until all processes of the run have ended and show\n" +
-			"the run. The id of a run is printed when `qargus test run` starts it.",
+			"the run. The id of a run is printed when `qargus test run` starts it. --host <name> cancels a run on a host\n" +
+			"(see `qargus host`).",
 		Args: cobra.ExactArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
 			if host, ok := hostName(c); ok {
