@@ -23,7 +23,9 @@ func newServeCommand(*cobracli.Program) *cobra.Command {
 			"socket that only this user can open, at $XDG_RUNTIME_DIR/qatlas-argus/serve.sock, else at run/serve.sock\n" +
 			"under the data directory of qargus. It opens no port and has no login of its own: whoever can open the\n" +
 			"socket is this user. One service runs per user. The runs it starts belong to it and go on when the client\n" +
-			"that asked goes away; when it stops, it cancels them with the reason service-stopped.\n\n" +
+			"that asked goes away; when it stops, it cancels them with the reason service-stopped. It also asks the\n" +
+			"remotes of the projects that watch refs (see `qargus project set --help`) in their interval and starts a\n" +
+			"run for every new commit of a watched branch or tag.\n\n" +
 			"To reach the service from another machine, forward the socket over SSH, for example\n" +
 			"  ssh -N -L /tmp/qargus.sock:/run/user/<uid>/qatlas-argus/serve.sock <user>@<host>\n" +
 			"and connect to /tmp/qargus.sock there.\n\n" +

@@ -102,6 +102,9 @@ func encodeRemoteRuns(c *cobra.Command, program *cobracli.Program, raw json.RawM
 		if fieldValue(fields, "commit") != nil && slices.Equal(columns, runs.ListColumns) {
 			columns = append(slices.Clone(runs.ListColumns), "commit")
 		}
+		if fieldValue(fields, "origin") == runs.OriginPoll && !slices.Contains(columns, "origin") {
+			columns = append(slices.Clone(columns), "origin")
+		}
 	}
 	return output.Encode(c.OutOrStdout(), program.Format(), output.Collection{Columns: columns, Rows: rows})
 }
