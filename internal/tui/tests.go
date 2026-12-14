@@ -119,7 +119,12 @@ func (m *model) fillTests() {
 		if r.ExitCode != nil {
 			exit = strconv.Itoa(*r.ExitCode)
 		}
-		items[i] = kit.ListItem{ID: kit.ItemID(r.ID), Cells: []string{kit.Escape(r.Project), kit.Escape(r.Recipe),
+		recipe := r.Recipe
+		if c := runs.CommitValue(r, true); c != nil {
+			// shortcut: the commit shares the recipe cell so lists without commits stay as they are; give it a column when it hurts.
+			recipe += " @ " + c.(string)
+		}
+		items[i] = kit.ListItem{ID: kit.ItemID(r.ID), Cells: []string{kit.Escape(r.Project), kit.Escape(recipe),
 			m.stateText(r), clock(r.Duration(v.now)), exit, r.Started.Local().Format("2006-01-02 15:04")}}
 	}
 	if err := v.list.SetItems(items); err != nil {
@@ -213,6 +218,9 @@ func (m *model) runHeader(r runs.Run, elapsed time.Duration) string {
 	lines := []string{
 		m.text.Lookup(textTestRecipe, r.Project, r.Runner, r.Recipe),
 		m.text.Lookup(textTestState, m.stateText(r), clock(elapsed)),
+	}
+	if r.Commit != "" {
+		lines = append(lines, m.text.Lookup(textTestCommit, r.Commit))
 	}
 	if r.ExitCode != nil {
 		lines = append(lines, m.text.Lookup(textTestExit, *r.ExitCode))

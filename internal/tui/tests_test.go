@@ -59,6 +59,13 @@ func TestGoldenTests(t *testing.T) {
 		checkGolden(t, "tests."+lang.code+".golden", m)
 		m.Update(tea.KeyPressMsg{Code: tea.KeyDown})
 		checkGolden(t, "tests-marked."+lang.code+".golden", m)
+		m.tests.runs[1].Commit = "0123456789abcdef0123456789abcdef01234567"
+		m.fillTests()
+		m.refresh()
+		checkGolden(t, "tests-commit."+lang.code+".golden", m)
+		m.tests.runs[1].Commit = ""
+		m.fillTests()
+		m.refresh()
 		enter(m)
 		if m.tests.log == nil {
 			t.Fatal("enter did not open the log")

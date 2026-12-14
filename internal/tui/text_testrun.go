@@ -20,6 +20,7 @@ const (
 	textTestRecipe        kit.TextID = "argus.test.recipe"
 	textTestState         kit.TextID = "argus.test.state"
 	textTestExit          kit.TextID = "argus.test.exit"
+	textTestCommit        kit.TextID = "argus.test.commit"
 	textTestLog           kit.TextID = "argus.test.log"
 	textTestNoOutput      kit.TextID = "argus.test.nooutput"
 	textStateRunning      kit.TextID = "argus.state.running"
@@ -46,6 +47,7 @@ func testRunTexts(lang i18n.Lang) map[kit.TextID]string {
 			textTestRecipe:        "Test:     %s › %s %s",
 			textTestState:         "Zustand:  %s · %s",
 			textTestExit:          "Exitcode: %d",
+			textTestCommit:        "Commit:   %s",
 			textTestLog:           "Log:      %s",
 			textTestNoOutput:      "Noch keine Ausgabe.",
 			textStateRunning:      "läuft",
@@ -69,6 +71,7 @@ func testRunTexts(lang i18n.Lang) map[kit.TextID]string {
 		textTestRecipe:        "Test:     %s › %s %s",
 		textTestState:         "State:    %s · %s",
 		textTestExit:          "Exit:     %d",
+		textTestCommit:        "Commit:   %s",
 		textTestLog:           "Log:      %s",
 		textTestNoOutput:      "No output yet.",
 		textStateRunning:      "running",
