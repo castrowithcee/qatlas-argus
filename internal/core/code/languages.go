@@ -52,7 +52,7 @@ var syntaxes = []*syntax{
 	{name: "csharp", exts: []string{".cs"}, lineComments: slashes, block: cBlock, tests: testRule{suffix: []string{"Test", "Tests"}},
 		quotes: []quote{{open: `@"`, close: `"`, multiline: true, double: true}, raw3, dq, sq}},
 	{name: "rust", exts: []string{".rs"}, lineComments: slashes, block: cBlock, nested: true,
-		literals: []string{`'"'`, `'\"'`, `'\''`, `'\\'`}, tests: testRule{dir: []string{"tests"}},
+		literals: []string{`'"'`, `'\"'`, `'\''`, `'\\'`, `'{'`, `'}'`, `'('`, `')'`}, tests: testRule{dir: []string{"tests"}},
 		quotes: []quote{
 			{open: `r###"`, close: `"###`, multiline: true}, {open: `r##"`, close: `"##`, multiline: true},
 			{open: `r#"`, close: `"#`, multiline: true}, {open: `r"`, close: `"`, multiline: true}, dqm}},

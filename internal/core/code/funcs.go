@@ -2,6 +2,7 @@ package code
 
 import (
 	"io"
+	"maps"
 	"os"
 	"slices"
 	"strings"
@@ -38,6 +39,13 @@ var funcFinders = map[string]funcFinder{
 	"go":     goFuncs,
 	"python": pythonFuncs,
 	"ruby":   rubyFuncs,
+}
+
+// ApproximatedLanguages are the languages whose functions come from a scan of words and braces, not from a
+// parser, so their lengths and complexities are approximations. Every entry of funcFinders but Go is one; the
+// help of `code show` and `code check` takes the list from here.
+func ApproximatedLanguages() []string {
+	return slices.DeleteFunc(slices.Sorted(maps.Keys(funcFinders)), func(l string) bool { return l == "go" })
 }
 
 // findFuncs reads the file again, as the line count does not keep the text, and fills in its functions. The
