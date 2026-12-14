@@ -13,6 +13,10 @@ func All() []helptopics.Topic {
 		Name:  "status-command",
 		Short: "Report the state of a run on a commit to a code platform",
 		Text:  statusCommand,
+	}, {
+		Name:  "runner",
+		Short: "Start runs from a GitHub self-hosted runner",
+		Text:  Runner,
 	}}
 }
 
@@ -74,3 +78,35 @@ Example for GitHub (needs the gh program, logged in with a token that may set co
         -f description="$QARGUS_DESCRIPTION"
 
 Make the script executable, then run: qargus project set shop --status-command /home/example/bin/qargus-status`
+
+// Runner is the text of the help topic runner. A test checks every command and option it names.
+const Runner = `A GitHub self-hosted runner can start its tests through qargus, so the queue and the budget of this
+machine apply to workflows too. qargus needs nothing of its own for this: a workflow step runs the
+command line.
+
+Workflow step
+
+    - name: Test with qargus
+      run: qargus test run shop check --commit "$GITHUB_SHA"
+
+- qargus test run tests exactly the commit of the workflow in a directory of its own. The commit must be
+  on a branch or tag of the remote of the project; see qargus project set --remote.
+- The exit code of the recipe decides whether the job passes.
+- Add --output json for the details of the run on standard output: qargus --output json test run shop
+  check --commit "$GITHUB_SHA".
+- Add --host to run the test on a registered host instead of this machine: qargus --host build test run
+  shop check --commit "$GITHUB_SHA". See qargus host add.
+
+Same user
+Run the runner as the same user as qargus. Only then does the runner reach the socket of the qargus
+service and the data of this user.
+
+Security
+- Never run workflows of pull requests from forks on a self-hosted runner. Their code would run on this
+  machine with the rights of the runner.
+- qargus itself tests only commits of the registered remote of a project, never a commit that only a fork
+  or a pull request holds.
+
+Without a runner
+qargus can report the state of a run as a commit status on its own, without a runner or a workflow. See
+qargus help status-command.`
