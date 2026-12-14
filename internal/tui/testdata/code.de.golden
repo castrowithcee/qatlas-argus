@@ -2,15 +2,15 @@ qargus                                         Thema: terminal  Sprache: deutsch
 >  Projekte   Tests  [Code]                                                     
 ────────────────────────────────────────────────────────────────────────────────
 Projekt:   shop                                                                 
-Summe:     3 Dateien, 16 Zeilen, 5 Code, 7 Komm., 2 leer, Anteil 58.3%          
+Summe:     4 Dateien, 20 Zeilen, 7 Code, 8 Komm., 3 leer, Anteil 53.3%          
 Sortiert:  nach Zeilen                                                          
                                                                                 
-  DATEI      ZEILEN  CODE  KOMM.  LEER  KOMM. %                                 
-  ─────────────────────────────────────────────                                 
-> main.go        11     4      6     1    60.0%                                 
-  notes.txt       3     0      0     1        -                                 
-  tool.py         2     1      1     0    50.0%                                 
-                                                                                
+  DATEI         TEST  ZEILEN  CODE  KOMM.  LEER  KOMM. %                        
+  ──────────────────────────────────────────────────────                        
+> main.go                 11     4      6     1    60.0%                        
+  main_test.go  x          4     2      1     1    33.3%                        
+  notes.txt                3     0      0     1        -                        
+  tool.py                  2     1      1     0    50.0%                        
                                                                                 
                                                                                 
                                                                                 

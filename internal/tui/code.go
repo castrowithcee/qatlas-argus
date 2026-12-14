@@ -38,6 +38,7 @@ func newCodeList(m *model) (*kit.List, error) {
 	return kit.NewList(kit.ListSpec{
 		Columns: []kit.Column{
 			{Title: textColFile},
+			{Title: textColTest},
 			{Title: textColLines, Right: true},
 			{Title: textColCode, Right: true, Optional: true},
 			{Title: textColComment, Right: true, Optional: true},
@@ -74,7 +75,11 @@ func (m *model) fillCode() {
 	_ = code.SortFiles(v.report.Files, code.SortKeys[v.sortBy])
 	items := make([]kit.ListItem, len(v.report.Files))
 	for i, f := range v.report.Files {
-		items[i] = kit.ListItem{ID: kit.ItemID(strconv.Itoa(i)), Cells: []string{f.Path, strconv.Itoa(f.Lines),
+		mark := ""
+		if f.Test {
+			mark = "x"
+		}
+		items[i] = kit.ListItem{ID: kit.ItemID(strconv.Itoa(i)), Cells: []string{f.Path, mark, strconv.Itoa(f.Lines),
 			strconv.Itoa(f.Code), strconv.Itoa(f.Comment), strconv.Itoa(f.Blank), share(f.Ratio())}}
 	}
 	if err := v.list.SetItems(items); err != nil {
@@ -149,6 +154,9 @@ func (m *model) codeDetail() string {
 	lang := f.Language
 	if lang == code.Other {
 		lang = m.text.Lookup(textLangOther)
+	}
+	if f.Test {
+		lang += ", " + m.text.Lookup(textCodeTestFile)
 	}
 	lines := []string{
 		m.text.Lookup(textCodeFile, f.Path, lang),
