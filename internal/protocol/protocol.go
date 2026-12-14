@@ -1,0 +1,123 @@
+// Package protocol is the versioned format between the qargus service and its clients: one JSON object per
+// line. The client opens with a hello that names its protocol version; the service answers with the range it
+// speaks and its own version, or with the error incompatible and closes. Then the client sends one request after
+// the other, and the service answers each with messages up to one that ends it: ended, run, runs, done or error.
+// The run and runs of a message carry the same JSON the command line prints for the same command.
+package protocol
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+
+	"github.com/castrowithcee/qatlas-argus/internal/core"
+)
+
+// MinVersion and MaxVersion are the range of protocol versions this build speaks.
+const (
+	MinVersion = 1
+	MaxVersion = 1
+)
+
+// The commands of a request.
+const (
+	CmdHello  = "hello"
+	CmdRun    = "test.run"
+	CmdCancel = "test.cancel"
+	CmdStatus = "test.status"
+	CmdQueue  = "test.queue"
+	CmdLog    = "test.log"
+)
+
+// The types of a message. Queued, started and log come while a test.run goes on, log also for test.log.
+const (
+	TypeHello   = "hello"
+	TypeQueued  = "queued"
+	TypeStarted = "started"
+	TypeLog     = "log"
+	TypeEnded   = "ended"
+	TypeRun     = "run"
+	TypeRuns    = "runs"
+	TypeDone    = "done"
+	TypeError   = "error"
+)
+
+// CodeIncompatible is the error code of a hello whose version the service does not speak. The other codes are
+// those of the command line, such as invalid-request and not-found.
+const CodeIncompatible = "incompatible"
+
+// MaxRequest bounds a line the service reads and MaxMessage a line the client reads, newline included.
+const (
+	MaxRequest = 64 << 10
+	MaxMessage = 1 << 20
+)
+
+// Request is a line a client sends. Each command takes only its own fields; the service refuses any other.
+type Request struct {
+	Command string `json:"command"`
+	// Protocol is the version of the client, for hello.
+	Protocol int `json:"protocol,omitempty"`
+	// Project, Recipe and Args are for test.run; Args go to the recipe as a list.
+	Project string   `json:"project,omitempty"`
+	Recipe  string   `json:"recipe,omitempty"`
+	Args    []string `json:"args,omitempty"`
+	// Run is the id of a run, for test.cancel and test.log.
+	Run string `json:"run,omitempty"`
+	// Tail and Follow are for test.log, as --tail and --follow of the command line.
+	Tail   int  `json:"tail,omitempty"`
+	Follow bool `json:"follow,omitempty"`
+}
+
+// Message is a line the service sends.
+type Message struct {
+	Type string `json:"type"`
+	// Min, Max and Version answer hello, also with the error incompatible: the range of protocol versions and
+	// the version of qargus that serves.
+	Min     int    `json:"min,omitempty"`
+	Max     int    `json:"max,omitempty"`
+	Version string `json:"version,omitempty"`
+	// Run is a run with the fields of `qargus test run --output json`, for queued, started, ended and run.
+	Run json.RawMessage `json:"run,omitempty"`
+	// Runs is a list of runs as the command line prints it, for runs.
+	Runs json.RawMessage `json:"runs,omitempty"`
+	// Text is a line of the log with its newline; a long line comes in parts.
+	Text  string `json:"text,omitempty"`
+	Error *Error `json:"error,omitempty"`
+}
+
+// Error is the error of a request, with a stable code and the next step for the person or agent.
+type Error struct {
+	Code     string `json:"code"`
+	Message  string `json:"message"`
+	NextStep string `json:"next_step,omitempty"`
+}
+
+func (e *Error) Error() string {
+	if e.NextStep == "" {
+		return fmt.Sprintf("%s: %s", e.Code, e.Message)
+	}
+	return fmt.Sprintf("%s: %s; %s", e.Code, e.Message, e.NextStep)
+}
+
+// Dir is the runtime directory of the service: qatlas-argus under $XDG_RUNTIME_DIR, else run under the data
+// directory.
+func Dir() (string, error) {
+	if d := os.Getenv("XDG_RUNTIME_DIR"); filepath.IsAbs(d) {
+		return filepath.Join(d, "qatlas-argus"), nil
+	}
+	d, err := core.DataDir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(d, "run"), nil
+}
+
+// SocketPath is the socket of the service in Dir.
+func SocketPath() (string, error) {
+	d, err := Dir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(d, "serve.sock"), nil
+}
