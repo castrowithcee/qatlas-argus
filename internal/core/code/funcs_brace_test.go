@@ -52,7 +52,8 @@ func TestBraceFindersMeasureTheSamples(t *testing.T) {
 }
 
 func TestBraceFindersAreListedAsApproximated(t *testing.T) {
-	want := []string{"c", "cpp", "csharp", "java", "javascript", "kotlin", "php", "rust", "shell", "swift", "typescript"}
+	want := []string{"c", "cpp", "csharp", "java", "javascript", "kotlin", "php", "python", "ruby", "rust", "shell", "swift",
+		"typescript"}
 	if got := ApproximatedLanguages(); !slices.Equal(got, want) {
 		t.Fatalf("got %v", got)
 	}

@@ -36,7 +36,9 @@ type funcFinder func(path string, src []byte) ([]Func, error)
 // funcFinders is where a language gets its function detection: add the name of the language, as in
 // Languages, with its finder. A language without an entry has no functions.
 var funcFinders = map[string]funcFinder{
-	"go": goFuncs,
+	"go":     goFuncs,
+	"python": pythonFuncs,
+	"ruby":   rubyFuncs,
 }
 
 // ApproximatedLanguages are the languages whose functions come from a scan of words and braces, not from a

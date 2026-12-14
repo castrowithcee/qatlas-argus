@@ -39,10 +39,10 @@ func codeTokens(l *braceLang, src []byte) []tok {
 
 // codeView is the line with everything but plain code replaced by blanks.
 func (s *scanner) codeView(text string) string {
-	s.view = []byte(strings.Repeat(" ", len(text)))
+	s.mask = []byte(strings.Repeat(" ", len(text)))
 	s.line(text)
-	v := string(s.view)
-	s.view = nil
+	v := string(s.mask)
+	s.mask = nil
 	return v
 }
 

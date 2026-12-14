@@ -46,7 +46,7 @@ func newCodeCommand(program *cobracli.Program) *cobra.Command {
 // funcLanguagesHelp tells where the function values are exact and where they are not. The list comes from the
 // core, so a language that gains a function finder shows up here without a change.
 var funcLanguagesHelp = "The values for Go are exact. For " + strings.Join(code.ApproximatedLanguages(), ", ") +
-	" they are approximations from a scan of keywords and braces, which can be off for unusual syntax such as macros;" +
+	" they are approximations from a scan of keywords, braces or indentation, which can be off for unusual syntax such as macros;" +
 	" an exception for the function or file helps."
 
 func newCodeShow(program *cobracli.Program) *cobra.Command {

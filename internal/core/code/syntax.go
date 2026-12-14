@@ -57,8 +57,9 @@ type scanner struct {
 	docOpen bool // the open string is a docstring, so its lines are comments
 	depth   int  // open block comments
 	lineNo  int
-	// view, when set, receives the bytes of plain code of the line, the rest stays as it is.
-	view []byte
+	// mask, when set, receives the plain code bytes of the next line at their columns: no strings, literals or
+	// comments.
+	mask []byte
 }
 
 // line reports whether the line holds code and whether it holds comment text. A blank line holds neither and
@@ -167,8 +168,8 @@ func (s *scanner) inCode(text string, i int, first bool) (next int, code, commen
 			return i + len(q.open), !s.docOpen, s.docOpen, false
 		}
 	}
-	if s.view != nil {
-		s.view[i] = rest[0]
+	if s.mask != nil {
+		s.mask[i] = rest[0]
 	}
 	return i + 1, rest[0] != ' ' && rest[0] != '\t', false, false
 }
