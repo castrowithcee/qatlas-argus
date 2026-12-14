@@ -115,3 +115,33 @@ func Print(r Run, w io.Writer) error {
 	_, err = io.Copy(w, f)
 	return err
 }
+
+// WriteLog writes the log of the run to w: the whole log, or with tail > 0 only its last tail lines. With follow
+// it then keeps writing what the run adds, as Follow does.
+func WriteLog(ctx context.Context, s *core.Store, id string, tail int, follow bool, w io.Writer) error {
+	r, err := Get(ctx, s, id)
+	if err != nil {
+		return err
+	}
+	var from int64
+	switch {
+	case tail > 0:
+		lines, off, err := TailAt(r.Log, tail)
+		if err != nil {
+			return err
+		}
+		for _, l := range lines {
+			if _, err := fmt.Fprintln(w, l); err != nil {
+				return err
+			}
+		}
+		from = off
+	case follow:
+	default:
+		return Print(r, w)
+	}
+	if !follow {
+		return nil
+	}
+	return Follow(ctx, s, id, from, w)
+}

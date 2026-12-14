@@ -18,25 +18,8 @@ import (
 	"github.com/castrowithcee/qatlas-argus/internal/core/runs"
 )
 
-// runColumns are the columns of every list of runs.
-var runColumns = []string{"id", "project", "recipe", "runner", "state", "exit_code", "started", "duration_ms", "log"}
-
-func runRow(r runs.Run, now time.Time) output.Row {
-	var code any
-	if r.ExitCode != nil {
-		code = *r.ExitCode
-	}
-	return output.Row{"id": r.ID, "project": r.Project, "recipe": r.Recipe, "runner": r.Runner, "state": string(r.State),
-		"exit_code": code, "started": stamp(r.Started), "duration_ms": r.Duration(now).Milliseconds(), "log": r.Log}
-}
-
 func encodeRuns(c *cobra.Command, program *cobracli.Program, list []runs.Run) error {
-	now := time.Now()
-	rows := make([]output.Row, len(list))
-	for i, r := range list {
-		rows[i] = runRow(r, now)
-	}
-	return output.Encode(c.OutOrStdout(), program.Format(), output.Collection{Columns: runColumns, Rows: rows})
+	return output.Encode(c.OutOrStdout(), program.Format(), runs.List(list, time.Now()))
 }
 
 func newStatusCommand(program *cobracli.Program) *cobra.Command {
@@ -107,7 +90,7 @@ func newLogCommand(*cobracli.Program) *cobra.Command {
 			ctx, stop := signal.NotifyContext(c.Context(), os.Interrupt, syscall.SIGTERM)
 			defer stop()
 			return withStore(func(s *core.Store) error {
-				err := writeLog(ctx, c, s, args[0], tail, follow)
+				err := runs.WriteLog(ctx, s, args[0], tail, follow, c.OutOrStdout())
 				if errors.Is(err, context.Canceled) {
 					return nil
 				}
@@ -118,33 +101,4 @@ func newLogCommand(*cobracli.Program) *cobra.Command {
 	cmd.Flags().IntVar(&tail, "tail", 0, "show only the last n lines (0 shows the whole log)")
 	cmd.Flags().BoolVarP(&follow, "follow", "f", false, "keep writing what the run adds until it has ended")
 	return cmd
-}
-
-func writeLog(ctx context.Context, c *cobra.Command, s *core.Store, id string, tail int, follow bool) error {
-	r, err := runs.Get(ctx, s, id)
-	if err != nil {
-		return err
-	}
-	out := c.OutOrStdout()
-	var from int64
-	switch {
-	case tail > 0:
-		lines, off, err := runs.TailAt(r.Log, tail)
-		if err != nil {
-			return err
-		}
-		for _, l := range lines {
-			if _, err := fmt.Fprintln(out, l); err != nil {
-				return err
-			}
-		}
-		from = off
-	case follow:
-	default:
-		return runs.Print(r, out)
-	}
-	if !follow {
-		return nil
-	}
-	return runs.Follow(ctx, s, id, from, out)
 }
