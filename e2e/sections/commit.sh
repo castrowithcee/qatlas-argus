@@ -27,7 +27,7 @@ section_commit() {
 	cmp -s "$work/commit-before.txt" "$work/commit-after.txt" || fail "the project changed: $(diff "$work/commit-before.txt" "$work/commit-after.txt")"
 	[ -z "$(git -C "$dir" status --porcelain)" ] || fail "the project is not clean after the run"
 
-	git clone -q "$url" "$clone" || fail "git clone"
+	git clone -q -b main "$url" "$clone" || fail "git clone"
 	printf 'show:\n\t@echo foreign\n' >"$clone/Makefile"
 	git -C "$clone" $git_user commit -q -a -m "foreign" || fail "git commit in the clone"
 	foreign=$(git -C "$clone" rev-parse HEAD)
