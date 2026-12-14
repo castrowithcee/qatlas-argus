@@ -57,7 +57,8 @@ type scanner struct {
 	docOpen bool // the open string is a docstring, so its lines are comments
 	depth   int  // open block comments
 	lineNo  int
-	// mask, when set, receives the bytes of the next line that are code, at their columns.
+	// mask, when set, receives the plain code bytes of the next line at their columns: no strings, literals or
+	// comments.
 	mask []byte
 }
 
@@ -81,7 +82,7 @@ func (s *scanner) line(text string) (code, comment bool) {
 			i = s.inString(text, i)
 		default:
 			var c, cm, stop bool
-			i, c, cm, stop = s.maskedCode(text, i, !code && !comment)
+			i, c, cm, stop = s.inCode(text, i, !code && !comment)
 			code, comment = code || c, comment || cm
 			if stop {
 				return code, comment
@@ -142,15 +143,6 @@ func (s *scanner) inString(text string, i int) int {
 	return len(text)
 }
 
-// maskedCode is inCode that also copies a token of code to the mask.
-func (s *scanner) maskedCode(text string, i int, first bool) (next int, code, comment, stop bool) {
-	next, code, comment, stop = s.inCode(text, i, first)
-	if code && s.mask != nil {
-		copy(s.mask[i:next], text[i:next])
-	}
-	return next, code, comment, stop
-}
-
 // inCode reads one token of code at i. first is true while nothing but blanks stood before it on the line.
 func (s *scanner) inCode(text string, i int, first bool) (next int, code, comment, stop bool) {
 	syn := s.syn
@@ -175,6 +167,9 @@ func (s *scanner) inCode(text string, i int, first bool) (next int, code, commen
 			s.docOpen = q.doc && first
 			return i + len(q.open), !s.docOpen, s.docOpen, false
 		}
+	}
+	if s.mask != nil {
+		s.mask[i] = rest[0]
 	}
 	return i + 1, rest[0] != ' ' && rest[0] != '\t', false, false
 }

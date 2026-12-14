@@ -19,7 +19,7 @@ const ruleHelp = "lines-code (500), lines-test (1000) and lines-markdown (300) a
 	"Makefile count, and text, JSON and other files do not. lines-test counts the lines of a test file, lines-markdown\n" +
 	"of a Markdown file and lines-other of every other file. comment-ratio is the highest comment share of a file in\n" +
 	"percent, comment-block the lines of its longest comment block. func-lines (60) and func-complexity (15) are on by\n" +
-	"by default and check each Go function: its lines from the declaration to its end, and its complexity counted\n" +
+	"by default and check each function: its lines from the declaration to its end, and its complexity counted\n" +
 	"like gocyclo. They are limited per function, so an exception or a frozen entry is named <path>:<function>, such\n" +
 	"as src/a.go:Parse, and a method Type.Method, such as src/a.go:Server.Run."
 
