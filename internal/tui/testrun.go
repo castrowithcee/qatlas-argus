@@ -44,6 +44,11 @@ func (m *model) openStart() {
 	if !ok || m.test != nil {
 		return
 	}
+	if m.host != "" {
+		// The projects of this area are those of this device, not of the host.
+		m.message = &kit.Message{Kind: kit.MessageWarning, Text: m.text.Lookup(textStartOnHost)}
+		return
+	}
 	recipes := m.recipesOf(o).Recipes
 	suggest := func(typed string) []kit.Suggestion {
 		var out []kit.Suggestion

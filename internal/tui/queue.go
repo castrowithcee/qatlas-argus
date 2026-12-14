@@ -36,7 +36,7 @@ func (m *model) limitText(n int, unit string) string {
 
 // openBudget asks for a setting and its value.
 func (m *model) openBudget() {
-	if m.area != areaTests || m.projects.dialog != nil {
+	if m.area != areaTests || m.projects.dialog != nil || !m.source.Caps().Budget {
 		return
 	}
 	suggest := func(typed string) []kit.Suggestion {

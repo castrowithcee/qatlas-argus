@@ -3,6 +3,8 @@ package tui
 import (
 	"context"
 
+	tea "charm.land/bubbletea/v2"
+
 	"github.com/castrowithcee/qatlas-argus/internal/core"
 	"github.com/castrowithcee/qatlas-argus/internal/core/results"
 	"github.com/castrowithcee/qatlas-argus/internal/core/runs"
@@ -87,3 +89,23 @@ func (s localSource) Start(ctx context.Context, req runs.Request) (runHandle, er
 	}
 	return h, nil
 }
+
+// hostSource is a source on another machine. It reads in the background, so a host that hangs never stops the
+// interface: the methods of testSource answer from what the last read found.
+type hostSource interface {
+	testSource
+	// Refresh reads the host again; the command ends with a sourceReadMsg.
+	Refresh() tea.Cmd
+	// CancelRun cancels the run with the ID, also one the interface did not start; the command ends with a
+	// hostActionMsg.
+	CancelRun(id string) tea.Cmd
+}
+
+// sourceReadMsg ends the read of a host.
+type sourceReadMsg struct{}
+
+// hostActionMsg ends an action on a host; err is its failure.
+type hostActionMsg struct{ err error }
+
+// detacher is a handle that leaves its run to the service when the interface ends.
+type detacher interface{ Detach() }
