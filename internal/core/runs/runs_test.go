@@ -26,6 +26,9 @@ const (
 )
 
 func TestMain(m *testing.M) {
+	if out := os.Getenv(statusOutEnv); out != "" {
+		os.Exit(statusChild(out))
+	}
 	if part := os.Getenv(childEnv); part != "" {
 		os.Exit(child(part))
 	}

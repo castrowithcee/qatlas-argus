@@ -252,7 +252,7 @@ func (m *model) run(action kit.ActionID, key string) tea.Cmd {
 		m.save()
 	case actHelp, actHelpF9:
 		m.openHelp()
-	case actStart, actCancel, actBack, actSort, actHistory, actMark, actJUnit, actBudget,
+	case actStart, actCancel, actBack, actSort, actHistory, actMark, actJUnit, actStatus, actBudget,
 		actCheck, actLimit, actException, actFreeze, actLower:
 		m.areaKey(action)
 	case actEnter, actAdd, actRemove, actUp, actDown, actPageUp, actPageDown, actFirst, actLast:
@@ -333,6 +333,8 @@ func (m *model) testAction(action kit.ActionID) {
 		m.openCancel()
 	case actJUnit:
 		m.openJUnit()
+	case actStatus:
+		m.openStatus()
 	case actBack:
 		m.closeTest()
 	}

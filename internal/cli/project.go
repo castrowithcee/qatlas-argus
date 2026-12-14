@@ -114,12 +114,19 @@ func newProjectList(program *cobracli.Program) *cobra.Command {
 				if err != nil {
 					return err
 				}
+				// The column shows only once a project has a status command, so other output stays as it was.
+				columns, withStatus := []string{"name", "path", "created"}, false
+				for _, p := range all {
+					withStatus = withStatus || p.StatusCommand != ""
+				}
+				if withStatus {
+					columns = append(columns, "status_command")
+				}
 				rows := make([]output.Row, len(all))
 				for i, p := range all {
-					rows[i] = output.Row{"name": p.Name, "path": p.Path, "created": stamp(p.CreatedAt)}
+					rows[i] = output.Row{"name": p.Name, "path": p.Path, "created": stamp(p.CreatedAt), "status_command": p.StatusCommand}
 				}
-				return output.Encode(c.OutOrStdout(), program.Format(),
-					output.Collection{Columns: []string{"name", "path", "created"}, Rows: rows})
+				return output.Encode(c.OutOrStdout(), program.Format(), output.Collection{Columns: columns, Rows: rows})
 			})
 		},
 	}
@@ -148,7 +155,8 @@ func newProjectShow(program *cobracli.Program) *cobra.Command {
 				}
 				fields = append(fields, output.Field{Name: "runners", Value: strings.Join(o.Runners, ",")},
 					output.Field{Name: "junit", Value: o.JUnit},
-					output.Field{Name: "remote", Value: p.RemoteName()})
+					output.Field{Name: "remote", Value: p.RemoteName()},
+					output.Field{Name: "status_command", Value: p.StatusCommand})
 				return output.Encode(c.OutOrStdout(), program.Format(), output.Object{Fields: fields})
 			})
 		},

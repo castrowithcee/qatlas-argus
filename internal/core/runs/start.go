@@ -117,6 +117,8 @@ type Handle struct {
 	launched   bool
 	timedOut   bool
 	stopped    chan struct{}
+	// started is closed when the status command has been called for the start; nil for a run without one.
+	started chan struct{}
 
 	done  chan struct{}
 	final Run
@@ -287,6 +289,7 @@ func (h *Handle) launch(ctx context.Context) error {
 		h.timer = time.AfterFunc(h.budget.Timeout, h.timeout)
 	}
 	close(h.begun)
+	h.startReport()
 	go h.watch()
 	go h.pollCancel()
 	return nil
@@ -440,6 +443,7 @@ func (h *Handle) record(state State, code *int, res *results.Result) (Run, error
 	if err != nil {
 		return h.run, err
 	}
+	h.reportEnd(state, code)
 	return getRun(ctx, h.s.SQL(), h.run.ID)
 }
 
