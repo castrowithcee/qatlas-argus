@@ -10,6 +10,7 @@ queue:
 history: testrun
 results:
 commit:
+host:
 '
 
 for f in "$(dirname "$0")"/sections/*.sh; do . "$f"; done

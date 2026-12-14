@@ -41,10 +41,11 @@ func RunWith(args []string, stdout, stderr io.Writer, interactive func() error) 
 		_, _ = io.WriteString(stderr, "qargus: "+err.Error()+"\n")
 		return 1
 	}
+	addHostFlag(root)
 	cleanupLeftovers()
 	// A test run ends qargus with the exit code of its recipe, which may be one the kit keeps for itself.
 	var runExit int
-	root.AddCommand(newProjectCommand(program), newTestCommand(program, &runExit),
+	root.AddCommand(newProjectCommand(program), newHostCommand(program), newTestCommand(program, &runExit),
 		newCodeCommand(program), newServeCommand(program), newVersionCommand(program), newManpageCommand(program),
 		newUpdateCommand(program))
 	if code := program.Execute(args, stdout, stderr); code != 0 {

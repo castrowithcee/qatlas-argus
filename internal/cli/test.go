@@ -30,8 +30,11 @@ func newTestCommand(program *cobracli.Program, exit *int) *cobra.Command {
 		Long: "A test run starts a recipe of a project through its task runner and records its start, end, exit code\n" +
 			"and state. Its output goes to a log under the data directory of qargus; the project stays unchanged.",
 	}
-	cmd.AddCommand(newTestRun(program, exit), newTestCancel(program), newRecipesCommand(program), newStatusCommand(program),
-		newQueueCommand(program), newHistoryCommand(program), newLogCommand(program), newResultCommand(program), newBudgetCommand(program))
+	run, cancel, status, queue, log := newTestRun(program, exit), newTestCancel(program), newStatusCommand(program),
+		newQueueCommand(program), newLogCommand(program)
+	allowHost(run, cancel, status, queue, log)
+	cmd.AddCommand(run, cancel, newRecipesCommand(program), status, queue, newHistoryCommand(program), log,
+		newResultCommand(program), newBudgetCommand(program))
 	return cmd
 }
 
@@ -58,9 +61,13 @@ func newTestRun(program *cobracli.Program, exit *int) *cobra.Command {
 			"of a commit that a branch or tag of the remote of the project holds (see `qargus project set --remote`).\n" +
 			"qargus fetches only branches and tags into a mirror of its own, checks the commit out into a directory of\n" +
 			"its own, runs the recipe there and removes the directory afterwards. The project is not changed. A commit\n" +
-			"that no branch or tag of the remote reaches is refused as invalid: only commits of the own repository run.",
+			"that no branch or tag of the remote reaches is refused as invalid: only commits of the own repository run.\n\n" +
+			"--host <name> runs the recipe on a host instead of this machine (see `qargus host`).",
 		Args: recipeArgs,
 		RunE: func(c *cobra.Command, args []string) error {
+			if host, ok := hostName(c); ok {
+				return remoteRun(c, program, exit, host, args[0], args[1], commit, args[2:])
+			}
 			ctx, stop := signal.NotifyContext(c.Context(), os.Interrupt, syscall.SIGTERM, syscall.SIGHUP)
 			defer stop()
 			return withStore(func(s *core.Store) error {
@@ -96,9 +103,13 @@ func newTestCancel(program *cobracli.Program) *cobra.Command {
 		Use:   "cancel <run>",
 		Short: "Cancel a running test run, also one another qargus started",
 		Long: "Ask the qargus that owns the run to cancel it, wait until all processes of the run have ended and show\n" +
-			"the run. The id of a run is printed when `qargus test run` starts it.",
+			"the run. The id of a run is printed when `qargus test run` starts it. --host <name> cancels a run on a host\n" +
+			"(see `qargus host`).",
 		Args: cobra.ExactArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
+			if host, ok := hostName(c); ok {
+				return remoteCancel(c, program, host, args[0])
+			}
 			return withStore(func(s *core.Store) error {
 				r, err := runs.Cancel(c.Context(), s, args[0])
 				if err != nil {

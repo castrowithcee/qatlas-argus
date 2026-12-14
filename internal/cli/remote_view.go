@@ -1,0 +1,107 @@
+package cli
+
+import (
+	"bytes"
+	"encoding/json"
+	"slices"
+
+	"github.com/spf13/cobra"
+
+	"github.com/castrowithcee/qatlas-kit/cobracli"
+	"github.com/castrowithcee/qatlas-kit/output"
+
+	"github.com/castrowithcee/qatlas-argus/internal/core/runs"
+)
+
+// decodeFields reads a JSON object into its fields in the order of the document, with numbers as int64.
+func decodeFields(raw json.RawMessage) ([]output.Field, error) {
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.UseNumber()
+	if _, err := dec.Token(); err != nil {
+		return nil, err
+	}
+	var fields []output.Field
+	for dec.More() {
+		key, err := dec.Token()
+		if err != nil {
+			return nil, err
+		}
+		var v any
+		if err := dec.Decode(&v); err != nil {
+			return nil, err
+		}
+		if n, ok := v.(json.Number); ok {
+			if i, err := n.Int64(); err == nil {
+				v = i
+			} else {
+				v, _ = n.Float64()
+			}
+		}
+		fields = append(fields, output.Field{Name: key.(string), Value: v})
+	}
+	return fields, nil
+}
+
+func fieldValue(fields []output.Field, name string) any {
+	for _, f := range fields {
+		if f.Name == name {
+			return f.Value
+		}
+	}
+	return nil
+}
+
+// forPerson gives a run of the protocol, which carries the JSON of the command line, the form the command line
+// prints for a person: the notice as text and the commit in short form, as runs.Summary does.
+func forPerson(fields []output.Field) {
+	text := fieldValue(fields, "notice_text")
+	for i, f := range fields {
+		switch s, _ := f.Value.(string); f.Name {
+		case "notice":
+			fields[i].Value = text
+		case "commit":
+			if s != "" {
+				fields[i].Value = runs.CommitValue(runs.Run{Commit: s}, true)
+			}
+		}
+	}
+}
+
+// encodeRemoteRun prints a run of a host as encodeRun prints a local one.
+func encodeRemoteRun(c *cobra.Command, program *cobracli.Program, raw json.RawMessage) error {
+	fields, err := decodeFields(raw)
+	if err != nil {
+		return err
+	}
+	if program.Format() != output.FormatJSON {
+		forPerson(fields)
+	}
+	return output.Encode(c.OutOrStdout(), program.Format(), output.Object{Fields: fields})
+}
+
+// encodeRemoteRuns prints a list of runs of a host as the command line prints it locally, with columns as the
+// core gives them: those of a status list, or of the queue.
+func encodeRemoteRuns(c *cobra.Command, program *cobracli.Program, raw json.RawMessage, columns []string) error {
+	var items []json.RawMessage
+	if err := json.Unmarshal(raw, &items); err != nil {
+		return err
+	}
+	rows := make([]output.Row, len(items))
+	for i, item := range items {
+		fields, err := decodeFields(item)
+		if err != nil {
+			return err
+		}
+		if program.Format() != output.FormatJSON {
+			forPerson(fields)
+		}
+		rows[i] = output.Row{}
+		for _, f := range fields {
+			rows[i][f.Name] = f.Value
+		}
+		if fieldValue(fields, "commit") != nil && slices.Equal(columns, runs.ListColumns) {
+			columns = append(slices.Clone(runs.ListColumns), "commit")
+		}
+	}
+	return output.Encode(c.OutOrStdout(), program.Format(), output.Collection{Columns: columns, Rows: rows})
+}

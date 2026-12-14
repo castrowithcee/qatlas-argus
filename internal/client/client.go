@@ -12,6 +12,7 @@ import (
 	"net"
 	"time"
 
+	"github.com/castrowithcee/qatlas-argus/internal/core"
 	"github.com/castrowithcee/qatlas-argus/internal/protocol"
 )
 
@@ -24,6 +25,12 @@ type Client struct {
 	Hello protocol.Message
 }
 
+// DialTimeout bounds the connection and the handshake of DialAddress.
+const DialTimeout = 5 * time.Second
+
+// ErrUnreachable is wrapped by the error of a dial that found no service, or none that answers in time.
+var ErrUnreachable = errors.New("the qargus service is not reachable")
+
 // Dial connects to the service of this user and makes the handshake. A service that does not speak the protocol
 // of this client returns a *protocol.Error with the code incompatible.
 func Dial(ctx context.Context) (*Client, error) {
@@ -31,10 +38,28 @@ func Dial(ctx context.Context) (*Client, error) {
 	if err != nil {
 		return nil, err
 	}
-	var d net.Dialer
-	conn, err := d.DialContext(ctx, "unix", path)
+	return dial(ctx, "unix", path)
+}
+
+// DialAddress connects to the service at a host address (see core.HostNetwork: a Unix socket path or a loopback
+// address with a port) and makes the handshake, both within DialTimeout. The version of the service is
+// Hello.Version. An error that wraps ErrUnreachable means no service answered; a *protocol.Error with the code
+// incompatible means the protocol does not match.
+func DialAddress(ctx context.Context, address string) (*Client, error) {
+	network, addr, err := core.HostNetwork(address)
 	if err != nil {
-		return nil, fmt.Errorf("the qargus service is not reachable at %s: %w", path, err)
+		return nil, err
+	}
+	ctx, cancel := context.WithTimeout(ctx, DialTimeout)
+	defer cancel()
+	return dial(ctx, network, addr)
+}
+
+func dial(ctx context.Context, network, addr string) (*Client, error) {
+	var d net.Dialer
+	conn, err := d.DialContext(ctx, network, addr)
+	if err != nil {
+		return nil, fmt.Errorf("%w at %s: %w", ErrUnreachable, addr, err)
 	}
 	c := &Client{conn: conn, in: bufio.NewReaderSize(conn, protocol.MaxMessage)}
 	err = c.exchange(ctx, protocol.Request{Command: protocol.CmdHello, Protocol: protocol.MaxVersion}, func(m protocol.Message) (bool, error) {
@@ -43,6 +68,11 @@ func Dial(ctx context.Context) (*Client, error) {
 	})
 	if err != nil {
 		_ = conn.Close()
+		var perr *protocol.Error
+		if !errors.As(err, &perr) {
+			// No answer to the handshake: something listens there that is not a qargus service, or it hangs.
+			err = fmt.Errorf("%w at %s: %w", ErrUnreachable, addr, err)
+		}
 		return nil, err
 	}
 	return c, nil
