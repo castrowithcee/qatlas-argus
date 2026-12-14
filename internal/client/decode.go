@@ -25,6 +25,7 @@ type runJSON struct {
 	Position int     `json:"position"`
 	Reason   string  `json:"reason"`
 	Notice   string  `json:"notice"`
+	Origin   string  `json:"origin"`
 }
 
 // DecodeRun reads a run of a message of the service into the form of the core. The process and the project ID
@@ -39,7 +40,8 @@ func DecodeRun(raw json.RawMessage) (runs.Run, error) {
 		started = j.Since
 	}
 	r := runs.Run{ID: j.ID, Project: j.Project, Recipe: j.Recipe, Runner: j.Runner, State: runs.State(j.State),
-		ExitCode: j.ExitCode, Log: j.Log, Position: j.Position, Reason: j.Reason, Notice: j.Notice}
+		ExitCode: j.ExitCode, Log: j.Log, Position: j.Position, Reason: j.Reason, Notice: j.Notice,
+		Origin: j.Origin}
 	if j.Commit != nil {
 		r.Commit = *j.Commit
 	}
