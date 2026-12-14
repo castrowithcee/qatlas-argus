@@ -64,3 +64,30 @@ func TestCodeCheckFunctionRulesTakeFunctionKeys(t *testing.T) {
 		t.Fatalf("frozen: code %d, %q", code, out)
 	}
 }
+
+func TestCodeShowAndCheckFindFunctionsOfOtherLanguagesAndHelpListsThem(t *testing.T) {
+	dir := setup(t)
+	busy := "function busy(a) {\n" + strings.Repeat("  if (a) { a = 0; }\n", 15) + "}\n\nconst quiet = () => { return \"}\"; };\n"
+	if err := os.WriteFile(filepath.Join(dir, "a.js"), []byte(busy), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	run(t, "project", "add", dir)
+	_, out, _ := run(t, "--output", "json", "code", "show", "shop", "--show", "functions")
+	rows := rowsOf(t, out)
+	if len(rows) != 2 || rows[0]["function"] != "busy" || rows[0]["complexity"] != 16.0 || rows[1]["function"] != "quiet" {
+		t.Fatalf("rows %v", rows)
+	}
+	code, out, _ := run(t, "--output", "json", "code", "check", "shop")
+	rows = rowsOf(t, out)
+	if code != 3 || len(rows) != 1 || rows[0]["path"] != "a.js:busy" || rows[0]["rule"] != "func-complexity" {
+		t.Fatalf("code %d, rows %v", code, rows)
+	}
+	for _, cmd := range []string{"show", "check"} {
+		_, help, _ := run(t, "code", cmd, "--help")
+		for _, want := range []string{"approximations", "javascript", "typescript", "shell"} {
+			if !strings.Contains(help, want) {
+				t.Errorf("code %s --help lacks %q", cmd, want)
+			}
+		}
+	}
+}

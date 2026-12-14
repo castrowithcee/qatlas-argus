@@ -43,6 +43,12 @@ func newCodeCommand(program *cobracli.Program) *cobra.Command {
 	return cmd
 }
 
+// funcLanguagesHelp tells where the function values are exact and where they are not. The list comes from the
+// core, so a language that gains a function finder shows up here without a change.
+var funcLanguagesHelp = "The values for Go are exact. For " + strings.Join(code.ApproximatedLanguages(), ", ") +
+	" they are approximations from a scan of keywords and braces, which can be off for unusual syntax such as macros;" +
+	" an exception for the function or file helps."
+
 func newCodeShow(program *cobracli.Program) *cobra.Command {
 	var sortKey, lang, show string
 	var limit int
@@ -63,9 +69,9 @@ func newCodeShow(program *cobracli.Program) *cobra.Command {
 			"--show files (the default) lists the files, --show comments the longest comment blocks of the project\n" +
 			"with their lines, --show totals the sums of the project, --show functions the functions of the project,\n" +
 			"longest first, with start and end line, lines and complexity (counted like gocyclo: 1 plus each if, for,\n" +
-			"range, case other than default, && and ||; a closure counts to its function). Functions are found in Go\n" +
-			"files, not in generated ones; a Go file that does not parse gets a row with a note instead and keeps its\n" +
-			"other numbers. --sort orders the files: path ascending, every\n" +
+			"range, case other than default, && and ||; a closure counts to its function). " + funcLanguagesHelp + "\n" +
+			"Functions are not found in generated Go files; a file that does not parse gets a row with a note instead\n" +
+			"and keeps its other numbers. --sort orders the files: path ascending, every\n" +
 			"other key (" + strings.Join(code.SortKeys[1:], ", ") + ") descending. --lang keeps one language: " +
 			strings.Join(code.Languages, ", ") + ", other. --limit keeps the first n rows.",
 		Args: cobra.ExactArgs(1),
