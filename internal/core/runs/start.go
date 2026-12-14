@@ -32,6 +32,8 @@ type Request struct {
 	// Commit is the full ID of a commit of the project's remote to test in a directory of its own; empty runs in
 	// the project directory.
 	Commit string
+	// Origin is OriginManual (also when empty) or OriginPoll.
+	Origin string
 }
 
 // Start runs the recipe through its task runner in the project directory, or with a commit in a checkout of that
@@ -56,7 +58,7 @@ func Start(ctx context.Context, s *core.Store, req Request) (*Handle, error) {
 	if err != nil {
 		return nil, err
 	}
-	return start(ctx, s, Run{ProjectID: p.ID, Project: p.Name, Recipe: rec.Name, Runner: rec.Source}, p.Path, argv)
+	return start(ctx, s, Run{ProjectID: p.ID, Project: p.Name, Recipe: rec.Name, Runner: rec.Source, Origin: req.Origin}, p.Path, argv)
 }
 
 // recipeArgv is the command that runs the recipe with the arguments.
@@ -152,6 +154,9 @@ func startWith(ctx context.Context, s *core.Store, r Run, prepare func(*Run) (st
 		return nil, err
 	}
 	r.ID, r.State, r.Started = id, Queued, time.Now().UTC()
+	if r.Origin == "" {
+		r.Origin = OriginManual
+	}
 	r.Log = filepath.Join(s.Dir(), "logs", id+".log")
 	dir, argv, err := prepare(&r)
 	if err != nil {
@@ -164,8 +169,8 @@ func startWith(ctx context.Context, s *core.Store, r Run, prepare func(*Run) (st
 		return nil, err
 	}
 	err = s.Write(ctx, func(tx core.Tx) error {
-		_, err := tx.ExecContext(ctx, `INSERT INTO runs (id, project_id, recipe, runner, started_at, queued_at, state, log_path, commit_id)
-			VALUES (?, ?, ?, ?, ?, ?, 'queued', ?, ?)`, r.ID, r.ProjectID, r.Recipe, r.Runner, stamp(r.Started), stamp(r.Started), r.Log, r.Commit)
+		_, err := tx.ExecContext(ctx, `INSERT INTO runs (id, project_id, recipe, runner, started_at, queued_at, state, log_path, commit_id, origin)
+			VALUES (?, ?, ?, ?, ?, ?, 'queued', ?, ?, ?)`, r.ID, r.ProjectID, r.Recipe, r.Runner, stamp(r.Started), stamp(r.Started), r.Log, r.Commit, r.Origin)
 		return err
 	})
 	if err != nil {

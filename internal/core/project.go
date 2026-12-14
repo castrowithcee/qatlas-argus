@@ -37,6 +37,8 @@ type Project struct {
 	Remote string
 	// StatusCommand is the program that gets the state of every run on a commit; empty means none.
 	StatusCommand string
+	// Watch holds the settings for runs started automatically from the remote.
+	Watch Watch
 }
 
 // caseFold reports whether paths differ only by case on this system's usual file systems.
@@ -121,6 +123,9 @@ func (s *Store) RemoveProject(ctx context.Context, name string) (Project, error)
 		if p, err = findProject(ctx, tx, name); err != nil {
 			return err
 		}
+		if _, err = tx.ExecContext(ctx, `DELETE FROM watch_seen WHERE project_id = ?`, p.ID); err != nil {
+			return err
+		}
 		_, err = tx.ExecContext(ctx, `DELETE FROM projects WHERE id = ?`, p.ID)
 		return err
 	})
@@ -155,7 +160,8 @@ func findProject(ctx context.Context, q querier, name string) (Project, error) {
 }
 
 func queryProjects(ctx context.Context, q querier) ([]Project, error) {
-	rows, err := q.QueryContext(ctx, `SELECT id, name, path, created_at, junit_pattern, remote, status_command FROM projects ORDER BY name COLLATE NOCASE, id`)
+	rows, err := q.QueryContext(ctx, `SELECT id, name, path, created_at, junit_pattern, remote, status_command,
+		watch_branches, watch_tags, watch_recipe, watch_interval, watch_error FROM projects ORDER BY name COLLATE NOCASE, id`)
 	if err != nil {
 		return nil, err
 	}
@@ -164,9 +170,12 @@ func queryProjects(ctx context.Context, q querier) ([]Project, error) {
 	for rows.Next() {
 		var p Project
 		var created string
-		if err := rows.Scan(&p.ID, &p.Name, &p.Path, &created, &p.JUnit, &p.Remote, &p.StatusCommand); err != nil {
+		var branches, tags string
+		if err := rows.Scan(&p.ID, &p.Name, &p.Path, &created, &p.JUnit, &p.Remote, &p.StatusCommand,
+			&branches, &tags, &p.Watch.Recipe, &p.Watch.Interval, &p.Watch.Error); err != nil {
 			return nil, err
 		}
+		p.Watch.Branches, p.Watch.Tags = splitPatterns(branches), splitPatterns(tags)
 		p.CreatedAt, _ = time.Parse(time.RFC3339, created)
 		out = append(out, p)
 	}
