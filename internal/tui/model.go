@@ -20,8 +20,10 @@ const (
 // model is the state of the interface. Every change of state ends in refresh, which draws the frame once and
 // keeps its click targets, so a click always meets the screen the person sees.
 type model struct {
-	dir      string
-	store    *core.Store
+	dir   string
+	store *core.Store
+	// source is where the area Tests reads and starts runs; the other areas use the store.
+	source   testSource
 	projects *projectsView
 	test     *testView
 	tests    *testsView
@@ -73,7 +75,7 @@ func newModel(dir string, profile kit.ColorProfile, charset kit.CharsetMode) (*m
 	if err != nil {
 		return nil, err
 	}
-	m := &model{dir: dir, store: store, projects: &projectsView{recipes: map[string]core.Recipes{}}, code: &codeView{sortBy: 1, hist: &historyView{}, check: &checkView{}}, tests: &testsView{}, prefs: prefs, schema: schema, areas: as, themes: themes, keys: keys, profile: profile,
+	m := &model{dir: dir, store: store, source: localSource{store}, projects: &projectsView{recipes: map[string]core.Recipes{}}, code: &codeView{sortBy: 1, hist: &historyView{}, check: &checkView{}}, tests: &testsView{}, prefs: prefs, schema: schema, areas: as, themes: themes, keys: keys, profile: profile,
 		charset: charset, area: kit.AreaID(prefs.Start)}
 	if err := m.rebuildText(); err != nil {
 		_ = store.Close()

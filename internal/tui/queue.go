@@ -67,7 +67,7 @@ func (m *model) budgetAnswer(answer kit.ActionID) tea.Cmd {
 			pv.dialog.SetMessage(&kit.Message{Kind: kit.MessageError, Text: m.text.Lookup(textBudgetUsage)})
 			return nil
 		}
-		if _, err := runs.SetBudget(context.Background(), m.store, map[string]string{f[0]: f[1]}); err != nil {
+		if _, err := m.source.SetBudget(context.Background(), map[string]string{f[0]: f[1]}); err != nil {
 			pv.dialog.SetMessage(&kit.Message{Kind: kit.MessageError, Text: err.Error()})
 			return nil
 		}

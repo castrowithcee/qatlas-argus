@@ -80,15 +80,15 @@ func (m *model) reloadTests() {
 	var err error
 	v.err, v.now = "", time.Now()
 	var active, queue, past []runs.Run
-	v.budget, err = runs.ReadBudget(ctx, m.store)
+	v.budget, err = m.source.Budget(ctx)
 	if err == nil {
-		active, err = runs.Active(ctx, m.store)
+		active, err = m.source.Active(ctx)
 	}
 	if err == nil {
-		queue, err = runs.Queue(ctx, m.store)
+		queue, err = m.source.Queue(ctx)
 	}
 	if err == nil {
-		past, err = runs.History(ctx, m.store, runs.Filter{Limit: historyRuns})
+		past, err = m.source.History(ctx, historyRuns)
 	}
 	if err == nil {
 		v.runs, v.running, v.waiting = active, len(active), 0
@@ -138,10 +138,10 @@ func (m *model) readLog() {
 	if l == nil {
 		return
 	}
-	if r, err := runs.Get(context.Background(), m.store, l.run.ID); err == nil {
+	if r, err := m.source.Get(context.Background(), l.run.ID); err == nil {
 		l.run = r
 	}
-	if lines, err := runs.Tail(l.run.Log, logLines); err == nil {
+	if lines, err := m.source.Tail(context.Background(), l.run, logLines); err == nil {
 		l.lines = lines
 	}
 }

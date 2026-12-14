@@ -24,7 +24,7 @@ func (m *model) resultOf(r runs.Run) *results.Result {
 	if res, ok := v.results[r.ID]; ok {
 		return res
 	}
-	res, err := runs.Result(context.Background(), m.store, r.ID)
+	res, err := m.source.Result(context.Background(), r.ID)
 	if err != nil {
 		return nil
 	}
