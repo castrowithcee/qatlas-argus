@@ -30,6 +30,9 @@ func newStatusCommand(program *cobracli.Program) *cobra.Command {
 			"far. A run whose qargus has ended without recording a result is shown as lost, not as running.",
 		Args: cobra.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
+			if host, ok := hostName(c); ok {
+				return remoteList(c, program, host, false)
+			}
 			return withStore(func(s *core.Store) error {
 				list, err := runs.Active(c.Context(), s)
 				if err != nil {
@@ -86,6 +89,9 @@ func newLogCommand(*cobracli.Program) *cobra.Command {
 		RunE: func(c *cobra.Command, args []string) error {
 			if tail < 0 {
 				return testFailure(fmt.Errorf("%w: --tail must not be negative", core.ErrInvalid))
+			}
+			if host, ok := hostName(c); ok {
+				return remoteLog(c, host, args[0], tail, follow)
 			}
 			ctx, stop := signal.NotifyContext(c.Context(), os.Interrupt, syscall.SIGTERM)
 			defer stop()

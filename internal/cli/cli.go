@@ -41,6 +41,7 @@ func RunWith(args []string, stdout, stderr io.Writer, interactive func() error) 
 		_, _ = io.WriteString(stderr, "qargus: "+err.Error()+"\n")
 		return 1
 	}
+	addHostFlag(root)
 	cleanupLeftovers()
 	// A test run ends qargus with the exit code of its recipe, which may be one the kit keeps for itself.
 	var runExit int

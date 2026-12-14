@@ -19,6 +19,9 @@ func newQueueCommand(program *cobracli.Program) *cobra.Command {
 			"The position is 0 for a run that is running.",
 		Args: cobra.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
+			if host, ok := hostName(c); ok {
+				return remoteList(c, program, host, true)
+			}
 			return withStore(func(s *core.Store) error {
 				list, err := runs.Queue(c.Context(), s)
 				if err != nil {
