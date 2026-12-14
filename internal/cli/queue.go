@@ -15,7 +15,7 @@ func newQueueCommand(program *cobracli.Program) *cobra.Command {
 		Use:   "queue",
 		Short: "Show the running and the waiting test runs",
 		Long: "Show the test runs that run now and the ones that wait for a free place under the budget of this machine,\n" +
-			"see `qargus budget show`. The waiting runs come in the order they get their places; position 1 is next.\n" +
+			"see `qargus test budget show`. The waiting runs come in the order they get their places; position 1 is next.\n" +
 			"The position is 0 for a run that is running.",
 		Args: cobra.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {

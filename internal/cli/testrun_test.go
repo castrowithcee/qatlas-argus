@@ -63,7 +63,7 @@ func TestTestRunRefusals(t *testing.T) {
 			t.Errorf("%v: code %d, want 2", args, code)
 		}
 	}
-	if code, _, errOut := run(t, "test", "run", "shop", "deploy"); code != 1 || !strings.Contains(errOut, "qargus recipes") {
+	if code, _, errOut := run(t, "test", "run", "shop", "deploy"); code != 1 || !strings.Contains(errOut, "qargus test recipes") {
 		t.Errorf("unknown recipe: code %d, err %q", code, errOut)
 	}
 	if code, _, errOut := run(t, "test", "cancel", "nope"); code != 1 || !strings.Contains(errOut, "not-found") {
