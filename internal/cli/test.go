@@ -120,22 +120,7 @@ func runExit(r runs.Run) int {
 }
 
 func encodeRun(c *cobra.Command, program *cobracli.Program, r runs.Run, res *results.Result) error {
-	var code, ended any
-	if r.ExitCode != nil {
-		code = *r.ExitCode
-	}
-	if !r.Ended.IsZero() {
-		ended = stamp(r.Ended)
-	}
-	fields := []output.Field{
-		{Name: "id", Value: r.ID}, {Name: "project", Value: r.Project}, {Name: "recipe", Value: r.Recipe},
-		{Name: "runner", Value: r.Runner}, {Name: "state", Value: string(r.State)}, {Name: "exit_code", Value: code},
-		{Name: "started", Value: stamp(r.Started)}, {Name: "ended", Value: ended},
-		{Name: "duration_ms", Value: r.Duration(time.Now()).Milliseconds()}, {Name: "log", Value: r.Log},
-		{Name: "position", Value: int64(r.Position)}, {Name: "reason", Value: r.Reason},
-		{Name: "notice", Value: noticeField(program, r.Notice)}, {Name: "notice_text", Value: runs.NoticeText(r.Notice)},
-	}
-	return output.Encode(c.OutOrStdout(), program.Format(), output.Object{Fields: append(fields, resultFields(res)...)})
+	return output.Encode(c.OutOrStdout(), program.Format(), runs.Summary(r, res, time.Now(), program.Format() != output.FormatJSON))
 }
 
 // testFailure gives the errors of test runs their next step.
@@ -163,12 +148,4 @@ func announceRun(c *cobra.Command, h *runs.Handle) {
 		}
 	}
 	_, _ = fmt.Fprintf(c.ErrOrStderr(), "qargus: run %s started, log %s\n", r.ID, r.Log)
-}
-
-// noticeField is the notice as its stable code for JSON, and as its English text where a person reads it.
-func noticeField(program *cobracli.Program, code string) string {
-	if program.Format() == output.FormatJSON {
-		return code
-	}
-	return runs.NoticeText(code)
 }

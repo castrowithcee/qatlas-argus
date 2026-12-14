@@ -24,13 +24,7 @@ func newQueueCommand(program *cobracli.Program) *cobra.Command {
 				if err != nil {
 					return err
 				}
-				rows := make([]output.Row, len(list))
-				for i, r := range list {
-					rows[i] = output.Row{"position": int64(r.Position), "id": r.ID, "project": r.Project, "recipe": r.Recipe,
-						"state": string(r.State), "since": stamp(r.Started)}
-				}
-				return output.Encode(c.OutOrStdout(), program.Format(),
-					output.Collection{Columns: []string{"position", "id", "project", "recipe", "state", "since"}, Rows: rows})
+				return output.Encode(c.OutOrStdout(), program.Format(), runs.QueueList(list))
 			})
 		},
 	}

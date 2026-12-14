@@ -1,0 +1,156 @@
+// Package client speaks the protocol of the qargus service: it connects to the socket of the service, makes the
+// handshake and sends the commands. The runs and lists it returns are the JSON the command line prints.
+package client
+
+import (
+	"bufio"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net"
+	"time"
+
+	"github.com/castrowithcee/qatlas-argus/internal/protocol"
+)
+
+// Client is one connection to the service. It sends one request at a time and is not safe for concurrent use.
+// After a context of a call has ended, the connection is broken; close it.
+type Client struct {
+	conn net.Conn
+	in   *bufio.Reader
+	// Hello is the answer of the service to the handshake: its range of protocol versions and its version.
+	Hello protocol.Message
+}
+
+// Dial connects to the service of this user and makes the handshake. A service that does not speak the protocol
+// of this client returns a *protocol.Error with the code incompatible.
+func Dial(ctx context.Context) (*Client, error) {
+	path, err := protocol.SocketPath()
+	if err != nil {
+		return nil, err
+	}
+	var d net.Dialer
+	conn, err := d.DialContext(ctx, "unix", path)
+	if err != nil {
+		return nil, fmt.Errorf("the qargus service is not reachable at %s: %w", path, err)
+	}
+	c := &Client{conn: conn, in: bufio.NewReaderSize(conn, protocol.MaxMessage)}
+	err = c.exchange(ctx, protocol.Request{Command: protocol.CmdHello, Protocol: protocol.MaxVersion}, func(m protocol.Message) (bool, error) {
+		c.Hello = m
+		return true, expect(m, protocol.TypeHello)
+	})
+	if err != nil {
+		_ = conn.Close()
+		return nil, err
+	}
+	return c, nil
+}
+
+// Close ends the connection. A run the client started goes on.
+func (c *Client) Close() error { return c.conn.Close() }
+
+// Run starts the recipe of the project with args and returns the run as it ended. on, when set, gets the
+// messages before the end: queued with the position, started, and log with each line.
+func (c *Client) Run(ctx context.Context, project, recipe string, args []string, on func(protocol.Message)) (json.RawMessage, error) {
+	var run json.RawMessage
+	err := c.exchange(ctx, protocol.Request{Command: protocol.CmdRun, Project: project, Recipe: recipe, Args: args},
+		func(m protocol.Message) (bool, error) {
+			if m.Type == protocol.TypeEnded {
+				run = m.Run
+				return true, nil
+			}
+			if on != nil {
+				on(m)
+			}
+			return false, nil
+		})
+	return run, err
+}
+
+// Cancel cancels the run, waits until it has ended and returns it.
+func (c *Client) Cancel(ctx context.Context, id string) (json.RawMessage, error) {
+	m, err := c.one(ctx, protocol.Request{Command: protocol.CmdCancel, Run: id}, protocol.TypeRun)
+	return m.Run, err
+}
+
+// Status returns the running runs, as the command line lists them.
+func (c *Client) Status(ctx context.Context) (json.RawMessage, error) {
+	m, err := c.one(ctx, protocol.Request{Command: protocol.CmdStatus}, protocol.TypeRuns)
+	return m.Runs, err
+}
+
+// Queue returns the running and the waiting runs, as the command line lists them.
+func (c *Client) Queue(ctx context.Context) (json.RawMessage, error) {
+	m, err := c.one(ctx, protocol.Request{Command: protocol.CmdQueue}, protocol.TypeRuns)
+	return m.Runs, err
+}
+
+// Log writes the log of the run to w, only its last tail lines with tail > 0, and with follow what the run adds
+// until it has ended.
+func (c *Client) Log(ctx context.Context, id string, tail int, follow bool, w io.Writer) error {
+	return c.exchange(ctx, protocol.Request{Command: protocol.CmdLog, Run: id, Tail: tail, Follow: follow},
+		func(m protocol.Message) (bool, error) {
+			if m.Type == protocol.TypeDone {
+				return true, nil
+			}
+			if err := expect(m, protocol.TypeLog); err != nil {
+				return true, err
+			}
+			_, err := io.WriteString(w, m.Text)
+			return err != nil, err
+		})
+}
+
+func (c *Client) one(ctx context.Context, req protocol.Request, want string) (protocol.Message, error) {
+	var got protocol.Message
+	err := c.exchange(ctx, req, func(m protocol.Message) (bool, error) {
+		got = m
+		return true, expect(m, want)
+	})
+	return got, err
+}
+
+func expect(m protocol.Message, want string) error {
+	if m.Type != want {
+		return fmt.Errorf("the service sent %q where %q was due", m.Type, want)
+	}
+	return nil
+}
+
+// exchange sends req and hands each message to each until it reports the end of the answer. An error message
+// ends the answer as a *protocol.Error.
+func (c *Client) exchange(ctx context.Context, req protocol.Request, each func(protocol.Message) (bool, error)) error {
+	stop := context.AfterFunc(ctx, func() { _ = c.conn.SetDeadline(time.Now()) })
+	defer stop()
+	b, err := json.Marshal(req)
+	if err != nil {
+		return err
+	}
+	if _, err := c.conn.Write(append(b, '\n')); err != nil {
+		return errors.Join(ctx.Err(), err)
+	}
+	for {
+		line, err := c.in.ReadSlice('\n')
+		if errors.Is(err, bufio.ErrBufferFull) {
+			return fmt.Errorf("a message of the service is longer than %d bytes", protocol.MaxMessage)
+		}
+		if err != nil {
+			return errors.Join(ctx.Err(), err)
+		}
+		var m protocol.Message
+		if err := json.Unmarshal(line, &m); err != nil {
+			return fmt.Errorf("the service sent a message that is not JSON: %w", err)
+		}
+		if m.Type == protocol.TypeError {
+			if m.Error == nil {
+				return errors.New("the service sent an error without its text")
+			}
+			return m.Error
+		}
+		if done, err := each(m); done || err != nil {
+			return err
+		}
+	}
+}

@@ -14,8 +14,14 @@ func rules() []archtest.Rule {
 		{
 			Name:  "core-knows-no-surface",
 			Files: archtest.Files{Under: []string{"internal/core"}, Tests: archtest.WithTests},
+			Check: archtest.ForbidImports("internal/cli", "internal/tui", "internal/service", "internal/client", "internal/protocol"),
+			Hint:  "the core sits below the command line, the terminal interface and the service and knows none of them",
+		},
+		{
+			Name:  "service-knows-no-surface",
+			Files: archtest.Files{Under: []string{"internal/service", "internal/client", "internal/protocol"}, Tests: archtest.WithTests},
 			Check: archtest.ForbidImports("internal/cli", "internal/tui"),
-			Hint:  "the core sits below the command line and the terminal interface and knows neither",
+			Hint:  "the service, its client and its protocol depend only on the core, never on the command line or the terminal interface",
 		},
 		{
 			Name:  "cli-does-not-import-tui",
@@ -44,11 +50,17 @@ func TestRulesCatchForbiddenImports(t *testing.T) {
 		{"core imports tui", "core", "tui", "core-knows-no-surface"},
 		{"cli imports tui", "cli", "tui", "cli-does-not-import-tui"},
 		{"tui imports cli", "tui", "cli", "tui-does-not-import-cli"},
+		{"core imports service", "core", "service", "core-knows-no-surface"},
+		{"core imports client", "core", "client", "core-knows-no-surface"},
+		{"core imports protocol", "core", "protocol", "core-knows-no-surface"},
+		{"service imports cli", "service", "cli", "service-knows-no-surface"},
+		{"client imports tui", "client", "tui", "service-knows-no-surface"},
+		{"protocol imports cli", "protocol", "cli", "service-knows-no-surface"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			fsys := fstest.MapFS{"go.mod": {Data: []byte("module " + mod + "\n")}}
-			for _, p := range []string{"core", "cli", "tui"} {
+			for _, p := range []string{"core", "cli", "tui", "service", "client", "protocol"} {
 				src := "package " + p + "\n"
 				if p == c.from {
 					src += "import _ \"" + mod + "/internal/" + c.to + "\"\n"
