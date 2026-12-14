@@ -61,7 +61,8 @@ type Run struct {
 	Log string
 	// Position is the place in the queue, 1 for the run that is next; 0 unless the run is queued.
 	Position int
-	// Reason is why a run failed, ReasonTimeout for one that ran into its time limit; empty otherwise.
+	// Reason is why a run failed or was cancelled: ReasonTimeout for one that ran into its time limit,
+	// ReasonServiceStopped for one whose service stopped; empty otherwise.
 	Reason string
 	// Notice is a stable code, NoticeLimitsUnavailable for a run whose limits of CPU and memory could not be
 	// enforced; empty otherwise. NoticeText gives its English text.
@@ -81,6 +82,9 @@ func NoticeText(code string) string {
 
 // ReasonTimeout is the reason of a run that was ended because it ran longer than the budget allows.
 const ReasonTimeout = "timeout"
+
+// ReasonServiceStopped is the reason of a run that was cancelled because the service that owned it stopped.
+const ReasonServiceStopped = "service-stopped"
 
 // Duration is the time from the start to the end, or to now while the run is running.
 func (r Run) Duration(now time.Time) time.Duration {
