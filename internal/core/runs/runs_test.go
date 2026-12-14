@@ -134,6 +134,23 @@ func TestCancelKillsWhatIgnoresTheSignal(t *testing.T) {
 	checkTreeEnded(t, pids)
 }
 
+func TestCancelWithRecordsReason(t *testing.T) {
+	s := openStore(t)
+	setBudget(t, s, SettingRuns, "1")
+	h, pids := startChildTree(t, s, "polite")
+	queued := startQueued(t, s)
+	if r := queued.Run(); r.State != Queued {
+		t.Fatalf("second run %s, want queued", show(r))
+	}
+	for _, x := range []*Handle{queued, h} {
+		x.CancelWith(ReasonServiceStopped)
+		if r, err := x.Wait(); err != nil || r.State != Cancelled || r.Reason != ReasonServiceStopped {
+			t.Fatalf("run %s, err %v", show(r), err)
+		}
+	}
+	checkTreeEnded(t, pids)
+}
+
 // TestCancelFromAnotherProcess asks for the cancel through the database, as `qargus test cancel` does.
 func TestCancelFromAnotherProcess(t *testing.T) {
 	s := openStore(t)

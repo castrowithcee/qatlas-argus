@@ -1,0 +1,158 @@
+package service
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"time"
+
+	"github.com/castrowithcee/qatlas-kit/output"
+
+	"github.com/castrowithcee/qatlas-argus/internal/core"
+	"github.com/castrowithcee/qatlas-argus/internal/core/results"
+	"github.com/castrowithcee/qatlas-argus/internal/core/runs"
+	"github.com/castrowithcee/qatlas-argus/internal/protocol"
+)
+
+// do answers a request; an error ends the connection.
+func (sv *server) do(ctx context.Context, req protocol.Request, out sender) error {
+	switch req.Command {
+	case protocol.CmdRun:
+		return sv.testRun(ctx, req, out)
+	case protocol.CmdCancel:
+		if req.Run == "" {
+			return out.fail(invalid("%s needs the run", req.Command))
+		}
+		r, err := runs.Cancel(ctx, sv.store, req.Run)
+		if err != nil {
+			return out.fail(failure(err))
+		}
+		return sv.sendEnded(ctx, out, protocol.TypeRun, r)
+	case protocol.CmdStatus:
+		list, err := runs.Active(ctx, sv.store)
+		return sendList(out, runs.List(list, time.Now()), err)
+	case protocol.CmdQueue:
+		list, err := runs.Queue(ctx, sv.store)
+		return sendList(out, runs.QueueList(list), err)
+	case protocol.CmdLog:
+		return sv.testLog(ctx, req, out)
+	}
+	return out.fail(invalid("the handshake is done"))
+}
+
+// testRun starts the run and sends its place in the queue, its start, its log and its end. A client that goes
+// away ends only the sending; the run goes on.
+func (sv *server) testRun(ctx context.Context, req protocol.Request, out sender) error {
+	if req.Project == "" || req.Recipe == "" {
+		return out.fail(invalid("%s needs the project and the recipe", req.Command))
+	}
+	h, err := sv.start(ctx, runs.Request{Project: req.Project, Recipe: req.Recipe, Args: req.Args})
+	if err != nil {
+		return out.fail(failure(err))
+	}
+	if r := h.Run(); r.State == runs.Queued {
+		if err := sendRun(out, protocol.TypeQueued, r, nil); err != nil {
+			return err
+		}
+		select {
+		case <-h.Begun():
+		case <-h.Done():
+		}
+	}
+	select {
+	case <-h.Begun():
+		if err := sendRun(out, protocol.TypeStarted, h.Run(), nil); err != nil {
+			return err
+		}
+	default:
+	}
+	lw := &logWriter{out: out}
+	if err := h.Follow(lw); err != nil {
+		return err
+	}
+	if err := lw.flush(); err != nil {
+		return err
+	}
+	r, err := h.Wait()
+	if err != nil {
+		return out.fail(failure(err))
+	}
+	// The end is sent also while the service stops, which ends ctx.
+	return sv.sendEnded(context.WithoutCancel(ctx), out, protocol.TypeEnded, r)
+}
+
+func (sv *server) testLog(ctx context.Context, req protocol.Request, out sender) error {
+	if req.Run == "" || req.Tail < 0 {
+		return out.fail(invalid("%s needs the run and a tail that is not negative", req.Command))
+	}
+	lw := &logWriter{out: out}
+	err := runs.WriteLog(ctx, sv.store, req.Run, req.Tail, req.Follow, lw)
+	if ferr := lw.flush(); ferr != nil {
+		return ferr
+	}
+	switch {
+	case errors.Is(err, context.Canceled):
+		return out.fail(failure(errStopping))
+	case err != nil:
+		return out.fail(failure(err))
+	}
+	return out.send(protocol.Message{Type: protocol.TypeDone})
+}
+
+// sendEnded sends a run with its result.
+func (sv *server) sendEnded(ctx context.Context, out sender, typ string, r runs.Run) error {
+	res, err := runs.Result(ctx, sv.store, r.ID)
+	if err != nil {
+		return out.fail(failure(err))
+	}
+	return sendRun(out, typ, r, res)
+}
+
+func sendRun(out sender, typ string, r runs.Run, res *results.Result) error {
+	b, err := encode(runs.Summary(r, res, time.Now(), false))
+	if err != nil {
+		return out.fail(failure(err))
+	}
+	return out.send(protocol.Message{Type: typ, Run: b})
+}
+
+func sendList(out sender, list output.Collection, err error) error {
+	var b json.RawMessage
+	if err == nil {
+		b, err = encode(list)
+	}
+	if err != nil {
+		return out.fail(failure(err))
+	}
+	return out.send(protocol.Message{Type: protocol.TypeRuns, Runs: b})
+}
+
+// encode gives a result the JSON of the command line.
+func encode(r output.Result) (json.RawMessage, error) {
+	var b bytes.Buffer
+	if err := output.Encode(&b, output.FormatJSON, r); err != nil {
+		return nil, err
+	}
+	return bytes.TrimSuffix(b.Bytes(), []byte("\n")), nil
+}
+
+// failure gives an error of the core its code and next step, as the command line does.
+func failure(err error) *protocol.Error {
+	e := &protocol.Error{Code: string(output.CodeRuntime), Message: err.Error()}
+	switch {
+	case errors.Is(err, runs.ErrNoRecipe):
+		e.Code, e.NextStep = string(output.CodeNotFound), "List the recipes of the project and repeat the request with one of them."
+	case errors.Is(err, runs.ErrNotRunning):
+		e.Code, e.NextStep = string(output.CodeInvalidRequest), "Nothing to cancel: the run has ended."
+	case errors.Is(err, runs.ErrNoRun):
+		e.Code, e.NextStep = string(output.CodeNotFound), "Use the id of a run as test.run, test.status or test.queue send it."
+	case errors.Is(err, core.ErrNotFound):
+		e.Code, e.NextStep = string(output.CodeNotFound), "List the projects and repeat the request with one of them."
+	case errors.Is(err, core.ErrInvalid):
+		e.Code, e.NextStep = string(output.CodeInvalidRequest), "Correct the request and repeat it."
+	case errors.Is(err, errStopping):
+		e.NextStep = "Start the service again and repeat the request."
+	}
+	return e
+}

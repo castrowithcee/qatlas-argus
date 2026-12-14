@@ -5,3 +5,4 @@
 ^(internal/core/|internal/cli/(runs|test)|e2e/sections/(testrun|history)|e2e/projects/) testrun history
 ^(internal/core/|internal/cli/(result|project|test)|e2e/sections/results) results
 ^(internal/core/|internal/cli/(queue|budget|test)|internal/tui/|e2e/sections/queue|e2e/projects/) queue
+^internal/(service|client|protocol)/ basics

@@ -13,15 +13,6 @@ import (
 	"github.com/castrowithcee/qatlas-argus/internal/core/runs"
 )
 
-// resultFields are the fields of a result in the summary of a run; they are null where the run has none.
-func resultFields(res *results.Result) []output.Field {
-	f := []output.Field{{Name: "passed"}, {Name: "failed"}, {Name: "skipped"}, {Name: "format"}}
-	if res != nil {
-		f[0].Value, f[1].Value, f[2].Value, f[3].Value = res.Passed, res.Failed, res.Skipped, res.Format
-	}
-	return f
-}
-
 func newResultCommand(program *cobracli.Program) *cobra.Command {
 	var failures bool
 	cmd := &cobra.Command{
@@ -47,7 +38,7 @@ func newResultCommand(program *cobracli.Program) *cobra.Command {
 					return encodeFailures(c, program, res)
 				}
 				fields := append([]output.Field{{Name: "id", Value: r.ID}, {Name: "project", Value: r.Project},
-					{Name: "recipe", Value: r.Recipe}, {Name: "state", Value: string(r.State)}}, resultFields(res)...)
+					{Name: "recipe", Value: r.Recipe}, {Name: "state", Value: string(r.State)}}, runs.ResultFields(res)...)
 				return output.Encode(c.OutOrStdout(), program.Format(), output.Object{Fields: fields})
 			})
 		},

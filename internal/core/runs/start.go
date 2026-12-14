@@ -93,7 +93,7 @@ type Handle struct {
 	// begun is closed when the process of the run has started.
 	begun chan struct{}
 	timer *time.Timer
-	// reason is why the run failed, set before its end is recorded.
+	// reason is why the run failed or was cancelled, set before its end is recorded.
 	reason string
 
 	mu         sync.Mutex
@@ -332,13 +332,16 @@ func (h *Handle) Wait() (Run, error) {
 
 // Cancel ends the process tree of the run: on Linux and macOS SIGTERM to its process group and SIGKILL after the
 // grace period, on Windows the end of its job object. It returns at once; Wait reports the end.
-func (h *Handle) Cancel() {
+func (h *Handle) Cancel() { h.CancelWith("") }
+
+// CancelWith is Cancel that records reason, such as ReasonServiceStopped, with the cancelled run.
+func (h *Handle) CancelWith(reason string) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	if h.exited || h.cancelling {
 		return
 	}
-	h.cancelling = true
+	h.cancelling, h.reason = true, reason
 	if !h.launched && h.abort != nil {
 		close(h.abort)
 		return
@@ -394,9 +397,12 @@ func (h *Handle) watch() {
 // record stores the end of the run. It does not use the context of the caller, which a signal may have ended.
 func (h *Handle) record(state State, code *int, res *results.Result) (Run, error) {
 	ctx := context.Background()
+	h.mu.Lock()
+	reason := h.reason
+	h.mu.Unlock()
 	err := h.s.Write(ctx, func(tx core.Tx) error {
 		_, err := tx.ExecContext(ctx, `UPDATE runs SET state = ?, ended_at = ?, exit_code = ?, reason = NULLIF(?, '') WHERE id = ?`,
-			string(state), stamp(time.Now()), code, h.reason, h.run.ID)
+			string(state), stamp(time.Now()), code, reason, h.run.ID)
 		if err != nil {
 			return err
 		}

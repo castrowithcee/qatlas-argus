@@ -1,0 +1,137 @@
+// Package service is the local service of qargus: it listens on a Unix socket that only its own user can open
+// and answers the protocol of package protocol by calling the core. It runs only recipes of added projects,
+// never code or commands from a request. The runs it starts belong to it and outlive the client that asked.
+package service
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"net"
+	"sync"
+	"time"
+
+	"github.com/castrowithcee/qatlas-argus/internal/core"
+	"github.com/castrowithcee/qatlas-argus/internal/core/runs"
+)
+
+// ErrRunning is returned by Serve while another service of this user runs.
+var ErrRunning = errors.New("another qargus service of this user is running")
+
+// ErrUnsupported is returned by Serve on a system the service does not support.
+var ErrUnsupported = fmt.Errorf("the qargus service is not supported on this system yet: %w", errors.ErrUnsupported)
+
+// errStopping refuses a run that is asked for while the service stops.
+var errStopping = errors.New("the service is stopping")
+
+// writeGrace is how long a client still gets to read what is sent to it once the service stops.
+const writeGrace = 5 * time.Second
+
+type server struct {
+	store   *core.Store
+	version string
+
+	mu       sync.Mutex
+	stopping bool
+	runs     map[string]*runs.Handle
+	conns    map[net.Conn]struct{}
+	owned    sync.WaitGroup
+	handlers sync.WaitGroup
+}
+
+func newServer(s *core.Store, version string) *server {
+	return &server{store: s, version: version, runs: map[string]*runs.Handle{}, conns: map[net.Conn]struct{}{}}
+}
+
+// serve accepts connections until ctx ends, then stops: it takes no new connection, cancels its runs with the
+// reason service-stopped, waits for them to end and lets the open connections finish what they send.
+func (sv *server) serve(ctx context.Context, l net.Listener) error {
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	stop := context.AfterFunc(ctx, func() { _ = l.Close() })
+	defer stop()
+	var err error
+	for {
+		c, aerr := l.Accept()
+		if aerr != nil {
+			if ctx.Err() == nil {
+				err = aerr
+			}
+			break
+		}
+		if sv.track(c) {
+			go sv.handle(ctx, c)
+		}
+	}
+	_ = l.Close()
+	sv.shutdown(cancel)
+	return err
+}
+
+func (sv *server) track(c net.Conn) bool {
+	sv.mu.Lock()
+	defer sv.mu.Unlock()
+	if sv.stopping {
+		_ = c.Close()
+		return false
+	}
+	sv.conns[c] = struct{}{}
+	sv.handlers.Add(1)
+	return true
+}
+
+func (sv *server) untrack(c net.Conn) {
+	_ = c.Close()
+	sv.mu.Lock()
+	delete(sv.conns, c)
+	sv.mu.Unlock()
+	sv.handlers.Done()
+}
+
+// shutdown ends the runs of the service before the connections, so a client that follows a run still gets its
+// end. Reading stops then, so each connection ends after its current request.
+func (sv *server) shutdown(cancel context.CancelFunc) {
+	sv.mu.Lock()
+	sv.stopping = true
+	for _, h := range sv.runs {
+		h.CancelWith(runs.ReasonServiceStopped)
+	}
+	sv.mu.Unlock()
+	sv.owned.Wait()
+	cancel()
+	sv.mu.Lock()
+	for c := range sv.conns {
+		_ = c.SetWriteDeadline(time.Now().Add(writeGrace))
+		if r, ok := c.(interface{ CloseRead() error }); ok {
+			_ = r.CloseRead()
+		} else {
+			_ = c.Close()
+		}
+	}
+	sv.mu.Unlock()
+	sv.handlers.Wait()
+}
+
+// start starts a run that belongs to the service until it has ended.
+func (sv *server) start(ctx context.Context, req runs.Request) (*runs.Handle, error) {
+	sv.mu.Lock()
+	defer sv.mu.Unlock()
+	if sv.stopping {
+		return nil, errStopping
+	}
+	h, err := runs.Start(ctx, sv.store, req)
+	if err != nil {
+		return nil, err
+	}
+	id := h.Run().ID
+	sv.runs[id] = h
+	sv.owned.Add(1)
+	go func() {
+		<-h.Done()
+		sv.mu.Lock()
+		delete(sv.runs, id)
+		sv.mu.Unlock()
+		sv.owned.Done()
+	}()
+	return h, nil
+}
