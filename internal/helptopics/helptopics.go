@@ -91,6 +91,9 @@ Workflow step
 
 - qargus test run tests exactly the commit of the workflow in a directory of its own. The commit must be
   on a branch or tag of the remote of the project; see qargus project set --remote.
+- In a workflow for pull requests, GITHUB_SHA is a merge commit that no branch holds, and qargus refuses
+  it. Test the head of the pull request instead, whose branch is in the repository:
+  --commit "${{ github.event.pull_request.head.sha }}".
 - The exit code of the recipe decides whether the job passes.
 - Add --output json for the details of the run on standard output: qargus --output json test run shop
   check --commit "$GITHUB_SHA".
