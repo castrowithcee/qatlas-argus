@@ -1,0 +1,52 @@
+package cli
+
+import (
+	"errors"
+	"os"
+	"os/signal"
+	"syscall"
+
+	"github.com/spf13/cobra"
+
+	"github.com/castrowithcee/qatlas-kit/cli"
+	"github.com/castrowithcee/qatlas-kit/cobracli"
+	"github.com/castrowithcee/qatlas-kit/output"
+
+	"github.com/castrowithcee/qatlas-argus/internal/service"
+)
+
+func newServeCommand(*cobracli.Program) *cobra.Command {
+	return &cobra.Command{
+		Use:   "serve",
+		Short: "Run the local service that starts and reports test runs for clients",
+		Long: "serve runs the qargus service in the foreground until it gets SIGINT or SIGTERM. It listens only on a Unix\n" +
+			"socket that only this user can open, at $XDG_RUNTIME_DIR/qatlas-argus/serve.sock, else at run/serve.sock\n" +
+			"under the data directory of qargus. It opens no port and has no login of its own: whoever can open the\n" +
+			"socket is this user. One service runs per user. The runs it starts belong to it and go on when the client\n" +
+			"that asked goes away; when it stops, it cancels them with the reason service-stopped.\n\n" +
+			"To reach the service from another machine, forward the socket over SSH, for example\n" +
+			"  ssh -N -L /tmp/qargus.sock:/run/user/<uid>/qatlas-argus/serve.sock <user>@<host>\n" +
+			"and connect to /tmp/qargus.sock there.\n\n" +
+			"The service runs on Linux; on macOS and Windows serve ends with an error.",
+		Args: cobra.NoArgs,
+		RunE: func(c *cobra.Command, _ []string) error {
+			ctx, stop := signal.NotifyContext(c.Context(), os.Interrupt, syscall.SIGTERM)
+			defer stop()
+			return serveFailure(service.Serve(ctx, version, c.ErrOrStderr()))
+		},
+	}
+}
+
+func serveFailure(err error) error {
+	switch {
+	case err == nil:
+		return nil
+	case errors.Is(err, service.ErrRunning):
+		return &cli.Failure{Code: output.CodeInvalidRequest, Message: err.Error(), Cause: err,
+			NextStep: "Use the service that runs, or stop it before you start another."}
+	case errors.Is(err, service.ErrUnsupported):
+		return &cli.Failure{Code: output.CodeInvalidRequest, Message: err.Error(), Cause: err,
+			NextStep: "Run the service on a Linux machine and reach it over an SSH tunnel."}
+	}
+	return err
+}
