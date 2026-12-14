@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"context"
 	"strconv"
 
 	tea "charm.land/bubbletea/v2"
@@ -20,8 +21,16 @@ const (
 // model is the state of the interface. Every change of state ends in refresh, which draws the frame once and
 // keeps its click targets, so a click always meets the screen the person sees.
 type model struct {
-	dir      string
-	store    *core.Store
+	dir   string
+	store *core.Store
+	// source is where the area Tests reads and starts runs; the other areas use the store. local is the source of
+	// this device and host the name of the host that source is on, empty for this device.
+	source, local testSource
+	host          string
+	hosts         *hostsView
+	// probe reads one host for the overview and connect makes the source on a host; tests replace them.
+	probe    func(context.Context, core.Host) hostStatus
+	connect  func(core.Host) testSource
 	projects *projectsView
 	test     *testView
 	tests    *testsView
@@ -73,7 +82,8 @@ func newModel(dir string, profile kit.ColorProfile, charset kit.CharsetMode) (*m
 	if err != nil {
 		return nil, err
 	}
-	m := &model{dir: dir, store: store, projects: &projectsView{recipes: map[string]core.Recipes{}}, code: &codeView{sortBy: 1, hist: &historyView{}, check: &checkView{}}, tests: &testsView{}, prefs: prefs, schema: schema, areas: as, themes: themes, keys: keys, profile: profile,
+	m := &model{dir: dir, store: store, source: localSource{store}, local: localSource{store}, probe: probeHost, connect: newRemoteSource,
+		hosts: &hostsView{status: map[string]hostStatus{}}, projects: &projectsView{recipes: map[string]core.Recipes{}}, code: &codeView{sortBy: 1, hist: &historyView{}, check: &checkView{}}, tests: &testsView{}, prefs: prefs, schema: schema, areas: as, themes: themes, keys: keys, profile: profile,
 		charset: charset, area: kit.AreaID(prefs.Start)}
 	if err := m.rebuildText(); err != nil {
 		_ = store.Close()
@@ -83,6 +93,7 @@ func newModel(dir string, profile kit.ColorProfile, charset kit.CharsetMode) (*m
 		m.message = &kit.Message{Kind: kit.MessageWarning, Text: warnings[0].Format(m.text)}
 	}
 	m.restyle()
+	m.reloadHosts()
 	switch m.area {
 	case areaCode:
 		m.reloadCode()
@@ -116,17 +127,22 @@ func (m *model) rebuildText() error {
 	if m.tests.list, err = newTestsList(m); err != nil {
 		return err
 	}
+	if m.hosts.list, err = newHostsList(m); err != nil {
+		return err
+	}
 	m.reloadProjects()
 	m.fillCode()
 	m.fillCheck()
 	m.fillTests()
 	m.reloadHistory()
+	m.fillHosts()
 	return nil
 }
 
 // close ends a running test and releases the database.
 func (m *model) close() error {
 	m.stopTest()
+	m.leaveHostRuns()
 	return m.store.Close()
 }
 
@@ -141,10 +157,11 @@ func (m *model) restyle() {
 }
 
 func (m *model) Init() tea.Cmd {
+	cmds := []tea.Cmd{testsTick(), hostsTick(), m.probeHosts()}
 	if m.themes.AsksTerminalColors(m.prefs.Theme, m.profile) {
-		return tea.Batch(testsTick(), tea.RequestForegroundColor, tea.RequestBackgroundColor)
+		cmds = append(cmds, tea.RequestForegroundColor, tea.RequestBackgroundColor)
 	}
-	return testsTick()
+	return tea.Batch(cmds...)
 }
 
 func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
@@ -175,6 +192,10 @@ func (m *model) handle(msg tea.Msg) tea.Cmd {
 		return m.testsMsg()
 	case testTickMsg, testEndedMsg:
 		return m.testMsg(msg)
+	case hostsTickMsg, hostsProbedMsg:
+		return m.hostsMsg(msg)
+	case hostStartedMsg, hostActionMsg, sourceReadMsg:
+		return m.hostRunMsg(msg)
 	case tea.MouseClickMsg:
 		// The help is keyboard only, so a click never reaches the screen behind it.
 		if m.help == nil && m.projects.dialog == nil {
@@ -253,10 +274,10 @@ func (m *model) run(action kit.ActionID, key string) tea.Cmd {
 	case actHelp, actHelpF9:
 		m.openHelp()
 	case actStart, actCancel, actBack, actSort, actHistory, actMark, actJUnit, actStatus, actBudget,
-		actCheck, actLimit, actException, actFreeze, actLower:
+		actCheck, actLimit, actException, actFreeze, actLower, actHosts:
 		m.areaKey(action)
 	case actEnter, actAdd, actRemove, actUp, actDown, actPageUp, actPageDown, actFirst, actLast:
-		m.projectsAction(action)
+		return m.projectsAction(action)
 	}
 	return nil
 }
@@ -264,7 +285,10 @@ func (m *model) run(action kit.ActionID, key string) tea.Cmd {
 // setArea opens an area; the projects are read again, as their directories change without qargus.
 func (m *model) setArea(id kit.AreaID) {
 	m.area = id
+	m.syncAreas()
 	switch id {
+	case areaHosts:
+		m.reloadHosts()
 	case areaProjects:
 		m.reloadProjects()
 	case areaCode:
@@ -275,17 +299,19 @@ func (m *model) setArea(id kit.AreaID) {
 }
 
 // projectsAction runs the keys of the area Projects; they do nothing in the other areas.
-func (m *model) projectsAction(action kit.ActionID) {
+func (m *model) projectsAction(action kit.ActionID) tea.Cmd {
 	switch m.area {
 	case areaCode:
 		m.codeAction(action)
-		return
+		return nil
 	case areaTests:
 		m.testsAction(action)
-		return
+		return nil
+	case areaHosts:
+		return m.hostsAction(action)
 	}
 	if m.area != areaProjects || m.test != nil {
-		return
+		return nil
 	}
 	switch action {
 	case actAdd:
@@ -295,6 +321,7 @@ func (m *model) projectsAction(action kit.ActionID) {
 	default:
 		m.projects.list.Act(action)
 	}
+	return nil
 }
 
 // areaKey hands a key of one area to that area; each ignores it elsewhere.
@@ -310,6 +337,8 @@ func (m *model) areaKey(action kit.ActionID) {
 		}
 	case actBudget:
 		m.openBudget()
+	case actHosts:
+		m.setArea(areaHosts)
 	default:
 		m.testAction(action)
 	}
@@ -318,8 +347,13 @@ func (m *model) areaKey(action kit.ActionID) {
 // testAction runs the keys of a test run in the area Projects.
 func (m *model) testAction(action kit.ActionID) {
 	if m.area == areaTests {
-		if action == actBack {
+		switch action {
+		case actBack:
 			m.testsAction(action)
+		case actStart:
+			m.openHostStart()
+		case actCancel:
+			m.openHostCancel()
 		}
 		return
 	}

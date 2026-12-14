@@ -14,14 +14,24 @@ type area struct {
 	empty kit.TextID
 }
 
+func one(id kit.AreaID, title, empty kit.TextID) area {
+	return area{Area: kit.Area{ID: id, Title: title, Tabs: []kit.Tab{{ID: mainTab, Title: title}}}, empty: empty}
+}
+
 func areas() []area {
-	one := func(id kit.AreaID, title, empty kit.TextID) area {
-		return area{Area: kit.Area{ID: id, Title: title, Tabs: []kit.Tab{{ID: mainTab, Title: title}}}, empty: empty}
-	}
 	return []area{
 		one(areaProjects, textAreaProjects, textEmptyProjects),
 		one(areaTests, textAreaTests, textEmptyTests),
 		one(areaCode, textAreaCode, textEmptyCode),
+	}
+}
+
+// syncAreas shows the area Hosts once a host is registered, and while it is open. Without hosts the interface
+// has the areas it always had; the key for hosts opens the area.
+func (m *model) syncAreas() {
+	m.areas = areas()
+	if len(m.hosts.hosts) > 0 || m.area == areaHosts {
+		m.areas = append(m.areas, one(areaHosts, textAreaHosts, textEmptyHosts))
 	}
 }
 

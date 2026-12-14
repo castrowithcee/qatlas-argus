@@ -48,6 +48,7 @@ const (
 	actException   kit.ActionID = "check.except"
 	actFreeze      kit.ActionID = "check.freeze"
 	actLower       kit.ActionID = "check.lower"
+	actHosts       kit.ActionID = "hosts"
 )
 
 // keyTable is the key table of the program; the digits of actArea follow the number of areas.
@@ -97,6 +98,7 @@ func keyTable(areas int) []kit.Action {
 		act(actException, kit.LevelLetter, textKeyException, "p"),
 		act(actFreeze, kit.LevelLetter, textKeyFreeze, "z"),
 		act(actLower, kit.LevelLetter, textKeyLower, "u"),
+		act(actHosts, kit.LevelLetter, textKeyHosts, "H"),
 		act(actOutline, kit.LevelHelp, kit.TextHelpOutline, "o"),
 	)
 }

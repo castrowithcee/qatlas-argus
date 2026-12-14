@@ -18,8 +18,7 @@ import (
 // The area Tests lists the running tests of all projects over the earlier runs, and opens the log of one.
 const (
 	areaTests kit.AreaID = "tests"
-	// testsHeadRows and testsDetailRows are the rows above the list and below it.
-	testsHeadRows   = 5
+	// testsDetailRows is the room of the detail below the list.
 	testsDetailRows = 5
 	// historyRuns is how many earlier runs the list holds besides the running ones.
 	historyRuns = 100
@@ -47,6 +46,8 @@ type testsView struct {
 	log *logView
 	// results keeps the result read for each ended run, nil where it has none.
 	results map[string]*results.Result
+	// started are the runs the interface started on a host and still follows.
+	started []runHandle
 }
 
 // logView is the end of the log of one run.
@@ -80,15 +81,18 @@ func (m *model) reloadTests() {
 	var err error
 	v.err, v.now = "", time.Now()
 	var active, queue, past []runs.Run
-	v.budget, err = runs.ReadBudget(ctx, m.store)
-	if err == nil {
-		active, err = runs.Active(ctx, m.store)
+	caps := m.source.Caps()
+	if caps.Budget {
+		v.budget, err = m.source.Budget(ctx)
 	}
 	if err == nil {
-		queue, err = runs.Queue(ctx, m.store)
+		active, err = m.source.Active(ctx)
 	}
 	if err == nil {
-		past, err = runs.History(ctx, m.store, runs.Filter{Limit: historyRuns})
+		queue, err = m.source.Queue(ctx)
+	}
+	if err == nil && caps.History {
+		past, err = m.source.History(ctx, historyRuns)
 	}
 	if err == nil {
 		v.runs, v.running, v.waiting = active, len(active), 0
@@ -138,10 +142,10 @@ func (m *model) readLog() {
 	if l == nil {
 		return
 	}
-	if r, err := runs.Get(context.Background(), m.store, l.run.ID); err == nil {
+	if r, err := m.source.Get(context.Background(), l.run.ID); err == nil {
 		l.run = r
 	}
-	if lines, err := runs.Tail(l.run.Log, logLines); err == nil {
+	if lines, err := m.source.Tail(context.Background(), l.run, logLines); err == nil {
 		l.lines = lines
 	}
 }
@@ -161,6 +165,7 @@ func (m *model) markedRun() (runs.Run, bool) {
 func (m *model) testsMsg() tea.Cmd {
 	if m.area == areaTests {
 		m.reloadTests()
+		return tea.Batch(testsTick(), m.sourceRefresh())
 	}
 	return testsTick()
 }
@@ -181,14 +186,25 @@ func (m *model) testsAction(action kit.ActionID) {
 	}
 }
 
-// testsHead names how many tests run and how many earlier runs are listed.
+// testsHead names the source, the budget if the source has one, how many tests run and wait, and how many
+// earlier runs are listed if the source keeps them. The source is named once there is a host to choose.
 func (m *model) testsHead() string {
-	v := m.tests
-	return escapeLines(append(m.budgetHead(),
-		m.text.Lookup(textTestsRunning, v.running),
-		m.text.Lookup(textTestsWaiting, v.waiting),
-		m.text.Lookup(textTestsEarlier, len(v.runs)-v.running-v.waiting),
-	))
+	v, caps := m.tests, m.source.Caps()
+	var lines []string
+	switch {
+	case m.host != "":
+		lines = append(lines, m.text.Lookup(textTestsSource, m.host))
+	case len(m.hosts.hosts) > 0:
+		lines = append(lines, m.text.Lookup(textTestsSource, m.text.Lookup(textHostLocal)))
+	}
+	if caps.Budget {
+		lines = append(lines, m.budgetHead()...)
+	}
+	lines = append(lines, m.text.Lookup(textTestsRunning, v.running), m.text.Lookup(textTestsWaiting, v.waiting))
+	if caps.History {
+		lines = append(lines, m.text.Lookup(textTestsEarlier, len(v.runs)-v.running-v.waiting))
+	}
+	return escapeLines(lines)
 }
 
 // testsWorkspace is the content of the area: head, list and the marked run, or the open log.
@@ -200,17 +216,22 @@ func (m *model) testsWorkspace(room kit.Rect) string {
 	if v.err != "" {
 		return m.testsHead() + "\n\n" + kit.Escape(m.text.Lookup(textCodeError, v.err))
 	}
+	head := m.testsHead()
 	if len(v.runs) == 0 {
-		return m.testsHead() + "\n\n" + m.text.Lookup(textEmptyTests)
+		empty := textEmptyTests
+		if m.host != "" {
+			empty = textEmptyHostRuns
+		}
+		return head + "\n\n" + m.text.Lookup(empty)
 	}
-	listRows := max(room.Height-testsHeadRows-testsDetailRows-2, 3)
+	listRows := max(room.Height-strings.Count(head, "\n")-1-testsDetailRows-2, 3)
 	v.list.SetFocused(true)
 	rows, _ := v.list.View(m.styles, room.Width, listRows)
 	detail := ""
 	if r, ok := m.markedRun(); ok {
 		detail = m.runHeader(r, r.Duration(v.now))
 	}
-	return m.testsHead() + "\n\n" + rows + "\n\n" + detail
+	return head + "\n\n" + rows + "\n\n" + detail
 }
 
 // runHeader names a run, its state and time, its exit code and its log.
