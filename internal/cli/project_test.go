@@ -75,13 +75,13 @@ func TestRecipes(t *testing.T) {
 		t.Fatal(err)
 	}
 	run(t, "project", "add", dir)
-	code, out, errOut := run(t, "--output", "json", "recipes", "shop")
+	code, out, errOut := run(t, "--output", "json", "test", "recipes", "shop")
 	var rows []map[string]any
 	if err := json.Unmarshal([]byte(out), &rows); code != 0 || err != nil || len(rows) != 1 ||
 		rows[0]["name"] != "build" || rows[0]["source"] != "make" || rows[0]["description"] != "Build it" {
 		t.Fatalf("recipes: code %d, out %q, err %q", code, out, errOut)
 	}
-	if code, _, _ := run(t, "recipes", "nope"); code != 1 {
+	if code, _, _ := run(t, "test", "recipes", "nope"); code != 1 {
 		t.Fatalf("unknown project: code %d, want 1", code)
 	}
 }
@@ -93,7 +93,7 @@ func TestRecipesWithoutJust(t *testing.T) {
 	}
 	run(t, "project", "add", dir)
 	t.Setenv("PATH", t.TempDir())
-	code, out, _ := run(t, "--output", "json", "recipes", "shop")
+	code, out, _ := run(t, "--output", "json", "test", "recipes", "shop")
 	if code != 0 || !strings.Contains(out, "not installed") {
 		t.Fatalf("code %d, out %q", code, out)
 	}

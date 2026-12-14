@@ -12,7 +12,7 @@ import (
 )
 
 // collect reads the result of the ended run. The project may be gone or have no pattern; then only the log is
-// read. What could not be read goes to the end of the log, where `qargus log` shows it; the result keeps the
+// read. What could not be read goes to the end of the log, where `qargus test log` shows it; the result keeps the
 // rest. It returns nil when the run has no test result.
 func (h *Handle) collect(dir string) *results.Result {
 	var pattern string

@@ -26,11 +26,12 @@ const exitCancelled = 130
 func newTestCommand(program *cobracli.Program, exit *int) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "test",
-		Short: "Run a recipe of a project as a test and cancel runs",
+		Short: "Run recipes of a project as tests and inspect the runs",
 		Long: "A test run starts a recipe of a project through its task runner and records its start, end, exit code\n" +
 			"and state. Its output goes to a log under the data directory of qargus; the project stays unchanged.",
 	}
-	cmd.AddCommand(newTestRun(program, exit), newTestCancel(program))
+	cmd.AddCommand(newTestRun(program, exit), newTestCancel(program), newRecipesCommand(program), newStatusCommand(program),
+		newQueueCommand(program), newHistoryCommand(program), newLogCommand(program), newResultCommand(program), newBudgetCommand(program))
 	return cmd
 }
 
@@ -141,7 +142,7 @@ func encodeRun(c *cobra.Command, program *cobracli.Program, r runs.Run, res *res
 func testFailure(err error) error {
 	switch {
 	case errors.Is(err, runs.ErrNoRecipe):
-		return &cli.Failure{Code: output.CodeNotFound, Message: err.Error(), NextStep: "Run `qargus recipes <project>` to see the recipes."}
+		return &cli.Failure{Code: output.CodeNotFound, Message: err.Error(), NextStep: "Run `qargus test recipes <project>` to see the recipes."}
 	case errors.Is(err, runs.ErrNotRunning):
 		return &cli.Failure{Code: output.CodeInvalidRequest, Message: err.Error(), NextStep: "Nothing to cancel: the run has ended."}
 	case errors.Is(err, runs.ErrNoRun):
