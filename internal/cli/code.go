@@ -64,8 +64,9 @@ func newCodeShow(program *cobracli.Program) *cobra.Command {
 			"with their lines, --show totals the sums of the project, --show functions the functions of the project,\n" +
 			"longest first, with start and end line, lines and complexity (counted like gocyclo: 1 plus each if, for,\n" +
 			"range, case other than default, && and ||; a closure counts to its function). Functions are found in Go\n" +
-			"files, not in generated ones; a Go file that does not parse gets a row with a note instead and keeps its\n" +
-			"other numbers. --sort orders the files: path ascending, every\n" +
+			"files, not in generated ones, and in Python and Ruby files; a Go file that does not parse gets a row with a\n" +
+			"note instead and keeps its other numbers. The values of Python and Ruby functions are approximations from\n" +
+			"indentation and keywords. --sort orders the files: path ascending, every\n" +
 			"other key (" + strings.Join(code.SortKeys[1:], ", ") + ") descending. --lang keeps one language: " +
 			strings.Join(code.Languages, ", ") + ", other. --limit keeps the first n rows.",
 		Args: cobra.ExactArgs(1),
