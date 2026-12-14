@@ -25,7 +25,7 @@ JUST
 	[ "$code" -ne 0 ] || fail "the junit recipe exited zero"
 	case $out in *'"passed":1,"failed":1,"skipped":1,"format":"junit"'*) ;; *) fail "junit summary: $out" ;; esac
 	run_id=$(printf '%s' "$out" | sed -n 's/.*"id":"\([0-9a-f]*\)".*/\1/p')
-	out=$("$qargus" --output json result --failures "$run_id") || fail "result --failures exited non-zero"
+	out=$("$qargus" --output json test result --failures "$run_id") || fail "result --failures exited non-zero"
 	case $out in *'"suite":"demo.Cart"'*'"name":"pays"'*) ;; *) fail "failures: $out" ;; esac
 
 	out=$("$qargus" --output json test run results-demo events 2>/dev/null) || fail "the events recipe exited non-zero"

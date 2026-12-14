@@ -40,20 +40,20 @@ func TestResultOfARunInCLIAndJSON(t *testing.T) {
 	makeProject(t)
 	setPattern(t)
 	id := runWithResult(t)
-	code, out, errOut := run(t, "--output", "json", "result", id)
+	code, out, errOut := run(t, "--output", "json", "test", "result", id)
 	got := decodeRun(t, out)
 	if code != 0 || got["passed"] != 1.0 || got["failed"] != 1.0 || got["state"] != "failed" {
 		t.Fatalf("result: code %d, %q, %q", code, out, errOut)
 	}
-	code, out, _ = run(t, "--output", "json", "result", "--failures", id)
+	code, out, _ = run(t, "--output", "json", "test", "result", "--failures", id)
 	var list []map[string]string
 	if err := json.Unmarshal([]byte(out), &list); code != 0 || err != nil || len(list) != 1 || list[0]["name"] != "pays" || list[0]["suite"] != "shop.Cart" {
 		t.Fatalf("failures: code %d, %q, %v", code, out, err)
 	}
-	if code, out, _ := run(t, "result", id); code != 0 || !strings.Contains(out, "PASSED") {
+	if code, out, _ := run(t, "test", "result", id); code != 0 || !strings.Contains(out, "PASSED") {
 		t.Fatalf("table: code %d, %q", code, out)
 	}
-	if code, _, errOut := run(t, "result", "nope"); code == 0 || !strings.Contains(errOut, "no run") {
+	if code, _, errOut := run(t, "test", "result", "nope"); code == 0 || !strings.Contains(errOut, "no run") {
 		t.Fatalf("unknown run: code %d, err %q", code, errOut)
 	}
 }

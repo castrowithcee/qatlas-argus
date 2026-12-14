@@ -50,6 +50,17 @@ func TestUnknownCommandIsUsageError(t *testing.T) {
 	}
 }
 
+func TestRunCommandsOnlyUnderTest(t *testing.T) {
+	for _, name := range []string{"recipes", "status", "queue", "history", "log", "result", "budget"} {
+		if code, _, _ := run(t, name); code != 2 {
+			t.Errorf("qargus %s: code %d, want 2", name, code)
+		}
+		if code, _, _ := run(t, "test", name, "--help"); code != 0 {
+			t.Errorf("qargus test %s --help: code %d, want 0", name, code)
+		}
+	}
+}
+
 func TestManpageTree(t *testing.T) {
 	root := &cobra.Command{Use: "demo", Short: "Demo tool"}
 	root.PersistentFlags().Bool("dry-run", false, "Do nothing")
