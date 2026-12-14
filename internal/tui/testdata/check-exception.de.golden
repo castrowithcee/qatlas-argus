@@ -11,13 +11,13 @@ Listen:   0 eingefroren, 2 Ausnahmen
                                                                                 
                                                                                 
                                                                                 
-                                                                                
-                                                                                
-                                                                                
 Grenzen:  lines-code 3*, lines-test 1000, lines-markdown 300                    
           lines-other off, comment-ratio off, comment-block off                 
+          func-lines 60, func-complexity 15                                     
           * für das Projekt gesetzt                                             
-Hinweis:  Ausnahme für gone.go (lines-code) trifft keine Datei mehr: removed fil
+Hinweis:  Ausnahme für gone.go (lines-code) trifft keine Datei oder Funktion meh
+                                                                                
+                                                                                
                                                                                 
                                                                                 
                                                                                 

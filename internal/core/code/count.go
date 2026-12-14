@@ -46,6 +46,11 @@ type File struct {
 	Blocks []Block
 	// Test is true for a file that holds tests, by the naming patterns of its language.
 	Test bool
+	// Funcs are the functions of the file in source order, for the languages that have a finder. Empty for a
+	// generated file and for one that could not be parsed.
+	Funcs []Func
+	// FuncErr is why a file of such a language has no functions, as a short text; empty if it has.
+	FuncErr string
 }
 
 // Ratio is the share of comment lines in the lines that are no blank; it is false where no line has detection.

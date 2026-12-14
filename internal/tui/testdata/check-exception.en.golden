@@ -11,13 +11,13 @@ Lists:    0 frozen, 2 exceptions
                                                                                 
                                                                                 
                                                                                 
-                                                                                
-                                                                                
-                                                                                
 Limits:   lines-code 3*, lines-test 1000, lines-markdown 300                    
           lines-other off, comment-ratio off, comment-block off                 
+          func-lines 60, func-complexity 15                                     
           * set for the project                                                 
-Notice:   the exception for gone.go (lines-code) matches no file any more: remov
+Notice:   the exception for gone.go (lines-code) matches no file or function any
+                                                                                
+                                                                                
                                                                                 
                                                                                 
                                                                                 

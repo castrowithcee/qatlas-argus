@@ -27,6 +27,11 @@ const (
 	textCodeNoComments kit.TextID = "argus.code.nocomments"
 	textCodeBlock      kit.TextID = "argus.code.block"
 	textCodeError      kit.TextID = "argus.code.error"
+	textCodeFuncHead   kit.TextID = "argus.code.funchead"
+	textCodeFuncNone   kit.TextID = "argus.code.funcnone"
+	textCodeFuncs      kit.TextID = "argus.code.funcs"
+	textCodeFunc       kit.TextID = "argus.code.func"
+	textCodeFuncErr    kit.TextID = "argus.code.funcerr"
 	textLangOther      kit.TextID = "argus.code.langother"
 	textSortPath       kit.TextID = "argus.sort.path"
 	textSortLines      kit.TextID = "argus.sort.lines"
@@ -173,5 +178,25 @@ func codeTexts(lang i18n.Lang) map[kit.TextID]string {
 		textSortComment:    "comments",
 		textSortBlank:      "blank lines",
 		textSortRatio:      "comment share",
+	}
+}
+
+// funcTexts are the texts of the functions in the area Code in one language.
+func funcTexts(lang i18n.Lang) map[kit.TextID]string {
+	if lang == i18n.German {
+		return map[kit.TextID]string{
+			textCodeFuncHead: "Funktion: %s (%d Zeilen, Komplexität %d)",
+			textCodeFuncNone: "Funktion: keine gefunden",
+			textCodeFuncs:    "Längste Funktionen:",
+			textCodeFunc:     "  %s: Zeilen %d-%d (%d), Komplexität %d",
+			textCodeFuncErr:  "Funktionen nicht gemessen: %s",
+		}
+	}
+	return map[kit.TextID]string{
+		textCodeFuncHead: "Function: %s (%d lines, complexity %d)",
+		textCodeFuncNone: "Function: none found",
+		textCodeFuncs:    "Longest functions:",
+		textCodeFunc:     "  %s: lines %d-%d (%d), complexity %d",
+		textCodeFuncErr:  "Functions not measured: %s",
 	}
 }

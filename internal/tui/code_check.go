@@ -14,6 +14,9 @@ import (
 // detailNotices is how many notices the check view names.
 const detailNotices = 3
 
+// limitsPerLine is how many rules a line of the limits in force names.
+const limitsPerLine = 3
+
 // checkView is the third view of the area Code: the violations of the limits of the project.
 type checkView struct {
 	on     bool
@@ -100,10 +103,13 @@ func (m *model) checkDetail() string {
 		}
 		parts = append(parts, p)
 	}
-	half := (len(parts) + 1) / 2
-	lines := []string{m.text.Lookup(textCheckLimits, strings.Join(parts[:half], ", "))}
-	if len(parts) > half {
-		lines = append(lines, m.text.Lookup(textCheckLimitsMore, strings.Join(parts[half:], ", ")))
+	var lines []string
+	for i := 0; i < len(parts); i += limitsPerLine {
+		id := textCheckLimitsMore
+		if i == 0 {
+			id = textCheckLimits
+		}
+		lines = append(lines, m.text.Lookup(id, strings.Join(parts[i:min(i+limitsPerLine, len(parts))], ", ")))
 	}
 	if slices.ContainsFunc(v.limits.Settings, func(s code.Setting) bool { return s.Origin == code.OriginProject }) {
 		lines = append(lines, m.text.Lookup(textCheckNote))

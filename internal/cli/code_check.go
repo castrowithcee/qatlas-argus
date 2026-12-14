@@ -19,8 +19,10 @@ func newCodeCheck(program *cobracli.Program) *cobra.Command {
 		Short: "Check the files of a project against its limits",
 		Long: "Check every file of a project against the limits of its rules, see `code limits show`, and list each file\n" +
 			"that is over its limit: path, rule, value, limit and where the limit comes from (default, project,\n" +
-			"exception or frozen). An exception for a path that no longer exists is listed as a notice and is no\n" +
-			"violation. The rows have a kind column, violation or notice.\n\n" +
+			"exception or frozen). The rules func-lines and func-complexity check each Go function, and name it\n" +
+			"<path>:<function> in the path column; a Go file that does not parse has no functions to check. An\n" +
+			"exception for a path or function that no longer exists is listed as a notice and is no violation.\n" +
+			"The rows have a kind column, violation or notice.\n\n" +
 			"The report is complete on stdout, in the table and with --output json. qargus exits with 0 without a\n" +
 			"violation and with 3 with one; 1 and 2 stay errors and usage errors. The check only reads: it needs no\n" +
 			"clean working tree and changes nothing in the project.",

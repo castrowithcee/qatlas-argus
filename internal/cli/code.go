@@ -3,6 +3,7 @@ package cli
 import (
 	"fmt"
 	"math"
+	"slices"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -18,6 +19,7 @@ const (
 	showFiles    = "files"
 	showComments = "comments"
 	showTotals   = "totals"
+	showFuncs    = "functions"
 )
 
 // percent is the comment share in percent with one decimal; nil where the share is undefined.
@@ -59,14 +61,18 @@ func newCodeShow(program *cobracli.Program) *cobra.Command {
 			"In a Git working tree the files are the tracked and the not ignored untracked ones; else every file\n" +
 			"except .git, node_modules and vendor. Binary files and symbolic links are skipped. Files are only read.\n\n" +
 			"--show files (the default) lists the files, --show comments the longest comment blocks of the project\n" +
-			"with their lines, --show totals the sums of the project. --sort orders the files: path ascending, every\n" +
+			"with their lines, --show totals the sums of the project, --show functions the functions of the project,\n" +
+			"longest first, with start and end line, lines and complexity (counted like gocyclo: 1 plus each if, for,\n" +
+			"range, case other than default, && and ||; a closure counts to its function). Functions are found in Go\n" +
+			"files, not in generated ones; a Go file that does not parse gets a row with a note instead and keeps its\n" +
+			"other numbers. --sort orders the files: path ascending, every\n" +
 			"other key (" + strings.Join(code.SortKeys[1:], ", ") + ") descending. --lang keeps one language: " +
 			strings.Join(code.Languages, ", ") + ", other. --limit keeps the first n rows.",
 		Args: cobra.ExactArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
-			if limit < 0 || show != showFiles && show != showComments && show != showTotals {
-				return failure(fmt.Errorf("%w: --limit needs 0 or more and --show one of %s, %s, %s", core.ErrInvalid,
-					showFiles, showComments, showTotals))
+			if limit < 0 || !slices.Contains([]string{showFiles, showComments, showTotals, showFuncs}, show) {
+				return failure(fmt.Errorf("%w: --limit needs 0 or more and --show one of %s, %s, %s, %s", core.ErrInvalid,
+					showFiles, showComments, showTotals, showFuncs))
 			}
 			if err := code.SortFiles(nil, sortKey); err != nil {
 				return failure(err)
@@ -88,7 +94,7 @@ func newCodeShow(program *cobracli.Program) *cobra.Command {
 	cmd.Flags().StringVar(&sortKey, "sort", "lines", "order of the files: "+strings.Join(code.SortKeys, ", "))
 	cmd.Flags().IntVar(&limit, "limit", 0, "show only the first n rows (0 shows all)")
 	cmd.Flags().StringVar(&lang, "lang", "", "only files of one language: "+strings.Join(code.Languages, ", ")+", other")
-	cmd.Flags().StringVar(&show, "show", showFiles, "what to show: files, comments or totals")
+	cmd.Flags().StringVar(&show, "show", showFiles, "what to show: files, comments, totals or functions")
 	return cmd
 }
 
@@ -101,6 +107,8 @@ func codeResult(r code.Report, show string, limit int) output.Result {
 			{Name: "files", Value: t.Files}, {Name: "lines", Value: t.Lines}, {Name: "code", Value: t.Code},
 			{Name: "comment", Value: t.Comment}, {Name: "blank", Value: t.Blank}, {Name: "comment_percent", Value: percent(t.Ratio())},
 		}}
+	case showFuncs:
+		return funcsResult(r, limit)
 	case showComments:
 		blocks := r.Longest
 		if limit > 0 && len(blocks) > limit {
@@ -127,4 +135,23 @@ func codeResult(r code.Report, show string, limit int) output.Result {
 	}
 	return output.Collection{Columns: []string{"path", "language", "test", "lines", "code", "comment", "blank", "comment_percent",
 		"longest_comment"}, Rows: rows}
+}
+
+// funcsResult lists the longest functions of the project, then the files whose functions could not be measured.
+func funcsResult(r code.Report, limit int) output.Collection {
+	fs := r.LongestFuncs
+	if limit > 0 && len(fs) > limit {
+		fs = fs[:limit]
+	}
+	rows := make([]output.Row, 0, len(fs))
+	for _, f := range fs {
+		rows = append(rows, output.Row{"path": f.Path, "function": f.Name, "start": f.Start, "end": f.End, "lines": f.Lines(),
+			"complexity": f.Complexity})
+	}
+	for _, f := range r.Files {
+		if f.FuncErr != "" {
+			rows = append(rows, output.Row{"path": f.Path, "note": "the functions are not measured: " + f.FuncErr})
+		}
+	}
+	return output.Collection{Columns: []string{"path", "function", "start", "end", "lines", "complexity", "note"}, Rows: rows}
 }

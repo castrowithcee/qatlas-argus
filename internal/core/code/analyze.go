@@ -30,6 +30,8 @@ type Report struct {
 	Total Totals
 	// Longest are the longest comment blocks of all files, longest first.
 	Longest []Block
+	// LongestFuncs are the functions of all files, longest first.
+	LongestFuncs []Func
 }
 
 // Analyze measures the files of the directory dir. lang limits it to one of Languages or Other; empty takes
@@ -68,7 +70,9 @@ func Analyze(ctx context.Context, dir, lang string) (Report, error) {
 		r.Files = append(r.Files, f)
 		r.Total.add(f)
 		r.Longest = append(r.Longest, f.Blocks...)
+		r.LongestFuncs = append(r.LongestFuncs, f.Funcs...)
 	}
+	sortLongest(r.LongestFuncs)
 	slices.SortStableFunc(r.Longest, func(a, b Block) int { return b.Lines() - a.Lines() })
 	return r, nil
 }
@@ -108,6 +112,9 @@ func readFile(root *os.Root, name string, syn *syntax) (File, bool) {
 	}
 	defer h.Close()
 	f, ok, err := countFile(h, strings.ToValidUTF8(name, "�"), syn)
+	if ok && err == nil {
+		findFuncs(h, &f)
+	}
 	return f, ok && err == nil
 }
 

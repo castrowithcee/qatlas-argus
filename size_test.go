@@ -3,9 +3,6 @@ package main
 import (
 	"flag"
 	"fmt"
-	"go/ast"
-	"go/parser"
-	"go/token"
 	"io/fs"
 	"os"
 	"sort"
@@ -13,6 +10,8 @@ import (
 	"strings"
 	"testing"
 	"testing/fstest"
+
+	"github.com/castrowithcee/qatlas-argus/internal/core/code"
 )
 
 // Size limits for Go code. Existing overruns are frozen in the list file; the list only shrinks.
@@ -96,13 +95,9 @@ func measureTree(fsys fs.FS) (map[string]int, error) {
 }
 
 func measureFile(out map[string]int, path string, src []byte) error {
-	fset := token.NewFileSet()
-	f, err := parser.ParseFile(fset, path, src, parser.ParseComments)
-	if err != nil {
+	funcs, generated, err := code.GoFuncs(path, src)
+	if err != nil || generated {
 		return err
-	}
-	if ast.IsGenerated(f) {
-		return nil
 	}
 	limit := maxFileLines
 	if strings.HasSuffix(path, "_test.go") {
@@ -111,15 +106,9 @@ func measureFile(out map[string]int, path string, src []byte) error {
 	if n := strings.Count(string(src), "\n"); n > limit {
 		out["file "+path] = n
 	}
-	for _, decl := range f.Decls {
-		fd, ok := decl.(*ast.FuncDecl)
-		if !ok {
-			continue
-		}
-		key := path + ":" + funcName(fd)
-		n := fset.Position(fd.End()).Line - fset.Position(fd.Pos()).Line + 1
-		recordMax(out, "len "+key, n, maxFuncLines)
-		recordMax(out, "cx "+key, complexity(fd), maxComplexity)
+	for _, fn := range funcs {
+		recordMax(out, "len "+fn.Key(), fn.Lines(), maxFuncLines)
+		recordMax(out, "cx "+fn.Key(), fn.Complexity, maxComplexity)
 	}
 	return nil
 }
@@ -129,52 +118,6 @@ func recordMax(out map[string]int, key string, n, limit int) {
 	if n > limit && n > out[key] {
 		out[key] = n
 	}
-}
-
-func funcName(fd *ast.FuncDecl) string {
-	if fd.Recv == nil || len(fd.Recv.List) == 0 {
-		return fd.Name.Name
-	}
-	t := fd.Recv.List[0].Type
-	for {
-		switch x := t.(type) {
-		case *ast.StarExpr:
-			t = x.X
-		case *ast.IndexExpr:
-			t = x.X
-		case *ast.IndexListExpr:
-			t = x.X
-		case *ast.Ident:
-			return x.Name + "." + fd.Name.Name
-		default:
-			return "?." + fd.Name.Name
-		}
-	}
-}
-
-// complexity counts like gocyclo: 1 plus branches, non-default cases and short-circuit operators.
-func complexity(fd *ast.FuncDecl) int {
-	c := 1
-	ast.Inspect(fd, func(n ast.Node) bool {
-		switch x := n.(type) {
-		case *ast.IfStmt, *ast.ForStmt, *ast.RangeStmt:
-			c++
-		case *ast.CaseClause:
-			if x.List != nil {
-				c++
-			}
-		case *ast.CommClause:
-			if x.Comm != nil {
-				c++
-			}
-		case *ast.BinaryExpr:
-			if x.Op == token.LAND || x.Op == token.LOR {
-				c++
-			}
-		}
-		return true
-	})
-	return c
 }
 
 func limitOf(key string) int {
@@ -370,36 +313,5 @@ func TestSizeUpdateOnlyLowers(t *testing.T) {
 	back, err := parseSizeList(text)
 	if err != nil || formatSizeList(back) != text {
 		t.Fatalf("list does not round-trip: %v\n%s", err, text)
-	}
-}
-
-func TestSizeCountsLikeGocyclo(t *testing.T) {
-	src := "package p\n\nfunc F(a, b bool, c chan int, x int) {\n" +
-		"\tif a && b || a {\n\t}\n\tfor range c {\n\t}\n" +
-		"\tswitch x {\n\tcase 1:\n\tcase 2, 3:\n\tdefault:\n\t}\n" +
-		"\tselect {\n\tcase <-c:\n\tdefault:\n\t}\n" +
-		"\tfunc() {\n\t\tif a {\n\t\t}\n\t}()\n}\n"
-	f, err := parser.ParseFile(token.NewFileSet(), "a.go", src, 0)
-	if err != nil {
-		t.Fatal(err)
-	}
-	// 1 + if + && + || + range + 2 cases + comm case + literal's if
-	if got := complexity(f.Decls[0].(*ast.FuncDecl)); got != 9 {
-		t.Fatalf("complexity %d, want 9", got)
-	}
-}
-
-func TestSizeKeyNamesReceivers(t *testing.T) {
-	src := "package p\n\ntype T[K any] struct{}\n\nfunc (t *T[K]) M() {}\nfunc (T[K]) N() {}\nfunc F() {}\n"
-	f, err := parser.ParseFile(token.NewFileSet(), "a.go", src, 0)
-	if err != nil {
-		t.Fatal(err)
-	}
-	var got []string
-	for _, d := range f.Decls[1:] {
-		got = append(got, funcName(d.(*ast.FuncDecl)))
-	}
-	if strings.Join(got, " ") != "T.M T.N F" {
-		t.Fatalf("got %v", got)
 	}
 }

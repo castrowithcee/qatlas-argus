@@ -3,11 +3,14 @@ package code
 import (
 	"context"
 	"fmt"
+	"slices"
+	"strings"
 
 	"github.com/castrowithcee/qatlas-argus/internal/core"
 )
 
-// Violation is a file whose value for a rule is above its limit.
+// Violation is a file, or for a rule on functions a function, whose value for a rule is above its limit. Path is
+// the file, or "<path>:<function>".
 type Violation struct {
 	Path   string
 	Rule   string
@@ -16,7 +19,8 @@ type Violation struct {
 	Origin Origin
 }
 
-// Notice is a hint without a violation: an exception for a path that no longer exists in the project.
+// Notice is a hint without a violation: an exception for a path or function that no longer exists in the
+// project.
 type Notice struct {
 	Path    string
 	Rule    string
@@ -70,25 +74,39 @@ func Evaluate(files []File, l Limits) Result {
 	r := newResolver(l)
 	var res Result
 	present := map[string]bool{}
+	var blind []string
 	for _, f := range files {
 		present[f.Path] = true
+		for _, fn := range f.Funcs {
+			present[fn.Key()] = true
+		}
+		if f.FuncErr != "" {
+			blind = append(blind, f.Path)
+		}
 		for _, rule := range Rules {
-			v, ok := rule.Measure(f)
-			if !ok {
-				continue
-			}
-			if lim, origin := r.limit(f.Path, rule.Name, true); lim != Off && v > int(lim) {
-				res.Violations = append(res.Violations, Violation{f.Path, rule.Name, v, lim, origin})
+			for _, it := range rule.Items(f) {
+				if lim, origin := r.limit(it.Key, rule.Name, true); lim != Off && it.Value > int(lim) {
+					res.Violations = append(res.Violations, Violation{it.Key, rule.Name, it.Value, lim, origin})
+				}
 			}
 		}
 	}
 	for _, e := range l.Exceptions {
-		if !present[e.Path] {
+		if !present[e.Path] && !inBlind(blind, e.Path) {
+			what := "file"
+			if rule, err := FindRule(e.Rule); err == nil && rule.PerFunc() {
+				what = "function"
+			}
 			res.Notices = append(res.Notices, Notice{e.Path, e.Rule,
-				fmt.Sprintf("the exception for %s no longer matches a file: %s", e.Rule, e.Reason)})
+				fmt.Sprintf("the exception for %s no longer matches a %s: %s", e.Rule, what, e.Reason)})
 		}
 	}
 	return res
+}
+
+// inBlind reports whether the key names a function of a file whose functions could not be measured.
+func inBlind(blind []string, key string) bool {
+	return slices.ContainsFunc(blind, func(p string) bool { return strings.HasPrefix(key, p+":") })
 }
 
 // Check measures the files of the project and checks them against its limits. It only reads.
@@ -140,13 +158,30 @@ func Freeze(ctx context.Context, s *core.Store, p core.Project) (Limits, error) 
 	return ReadLimits(ctx, s, p)
 }
 
+// measuredValues returns every value of the files by key and rule, and the files whose functions are unknown.
+func measuredValues(files []File) (values map[pathRule]int, blind []string) {
+	values = map[pathRule]int{}
+	for _, f := range files {
+		if f.FuncErr != "" {
+			blind = append(blind, f.Path)
+		}
+		for _, rule := range Rules {
+			for _, it := range rule.Items(f) {
+				values[pathRule{it.Key, rule.Name}] = it.Value
+			}
+		}
+	}
+	return values, blind
+}
+
 // Lowered counts what Lower changed.
 type Lowered struct {
 	Lowered, Removed int
 }
 
-// Lower sets each frozen value to the current one if that is lower, and removes an entry whose file is now
-// within the limit it would have without the entry, or is gone. It never adds an entry and never raises a value.
+// Lower sets each frozen value to the current one if that is lower, and removes an entry whose file or function
+// is now within the limit it would have without the entry, or is gone. An entry for a function of a file that
+// does not parse stays. It never adds an entry and never raises a value.
 func Lower(ctx context.Context, s *core.Store, p core.Project) (Limits, Lowered, error) {
 	l, err := ReadLimits(ctx, s, p)
 	if err != nil {
@@ -156,24 +191,16 @@ func Lower(ctx context.Context, s *core.Store, p core.Project) (Limits, Lowered,
 	if err != nil {
 		return Limits{}, Lowered{}, err
 	}
-	byPath := map[string]File{}
-	for _, f := range rep.Files {
-		byPath[f.Path] = f
-	}
+	values, blind := measuredValues(rep.Files)
 	r := newResolver(l)
 	var out Lowered
 	err = s.Write(ctx, func(tx core.Tx) error {
 		for _, e := range l.Frozen {
-			rule, _ := FindRule(e.Rule)
-			f, found := byPath[e.Path]
-			var v int
-			var ok bool
-			if found && rule.Measure != nil {
-				v, ok = rule.Measure(f)
-			}
+			v, ok := values[pathRule{e.Path, e.Rule}]
 			base, _ := r.limit(e.Path, e.Rule, false)
 			var err error
 			switch {
+			case !ok && inBlind(blind, e.Path): // the function may exist; keep the entry until it can be measured
 			case !ok || base == Off || v <= int(base):
 				_, err = tx.ExecContext(ctx, `DELETE FROM code_frozen WHERE project_id = ? AND rule = ? AND key = ?`, p.ID, e.Rule, e.Path)
 				out.Removed++

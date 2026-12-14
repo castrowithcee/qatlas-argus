@@ -3,6 +3,7 @@ package tui
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -15,10 +16,11 @@ import (
 const (
 	areaCode kit.AreaID = "code"
 	// codeHeadRows and codeDetailRows are the rows above the list and below it.
-	codeHeadRows   = 3
-	codeDetailRows = 7
-	// detailBlocks is how many of the longest comments the detail of a file names.
+	codeHeadRows   = 4
+	codeDetailRows = 9
+	// detailBlocks and detailFuncs are how many of the longest comments and functions the detail of a file names.
 	detailBlocks = 3
+	detailFuncs  = 2
 )
 
 // codeView is the state of the area Code.
@@ -149,6 +151,7 @@ func (m *model) codeHead() string {
 		m.text.Lookup(textCodeProject, v.project),
 		m.text.Lookup(textCodeTotals, t.Files, t.Lines, t.Code, t.Comment, t.Blank, share(t.Ratio())),
 		m.text.Lookup(textCodeSorted, m.text.Lookup(sortTexts[code.SortKeys[v.sortBy]])),
+		m.longestFunc(),
 	}
 	return escapeLines(lines)
 }
@@ -182,7 +185,33 @@ func (m *model) codeDetail() string {
 		}
 		lines = append(lines, m.text.Lookup(textCodeBlock, b.Start, b.End, b.Lines(), b.Preview))
 	}
-	return escapeLines(lines)
+	return escapeLines(append(lines, m.funcLines(f)...))
+}
+
+// longestFunc names the longest function of the project, if the project has functions.
+func (m *model) longestFunc() string {
+	fs := m.code.report.LongestFuncs
+	if len(fs) == 0 {
+		return m.text.Lookup(textCodeFuncNone)
+	}
+	return m.text.Lookup(textCodeFuncHead, fs[0].Key(), fs[0].Lines(), fs[0].Complexity)
+}
+
+// funcLines lists the longest functions of a file, or says why it has none.
+func (m *model) funcLines(f code.File) []string {
+	if f.FuncErr != "" {
+		return []string{m.text.Lookup(textCodeFuncErr, f.FuncErr)}
+	}
+	if len(f.Funcs) == 0 {
+		return nil
+	}
+	fs := slices.Clone(f.Funcs)
+	slices.SortStableFunc(fs, func(a, b code.Func) int { return b.Lines() - a.Lines() })
+	lines := []string{m.text.Lookup(textCodeFuncs)}
+	for _, fn := range fs[:min(len(fs), detailFuncs)] {
+		lines = append(lines, m.text.Lookup(textCodeFunc, fn.Name, fn.Start, fn.End, fn.Lines(), fn.Complexity))
+	}
+	return lines
 }
 
 func escapeLines(lines []string) string {
