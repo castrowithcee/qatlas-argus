@@ -3,8 +3,6 @@ package code
 import (
 	"context"
 	"fmt"
-	"os"
-	"os/exec"
 	"strings"
 	"time"
 
@@ -21,17 +19,9 @@ type head struct {
 	subject   string
 }
 
-// runGit runs a read-only Git command in dir: no network, no prompt, no file monitor program, no index refresh.
-func runGit(ctx context.Context, dir string, args ...string) (string, error) {
-	cmd := exec.CommandContext(ctx, "git", append([]string{"-c", "core.fsmonitor=false", "-C", dir}, args...)...)
-	cmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0", "GIT_OPTIONAL_LOCKS=0")
-	out, err := cmd.Output()
-	return string(out), err
-}
-
 // currentHead reads the commit of dir, which must be a clean Git working tree.
 func currentHead(ctx context.Context, dir string) (head, error) {
-	out, err := runGit(ctx, dir, "log", "-1", "--format=%H%x00%cI%x00%s", "HEAD")
+	out, err := core.Git(ctx, dir, "log", "-1", "--format=%H%x00%cI%x00%s", "HEAD")
 	parts := strings.SplitN(strings.TrimRight(out, "\n"), "\x00", 3)
 	if err != nil || len(parts) != 3 {
 		return head{}, fmt.Errorf("%w: %q is no Git working tree with a commit", core.ErrInvalid, dir)
@@ -44,7 +34,7 @@ func currentHead(ctx context.Context, dir string) (head, error) {
 	if len(subject) > maxSubject {
 		subject = subject[:maxSubject]
 	}
-	out, err = runGit(ctx, dir, "status", "--porcelain", "-z")
+	out, err = core.Git(ctx, dir, "status", "--porcelain", "-z")
 	if err != nil {
 		return head{}, fmt.Errorf("%w: cannot read the state of %q", core.ErrInvalid, dir)
 	}
