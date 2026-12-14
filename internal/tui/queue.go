@@ -36,7 +36,7 @@ func (m *model) limitText(n int, unit string) string {
 
 // openBudget asks for a setting and its value.
 func (m *model) openBudget() {
-	if m.area != areaTests || m.projects.dialog != nil {
+	if m.area != areaTests || m.projects.dialog != nil || !m.source.Caps().Budget {
 		return
 	}
 	suggest := func(typed string) []kit.Suggestion {
@@ -67,7 +67,7 @@ func (m *model) budgetAnswer(answer kit.ActionID) tea.Cmd {
 			pv.dialog.SetMessage(&kit.Message{Kind: kit.MessageError, Text: m.text.Lookup(textBudgetUsage)})
 			return nil
 		}
-		if _, err := runs.SetBudget(context.Background(), m.store, map[string]string{f[0]: f[1]}); err != nil {
+		if _, err := m.source.SetBudget(context.Background(), map[string]string{f[0]: f[1]}); err != nil {
 			pv.dialog.SetMessage(&kit.Message{Kind: kit.MessageError, Text: err.Error()})
 			return nil
 		}
