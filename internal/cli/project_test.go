@@ -98,3 +98,27 @@ func TestRecipesWithoutJust(t *testing.T) {
 		t.Fatalf("code %d, out %q", code, out)
 	}
 }
+
+func TestProjectStatusCommandIsSetShownAndRemoved(t *testing.T) {
+	dir := setup(t)
+	run(t, "project", "add", dir)
+	if _, out, _ := run(t, "--output", "json", "project", "list"); strings.Contains(out, "status_command") {
+		t.Fatalf("list shows a column nobody set: %s", out)
+	}
+	code, out, errOut := run(t, "--output", "json", "project", "set", "shop", "--status-command", "report-status")
+	if r := decodeRun(t, out); code != 0 || r["status_command"] != "report-status" {
+		t.Fatalf("set: code %d, out %q, err %q", code, out, errOut)
+	}
+	for _, args := range [][]string{{"project", "show", "shop"}, {"project", "list"}} {
+		if _, out, _ := run(t, append([]string{"--output", "json"}, args...)...); !strings.Contains(out, `"status_command":"report-status"`) {
+			t.Fatalf("%v: %s", args, out)
+		}
+	}
+	if code, _, _ := run(t, "project", "set", "shop", "--status-command", "-x"); code == 0 {
+		t.Fatal("a command with a leading dash was accepted")
+	}
+	run(t, "project", "set", "shop", "--status-command", "")
+	if _, out, _ := run(t, "--output", "json", "project", "show", "shop"); !strings.Contains(out, `"status_command":""`) {
+		t.Fatalf("not removed: %s", out)
+	}
+}

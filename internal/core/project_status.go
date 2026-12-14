@@ -1,0 +1,61 @@
+package core
+
+import (
+	"context"
+	"fmt"
+	"net/url"
+	"strings"
+	"unicode"
+	"unicode/utf8"
+)
+
+// checkStatusCommand accepts a program name or a path without arguments. The whole value names the program, a
+// path with spaces included; it is never split into arguments or started through a shell.
+func checkStatusCommand(cmd string) error {
+	if cmd == "" || strings.HasPrefix(cmd, "-") || !utf8.ValidString(cmd) ||
+		strings.IndexFunc(cmd, func(r rune) bool { return unicode.IsControl(r) }) >= 0 {
+		return fmt.Errorf("%w: %q is not a usable status command: give a program name or a path without arguments",
+			ErrInvalid, cmd)
+	}
+	return nil
+}
+
+// SetStatusCommand sets the program the project calls to report the state of its runs on a commit; an empty
+// command clears it. Only the setting of the user is stored, never anything from the project.
+func (s *Store) SetStatusCommand(ctx context.Context, name, cmd string) (Project, error) {
+	cmd = strings.TrimSpace(cmd)
+	if cmd != "" {
+		if err := checkStatusCommand(cmd); err != nil {
+			return Project{}, err
+		}
+	}
+	var p Project
+	err := s.Write(ctx, func(tx Tx) error {
+		var err error
+		if p, err = findProject(ctx, tx, name); err != nil {
+			return err
+		}
+		_, err = tx.ExecContext(ctx, `UPDATE projects SET status_command = ? WHERE id = ?`, cmd, p.ID)
+		return err
+	})
+	if err != nil {
+		return Project{}, err
+	}
+	p.StatusCommand = cmd
+	return p, nil
+}
+
+// RemoteURL is the URL of the remote of the project, read as EnsureCommit reads it and without any credentials
+// in it; empty when the project has no such remote.
+func (s *Store) RemoteURL(ctx context.Context, p Project) string {
+	out, err := Git(ctx, p.Path, "ls-remote", "--get-url", p.RemoteName())
+	raw := strings.TrimSpace(out)
+	if err != nil || raw == "" || raw == p.RemoteName() {
+		return ""
+	}
+	if u, err := url.Parse(raw); err == nil && u.User != nil && u.Host != "" {
+		u.User = nil
+		return u.String()
+	}
+	return raw
+}

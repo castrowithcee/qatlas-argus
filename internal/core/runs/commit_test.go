@@ -19,7 +19,7 @@ func commitSetup(t *testing.T, s *core.Store) (branch, foreign, projectDir strin
 	t.Helper()
 	work := t.TempDir()
 	testgit.Init(t, work)
-	testgit.Commit(t, work, "one", map[string]string{"Makefile": "show:\n\t@cat marker.txt\n\nslow:\n\t@sleep 30\n", "marker.txt": "from-commit"})
+	testgit.Commit(t, work, "one", map[string]string{"Makefile": "show:\n\t@cat marker.txt\n\nred:\n\t@exit 3\n\nslow:\n\t@sleep 30\n", "marker.txt": "from-commit"})
 	branch = testgit.Head(t, work)
 	remote := filepath.Join(t.TempDir(), "remote.git")
 	testgit.Run(t, work, "init", "-q", "--bare", remote)

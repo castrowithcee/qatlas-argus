@@ -18,6 +18,7 @@ const (
 	exceptDialog   = limitDialog + 1
 	unexceptDialog = exceptDialog + 1
 	freezeDialog   = unexceptDialog + 1
+	statusDialog   = freezeDialog + 1
 )
 
 // toggleCheck switches between the files and the check; the check leaves the history.

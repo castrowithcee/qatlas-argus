@@ -1,0 +1,24 @@
+qargus                                         Thema: terminal  Sprache: deutsch
+> [Projekte]  Tests   Code                                                      
+────────────────────────────────────────────────────────────────────────────────
+  NAME  PFAD                GIT                                                 
+  ──────────────────────────────────────                                        
+> blog  /home/example/blog                                                      
+  old   /home/example/old                                                       
+  shop  ╔═ Statusbefehl ═══════════════════════════════════════════════╗        
+        ║ Programm, das den Zustand jedes Laufs auf einem Commit von   ║        
+        ║ blog meldet, ohne Argumente (leer entfernt es)               ║        
+        ║                                                              ║        
+        ║ _                                                            ║        
+        ║                                                              ║        
+Name:   ║ [ enter Speichern ]  [ Abbrechen ]                           ║        
+Pfad:   ║ enter Speichern  esc Abbrechen                               ║        
+Git:    ╚══════════════════════════════════════════════════════════════╝        
+Runner:   keine gefunden                                                        
+JUnit:    nicht gesetzt                                                         
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+? Hilfe  q Beenden  n Projekt hinzufügen  d Projekt entfernen  g Test starten   

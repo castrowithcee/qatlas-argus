@@ -68,17 +68,25 @@ type Run struct {
 	// project directory.
 	Commit string
 	// Notice is a stable code, NoticeLimitsUnavailable for a run whose limits of CPU and memory could not be
-	// enforced; empty otherwise. NoticeText gives its English text.
+	// enforced, NoticeStatusCommandFailed for a failed status command; empty otherwise, and the first one that
+	// arises stays. NoticeText gives its English text.
 	Notice string
 }
 
 // NoticeLimitsUnavailable is the notice of a run that has limits of CPU and memory the system cannot enforce.
 const NoticeLimitsUnavailable = "limits-unavailable"
 
+// NoticeStatusCommandFailed is the notice of a run on a commit whose status command failed or ran into its time
+// limit; the log of the run has what it printed. The run itself is not changed by it.
+const NoticeStatusCommandFailed = "status-command-failed"
+
 // NoticeText is the English text of a notice code; an unknown code stands for itself.
 func NoticeText(code string) string {
-	if code == NoticeLimitsUnavailable {
+	switch code {
+	case NoticeLimitsUnavailable:
 		return "the limits of CPU and memory could not be enforced for this run"
+	case NoticeStatusCommandFailed:
+		return "the status command of the project failed or ran into its time limit"
 	}
 	return code
 }
@@ -171,11 +179,17 @@ func MarkLost(ctx context.Context, s *core.Store) error {
 		return err
 	}
 	now := stamp(time.Now())
+	var marked []string // those this process marked; another one may have been first
 	err = s.Write(ctx, func(tx core.Tx) error {
+		marked = marked[:0]
 		for _, id := range lost {
-			if _, err := tx.ExecContext(ctx, `UPDATE runs SET state = 'lost', ended_at = ? WHERE id = ? AND state IN ('queued', 'running')`,
-				now, id); err != nil {
+			res, err := tx.ExecContext(ctx, `UPDATE runs SET state = 'lost', ended_at = ? WHERE id = ? AND state IN ('queued', 'running')`,
+				now, id)
+			if err != nil {
 				return err
+			}
+			if n, _ := res.RowsAffected(); n > 0 {
+				marked = append(marked, id)
 			}
 		}
 		return nil
@@ -189,6 +203,7 @@ func MarkLost(ctx context.Context, s *core.Store) error {
 			_ = s.RemoveCheckout(ctx, projects[id], s.WorkDir(id))
 		}
 	}
+	reportLost(s, marked)
 	return nil
 }
 

@@ -128,6 +128,9 @@ func (m *model) detail() string {
 		junit = m.text.Lookup(textJUnitNone)
 	}
 	lines = append(lines, m.text.Lookup(textDetailJUnit, junit))
+	if o.StatusCommand != "" {
+		lines = append(lines, m.text.Lookup(textDetailStatus, o.StatusCommand))
+	}
 	if !o.Exists {
 		lines = append(lines, m.text.Lookup(textDetailMissing))
 	}
