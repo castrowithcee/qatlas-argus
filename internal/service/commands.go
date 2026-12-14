@@ -16,10 +16,10 @@ import (
 )
 
 // do answers a request; an error ends the connection.
-func (sv *server) do(ctx context.Context, req protocol.Request, out sender) error {
+func (sv *server) do(ctx context.Context, req protocol.Request, version int, out sender) error {
 	switch req.Command {
 	case protocol.CmdRun:
-		return sv.testRun(ctx, req, out)
+		return sv.testRun(ctx, req, version, out)
 	case protocol.CmdCancel:
 		if req.Run == "" {
 			return out.fail(invalid("%s needs the run", req.Command))
@@ -31,7 +31,7 @@ func (sv *server) do(ctx context.Context, req protocol.Request, out sender) erro
 		return sv.sendEnded(ctx, out, protocol.TypeRun, r)
 	case protocol.CmdStatus:
 		list, err := runs.Active(ctx, sv.store)
-		return sendList(out, runs.List(list, time.Now()), err)
+		return sendList(out, runs.List(list, time.Now(), false), err)
 	case protocol.CmdQueue:
 		list, err := runs.Queue(ctx, sv.store)
 		return sendList(out, runs.QueueList(list), err)
@@ -43,11 +43,14 @@ func (sv *server) do(ctx context.Context, req protocol.Request, out sender) erro
 
 // testRun starts the run and sends its place in the queue, its start, its log and its end. A client that goes
 // away ends only the sending; the run goes on.
-func (sv *server) testRun(ctx context.Context, req protocol.Request, out sender) error {
+func (sv *server) testRun(ctx context.Context, req protocol.Request, version int, out sender) error {
 	if req.Project == "" || req.Recipe == "" {
 		return out.fail(invalid("%s needs the project and the recipe", req.Command))
 	}
-	h, err := sv.start(ctx, runs.Request{Project: req.Project, Recipe: req.Recipe, Args: req.Args})
+	if req.Commit != "" && version < 2 {
+		return out.fail(invalid("unknown field %q for %s in protocol %d; a commit needs protocol 2", "commit", req.Command, version))
+	}
+	h, err := sv.start(ctx, runs.Request{Project: req.Project, Recipe: req.Recipe, Args: req.Args, Commit: req.Commit})
 	if err != nil {
 		return out.fail(failure(err))
 	}

@@ -147,7 +147,8 @@ func newProjectShow(program *cobracli.Program) *cobra.Command {
 					fields = append(fields, output.Field{Name: "branch", Value: o.Git.Branch}, output.Field{Name: "commit", Value: o.Git.Commit})
 				}
 				fields = append(fields, output.Field{Name: "runners", Value: strings.Join(o.Runners, ",")},
-					output.Field{Name: "junit", Value: o.JUnit})
+					output.Field{Name: "junit", Value: o.JUnit},
+					output.Field{Name: "remote", Value: p.RemoteName()})
 				return output.Encode(c.OutOrStdout(), program.Format(), output.Object{Fields: fields})
 			})
 		},

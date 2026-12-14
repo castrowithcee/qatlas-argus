@@ -51,11 +51,12 @@ func Dial(ctx context.Context) (*Client, error) {
 // Close ends the connection. A run the client started goes on.
 func (c *Client) Close() error { return c.conn.Close() }
 
-// Run starts the recipe of the project with args and returns the run as it ended. on, when set, gets the
+// Run starts the recipe of the project with args, in the checkout of commit unless it is empty, and returns the
+// run as it ended. on, when set, gets the
 // messages before the end: queued with the position, started, and log with each line.
-func (c *Client) Run(ctx context.Context, project, recipe string, args []string, on func(protocol.Message)) (json.RawMessage, error) {
+func (c *Client) Run(ctx context.Context, project, recipe, commit string, args []string, on func(protocol.Message)) (json.RawMessage, error) {
 	var run json.RawMessage
-	err := c.exchange(ctx, protocol.Request{Command: protocol.CmdRun, Project: project, Recipe: recipe, Args: args},
+	err := c.exchange(ctx, protocol.Request{Command: protocol.CmdRun, Project: project, Recipe: recipe, Args: args, Commit: commit},
 		func(m protocol.Message) (bool, error) {
 			if m.Type == protocol.TypeEnded {
 				run = m.Run

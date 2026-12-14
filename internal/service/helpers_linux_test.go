@@ -133,7 +133,7 @@ func runAsync(c *client.Client, recipe string, started, queued chan<- string) <-
 	out := make(chan ended, 1)
 	go func() {
 		var events []protocol.Message
-		raw, err := c.Run(context.Background(), "shop", recipe, nil, func(m protocol.Message) {
+		raw, err := c.Run(context.Background(), "shop", recipe, "", nil, func(m protocol.Message) {
 			events = append(events, m)
 			switch {
 			case m.Type == protocol.TypeStarted && started != nil:

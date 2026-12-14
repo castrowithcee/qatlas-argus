@@ -3,11 +3,11 @@ package code
 import (
 	"context"
 	"io/fs"
-	"os"
-	"os/exec"
 	"path/filepath"
 	"sort"
 	"strings"
+
+	"github.com/castrowithcee/qatlas-argus/internal/core"
 )
 
 // skippedDirs are left out when the project is no Git working tree.
@@ -48,15 +48,12 @@ func listFiles(ctx context.Context, dir string) ([]string, error) {
 // program of the repository configuration. ok is false where Git is missing or the directory is no working
 // tree.
 func gitFiles(ctx context.Context, dir string) (names []string, ok bool) {
-	cmd := exec.CommandContext(ctx, "git", "-c", "core.fsmonitor=false", "-C", dir,
-		"ls-files", "-z", "--cached", "--others", "--exclude-standard")
-	cmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0", "GIT_OPTIONAL_LOCKS=0")
-	out, err := cmd.Output()
+	out, err := core.Git(ctx, dir, "ls-files", "-z", "--cached", "--others", "--exclude-standard")
 	if err != nil {
 		return nil, false
 	}
 	seen := map[string]bool{}
-	for _, n := range strings.Split(string(out), "\x00") {
+	for _, n := range strings.Split(out, "\x00") {
 		if n != "" && !seen[n] {
 			seen[n] = true
 			names = append(names, n)

@@ -33,6 +33,8 @@ type Project struct {
 	CreatedAt time.Time
 	// JUnit is the pattern of the JUnit XML files of the project, relative to its directory; empty means none.
 	JUnit string
+	// Remote is the remote commits of the project are tested from; empty means DefaultRemote.
+	Remote string
 }
 
 // caseFold reports whether paths differ only by case on this system's usual file systems.
@@ -151,7 +153,7 @@ func findProject(ctx context.Context, q querier, name string) (Project, error) {
 }
 
 func queryProjects(ctx context.Context, q querier) ([]Project, error) {
-	rows, err := q.QueryContext(ctx, `SELECT id, name, path, created_at, junit_pattern FROM projects ORDER BY name COLLATE NOCASE, id`)
+	rows, err := q.QueryContext(ctx, `SELECT id, name, path, created_at, junit_pattern, remote FROM projects ORDER BY name COLLATE NOCASE, id`)
 	if err != nil {
 		return nil, err
 	}
@@ -160,7 +162,7 @@ func queryProjects(ctx context.Context, q querier) ([]Project, error) {
 	for rows.Next() {
 		var p Project
 		var created string
-		if err := rows.Scan(&p.ID, &p.Name, &p.Path, &created, &p.JUnit); err != nil {
+		if err := rows.Scan(&p.ID, &p.Name, &p.Path, &created, &p.JUnit, &p.Remote); err != nil {
 			return nil, err
 		}
 		p.CreatedAt, _ = time.Parse(time.RFC3339, created)

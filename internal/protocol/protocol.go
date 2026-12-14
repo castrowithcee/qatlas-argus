@@ -14,10 +14,11 @@ import (
 	"github.com/castrowithcee/qatlas-argus/internal/core"
 )
 
-// MinVersion and MaxVersion are the range of protocol versions this build speaks.
+// MinVersion and MaxVersion are the range of protocol versions this build speaks. Version 2 adds the commit of
+// test.run; a client that opened with version 1 cannot send it.
 const (
 	MinVersion = 1
-	MaxVersion = 1
+	MaxVersion = 2
 )
 
 // The commands of a request.
@@ -62,6 +63,8 @@ type Request struct {
 	Project string   `json:"project,omitempty"`
 	Recipe  string   `json:"recipe,omitempty"`
 	Args    []string `json:"args,omitempty"`
+	// Commit is the full ID of a commit of the remote of the project to test, for test.run since version 2.
+	Commit string `json:"commit,omitempty"`
 	// Run is the id of a run, for test.cancel and test.log.
 	Run string `json:"run,omitempty"`
 	// Tail and Follow are for test.log, as --tail and --follow of the command line.

@@ -118,7 +118,7 @@ func checkLists(t *testing.T, s *core.Store, c *client.Client) {
 	ctx := context.Background()
 	status, err := c.Status(ctx)
 	active, aerr := runs.Active(ctx, s)
-	if err != nil || aerr != nil || !reflect.DeepEqual(withoutDuration(decode(t, status)), withoutDuration(cliJSON(t, runs.List(active, time.Now())))) {
+	if err != nil || aerr != nil || !reflect.DeepEqual(withoutDuration(decode(t, status)), withoutDuration(cliJSON(t, runs.List(active, time.Now(), false)))) {
 		t.Fatalf("status %s, err %v %v", status, err, aerr)
 	}
 	queue, err := c.Queue(ctx)
@@ -205,8 +205,8 @@ func TestHandshakeAndRefusals(t *testing.T) {
 	setup(t)
 	serve(t)
 	w := connect(t)
-	if m := w.ask(`{"command":"hello","protocol":2}`); !refused(m, "incompatible", "protocol 1 to 1") ||
-		m.Min != 1 || m.Max != 1 || m.Version != "test" || !w.closed() {
+	if m := w.ask(`{"command":"hello","protocol":3}`); !refused(m, "incompatible", "protocol 1 to 2") ||
+		m.Min != 1 || m.Max != 2 || m.Version != "test" || !w.closed() {
 		t.Fatalf("newer client: %+v", m)
 	}
 	w = connect(t)
@@ -214,7 +214,7 @@ func TestHandshakeAndRefusals(t *testing.T) {
 		t.Fatalf("no handshake: %+v", m)
 	}
 	w = connect(t)
-	if m := w.ask(`{"command":"hello","protocol":1}`); m.Type != protocol.TypeHello || m.Min != 1 || m.Max != 1 || m.Version != "test" {
+	if m := w.ask(`{"command":"hello","protocol":1}`); m.Type != protocol.TypeHello || m.Min != 1 || m.Max != 2 || m.Version != "test" {
 		t.Fatalf("hello: %+v", m)
 	}
 	checkRefusals(t, w)

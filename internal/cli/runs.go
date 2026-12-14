@@ -19,7 +19,7 @@ import (
 )
 
 func encodeRuns(c *cobra.Command, program *cobracli.Program, list []runs.Run) error {
-	return output.Encode(c.OutOrStdout(), program.Format(), runs.List(list, time.Now()))
+	return output.Encode(c.OutOrStdout(), program.Format(), runs.List(list, time.Now(), program.Format() != output.FormatJSON))
 }
 
 func newStatusCommand(program *cobracli.Program) *cobra.Command {

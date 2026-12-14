@@ -20,7 +20,7 @@ import (
 // fields are the fields each command takes besides "command"; any other field is refused.
 var fields = map[string][]string{
 	protocol.CmdHello:  {"protocol"},
-	protocol.CmdRun:    {"project", "recipe", "args"},
+	protocol.CmdRun:    {"project", "recipe", "args", "commit"},
 	protocol.CmdCancel: {"run"},
 	protocol.CmdStatus: nil,
 	protocol.CmdQueue:  nil,
@@ -34,7 +34,8 @@ func (sv *server) handle(ctx context.Context, c net.Conn) {
 	defer sv.untrack(c)
 	in := bufio.NewReaderSize(c, protocol.MaxRequest)
 	out := sender{c}
-	if !sv.handshake(in, out) {
+	version, ok := sv.handshake(in, out)
+	if !ok {
 		return
 	}
 	for {
@@ -45,28 +46,29 @@ func (sv *server) handle(ctx context.Context, c net.Conn) {
 		if req == nil {
 			continue
 		}
-		if err := sv.do(ctx, *req, out); err != nil {
+		if err := sv.do(ctx, *req, version, out); err != nil {
 			return
 		}
 	}
 }
 
-func (sv *server) handshake(in *bufio.Reader, out sender) bool {
+// handshake returns the protocol version the client opened with, which the connection speaks.
+func (sv *server) handshake(in *bufio.Reader, out sender) (int, bool) {
 	req, err := next(in, out)
 	if err != nil || req == nil {
-		return false
+		return 0, false
 	}
 	if req.Command != protocol.CmdHello {
 		_ = out.fail(invalid("the first request must be %s with the protocol version of the client", protocol.CmdHello))
-		return false
+		return 0, false
 	}
 	hello := protocol.Message{Type: protocol.TypeHello, Min: protocol.MinVersion, Max: protocol.MaxVersion, Version: sv.version}
 	if req.Protocol < protocol.MinVersion || req.Protocol > protocol.MaxVersion {
 		hello.Type, hello.Error = protocol.TypeError, incompatible(req.Protocol)
 		_ = out.send(hello)
-		return false
+		return 0, false
 	}
-	return out.send(hello) == nil
+	return req.Protocol, out.send(hello) == nil
 }
 
 func incompatible(version int) *protocol.Error {

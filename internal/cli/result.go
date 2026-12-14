@@ -38,7 +38,8 @@ func newResultCommand(program *cobracli.Program) *cobra.Command {
 					return encodeFailures(c, program, res)
 				}
 				fields := append([]output.Field{{Name: "id", Value: r.ID}, {Name: "project", Value: r.Project},
-					{Name: "recipe", Value: r.Recipe}, {Name: "state", Value: string(r.State)}}, runs.ResultFields(res)...)
+					{Name: "recipe", Value: r.Recipe}, {Name: "state", Value: string(r.State)},
+					{Name: "commit", Value: runs.CommitValue(r, program.Format() != output.FormatJSON)}}, runs.ResultFields(res)...)
 				return output.Encode(c.OutOrStdout(), program.Format(), output.Object{Fields: fields})
 			})
 		},

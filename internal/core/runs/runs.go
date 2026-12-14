@@ -64,6 +64,9 @@ type Run struct {
 	// Reason is why a run failed or was cancelled: ReasonTimeout for one that ran into its time limit,
 	// ReasonServiceStopped for one whose service stopped; empty otherwise.
 	Reason string
+	// Commit is the full ID of the commit the run tested in a checkout of its own; empty for a run in the
+	// project directory.
+	Commit string
 	// Notice is a stable code, NoticeLimitsUnavailable for a run whose limits of CPU and memory could not be
 	// enforced; empty otherwise. NoticeText gives its English text.
 	Notice string
@@ -100,7 +103,7 @@ func stamp(t time.Time) string { return t.UTC().Format(time.RFC3339Nano) }
 
 const selectRun = `SELECT r.id, r.project_id, COALESCE(p.name, ''), r.recipe, r.runner, r.started_at,
 	COALESCE(r.ended_at, ''), r.exit_code, r.state, COALESCE(r.pid, 0), r.log_path,
-	COALESCE(r.reason, ''), COALESCE(r.notice, '')
+	COALESCE(r.reason, ''), COALESCE(r.notice, ''), r.commit_id
 	FROM runs r LEFT JOIN projects p ON p.id = r.project_id`
 
 type rowQuerier interface {
@@ -121,7 +124,7 @@ func scanRun(row interface{ Scan(...any) error }) (Run, error) {
 	var started, ended string
 	var code sql.NullInt64
 	if err := row.Scan(&r.ID, &r.ProjectID, &r.Project, &r.Recipe, &r.Runner, &started, &ended, &code, &r.State,
-		&r.PID, &r.Log, &r.Reason, &r.Notice); err != nil {
+		&r.PID, &r.Log, &r.Reason, &r.Notice, &r.Commit); err != nil {
 		return Run{}, err
 	}
 	r.Started, _ = time.Parse(time.RFC3339Nano, started)
@@ -147,26 +150,28 @@ func lockPath(s *core.Store, id string) string { return filepath.Join(s.Dir(), "
 
 // MarkLost sets every queued or running run whose owner has ended to Lost; it gives up its place in the queue.
 func MarkLost(ctx context.Context, s *core.Store) error {
-	rows, err := s.SQL().QueryContext(ctx, `SELECT id FROM runs WHERE state IN ('queued', 'running')`)
+	rows, err := s.SQL().QueryContext(ctx, `SELECT id, project_id FROM runs WHERE state IN ('queued', 'running')`)
 	if err != nil {
 		return err
 	}
 	var lost []string
+	projects := map[string]string{}
 	for rows.Next() {
-		var id string
-		if err := rows.Scan(&id); err != nil {
+		var id, project string
+		if err := rows.Scan(&id, &project); err != nil {
 			rows.Close()
 			return err
 		}
 		if ownerGone(lockPath(s, id)) {
 			lost = append(lost, id)
+			projects[id] = project
 		}
 	}
 	if err := errors.Join(rows.Err(), rows.Close()); err != nil || len(lost) == 0 {
 		return err
 	}
 	now := stamp(time.Now())
-	return s.Write(ctx, func(tx core.Tx) error {
+	err = s.Write(ctx, func(tx core.Tx) error {
 		for _, id := range lost {
 			if _, err := tx.ExecContext(ctx, `UPDATE runs SET state = 'lost', ended_at = ? WHERE id = ? AND state IN ('queued', 'running')`,
 				now, id); err != nil {
@@ -175,6 +180,16 @@ func MarkLost(ctx context.Context, s *core.Store) error {
 		}
 		return nil
 	})
+	if err != nil {
+		return err
+	}
+	// The checkout of a lost run is the only trace of it besides the row; a run without one has no directory.
+	for _, id := range lost {
+		if _, serr := os.Stat(s.WorkDir(id)); serr == nil {
+			_ = s.RemoveCheckout(ctx, projects[id], s.WorkDir(id))
+		}
+	}
+	return nil
 }
 
 // ownerGone reports whether nobody holds the lock at path. A lock that cannot be checked counts as held, so a
