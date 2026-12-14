@@ -17,7 +17,7 @@ import (
 // person closes it after the end.
 type testView struct {
 	// handle is nil once the run has ended.
-	handle  *runs.Handle
+	handle  runHandle
 	run     runs.Run
 	elapsed time.Duration
 	lines   []string
@@ -42,6 +42,11 @@ func testTick() tea.Cmd {
 func (m *model) openStart() {
 	o, ok := m.marked()
 	if !ok || m.test != nil {
+		return
+	}
+	if m.host != "" {
+		// The projects of this area are those of this device, not of the host.
+		m.message = &kit.Message{Kind: kit.MessageWarning, Text: m.text.Lookup(textStartOnHost)}
 		return
 	}
 	recipes := m.recipesOf(o).Recipes
@@ -95,7 +100,7 @@ func (m *model) testDialogAnswer(answer kit.ActionID) tea.Cmd {
 	case answer == actBack:
 	case answer == actEnter && pv.testDialog == startDialog:
 		o, _ := m.marked()
-		h, err := runs.Start(context.Background(), m.store, runs.Request{Project: o.Name, Recipe: pv.dialog.Value()})
+		h, err := m.source.Start(context.Background(), runs.Request{Project: o.Name, Recipe: pv.dialog.Value()})
 		if err != nil {
 			pv.dialog.SetMessage(&kit.Message{Kind: kit.MessageError, Text: err.Error()})
 			return nil
@@ -139,11 +144,11 @@ func (m *model) readTest() {
 	if tv.handle != nil && tv.run.State == runs.Queued {
 		tv.run = tv.handle.Run()
 		if tv.run.State == runs.Queued {
-			tv.run.Position, _ = runs.Position(context.Background(), m.store, tv.run.ID)
+			tv.run.Position, _ = m.source.Position(context.Background(), tv.run.ID)
 		}
 	}
 	tv.elapsed = tv.run.Duration(time.Now())
-	if lines, err := runs.Tail(tv.run.Log, 200); err == nil {
+	if lines, err := m.source.Tail(context.Background(), tv.run, 200); err == nil {
 		tv.lines = lines
 	}
 }

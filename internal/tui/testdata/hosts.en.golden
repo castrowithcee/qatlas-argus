@@ -1,0 +1,24 @@
+qargus                                        theme: terminal  language: english
+>  Projects   Tests   Code  [Hosts]                                             
+────────────────────────────────────────────────────────────────────────────────
+  NAME      ADDRESS         STATE          VERSION  RUNNING  WAITING            
+  ──────────────────────────────────────────────────────────────────            
+> › Local                   this device                   0        0            
+    build1  127.0.0.1:7001  reachable      9.9.9          1        1            
+    build2  127.0.0.1:7002  not reachable                                       
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+t switch theme  ? help  q quit  enter use host  n add host  d remove host       

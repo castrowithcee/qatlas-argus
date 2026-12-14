@@ -25,6 +25,8 @@ type projectsView struct {
 	removing string
 	// testDialog says which dialog of a test run is open, if any.
 	testDialog int
+	// hostDialog says which dialog of the hosts is open, if any; it comes before testDialog.
+	hostDialog int
 	// recipes caches the recipes read for each project id until the projects are read again.
 	recipes map[string]core.Recipes
 }
@@ -197,6 +199,9 @@ func (m *model) openDialog(spec kit.DialogSpec, removing string) {
 func (m *model) dialogKey(msg tea.KeyPressMsg) tea.Cmd {
 	pv := m.projects
 	answer, _ := pv.dialog.Update(msg)
+	if pv.hostDialog != noHostDialog {
+		return m.hostDialogAnswer(answer)
+	}
 	if pv.testDialog != noTestDialog {
 		return m.testDialogAnswer(answer)
 	}
