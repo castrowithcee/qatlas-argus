@@ -49,7 +49,12 @@ func newCodeShow(program *cobracli.Program) *cobra.Command {
 		Long: "Count the lines of every file of a project: all lines, code lines, comment lines and blank lines, and the\n" +
 			"comment share, which is comment lines among all lines that are not blank. A line with code and a trailing\n" +
 			"comment counts as code. Comments are detected for Go, JavaScript, TypeScript, Python (docstrings count as\n" +
-			"comments) and shell; other files get only the lines and the blank lines.\n\n" +
+			"comments), PHP, Java, Kotlin, C, C++, C#, Rust, Ruby, Swift, shell, SQL, HTML, CSS, SCSS, YAML, TOML,\n" +
+			"Dockerfile, Makefile and Markdown; text, JSON and other files get only the lines and the blank lines.\n\n" +
+			"A file is marked as a test file (column test) by its name: Go *_test.go; JavaScript and TypeScript *.test.*,\n" +
+			"*.spec.* and files below __tests__/; Python test_*.py and *_test.py; PHP *Test.php; Java and Kotlin *Test.*\n" +
+			"and *Tests.*; C# *Test.cs and *Tests.cs; Rust files below tests/; Ruby *_spec.rb and *_test.rb; Swift\n" +
+			"*Tests.swift; C and C++ *_test.* and test_*.*; shell *.bats and *_test.sh.\n\n" +
 			"In a Git working tree the files are the tracked and the not ignored untracked ones; else every file\n" +
 			"except .git, node_modules and vendor. Binary files and symbolic links are skipped. Files are only read.\n\n" +
 			"--show files (the default) lists the files, --show comments the longest comment blocks of the project\n" +
@@ -116,9 +121,9 @@ func codeResult(r code.Report, show string, limit int) output.Result {
 		if len(f.Blocks) > 0 {
 			longest = f.Blocks[0].Lines()
 		}
-		rows[i] = output.Row{"path": f.Path, "language": f.Language, "lines": f.Lines, "code": f.Code, "comment": f.Comment,
+		rows[i] = output.Row{"path": f.Path, "language": f.Language, "test": f.Test, "lines": f.Lines, "code": f.Code, "comment": f.Comment,
 			"blank": f.Blank, "comment_percent": percent(f.Ratio()), "longest_comment": longest}
 	}
-	return output.Collection{Columns: []string{"path", "language", "lines", "code", "comment", "blank", "comment_percent",
+	return output.Collection{Columns: []string{"path", "language", "test", "lines", "code", "comment", "blank", "comment_percent",
 		"longest_comment"}, Rows: rows}
 }

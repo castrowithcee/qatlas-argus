@@ -31,9 +31,10 @@ func codeModel(t *testing.T, files map[string]string) *model {
 }
 
 var inventedFiles = map[string]string{
-	"main.go":   "// Package main is invented.\n// It greets.\npackage main\n\n/*\nA longer note\nabout the greeting.\n*/\nfunc main() {\n\tprintln(\"// hello\") // say it\n}\n",
-	"tool.py":   "# helper\nx = 1\n",
-	"notes.txt": "plain\n\ntext\n",
+	"main.go":      "// Package main is invented.\n// It greets.\npackage main\n\n/*\nA longer note\nabout the greeting.\n*/\nfunc main() {\n\tprintln(\"// hello\") // say it\n}\n",
+	"tool.py":      "# helper\nx = 1\n",
+	"notes.txt":    "plain\n\ntext\n",
+	"main_test.go": "package main\n\n// TestMain is invented.\nfunc TestMain() {}\n",
 }
 
 func TestGoldenCode(t *testing.T) {
@@ -78,5 +79,16 @@ func TestCodeControlCharactersStayOutOfTheScreen(t *testing.T) {
 	m := codeModel(t, map[string]string{"a.go": "// evil \x1b[2J \x07 text\npackage a\n"})
 	if strings.Contains(m.view, "\x1b[2J") || strings.Contains(m.view, "\x07") || !strings.Contains(ansi.Strip(m.view), `\x1b[2J`) {
 		t.Fatalf("a control character of a comment reached the screen:\n%q", m.view)
+	}
+}
+
+func TestCodeMarksTestFiles(t *testing.T) {
+	m := codeModel(t, inventedFiles)
+	if !strings.Contains(m.view, "main_test.go") || strings.Count(ansi.Strip(m.view), "  x  ") != 1 {
+		t.Fatalf("the test file is not marked once:\n%s", m.view)
+	}
+	press(m, "down")
+	if f, _ := m.markedFile(); f.Path != "main_test.go" || !strings.Contains(ansi.Strip(m.view), "main_test.go (go, test file)") {
+		t.Fatalf("the detail does not name the test file (%q):\n%s", f.Path, m.view)
 	}
 }

@@ -2,15 +2,15 @@ qargus                                        theme: terminal  language: english
 >  Projects   Tests  [Code]                                                     
 ────────────────────────────────────────────────────────────────────────────────
 Project:  shop                                                                  
-Total:    3 files, 16 lines, 5 code, 7 comment, 2 blank, comment share 58.3%    
+Total:    4 files, 20 lines, 7 code, 8 comment, 3 blank, comment share 53.3%    
 Sorted:   by comments                                                           
                                                                                 
-  FILE       LINES  CODE  COMM.  BLANK  COMM. %                                 
-  ─────────────────────────────────────────────                                 
-> main.go       11     4      6      1    60.0%                                 
-  tool.py        2     1      1      0    50.0%                                 
-  notes.txt      3     0      0      1        -                                 
-                                                                                
+  FILE          TEST  LINES  CODE  COMM.  BLANK  COMM. %                        
+  ──────────────────────────────────────────────────────                        
+> main.go                11     4      6      1    60.0%                        
+  main_test.go  x         4     2      1      1    33.3%                        
+  tool.py                 2     1      1      0    50.0%                        
+  notes.txt               3     0      0      1        -                        
                                                                                 
                                                                                 
                                                                                 
