@@ -57,6 +57,8 @@ type scanner struct {
 	docOpen bool // the open string is a docstring, so its lines are comments
 	depth   int  // open block comments
 	lineNo  int
+	// mask, when set, receives the bytes of the next line that are code, at their columns.
+	mask []byte
 }
 
 // line reports whether the line holds code and whether it holds comment text. A blank line holds neither and
@@ -79,7 +81,7 @@ func (s *scanner) line(text string) (code, comment bool) {
 			i = s.inString(text, i)
 		default:
 			var c, cm, stop bool
-			i, c, cm, stop = s.inCode(text, i, !code && !comment)
+			i, c, cm, stop = s.maskedCode(text, i, !code && !comment)
 			code, comment = code || c, comment || cm
 			if stop {
 				return code, comment
@@ -138,6 +140,15 @@ func (s *scanner) inString(text string, i int) int {
 		}
 	}
 	return len(text)
+}
+
+// maskedCode is inCode that also copies a token of code to the mask.
+func (s *scanner) maskedCode(text string, i int, first bool) (next int, code, comment, stop bool) {
+	next, code, comment, stop = s.inCode(text, i, first)
+	if code && s.mask != nil {
+		copy(s.mask[i:next], text[i:next])
+	}
+	return next, code, comment, stop
 }
 
 // inCode reads one token of code at i. first is true while nothing but blanks stood before it on the line.
