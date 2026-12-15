@@ -1,24 +1,24 @@
-qargus                                                                          
->  Projekte   Tests   Code  [Hosts]                                             
-──╔═ Aktionen ═══════════════════════════════════════════════════════════════╗──
+◆ qargus                                                                        
+>  ▦ Projekte   ◈ Tests   ▤ Code  [◎ Hosts]  ⚙ Einstellungen                    
+────────────────────────────────────────────────────────────────────────────────
+  NAME      ADRESSE         ZUSTAND         VERSION  LAUFEND  WARTEND           
+  ╔═ Aktionen ═══════════════════════════════════════════════════════════════╗  
   ║ / suchen…                                                                ║  
-  ║                                                                          ║  
+> ║                                                                          ║  
   ║ Dieser Bildschirm                                                        ║  
-> ║ > enter  öffnen            Nimmt die markierte Zeile als Quelle der      ║  
-  ║ >                          Tests.                                        ║  
-  ║   n      hinzufügen        Trägt einen Host mit Name und Adresse ein.    ║  
-  ║   d      entfernen         Entfernt den markierten Host aus der Liste.   ║  
+  ║ > enter  öffnen      Nimmt die markierte Zeile als Quelle der Tests.     ║  
+  ║   n      hinzufügen  Trägt einen Host mit Name und Adresse ein.          ║  
+  ║   d      entfernen   Entfernt den markierten Host aus der Liste.         ║  
   ║                                                                          ║  
   ║ Überall                                                                  ║  
-  ║   ?/F9   Hilfe             Öffnet die Hilfe mit Themen und den Tasten    ║  
-  ║                            dieses Bildschirms.                           ║  
-  ║   m      Menü              Öffnet die Liste aller Seiten.                ║  
-  ║   q      Beenden           Beendet das Programm.                         ║  
-  ║   t      Thema wechseln    Wechselt zum nächsten Thema.                  ║  
-  ║   l      Sprache wechseln  Wechselt zwischen Englisch und Deutsch.       ║  
+  ║   ?/F9   Hilfe       Öffnet die Hilfe mit Themen und den Tasten dieses   ║  
+  ║                      Bildschirms.                                        ║  
+  ║   m      Menü        Öffnet die Liste aller Seiten.                      ║  
+  ║   q      Beenden     Beendet das Programm.                               ║  
   ║                                                                          ║  
-Ad║ enter ausführen  / Suchen  esc/k Schließen              ↑ Hoch  ↓ Runter ║  
-  ╚══════════════════════════════════════════════════════════════════════════╝  
+  ║ enter ausführen  / Suchen  esc/k Schließen              ↑ Hoch  ↓ Runter ║  
+Ad╚══════════════════════════════════════════════════════════════════════════╝  
+                                                                                
                                                                                 
                                                                                 
 enter Host verwenden  n Host eintragen  ? Hilfe  k Aktionen  m Menü  q Beenden  

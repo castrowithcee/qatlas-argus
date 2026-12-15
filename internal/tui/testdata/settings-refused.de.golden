@@ -1,0 +1,24 @@
+◆ qargus                                                            [esc] Zurück
+   ▦ Projekte   ◈ Tests   ▤ Code   ◎ Hosts  [⚙ Einstellungen]                   
+   Allgemein  (Testbudget)                                                      
+────────────────────────────────────────────────────────────────────────────────
+Das Budget dieses Rechners. Es gilt auch, wenn unter Tests ein Host verwendet   
+wird. Mit default stellst du den Standard wieder her.                           
+                                                                                
+[!] invalid request: runs "0" is not a whole number from 1 - Korrigiere den Wert
+und speichere erneut.                                                           
+                      ╔════════════════════════════════════════════════════════╗
+> Gleichzeitige Tests ║ 0_                                         Standard: 4 ║
+                      ╚════════════════════════════════════════════════════════╝
+                      Wie viele Tests gleichzeitig laufen, mindestens 1.        
+                      ╭────────────────────────────────────────────────────────╮
+  CPU je Test         │ 0                                 Standard: unbegrenzt │
+                      ╰────────────────────────────────────────────────────────╯
+                      ╭────────────────────────────────────────────────────────╮
+  Speicher je Test    │ 0                                 Standard: unbegrenzt │
+                      ╰────────────────────────────────────────────────────────╯
+  …                                                                             
+                                                                                
+                                                                                
+[ F2 Speichern ]  [ esc Verwerfen ]                                             
+F2 Speichern  F4 Aktionen              tab Nächstes Feld  shift+tab Voriges Feld

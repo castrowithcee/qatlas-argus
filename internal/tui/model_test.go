@@ -2,7 +2,6 @@ package tui
 
 import (
 	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 
@@ -11,7 +10,6 @@ import (
 
 	"github.com/castrowithcee/qatlas-kit/archtest"
 	kit "github.com/castrowithcee/qatlas-kit/tui"
-	"github.com/castrowithcee/qatlas-kit/uiprefs"
 )
 
 // The size of every test screen; goldens never depend on the real terminal.
@@ -46,32 +44,6 @@ func TestCatalogIsComplete(t *testing.T) {
 func TestFramePassesChecks(t *testing.T) {
 	spec := newTestModel(t).frameSpec()
 	if err := kit.CheckFrame(spec); err != nil {
-		t.Fatal(err)
-	}
-}
-
-func TestSettingsAreKeptPerDevice(t *testing.T) {
-	dir := t.TempDir()
-	m, err := newModel(dir, kit.ProfileNone, kit.CharsetUnicode)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = m.close() })
-	m.Update(tea.WindowSizeMsg{Width: testWidth, Height: testHeight})
-	press(m, "l")
-	press(m, "t")
-	if !strings.Contains(m.view, "Noch keine Projekte.") {
-		t.Fatalf("the screen is not German:\n%s", m.view)
-	}
-	again, err := newModel(dir, kit.ProfileNone, kit.CharsetUnicode)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = again.close() })
-	if again.prefs.Language != uiprefs.LanguageGerman || again.prefs.Theme != m.prefs.Theme || again.prefs.Theme == kit.ThemeTerminal {
-		t.Fatalf("the settings were not kept: %+v", again.prefs)
-	}
-	if _, err := os.Stat(filepath.Join(dir, uiprefs.FileName)); err != nil {
 		t.Fatal(err)
 	}
 }

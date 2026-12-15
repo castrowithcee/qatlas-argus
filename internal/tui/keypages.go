@@ -7,9 +7,13 @@ import kit "github.com/castrowithcee/qatlas-kit/tui"
 // other standard actions of the kit stay without pages.
 const (
 	onProjects = string(areaProjects)
+	onSettings = string(areaSettings)
 	onTests    = string(areaTests)
 	onCode     = string(areaCode)
 	onHosts    = string(areaHosts)
+	// The pages of the area Settings, one per tab.
+	onGeneral = onSettings + "/" + string(tabGeneral)
+	onBudget  = onSettings + "/" + string(tabBudget)
 )
 
 // actionPages are the pages of the actions that do not act on every page.
@@ -22,7 +26,7 @@ var actionPages = map[kit.ActionID][]string{
 	actJUnit:     {onProjects},
 	actStatus:    {onProjects},
 	actWatch:     {onProjects},
-	actBudget:    {onTests},
+	actSave:      {onGeneral, onBudget},
 	actSort:      {onCode},
 	actHistory:   {onCode},
 	actMark:      {onCode},

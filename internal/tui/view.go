@@ -10,20 +10,16 @@ import (
 )
 
 // current is the open area.
-func (m *model) current() area {
+func (m *model) current() area { return m.areaOf(m.area) }
+
+// areaOf is the area with the ID id; the first one where there is none.
+func (m *model) areaOf(id kit.AreaID) area {
 	for _, a := range m.areas {
-		if a.ID == m.area {
+		if a.ID == id {
 			return a
 		}
 	}
 	return m.areas[0]
-}
-
-// save keeps the settings of the device; a failure shows as a message and leaves the change in force.
-func (m *model) save() {
-	if err := uiprefs.Save(uiprefs.Path(m.dir), m.prefs, m.schema); err != nil {
-		m.message = &kit.Message{Kind: kit.MessageError, Text: err.Error()}
-	}
 }
 
 func (m *model) openHelp() {
@@ -44,10 +40,10 @@ func (m *model) openHelp() {
 func (m *model) frameSpec() kit.FrameSpec {
 	return kit.FrameSpec{
 		Width: m.width, Height: m.height, FooterRows: m.prefs.FooterRows,
-		Product: m.text.Lookup(textProduct),
-		Status:  m.headerMarks(), Back: m.backHint(),
-		Areas: kitAreas(m.areas), ActiveArea: m.area, ActiveTab: m.tab,
-		Focus: m.zone, Input: kit.InputNavigation,
+		Product: m.text.Lookup(textProduct), Icon: iconsFor(m.prefs.Icons).logo,
+		Status: m.headerMarks(), Back: m.backHint(),
+		Areas: iconAreas(m.areas, m.prefs.Icons), ActiveArea: m.area, ActiveTab: m.tab,
+		Focus: m.zone, Input: m.input(),
 		Message: m.message, Footer: m.footerHints(),
 	}
 }
@@ -63,11 +59,14 @@ func (m *model) refresh() {
 	// The frame names only the keys that act on the open page.
 	m.frame = kit.NewFrame(m.pageKeys(), m.text)
 	spec := m.frameSpec()
-	spec.Workspace = strings.Join([]string{"", m.text.Lookup(m.current().empty)}, "\n")
+	m.workTargets = nil
 	if work := m.current().work; work != nil {
 		spec.Workspace = work(m, m.frame.Workspace(spec))
+	} else {
+		spec.Workspace = strings.Join([]string{"", m.text.Lookup(m.current().empty)}, "\n")
 	}
 	view, targets := m.frame.Render(m.styles, spec)
+	targets = append(targets, m.workTargets...)
 	switch {
 	case m.help != nil:
 		view, targets = m.drawHelp(spec, view)

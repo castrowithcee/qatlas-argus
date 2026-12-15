@@ -9,6 +9,7 @@ import (
 	"github.com/castrowithcee/qatlas-kit/uiprefs"
 
 	"github.com/castrowithcee/qatlas-argus/internal/core"
+	"github.com/castrowithcee/qatlas-argus/internal/core/runs"
 )
 
 // minWidth and minHeight are the smallest terminal the frame is drawn in.
@@ -36,6 +37,13 @@ type model struct {
 	code     *codeView
 	prefs    uiprefs.Prefs
 	schema   uiprefs.Schema
+	// form is the open form of a settings page; leaving is what waits for the answer to the question about its
+	// unsaved changes; workTargets are the click targets of the work area.
+	form        *pageForm
+	leaving     func() tea.Cmd
+	workTargets []kit.Target
+	// standard is the budget while nothing is set; tests replace it, as it depends on the machine.
+	standard func() runs.Budget
 
 	areas   []area
 	themes  *kit.ThemeSet
@@ -76,7 +84,7 @@ func newModel(dir string, profile kit.ColorProfile, charset kit.CharsetMode) (*m
 	if err != nil {
 		return nil, err
 	}
-	schema := uiprefs.Schema{Themes: themes.Names(), Areas: ids, DefaultArea: ids[0]}
+	schema := prefsSchema(themes.Names(), ids)
 	prefs, warnings := uiprefs.LoadWarnings(uiprefs.Path(dir), schema)
 	keys, err := kit.NewKeymap(keyTable(), charset)
 	if err != nil {
@@ -86,7 +94,7 @@ func newModel(dir string, profile kit.ColorProfile, charset kit.CharsetMode) (*m
 	if err != nil {
 		return nil, err
 	}
-	m := &model{dir: dir, store: store, source: localSource{store}, local: localSource{store}, probe: probeHost, connect: newRemoteSource,
+	m := &model{dir: dir, store: store, source: localSource{store}, local: localSource{store}, probe: probeHost, connect: newRemoteSource, standard: runs.DefaultBudget,
 		hosts: &hostsView{status: map[string]hostStatus{}}, projects: &projectsView{recipes: map[string]core.Recipes{}}, code: &codeView{sortBy: 1, hist: &historyView{}, check: &checkView{}}, tests: &testsView{}, prefs: prefs, schema: schema, areas: as, themes: themes, keys: keys, profile: profile,
 		charset: charset, area: kit.AreaID(prefs.Start), zone: kit.ZoneTabs}
 	m.tab = m.current().firstTab()
@@ -114,7 +122,7 @@ func (m *model) rebuildText() error {
 	if err != nil {
 		return err
 	}
-	m.text, m.frame = text, kit.NewFrame(m.keys, text)
+	m.text, m.frame, m.form = text, kit.NewFrame(m.keys, text), nil
 	list, err := newProjectList(m)
 	if err != nil {
 		return err
@@ -239,6 +247,9 @@ func (m *model) key(msg tea.KeyPressMsg) tea.Cmd {
 	if m.actions != nil {
 		return m.actionsKey(msg)
 	}
+	if f := m.focusedForm(); f != nil {
+		return m.formKey(f, msg)
+	}
 	if action, ok := m.pageKeys().Match(msg, kit.InputNavigation); ok {
 		return m.run(action)
 	}
@@ -247,6 +258,8 @@ func (m *model) key(msg tea.KeyPressMsg) tea.Cmd {
 
 func (m *model) click(res kit.MouseResult) tea.Cmd {
 	switch {
+	case res.Zone == kit.ZoneForm && m.onFormPage():
+		return m.formClick(res)
 	case res.Action != "":
 		return m.run(res.Action)
 	case res.Tab != "":
@@ -265,31 +278,23 @@ func (m *model) run(action kit.ActionID) tea.Cmd {
 	}
 	switch action {
 	case actQuit, actForceQuit:
-		return tea.Quit
+		return m.leave(func() tea.Cmd { return tea.Quit })
+	case actBack:
+		if m.onFormPage() {
+			return m.formBack()
+		}
+		m.areaKey(action)
+	case actSave:
+		return m.saveForm()
 	case actMenu:
 		m.openMenu()
 	case actActions, actActionsF4:
 		m.openActions()
 	case actNext, actPrev, actLeft, actRight:
 		m.stepKey(action)
-	case actTheme:
-		m.prefs.Theme = m.themes.Step(m.prefs.Theme, 1)
-		m.restyle()
-		m.save()
-	case actLanguage:
-		if m.prefs.Language == uiprefs.LanguageGerman {
-			m.prefs.Language = uiprefs.LanguageEnglish
-		} else {
-			m.prefs.Language = uiprefs.LanguageGerman
-		}
-		if err := m.rebuildText(); err != nil {
-			m.message = &kit.Message{Kind: kit.MessageError, Text: err.Error()}
-			return nil
-		}
-		m.save()
 	case actHelp, actHelpF9:
 		m.openHelp()
-	case actStart, actCancel, actBack, actSort, actHistory, actMark, actJUnit, actStatus, actWatch, actBudget,
+	case actStart, actCancel, actSort, actHistory, actMark, actJUnit, actStatus, actWatch,
 		actCheck, actLimit, actException, actFreeze, actLower, actService:
 		m.areaKey(action)
 	case actEnter, actAdd, actRemove, actUp, actDown, actPageUp, actPageDown, actFirst, actLast:
@@ -300,6 +305,10 @@ func (m *model) run(action kit.ActionID) tea.Cmd {
 
 // setArea opens an area on its first tab; the projects are read again, as their directories change without qargus.
 func (m *model) setArea(id kit.AreaID) {
+	if m.holdUnsaved(pageName(id, m.areaOf(id).firstTab()), func() { m.setArea(id) }) {
+		return
+	}
+	m.dropResult()
 	m.area, m.zone = id, kit.ZoneTabs
 	m.tab = m.current().firstTab()
 	switch id {
@@ -326,7 +335,7 @@ func (m *model) projectsAction(action kit.ActionID) tea.Cmd {
 	case areaHosts:
 		return m.hostsAction(action)
 	}
-	if m.area != areaProjects || m.test != nil {
+	if m.area != areaProjects || m.test != nil || m.hasTabs() && m.zone != kit.ZoneRows {
 		return nil
 	}
 	switch action {
@@ -351,8 +360,6 @@ func (m *model) areaKey(action kit.ActionID) {
 		} else {
 			m.testAction(action)
 		}
-	case actBudget:
-		m.openBudget()
 	case actService:
 		m.openService()
 	default:

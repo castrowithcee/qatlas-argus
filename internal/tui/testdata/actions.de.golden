@@ -1,4 +1,4 @@
-qa╔═ Aktionen ═══════════════════════════════════════════════════════════════╗  
+◆ ╔═ Aktionen ═══════════════════════════════════════════════════════════════╗  
 > ║ / suchen…                                                                ║  
 ──║                                                                          ║──
   ║ Dieser Bildschirm                                                        ║  
@@ -18,7 +18,7 @@ Ru║   ?/F9  Hilfe               Öffnet die Hilfe mit Themen und den Tasten   
 JU║                             dieses Bildschirms.                          ║  
   ║   m     Menü                Öffnet die Liste aller Seiten.               ║  
   ║   q     Beenden             Beendet das Programm.                        ║  
-  ║ 1-9 von 11                                                               ║  
   ║                                                                          ║  
   ║ enter ausführen  / Suchen  esc/k Schließen              ↑ Hoch  ↓ Runter ║  
-n ╚══════════════════════════════════════════════════════════════════════════╝  
+  ╚══════════════════════════════════════════════════════════════════════════╝  
+n Projekt hinzufügen  g Test starten  ? Hilfe  k Aktionen  m Menü  q Beenden    

@@ -1,5 +1,5 @@
-qargus                                                  ● 1 laufen  [esc] Zurück
->  Projekte  [Tests]  Code   Hosts                                              
+◆ qargus                                                ● 1 laufen  [esc] Zurück
+>  ▦ Projekte  [◈ Tests]  ▤ Code   ◎ Hosts   ⚙ Einstellungen                    
 ────────────────────────────────────────────────────────────────────────────────
 Test:     shop › just check                                                     
 Zustand:  fehlgeschlagen · 01:35                                                
@@ -21,4 +21,4 @@ evil\abell
                                                                                 
                                                                                 
                                                                                 
-w Budget  ? Hilfe  k Aktionen  m Menü  esc Zurück  q Beenden                    
+? Hilfe  k Aktionen  m Menü  esc Zurück  q Beenden                              

@@ -1,24 +1,24 @@
-qa╔═ Actions ════════════════════════════════════════════════════════════════╗  
-> ║ / search…                                                                ║  
-──║                                                                          ║──
-  ║ This screen                                                              ║  
-  ║ > n     add              Adds a project by the path of its folder.       ║  
-> ║   g     start test       Starts a recipe of the marked project as a      ║  
-  ║                          test.                                           ║  
-  ║   d     remove           Forgets the marked project. Its files stay.     ║  
-  ║   j     JUnit pattern    Sets the pattern of the JUnit files of the      ║  
-  ║                          project.                                        ║  
-  ║   S     status command   Sets the status command of the project.         ║  
-  ║   W     automatic runs   Sets the automatic runs of the project.         ║  
+◆ qargus                                                                        
+> [▦ Projects]  ◈ Tests   ▤ Code   ◎ Hosts   ⚙ Settings                         
+──╔═ Actions ════════════════════════════════════════════════════════════════╗──
+  ║ / search…                                                                ║  
   ║                                                                          ║  
-Na║ Everywhere                                                               ║  
-Pa║   ?/F9  help             Opens the help with topics and the keys of this ║  
-Gi║                          screen.                                         ║  
-Ru║   m     menu             Opens the list of all pages.                    ║  
-JU║   q     quit             Quits the program.                              ║  
-  ║   t     switch theme     Switches to the next theme.                     ║  
-  ║   l     switch language  Switches between English and German.            ║  
+> ║ This screen                                                              ║  
+  ║ > n     add             Adds a project by the path of its folder.        ║  
+  ║   g     start test      Starts a recipe of the marked project as a test. ║  
+  ║   d     remove          Forgets the marked project. Its files stay.      ║  
+  ║   j     JUnit pattern   Sets the pattern of the JUnit files of the       ║  
+  ║                         project.                                         ║  
+  ║   S     status command  Sets the status command of the project.          ║  
+  ║   W     automatic runs  Sets the automatic runs of the project.          ║  
+Na║                                                                          ║  
+Pa║ Everywhere                                                               ║  
+Gi║   ?/F9  help            Opens the help with topics and the keys of this  ║  
+Ru║                         screen.                                          ║  
+JU║   m     menu            Opens the list of all pages.                     ║  
+  ║   q     quit            Quits the program.                               ║  
   ║                                                                          ║  
   ║ enter run  / search  esc/k close                            ↑ up  ↓ down ║  
   ╚══════════════════════════════════════════════════════════════════════════╝  
+                                                                                
 n add project  g start test  d remove project  ? help  k actions  m menu  q quit

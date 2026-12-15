@@ -1,5 +1,5 @@
-qargus                                                               ● 1 running
->  Projects  [Tests]  Code   Hosts                                              
+◆ qargus                                                             ● 1 running
+>  ▦ Projects  [◈ Tests]  ▤ Code   ◎ Hosts   ⚙ Settings                         
 ────────────────────────────────────────────────────────────────────────────────
 Budget:   8 tests at a time                                                     
 Per test: CPU no limit · memory no limit · time 15m                             
@@ -21,4 +21,4 @@ State:    failed · 01:35
 Exit:     1                                                                     
 Tests:    41 passed, 2 failed, 1 skipped                                        
 Log:      /home/example/.qatlas/argus/logs/2b3c4d5e6f7a.log                     
-enter show log  w budget  ? help  k actions  m menu  q quit                     
+enter show log  ? help  k actions  m menu  q quit                               
