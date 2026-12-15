@@ -224,6 +224,38 @@ func TestARunningTestLeavesTheOtherProjectsInReach(t *testing.T) {
 	}
 }
 
+// queuedSource is an invented source where every run waits at the place.
+type queuedSource struct {
+	*fakeHost
+	place int
+}
+
+func (s queuedSource) Position(context.Context, string) (int, error) { return s.place, nil }
+
+func TestALocalTestIsReadFromThisDeviceAfterAHostIsChosen(t *testing.T) {
+	m := newTestModel(t)
+	invent(t, m)
+	withHosts(t, m)
+	local := &fakeHost{log: []string{"first line"}}
+	m.local = queuedSource{local, 3}
+	inventRun(t, m)
+	m.test.run.State = runs.Queued
+	m.test.handle = fakeHandle{run: m.test.run}
+	useBuild1(t, m)
+	m.Update(testTickMsg{})
+	if m.test.run.Position != 3 {
+		t.Fatalf("place %d is not the one of this device", m.test.run.Position)
+	}
+	m.test.run.State = runs.Running
+	for _, line := range []string{"second line", "third line"} {
+		local.log = append(local.log, line)
+		m.Update(testTickMsg{})
+		if !slices.Equal(m.test.lines, local.log) {
+			t.Fatalf("log %q, want %q", m.test.lines, local.log)
+		}
+	}
+}
+
 // TestStartAndCancelFromProject opens a project, starts a real recipe from its recipes, cancels it with its question and
 // goes back to the recipes.
 func TestStartAndCancelFromProject(t *testing.T) {
