@@ -46,7 +46,7 @@ func hostSetup(t *testing.T) {
 
 var (
 	volatileJSON = regexp.MustCompile(`"(id|started|ended|duration_ms|log|since)":("[^"]*"|[0-9]+)`)
-	digits       = regexp.MustCompile(`[0-9a-f]{12}|[0-9]+|\s+`)
+	digits       = regexp.MustCompile(`"[0-9a-f]{12}"|[0-9a-f]{12}|[0-9]+|\s+`)
 )
 
 // mask drops what differs between two runs of the same recipe: ids, times, durations and log paths. Other
@@ -56,6 +56,16 @@ func mask(format, out string) string {
 		return volatileJSON.ReplaceAllString(out, "$1")
 	}
 	return digits.ReplaceAllString(out, " ")
+}
+
+// TestMaskHidesQuotedIDs uses ids that look like a number, which toon puts in quotes.
+func TestMaskHidesQuotedIDs(t *testing.T) {
+	want := mask("toon", "id: 2238a4b39f3c\nstate: passed")
+	for _, id := range []string{`"8883039e6626"`, `"123456789012"`} {
+		if got := mask("toon", "id: "+id+"\nstate: passed"); got != want {
+			t.Errorf("id %s: got %q, want %q", id, got, want)
+		}
+	}
 }
 
 // same runs the command locally and on the host in all formats and expects the same exit code and, apart from
