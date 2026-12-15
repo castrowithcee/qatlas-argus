@@ -237,7 +237,5 @@ func (m *model) codeWorkspace(room kit.Rect) string {
 		return m.historyWorkspace(room)
 	}
 	listRows := max(room.Height-codeHeadRows-codeDetailRows-2, 3)
-	v.list.SetFocused(true)
-	rows, _ := v.list.View(m.styles, room.Width, listRows)
-	return m.codeHead() + "\n\n" + rows + "\n\n" + m.codeDetail()
+	return m.drawList(v.list, room, m.codeHead()+"\n\n", listRows) + "\n\n" + m.codeDetail()
 }

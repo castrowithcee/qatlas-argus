@@ -228,8 +228,8 @@ func (m *model) handle(msg tea.Msg) tea.Cmd {
 		return m.hostRunMsg(msg)
 	case codeCheckedMsg:
 		m.codeChecked(msg.status)
-	case tea.MouseClickMsg:
-		return m.mouseClick(msg)
+	case tea.MouseClickMsg, tea.MouseWheelMsg:
+		return m.pointer(msg.(tea.MouseMsg))
 	}
 	return nil
 }
@@ -246,12 +246,12 @@ func (m *model) key(msg tea.KeyPressMsg) tea.Cmd {
 		return tea.Quit
 	}
 	if m.projects.dialog != nil {
-		return m.dialogKey(msg)
+		answer, _ := m.projects.dialog.Update(msg)
+		return m.dialogAnswer(answer)
 	}
 	if m.help != nil {
-		if act, ok := m.help.Update(msg); ok && (act == actBack || act == actHelp) {
-			m.help = nil
-		}
+		act, _ := m.help.Update(msg)
+		m.helpDone(act)
 		return nil
 	}
 	if m.menu != nil {
@@ -267,25 +267,6 @@ func (m *model) key(msg tea.KeyPressMsg) tea.Cmd {
 	}
 	if action, ok := m.pageKeys().Match(msg, kit.InputNavigation); ok {
 		return m.run(action)
-	}
-	return nil
-}
-
-func (m *model) click(res kit.MouseResult) tea.Cmd {
-	switch {
-	case res.Zone == kit.ZoneForm && m.onFormPage():
-		return m.formClick(res)
-	case res.Item != "" && m.area == areaOverview:
-		m.dashClick(res.Item)
-	case res.Zone == kit.ZoneRows && m.area == areaProjects:
-		m.projectsClick(res)
-	case res.Action != "":
-		return m.run(res.Action)
-	case res.Tab != "":
-		m.setPage(res.Area, res.Tab)
-		m.zone = kit.ZoneSubtabs
-	case res.Area != "":
-		m.setArea(res.Area)
 	}
 	return nil
 }

@@ -53,7 +53,7 @@ func newProjectList(m *model) (*kit.List, error) {
 		},
 		Keys: kit.ListKeys{Up: actUp, Down: actDown, PageUp: actPageUp, PageDown: actPageDown, First: actFirst, Last: actLast,
 			Left: actLeft, Right: actRight, Enter: actEnter, Back: actBack},
-		Search: kit.SearchNone, Empty: textEmptyProjects, ClickOpens: true,
+		Search: kit.SearchNone, Empty: textEmptyProjects,
 	}, m.keys, m.text)
 }
 
@@ -156,10 +156,7 @@ func (m *model) projectsWorkspace(room kit.Rect) string {
 		rows -= detailRows + 1
 		detail = "\n\n" + escapeLines(m.projectLines(o))
 	}
-	m.projects.list.SetFocused(true)
-	list, targets := m.projects.list.View(m.styles, room.Width, rows)
-	m.workTargets = kit.OffsetTargets(targets, room.X, room.Y)
-	return list + detail
+	return m.drawList(m.projects.list, room, "", rows) + detail
 }
 
 // projectsMove runs a key of the area Projects: one of the list, or one inside a page of the open project.
@@ -243,10 +240,9 @@ func (m *model) openDialog(spec kit.DialogSpec, removing string) {
 	m.projects.dialog, m.projects.removing = d, removing
 }
 
-// dialogKey gives a key to the open dialog and acts on its answer.
-func (m *model) dialogKey(msg tea.KeyPressMsg) tea.Cmd {
+// dialogAnswer acts on the answer of the open dialog; an empty one leaves it open.
+func (m *model) dialogAnswer(answer kit.ActionID) tea.Cmd {
 	pv := m.projects
-	answer, _ := pv.dialog.Update(msg)
 	if m.leaving != nil {
 		return m.leaveAnswer(answer)
 	}
@@ -280,17 +276,4 @@ func (m *model) dialogKey(msg tea.KeyPressMsg) tea.Cmd {
 		m.reloadProjects()
 	}
 	return nil
-}
-
-// drawDialog draws the dialog over the screen where it fits, else in the workspace with its keys in the footer.
-func (m *model) drawDialog(spec kit.FrameSpec, screen string) (string, []kit.Target) {
-	d := m.projects.dialog
-	if view, targets, ok := d.Overlay(m.styles, screen, m.width, m.height, kit.Rect{Width: m.width, Height: m.height}); ok {
-		return view, targets
-	}
-	spec.Footer, spec.Input, spec.Message = d.Hints(), d.Input(), nil
-	room := m.frame.Workspace(spec)
-	spec.Workspace, _ = d.View(m.styles, room.Width, room.Height)
-	view, _ := m.frame.Render(m.styles, spec)
-	return view, nil
 }

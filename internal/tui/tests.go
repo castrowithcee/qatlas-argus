@@ -253,13 +253,11 @@ func (m *model) testsWorkspace(room kit.Rect) string {
 		return head + "\n\n" + m.text.Lookup(empty)
 	}
 	listRows := max(room.Height-strings.Count(head, "\n")-1-testsDetailRows-2, 3)
-	v.list.SetFocused(true)
-	rows, _ := v.list.View(m.styles, room.Width, listRows)
 	detail := ""
 	if r, ok := m.markedRun(); ok {
 		detail = m.runHeader(r, r.Duration(v.now))
 	}
-	return head + "\n\n" + rows + "\n\n" + detail
+	return m.drawList(v.list, room, head+"\n\n", listRows) + "\n\n" + detail
 }
 
 // runHeader names a run, its state and time, its exit code and its log.
