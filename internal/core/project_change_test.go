@@ -58,7 +58,7 @@ func TestChangeProjectIsAllOrNothing(t *testing.T) {
 		t.Errorf("err %v", err)
 	}
 	got, err := s.FindProject(ctx, "shop")
-	if err != nil || got.JUnit != "" || got.StatusCommand != "" || len(got.Watch.Tags) != 0 || got.Watch.Branches[0] != "main" {
+	if err != nil || got.JUnit != "" || got.StatusCommand != "" || len(got.Watch.Rules[0].Tags) != 0 || got.Watch.Rules[0].Branches[0] != "main" {
 		t.Fatalf("a refused change left %+v, err %v", got, err)
 	}
 	if seeded, seen := seenRefs(t, s, p.ID); seeded != 1 || seen != 1 {
@@ -81,7 +81,7 @@ func TestChangeProjectKeepsTheNotedRefsUnlessAPatternIsNamed(t *testing.T) {
 		}
 	}
 	got, _ := s.FindProject(ctx, "shop")
-	if got.StatusCommand != "report" || got.JUnit != "out/*.xml" || got.Remote != "upstream" || got.Watch.Recipe != "all" || got.Watch.Interval != 90 {
+	if got.StatusCommand != "report" || got.JUnit != "out/*.xml" || got.Remote != "upstream" || got.Watch.Rules[0].Recipe != "all" || got.Watch.Interval != 90 {
 		t.Fatalf("stored %+v", got)
 	}
 	if err := s.ChangeProject(ctx, p.ID, ProjectChange{Watch: WatchChange{Branches: sp("main")}}, nothingMore); err != nil {

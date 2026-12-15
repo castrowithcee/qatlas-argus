@@ -8,8 +8,8 @@ import (
 	"github.com/castrowithcee/qatlas-argus/internal/core"
 )
 
-// Poll queries the remote of the project once (see core.Store.PollRemote) and starts the recipe the project
-// watches with, with origin poll, on the commit of every new or changed matching ref. It returns the handles of
+// Poll queries the remote of the project once (see core.Store.PollRemote) and starts, with origin
+// poll, the recipe of the first matching rule on the commit of every new or changed matching ref. It returns the handles of
 // the runs it started, which this process owns. A failing remote is stored as the message of the project, not
 // returned; the error is a failure of the store.
 func Poll(ctx context.Context, s *core.Store, project string) ([]*Handle, error) {
@@ -18,8 +18,8 @@ func Poll(ctx context.Context, s *core.Store, project string) ([]*Handle, error)
 		return nil, err
 	}
 	var started []*Handle
-	err = s.PollRemote(ctx, p.Name, func(_, commit string) error {
-		h, err := Start(ctx, s, Request{Project: p.Name, Recipe: p.Watch.Recipe, Commit: commit, Origin: OriginPoll})
+	err = s.PollRemote(ctx, p.Name, func(_, commit, recipe string) error {
+		h, err := Start(ctx, s, Request{Project: p.Name, Recipe: recipe, Commit: commit, Origin: OriginPoll})
 		if err != nil {
 			if errors.Is(err, ErrNoRecipe) {
 				return fmt.Errorf("%w: %v", core.ErrInvalid, err)

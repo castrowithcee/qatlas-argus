@@ -1,6 +1,7 @@
 # watch: a service that watches a project starts exactly one run for a new commit of a watched branch and one for
 # a new watched tag, both with the origin poll, and starts nothing for the state it first sees or after a
-# restart. The remote is a local bare repository. The interval is shortened for the test only. Skipped outside
+# restart. With two rules a new commit on task/* and one on main start each their own recipe, also where both rules
+# match. The remote is a local bare repository. The interval is shortened for the test only. Skipped outside
 # Linux, where the service does not run.
 section_watch() {
 	case $(uname -s) in
@@ -51,8 +52,31 @@ section_watch() {
 	watch_start
 	sleep $((1 * ${TEST_TIME_SCALE:-1}))
 	[ "$(watch_runs)" -eq 2 ] || fail "a restart of the service started a run again: $(watch_history)"
+	watch_rules
 	watch_stop
 	unset QARGUS_DATA_DIR
+}
+
+# watch_rules gives the project a fast recipe for task/* before the one for every branch, while the service runs.
+watch_rules() {
+	out=$("$qargus" --output json project set watch-demo --watch-rule 'branches=task/* recipe=fast' --watch-rule 'branches=* recipe=show') ||
+		fail "project set --watch-rule"
+	case $out in *'"watch_rules":[{"branches":["task/*"],"recipe":"fast"},{"branches":["*"],"recipe":"show"}]'*) ;; *) fail "project set --watch-rule: $out" ;; esac
+	sleep $((1 * ${TEST_TIME_SCALE:-1}))
+	[ "$(watch_runs)" -eq 2 ] || fail "new rules started a run for a known commit: $(watch_history)"
+	git -C "$clone" checkout -q -b task/1
+	printf 'show:\n\t@echo third\n\nfast:\n\t@echo fast\n' >"$clone/Makefile"
+	git -C "$clone" $git_user commit -q -a -m "third" || fail "git commit on task/1"
+	git -C "$clone" push -q origin task/1 || fail "git push of task/1"
+	watch_wait 3 "the new commit on task/1"
+	case $(watch_history | head -n 1) in *'"recipe":"fast"'*) ;; *) fail "task/1 did not start fast: $(watch_history)" ;; esac
+	git -C "$clone" checkout -q main
+	git -C "$clone" $git_user commit -q --allow-empty -m "fourth" || fail "git commit on main"
+	git -C "$clone" push -q origin main || fail "git push of main"
+	watch_wait 4 "the new commit on main"
+	case $(watch_history | head -n 1) in *'"recipe":"show"'*) ;; *) fail "main did not start show: $(watch_history)" ;; esac
+	sleep $((1 * ${TEST_TIME_SCALE:-1}))
+	[ "$(watch_runs)" -eq 4 ] || fail "expected one run for each commit: $(watch_history)"
 }
 
 # watch_history prints the runs of the project as JSON, one run per line.
@@ -74,9 +98,9 @@ watch_wait() {
 	done
 }
 
-# watch_start runs the service in the background, with queries every 200 ms, and waits for its socket.
+# watch_start runs the service, of the program $1 or this version, in the background, with queries every 200 ms, and waits for its socket.
 watch_start() {
-	QARGUS_TEST_WATCH_INTERVAL=200 XDG_RUNTIME_DIR=$watch_run "$qargus" serve >/dev/null 2>>"$work/watch-serve.err" &
+	QARGUS_TEST_WATCH_INTERVAL=200 XDG_RUNTIME_DIR=$watch_run "${1:-$qargus}" serve >/dev/null 2>>"$work/watch-serve.err" &
 	watch_pid=$!
 	i=0
 	until [ -S "$watch_run/qatlas-argus/serve.sock" ]; do

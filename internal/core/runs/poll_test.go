@@ -104,6 +104,29 @@ func TestPollNotesFirstStateAndStartsOnNewCommits(t *testing.T) {
 	}
 }
 
+// TestPollStartsTheRecipeOfTheFirstRule pushes a branch that two rules match, and one commit to two branches of
+// different rules.
+func TestPollStartsTheRecipeOfTheFirstRule(t *testing.T) {
+	r := pollSetup(t)
+	rules := []core.WatchRule{{Branches: []string{"task/*"}, Recipe: "fast"}, {Branches: []string{"*"}, Recipe: "full"}}
+	if _, err := r.s.SetWatch(context.Background(), "shop", core.WatchChange{Rules: &rules}); err != nil {
+		t.Fatal(err)
+	}
+	r.poll(t)
+	testgit.Commit(t, r.work, "two", map[string]string{"Makefile": "fast:\n\t@echo ok\nfull:\n\t@echo ok\n"})
+	r.push(t, "main:refs/heads/task/1")
+	got := r.poll(t)
+	wantOne(t, got, testgit.Head(t, r.work))
+	if got[0].Recipe != "fast" {
+		t.Fatalf("task/1 started %s", got[0].Recipe)
+	}
+	testgit.Commit(t, r.work, "three", map[string]string{"a.txt": "a"})
+	r.push(t, "main", "main:refs/heads/other", "main:refs/heads/task/1")
+	if got = r.poll(t); len(got) != 2 || got[0].Recipe != "full" || got[1].Recipe != "fast" {
+		t.Fatalf("one commit on main, other and task/1 started %+v", got)
+	}
+}
+
 func TestPollAnnotatedTagRunsOnTheCommit(t *testing.T) {
 	r := pollSetup(t)
 	r.poll(t)
@@ -207,7 +230,7 @@ func TestPollStoppedDuringTheStartTriesTheCommitAgain(t *testing.T) {
 			ctx, cancel := context.WithCancel(context.Background())
 			defer cancel()
 			calls := 0
-			_ = r.s.PollRemote(ctx, "shop", func(_, _ string) error {
+			_ = r.s.PollRemote(ctx, "shop", func(_, _, _ string) error {
 				calls++
 				cancel()
 				return cause

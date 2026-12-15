@@ -123,8 +123,8 @@ func (s *Store) seed(ctx context.Context, p Project, matched map[string]string) 
 }
 
 // PollRemote asks the remote of the named project for its branches and tags once and calls start for the
-// commit of every matching ref that is new or changed since the last query (a force-push counts), at most once
-// per commit in one query. The first query after the patterns were set only notes the refs. A failure of the
+// commit of every matching ref that is new or changed since the last query (a force-push counts), with the recipe
+// of the first rule that matches the ref, and at most once per commit and recipe in one query. The first query after the patterns were set only notes the refs. A failure of the
 // remote, or of start, is stored as the message of the project and does not stop the query; PollRemote returns
 // an error only when the store fails. The next successful query clears the message.
 //
@@ -132,7 +132,7 @@ func (s *Store) seed(ctx context.Context, p Project, matched map[string]string) 
 // A start that fails with ErrInvalid keeps the note, since the same commit would fail again. Any other failure,
 // such as a fetch that broke off, and any failure after ctx ended take the note back so that the next query
 // tries again.
-func (s *Store) PollRemote(ctx context.Context, name string, start func(ref, commit string) error) error {
+func (s *Store) PollRemote(ctx context.Context, name string, start func(ref, commit, recipe string) error) error {
 	p, err := s.FindProject(ctx, name)
 	if err != nil || !p.Watch.On() {
 		return err
@@ -143,7 +143,7 @@ func (s *Store) PollRemote(ctx context.Context, name string, start func(ref, com
 	}
 	matched := map[string]string{}
 	for ref, id := range refs {
-		if p.Watch.WatchesRef(ref) {
+		if _, ok := p.Watch.RuleFor(ref); ok {
 			matched[ref] = id
 		}
 	}
@@ -186,19 +186,20 @@ func (s *Store) settle(ctx context.Context, p Project, matched, seen map[string]
 
 // startChanged notes each changed ref and calls start for its commit; it returns what failed.
 func (s *Store) startChanged(ctx context.Context, p Project, changed []string, matched, seen map[string]string,
-	start func(ref, commit string) error) ([]string, error) {
+	start func(ref, commit, recipe string) error) ([]string, error) {
 	var failures []string
-	started := map[string]bool{}
+	started := map[[2]string]bool{}
 	for _, ref := range changed {
 		id := matched[ref]
 		if err := s.noteRef(ctx, p, ref, id); err != nil {
 			return nil, err
 		}
-		if started[id] {
+		rule, _ := p.Watch.RuleFor(ref)
+		if started[[2]string{id, rule.Recipe}] {
 			continue
 		}
-		started[id] = true
-		if serr := start(ref, id); serr != nil {
+		started[[2]string{id, rule.Recipe}] = true
+		if serr := start(ref, id, rule.Recipe); serr != nil {
 			failures = append(failures, fmt.Sprintf("cannot start a run for %s: %v", ref, serr))
 			// A git that the end of ctx killed can look like an invalid request.
 			if ctx.Err() != nil || !errors.Is(serr, ErrInvalid) {
