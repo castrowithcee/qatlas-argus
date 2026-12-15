@@ -170,6 +170,9 @@ func (m *model) testsMsg() tea.Cmd {
 		m.reloadTests()
 		return tea.Batch(testsTick(), m.sourceRefresh())
 	}
+	if m.host == "" {
+		m.countLocal()
+	}
 	return testsTick()
 }
 

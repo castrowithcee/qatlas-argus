@@ -12,7 +12,6 @@ const (
 	textAreaHosts             kit.TextID = "argus.area.hosts"
 	textEmptyHosts            kit.TextID = "argus.empty.hosts"
 	textEmptyHostRuns         kit.TextID = "argus.empty.hostruns"
-	textKeyHosts              kit.TextID = "argus.key.hosts"
 	textHintUse               kit.TextID = "argus.hint.use"
 	textHintAddHost           kit.TextID = "argus.hint.addhost"
 	textHintRemoveHost        kit.TextID = "argus.hint.removehost"
@@ -54,7 +53,6 @@ func hostListTexts(lang i18n.Lang) map[kit.TextID]string {
 			textAreaHosts:       "Hosts",
 			textEmptyHosts:      "Noch keine Hosts. Mit {new} trägst du einen ein.",
 			textEmptyHostRuns:   "Auf diesem Host läuft und wartet kein Test.\nStarte einen mit {test.start}.",
-			textKeyHosts:        "Hosts öffnen",
 			textHintUse:         "Host verwenden",
 			textHintAddHost:     "Host eintragen",
 			textHintRemoveHost:  "Host entfernen",
@@ -76,7 +74,6 @@ func hostListTexts(lang i18n.Lang) map[kit.TextID]string {
 		textAreaHosts:       "Hosts",
 		textEmptyHosts:      "No hosts yet. Press {new} to add one.",
 		textEmptyHostRuns:   "No test is running or waiting on this host.\nStart one with {test.start}.",
-		textKeyHosts:        "open hosts",
 		textHintUse:         "use host",
 		textHintAddHost:     "add host",
 		textHintRemoveHost:  "remove host",

@@ -1,4 +1,4 @@
-qargus                                        theme: terminal  language: english
+qargus                                                                          
 >  Projects   Tests   Code  [Hosts]                                             
 ────────────────────────────────────────────────────────────────────────────────
   NAME     ADDRESS  STATE        VERSION  RUNNING  WAITING                      
@@ -21,4 +21,4 @@ Service:  set up, running, process 4242, version 9.9.9, tests: 2
 Linger:   off, runs only while you are logged in. To keep it running:           
           loginctl enable-linger                                                
                                                                                 
-t switch theme  ? help  q quit  enter use host  n add host  D service           
+m menu  t switch theme  ? help  q quit  enter use host  n add host  D service   

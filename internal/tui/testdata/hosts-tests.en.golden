@@ -1,4 +1,4 @@
-qargus                                        theme: terminal  language: english
+qargus                                    host: build1  ● 1 running  ● 1 waiting
 >  Projects  [Tests]  Code   Hosts                                              
 ────────────────────────────────────────────────────────────────────────────────
 Source:   build1                                                                
@@ -21,4 +21,4 @@ State:    running · 01:00
 Log:                                                                            
                                                                                 
                                                                                 
-t switch theme  ? help  q quit  g start test  x cancel test  enter show log     
+m menu  ? help  q quit  g start test  x cancel test  enter show log             

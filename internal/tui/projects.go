@@ -187,7 +187,7 @@ func (m *model) openRemove() {
 }
 
 func (m *model) openDialog(spec kit.DialogSpec, removing string) {
-	d, err := kit.NewDialog(spec, m.keys, m.text)
+	d, err := kit.NewDialog(spec, m.pageKeys(), m.text)
 	if err != nil {
 		m.fail(err)
 		return

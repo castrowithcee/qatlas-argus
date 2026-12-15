@@ -1,5 +1,5 @@
-qargus                                        theme: terminal  language: english
->  Projects   Tests  [Code]                                                     
+qargus                                                                          
+>  Projects   Tests  [Code]  Hosts                                              
 ────────────────────────────────────────────────────────────────────────────────
 Project:  shop                                                                  
 History:  3 commits recorded                                                    
@@ -21,4 +21,4 @@ Total:    lines +1, code +0, comment +0, blank +0
                                                                                 
                                                                                 
                                                                                 
-t switch theme  ? help  q quit  a check  h history  b compare base              
+m menu  t switch theme  ? help  q quit  a check  h history  b compare base      

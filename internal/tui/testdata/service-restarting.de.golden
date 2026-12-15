@@ -1,4 +1,4 @@
-qargus                                         Thema: terminal  Sprache: deutsch
+qargus                                                                          
 >  Projekte   Tests   Code  [Hosts]                                             
 ────────────────────────────────────────────────────────────────────────────────
   NAME     ADRESSE  ZUSTAND         VERSION  LAUFEND  WARTEND                   
@@ -21,4 +21,4 @@ Dienst:   eingerichtet, läuft, Prozess 4242, Version 9.9.9, Tests: 2
           Nach einem Update: startet neu, sobald seine Tests fertig sind        
 Linger:   aus, läuft nur während einer Anmeldung. Dauerhaft mit:                
           loginctl enable-linger                                                
-? Hilfe  q Beenden  enter Host verwenden  n Host eintragen  D Dienst            
+m Menü  ? Hilfe  q Beenden  enter Host verwenden  n Host eintragen  D Dienst    

@@ -50,21 +50,6 @@ func TestFramePassesChecks(t *testing.T) {
 	}
 }
 
-func TestAreasOpenByDigitAndStep(t *testing.T) {
-	m := newTestModel(t)
-	press(m, "3")
-	if m.area != "code" {
-		t.Fatalf("area %q after 3", m.area)
-	}
-	m.Update(tea.KeyPressMsg{Code: tea.KeyRight})
-	if m.area != "projects" {
-		t.Fatalf("area %q after right from the last", m.area)
-	}
-	if !strings.Contains(m.view, "No projects yet.") {
-		t.Fatalf("the empty view is missing:\n%s", m.view)
-	}
-}
-
 func TestSettingsAreKeptPerDevice(t *testing.T) {
 	dir := t.TempDir()
 	m, err := newModel(dir, kit.ProfileNone, kit.CharsetUnicode)

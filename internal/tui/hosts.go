@@ -124,6 +124,13 @@ func (m *model) reloadHosts() {
 		return
 	}
 	v.hosts = hosts
+	m.countLocal()
+	m.fillHosts()
+}
+
+// countLocal reads how many tests of this device run and wait.
+func (m *model) countLocal() {
+	v := m.hosts
 	v.local = hostStatus{checked: true, reachable: true}
 	ctx := context.Background()
 	if active, err := m.local.Active(ctx); err == nil {
@@ -136,8 +143,6 @@ func (m *model) reloadHosts() {
 			}
 		}
 	}
-	m.syncAreas()
-	m.fillHosts()
 }
 
 // fillHosts shows the this device and the hosts in the list.

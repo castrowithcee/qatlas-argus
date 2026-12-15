@@ -1,0 +1,24 @@
+qargus                                                  ● 1 running  ● 1 waiting
+> [Projects]  Tests   Code   Hosts                                              
+────────────────────────────────────────────────────────────────────────────────
+  No projects yet. Press n to add one.                                          
+                                                                                
+                                                                                
+        ╔═ All areas ══════════════════════════════════════════════════╗        
+        ║   PLACE                                                      ║        
+        ║   ────────                                                   ║        
+        ║ > Projects                                                   ║        
+        ║   Tests                                                      ║        
+        ║   Code                                                       ║        
+        ║   Hosts                                                      ║        
+        ║                                                              ║        
+        ║                                                              ║        
+        ║ enter choose  esc back                          ↑ up  ↓ down ║        
+        ╚══════════════════════════════════════════════════════════════╝        
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+m menu  ? help  q quit  n add project  d remove project  g start test           

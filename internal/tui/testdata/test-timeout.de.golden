@@ -1,5 +1,5 @@
-qargus                                         Thema: terminal  Sprache: deutsch
-> [Projekte]  Tests   Code                                                      
+qargus                                                              [esc] Zurück
+> [Projekte]  Tests   Code   Hosts                                              
 ────────────────────────────────────────────────────────────────────────────────
 Test:     shop › just check                                                     
 Zustand:  fehlgeschlagen · 00:08                                                
@@ -21,4 +21,4 @@ Noch keine Ausgabe.
                                                                                 
                                                                                 
                                                                                 
-t Thema wechseln  l Sprache wechseln  ? Hilfe  q Beenden  esc Zurück            
+m Menü  t Thema wechseln  l Sprache wechseln  ? Hilfe  q Beenden  esc Zurück    

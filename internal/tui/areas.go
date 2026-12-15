@@ -5,33 +5,23 @@ import kit "github.com/castrowithcee/qatlas-kit/tui"
 // areaProjects is the ID of the area Projects.
 const areaProjects kit.AreaID = "projects"
 
-// mainTab is the only tab of every area until the areas get views of their own.
-const mainTab kit.TabID = "main"
-
-// area is an area of the interface with the text its empty view shows.
+// area is an area of the interface. An area without tabs is one page; with tabs, each tab is a page of its own.
 type area struct {
 	kit.Area
+	// empty is the text the page shows where it draws nothing.
 	empty kit.TextID
+	// work draws the open page into room, reading m.tab for the tab of an area with tabs; nil shows empty.
+	work func(m *model, room kit.Rect) string
 }
 
-func one(id kit.AreaID, title, empty kit.TextID) area {
-	return area{Area: kit.Area{ID: id, Title: title, Tabs: []kit.Tab{{ID: mainTab, Title: title}}}, empty: empty}
-}
-
+// areas are the areas of the interface in the order of the tab line. A new page is a new entry here, with its
+// actions in keypages.go.
 func areas() []area {
 	return []area{
-		one(areaProjects, textAreaProjects, textEmptyProjects),
-		one(areaTests, textAreaTests, textEmptyTests),
-		one(areaCode, textAreaCode, textEmptyCode),
-	}
-}
-
-// syncAreas shows the area Hosts once a host is registered, and while it is open. Without hosts the interface
-// has the areas it always had; the key for hosts opens the area.
-func (m *model) syncAreas() {
-	m.areas = areas()
-	if len(m.hosts.hosts) > 0 || m.area == areaHosts {
-		m.areas = append(m.areas, one(areaHosts, textAreaHosts, textEmptyHosts))
+		{Area: kit.Area{ID: areaProjects, Title: textAreaProjects}, empty: textEmptyProjects, work: (*model).projectsWorkspace},
+		{Area: kit.Area{ID: areaTests, Title: textAreaTests}, empty: textEmptyTests, work: (*model).testsWorkspace},
+		{Area: kit.Area{ID: areaCode, Title: textAreaCode}, empty: textEmptyCode, work: (*model).codeWorkspace},
+		{Area: kit.Area{ID: areaHosts, Title: textAreaHosts}, empty: textEmptyHosts, work: (*model).hostsWorkspace},
 	}
 }
 
@@ -42,3 +32,31 @@ func kitAreas(as []area) []kit.Area {
 	}
 	return out
 }
+
+// pageName names a page for the key table: the area, and the tab of an area with tabs.
+func pageName(a kit.AreaID, t kit.TabID) string {
+	if t == "" {
+		return string(a)
+	}
+	return string(a) + "/" + string(t)
+}
+
+// pages names every page of as.
+func pages(as []area) []string {
+	var out []string
+	for _, a := range as {
+		if len(a.Tabs) == 0 {
+			out = append(out, pageName(a.ID, ""))
+		}
+		for _, t := range a.Tabs {
+			out = append(out, pageName(a.ID, t.ID))
+		}
+	}
+	return out
+}
+
+// page is the open page.
+func (m *model) page() string { return pageName(m.area, m.tab) }
+
+// pageKeys is the key table as the open page sees it.
+func (m *model) pageKeys() *kit.Keymap { return m.keys.Page(m.page()) }

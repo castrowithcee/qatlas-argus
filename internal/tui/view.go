@@ -58,6 +58,7 @@ func (m *model) footerHints() []kit.Hint {
 	hints := []kit.Hint{
 		{Action: actLeft, Label: textHintStep, Kind: kit.HintNavigation},
 		{Action: actRight, Label: textHintStep, Kind: kit.HintNavigation},
+		{Action: actMenu, Label: kit.TextKeyMenu, Priority: 2},
 		{Action: actTheme, Label: textKeyTheme, Priority: 2},
 		{Action: actLanguage, Label: textKeyLanguage, Priority: 2},
 		{Action: actHelp, Label: kit.TextKeyHelp, Kind: kit.HintAlways},
@@ -105,19 +106,12 @@ func (m *model) footerHints() []kit.Hint {
 }
 
 func (m *model) frameSpec() kit.FrameSpec {
-	// A mark is a click target of the switch it names.
-	mark := func(id kit.TextID, value string, action kit.ActionID) kit.StatusMark {
-		return kit.StatusMark{Text: m.text.Lookup(id, value), Short: []string{value}, Action: action}
-	}
 	return kit.FrameSpec{
 		Width: m.width, Height: m.height, FooterRows: m.prefs.FooterRows,
 		Product: m.text.Lookup(textProduct),
-		Status: []kit.StatusMark{
-			mark(textStatusTheme, m.prefs.Theme, actTheme),
-			mark(textStatusLanguage, m.prefs.Language, actLanguage),
-		},
-		Areas: kitAreas(m.areas), ActiveArea: m.area, ActiveTab: mainTab,
-		Focus: kit.ZoneTabs, Input: kit.InputNavigation,
+		Status:  m.headerMarks(), Back: m.backHint(),
+		Areas: kitAreas(m.areas), ActiveArea: m.area, ActiveTab: m.tab,
+		Focus: m.zone, Input: kit.InputNavigation,
 		Message: m.message, Footer: m.footerHints(),
 	}
 }
@@ -130,17 +124,12 @@ func (m *model) refresh() {
 		m.mouse = kit.NewMouseMap(nil, false)
 		return
 	}
+	// The frame names only the keys that act on the open page.
+	m.frame = kit.NewFrame(m.pageKeys(), m.text)
 	spec := m.frameSpec()
 	spec.Workspace = strings.Join([]string{"", m.text.Lookup(m.current().empty)}, "\n")
-	switch m.area {
-	case areaProjects:
-		spec.Workspace = m.projectsWorkspace(m.frame.Workspace(spec))
-	case areaCode:
-		spec.Workspace = m.codeWorkspace(m.frame.Workspace(spec))
-	case areaTests:
-		spec.Workspace = m.testsWorkspace(m.frame.Workspace(spec))
-	case areaHosts:
-		spec.Workspace = m.hostsWorkspace(m.frame.Workspace(spec))
+	if work := m.current().work; work != nil {
+		spec.Workspace = work(m, m.frame.Workspace(spec))
 	}
 	view, targets := m.frame.Render(m.styles, spec)
 	switch {
@@ -148,6 +137,8 @@ func (m *model) refresh() {
 		view, targets = m.drawHelp(spec, view)
 	case m.projects.dialog != nil:
 		view, targets = m.drawDialog(spec, view)
+	case m.menu != nil:
+		view, targets = m.drawMenu(spec, view)
 	}
 	m.view = m.styles.Paint(view, m.width, m.height)
 	m.mouse = kit.NewMouseMap(targets, m.prefs.MouseEnabled)

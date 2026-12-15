@@ -1,5 +1,5 @@
-qargus                                         Thema: terminal  Sprache: deutsch
-> [Projekte]  Tests   Code                                                      
+qargus                                                              [esc] Zurück
+> [Projekte]  Tests   Code   Hosts                                              
 ────────────────────────────────────────────────────────────────────────────────
 Test:     shop › just check                                                     
 Zustand:  läuft · 01:12                                                         
@@ -21,4 +21,4 @@ evil\abe║ ⚠ Den Test "check" abbrechen?                                ║
                                                                                 
                                                                                 
                                                                                 
-t Thema wechseln  l Sprache wechseln  ? Hilfe  q Beenden  x Test abbrechen      
+m Menü  t Thema wechseln  ? Hilfe  q Beenden  x Test abbrechen                  

@@ -1,5 +1,5 @@
-qargus                                        theme: terminal  language: english
-> [Projects]  Tests   Code                                                      
+qargus                                                                [esc] back
+> [Projects]  Tests   Code   Hosts                                              
 ────────────────────────────────────────────────────────────────────────────────
 Test:     shop › just check                                                     
 State:    failed · 00:08                                                        
@@ -21,4 +21,4 @@ No output yet.
                                                                                 
                                                                                 
                                                                                 
-t switch theme  l switch language  ? help  q quit  esc back      ←/→ change area
+m menu  t switch theme  l switch language  ? help  q quit  esc back             

@@ -1,5 +1,5 @@
-qargus                                        theme: terminal  language: english
->  Projects   Tests  [Code]                                                     
+qargus                                                                [esc] back
+>  Projects   Tests  [Code]  Hosts                                              
 ────────────────────────────────────────────────────────────────────────────────
 Project:  shop                                                                  
 Check:    1 violations, 1 notices                                               
@@ -21,4 +21,4 @@ Notice:   the exception for gone.go (lines-code) matches no file or function any
                                                                                 
                                                                                 
                                                                                 
-t switch theme  ? help  q quit  esc back  v limit  p exception                  
+m menu  t switch theme  ? help  q quit  esc back  v limit  p exception          

@@ -52,7 +52,7 @@ func TestGoldenTests(t *testing.T) {
 		if err := m.rebuildText(); err != nil {
 			t.Fatal(err)
 		}
-		press(m, "2")
+		openArea(m, areaTests)
 		fixBudget(m)
 		checkGolden(t, "tests-empty."+lang.code+".golden", m)
 		inventRuns(m)
@@ -95,7 +95,7 @@ func TestTestsReadRunsAndLogFromTheStore(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	press(m, "2")
+	openArea(m, areaTests)
 	if len(m.tests.runs) != 1 || m.tests.running != 0 {
 		t.Fatalf("runs %+v", m.tests.runs)
 	}

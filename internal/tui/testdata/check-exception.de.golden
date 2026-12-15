@@ -1,5 +1,5 @@
-qargus                                         Thema: terminal  Sprache: deutsch
->  Projekte   Tests  [Code]                                                     
+qargus                                                              [esc] Zurück
+>  Projekte   Tests  [Code]  Hosts                                              
 ────────────────────────────────────────────────────────────────────────────────
 Projekt:   shop                                                                 
 Prüfung:  1 Verstöße, 1 Hinweise                                                
@@ -21,4 +21,4 @@ Hinweis:  Ausnahme für gone.go (lines-code) trifft keine Datei oder Funktion me
                                                                                 
                                                                                 
                                                                                 
-t Thema wechseln  ? Hilfe  q Beenden  esc Zurück  v Grenzwert  p Ausnahme       
+m Menü  ? Hilfe  q Beenden  esc Zurück  v Grenzwert  p Ausnahme                 
