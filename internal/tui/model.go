@@ -37,6 +37,7 @@ type model struct {
 	code     *codeView
 	dash     *dashView
 	prefs    uiprefs.Prefs
+	upd      updateView
 	schema   uiprefs.Schema
 	// form is the open form of a settings page; leaving is what waits for the answer to the question about its
 	// unsaved changes; workTargets are the click targets of the work area.
@@ -97,7 +98,7 @@ func newModel(dir string, profile kit.ColorProfile, charset kit.CharsetMode) (*m
 		return nil, err
 	}
 	m := &model{dir: dir, store: store, source: localSource{store}, local: localSource{store}, probe: probeHost, connect: newRemoteSource, standard: runs.DefaultBudget,
-		hosts: &hostsView{status: map[string]hostStatus{}}, projects: &projectsView{recipes: map[string]core.Recipes{}}, code: &codeView{sortBy: 1, hist: &historyView{}, check: &checkView{}}, tests: &testsView{}, dash: newDashView(store), prefs: prefs, schema: schema, areas: as, themes: themes, keys: keys, profile: profile,
+		hosts: &hostsView{status: map[string]hostStatus{}}, projects: &projectsView{recipes: map[string]core.Recipes{}}, code: &codeView{sortBy: 1, hist: &historyView{}, check: &checkView{}}, tests: &testsView{}, dash: newDashView(store), prefs: prefs, upd: newUpdateView(), schema: schema, areas: as, themes: themes, keys: keys, profile: profile,
 		charset: charset, area: kit.AreaID(prefs.Start), zone: kit.ZoneTabs}
 	m.tab = m.current().firstTab()
 	if err := m.rebuildText(); err != nil {
@@ -159,8 +160,9 @@ func (m *model) rebuildText() error {
 	return nil
 }
 
-// close ends a running test and a code check and releases the database.
+// close waits for an installation, ends a running test and a code check and releases the database.
 func (m *model) close() error {
+	m.closeUpdate()
 	m.dash.stop()
 	m.stopTest()
 	m.leaveHostRuns()
@@ -178,7 +180,7 @@ func (m *model) restyle() {
 }
 
 func (m *model) Init() tea.Cmd {
-	cmds := []tea.Cmd{testsTick(), hostsTick(), m.probeHosts()}
+	cmds := []tea.Cmd{testsTick(), hostsTick(), m.probeHosts(), m.updateStart()}
 	if m.showsService() {
 		cmds = append(cmds, m.readService())
 	}
@@ -235,6 +237,8 @@ func (m *model) handle(msg tea.Msg) tea.Cmd {
 		m.codeChecked(msg.status)
 	case tea.MouseClickMsg, tea.MouseWheelMsg:
 		return m.pointer(msg.(tea.MouseMsg))
+	default:
+		return m.updateMsg(msg)
 	}
 	return nil
 }
@@ -309,6 +313,8 @@ func (m *model) run(action kit.ActionID) tea.Cmd {
 		m.openHelp()
 	case actCommand:
 		m.openCommands()
+	case actUpdate:
+		return m.updateAction()
 	case actStart, actCancel, actSort, actHistory, actMark, actCheck, actException, actFreeze, actLower, actService:
 		return m.areaKey(action)
 	case actEnter, actAdd, actRemove, actUp, actDown, actPageUp, actPageDown, actFirst, actLast:

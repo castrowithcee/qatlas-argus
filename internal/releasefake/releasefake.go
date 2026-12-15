@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"golang.org/x/crypto/ssh"
@@ -38,6 +39,7 @@ type Server struct {
 	srv      *httptest.Server
 	releases []rel
 	blobs    map[string][]byte
+	requests atomic.Int64
 }
 
 // fatal adapts the log to the testing.TB that the kit's test helpers take, for use outside a test.
@@ -88,10 +90,14 @@ func New(t testing.TB, signer ssh.Signer, program []byte, tags ...string) *Serve
 // API is the repository API base to give the self-update.
 func (s *Server) API() string { return s.srv.URL + repoPath }
 
+// Requests is how many requests the server has received, so a test can prove that none was sent.
+func (s *Server) Requests() int { return int(s.requests.Load()) }
+
 // Close stops the server.
 func (s *Server) Close() { s.srv.Close() }
 
 func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
+	s.requests.Add(1)
 	path := r.URL.Path
 	switch {
 	case path == repoPath+"/releases":

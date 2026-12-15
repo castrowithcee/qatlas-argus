@@ -10,11 +10,12 @@ import (
 
 	"github.com/castrowithcee/qatlas-argus/internal/core"
 	"github.com/castrowithcee/qatlas-argus/internal/daemon"
+	"github.com/castrowithcee/qatlas-argus/internal/upgrade"
 )
 
 // Run opens the interface on out and returns when the person quits. The caller makes sure input and output
-// are a terminal.
-func Run(out io.Writer, environ []string) error {
+// are a terminal. updater looks for releases and installs one; nil leaves the interface without an update.
+func Run(out io.Writer, environ []string, updater *upgrade.Updater) error {
 	dir, err := core.DataDir()
 	if err != nil {
 		return err
@@ -23,6 +24,7 @@ func Run(out io.Writer, environ []string) error {
 	if err != nil {
 		return err
 	}
+	m.upd.updater = updater
 	// A system without the service leaves it out of the interface.
 	if d, err := daemon.New(daemon.Host{}); err == nil {
 		m.hosts.service.ops = d

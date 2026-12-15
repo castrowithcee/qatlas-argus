@@ -1,13 +1,10 @@
 package cli
 
 import (
-	"context"
 	"errors"
 	"fmt"
 	"io"
 	"os"
-	"path/filepath"
-	"runtime"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -20,14 +17,11 @@ import (
 
 	"github.com/castrowithcee/qatlas-argus/internal/daemon"
 	"github.com/castrowithcee/qatlas-argus/internal/release"
+	"github.com/castrowithcee/qatlas-argus/internal/upgrade"
 )
 
-// minimumVersion is the oldest release that can be installed.
-const minimumVersion = "v0.1.0"
-
-// migrateCommand is the arguments' second word of the transition step. Every older installation calls the new
-// program with "update migrate <previous version>", so it never changes.
-const migrateCommand = "migrate"
+// migrateCommand is the word of the transition step; see upgrade.MigrateCommand.
+const migrateCommand = upgrade.MigrateCommand
 
 // selfUpdateHost is everything the self-update takes from the machine. Production code never changes it; tests
 // replace it so that no real release server, key or installed file is involved.
@@ -37,44 +31,10 @@ var selfUpdateHost = struct {
 	executable func() (string, error)
 }{release.API, release.TrustedKeys, os.Executable}
 
-func newUpdateClient() (*selfupdate.Client, error) {
-	exe, err := selfUpdateHost.executable()
-	if err != nil {
-		return nil, fmt.Errorf("cannot find the running program: %w", err)
-	}
-	if resolved, err := filepath.EvalSymlinks(exe); err == nil {
-		exe = resolved
-	}
-	return &selfupdate.Client{
-		RepositoryAPI:  strings.TrimRight(selfUpdateHost.api(), "/"),
-		CurrentVersion: version,
-		MinimumVersion: minimumVersion,
-		ArchiveName:    release.ArchiveName,
-		UserAgent:      release.Program + "/" + version,
-		Namespace:      release.Namespace,
-		SignatureAsset: release.SignatureAsset,
-		TrustedKeys:    selfUpdateHost.keys(),
-		ProgramName:    release.Program,
-		Companions:     manpageCompanions(exe),
-		Executable:     exe,
-		// The kit runs this step in the new program after every install, with the previous version appended.
-		TransitionArgs: []string{"update", migrateCommand},
-		// shortcut: no stored state needs checking yet, so an older release is accepted as it is; check the
-		// state the older program has to read here once a release changes stored state incompatibly.
-		ValidateRollback: func(context.Context, *selfupdate.Prepared) error { return nil },
-	}, nil
-}
-
-// manpageCompanions is the manpage of the release, installed beside the program where the installer put it:
-// <prefix>/bin/qargus and <prefix>/share/man/man1. Windows archives carry none, and a program outside a bin
-// folder has no known manpage place.
-func manpageCompanions(exe string) []selfupdate.Companion {
-	bin := filepath.Dir(exe)
-	if runtime.GOOS == "windows" || filepath.Base(bin) != "bin" {
-		return nil
-	}
-	man := filepath.Join(filepath.Dir(bin), "share", "man", "man1", filepath.Base(release.ManEntry))
-	return []selfupdate.Companion{{Entry: release.ManEntry, Path: man}}
+// NewUpdater is the updater of the running program, which the terminal interface shares with the command update.
+func NewUpdater() (*upgrade.Updater, error) {
+	return upgrade.New(upgrade.Config{Version: version, API: selfUpdateHost.api, Keys: selfUpdateHost.keys,
+		Executable: selfUpdateHost.executable, Daemon: daemonHost})
 }
 
 // cleanupLeftovers removes the program a Windows update moved aside; the running program could not delete it.
@@ -117,7 +77,7 @@ func newUpdateCommand(program *cobracli.Program) *cobra.Command {
 }
 
 func runUpdate(c *cobra.Command, program *cobracli.Program, gate *cobracli.Gate, tag string, check bool) error {
-	updater, err := newUpdateClient()
+	updater, err := NewUpdater()
 	if err != nil {
 		return updateFailure(err)
 	}
@@ -171,31 +131,23 @@ func updateQuestion(q selfupdate.Consequences) string {
 	return b.String()
 }
 
-func installUpdate(c *cobra.Command, program *cobracli.Program, updater *selfupdate.Client, target selfupdate.Target) error {
+func installUpdate(c *cobra.Command, program *cobracli.Program, updater *upgrade.Updater, target selfupdate.Target) error {
 	ctx, stderr := c.Context(), c.ErrOrStderr()
-	prepared, err := updater.Prepare(ctx, target)
+	out, err := updater.Install(ctx, target, stderr)
 	if err != nil {
 		return updateFailure(err)
 	}
-	updater.TransitionStderr = stderr
-	result, err := updater.InstallPrepared(ctx, prepared)
-	var te *selfupdate.TransitionError
-	switch {
-	case errors.As(err, &te) && !te.Reverted && result.Updated:
+	if out.TransitionErr != nil {
 		// The program is installed by then: warn, and the step can be run again.
 		_, _ = fmt.Fprintf(stderr, "warning: the transitions of the new release did not all run: %v\n"+
-			"Run 'qargus update %s' to retry.\n", te.Err, migrateCommand)
-	case err != nil:
-		return updateFailure(err)
+			"Run 'qargus update %s' to retry.\n", out.TransitionErr, migrateCommand)
 	}
-	report := updateReport{installed: version, target: target.Version, available: true}
-	if report.service, err = daemon.Updated(ctx, daemonHost, updater.Executable); err != nil {
+	if out.ServiceErr != nil {
 		// The update holds; only the service still runs the old version.
-		report.service = serviceNotAsked
 		_, _ = fmt.Fprintf(stderr, "warning: the service could not be asked to restart and keeps the old version: %v\n"+
-			"Run 'qargus service restart' once its tests are done.\n", err)
+			"Run 'qargus service restart' once its tests are done.\n", out.ServiceErr)
 	}
-	return emitUpdate(c, program, report)
+	return emitUpdate(c, program, updateReport{installed: version, target: target.Version, available: true, service: out.Service})
 }
 
 // updateFailure is a failed update or release lookup; the message says whether the installation changed.
@@ -207,9 +159,6 @@ func updateFailure(err error) error {
 	return &cli.Failure{Code: output.CodeRuntime, Message: message, Cause: err,
 		NextStep: "Read the message: the installation is unchanged unless it says otherwise. Fix the cause, then run the command again."}
 }
-
-// serviceNotAsked stands in the report for a service that could not be asked to restart.
-const serviceNotAsked daemon.Update = "failed"
 
 // serviceNotes say what an update meant for the service.
 var serviceNotes = map[daemon.Update]string{
