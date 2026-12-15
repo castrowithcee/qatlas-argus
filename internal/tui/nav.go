@@ -81,7 +81,8 @@ func (m *model) lineKey(action kit.ActionID) bool {
 	return true
 }
 
-// stepKey moves the focus between the lines with tab, or steps the tabs or areas of the line that has it.
+// stepKey moves the focus between the lines with tab, or steps the areas on their line and in an area without a
+// tab line, and the tabs everywhere else.
 func (m *model) stepKey(action kit.ActionID) {
 	switch {
 	case action == actNext:
@@ -93,10 +94,15 @@ func (m *model) stepKey(action kit.ActionID) {
 		if action == actLeft {
 			step = -1
 		}
-		if m.zone == kit.ZoneSubtabs {
-			m.setPage(m.area, kit.StepTab(m.current().Area, m.tab, step))
-		} else {
+		if m.zone == kit.ZoneTabs || !m.hasTabs() {
 			m.setArea(kit.StepArea(kitAreas(m.areas), m.area, step))
+			return
+		}
+		from := m.tab
+		m.setPage(m.area, kit.StepTab(m.current().Area, m.tab, step))
+		// In the work area the next step could change a field of a form; a step that still asks keeps the focus.
+		if m.tab != from {
+			m.zone = kit.ZoneSubtabs
 		}
 	}
 }
