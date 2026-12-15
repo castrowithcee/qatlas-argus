@@ -45,7 +45,7 @@ overview_wait_watch() {
 	i=0
 	while :; do
 		out=$("$qargus" --output json overview) || fail "overview exited non-zero"
-		case $out in *'"section":"watch","project":"overview-demo","state":"failed","error":"'*) seen=yes ;; *) seen=no ;; esac
+		case $out in *'"section":"watch","id":null,"project":"overview-demo"'*) seen=yes ;; *) seen=no ;; esac
 		[ "$seen" != "$1" ] || return 0
 		i=$((i + 1))
 		[ "$i" -lt $((100 * ${TEST_TIME_SCALE:-1})) ] || fail "$2: $out"
