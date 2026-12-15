@@ -16,6 +16,7 @@ import (
 	"github.com/castrowithcee/qatlas-kit/transition"
 
 	"github.com/castrowithcee/qatlas-argus/internal/core"
+	"github.com/castrowithcee/qatlas-argus/internal/protocol"
 	"github.com/castrowithcee/qatlas-argus/internal/releasefake"
 )
 
@@ -63,7 +64,24 @@ func updateEnv(t *testing.T, running string, signer ssh.Signer, trusted ssh.Sign
 	t.Cleanup(func() { selfUpdateHost, version = oldHost, oldVersion })
 	t.Setenv(core.DataDirEnv, t.TempDir())
 	t.Setenv(programEnv, "1")
+	noService(t)
 	return exe
+}
+
+// noService keeps an update of a test away from the systemd and the service of the person who runs it, unless the
+// test brings its own.
+func noService(t *testing.T) {
+	t.Helper()
+	if daemonHost.Run != nil {
+		return
+	}
+	old := daemonHost
+	t.Cleanup(func() { daemonHost = old })
+	daemonHost.Run = func(context.Context, string, ...string) ([]byte, error) { return nil, errors.New("no user manager") }
+	daemonHost.Ask = func(context.Context) (protocol.Message, error) {
+		return protocol.Message{}, errors.New("nobody answers")
+	}
+	daemonHost.Signal = func(int) error { return errors.New("no service to signal") }
 }
 
 func steps(t *testing.T, exe string) string {

@@ -19,7 +19,7 @@ func TestServeHelpNamesTheSSHTunnel(t *testing.T) {
 }
 
 func TestServeFailuresHaveANextStep(t *testing.T) {
-	for _, err := range []error{service.ErrRunning, service.ErrUnsupported} {
+	for _, err := range []error{service.ErrRestart, service.ErrRunning, service.ErrUnsupported} {
 		var f *cli.Failure
 		if !errors.As(serveFailure(err), &f) || f.NextStep == "" || !errors.Is(f, err) {
 			t.Errorf("%v: got %#v", err, serveFailure(err))

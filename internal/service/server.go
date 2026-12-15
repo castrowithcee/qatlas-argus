@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"os"
 	"sync"
 	"time"
 
@@ -21,6 +22,13 @@ var ErrRunning = errors.New("another qargus service of this user is running")
 // ErrUnsupported is returned by Serve on a system the service does not support.
 var ErrUnsupported = fmt.Errorf("the qargus service is not supported on this system yet: %w", errors.ErrUnsupported)
 
+// ErrRestart is returned by Serve after a request to restart, once its runs are done. The process has to end with a
+// failure: systemd starts the service again only then.
+var ErrRestart = errors.New("the service ends to start again with the installed version")
+
+// errRestarting refuses a run that is asked for while the service finishes its runs before a restart.
+var errRestarting = errors.New("the service restarts after an update as soon as its tests are done and takes no new ones until then")
+
 // errStopping refuses a run that is asked for while the service stops.
 var errStopping = errors.New("the service is stopping")
 
@@ -33,6 +41,8 @@ type server struct {
 
 	mu       sync.Mutex
 	stopping bool
+	// draining is set from the request to restart on: the runs go on, new ones are refused.
+	draining bool
 	runs     map[string]*runs.Handle
 	conns    map[net.Conn]struct{}
 	owned    sync.WaitGroup
@@ -40,29 +50,46 @@ type server struct {
 	// watching counts the watch loop and its queries; stopWatch ends them.
 	watching  sync.WaitGroup
 	stopWatch context.CancelFunc
+	// drained is closed with draining set; it ends the watch loop but not the queries under way.
+	drained chan struct{}
 }
 
 func newServer(s *core.Store, version string) *server {
-	return &server{store: s, version: version, runs: map[string]*runs.Handle{}, conns: map[net.Conn]struct{}{}}
+	return &server{store: s, version: version, runs: map[string]*runs.Handle{}, conns: map[net.Conn]struct{}{},
+		drained: make(chan struct{})}
 }
 
 // serve accepts connections until ctx ends, then stops: it takes no new connection, cancels its runs with the
-// reason service-stopped, waits for them to end and lets the open connections finish what they send.
-func (sv *server) serve(ctx context.Context, l net.Listener) error {
+// reason service-stopped, waits for them to end and lets the open connections finish what they send. A value of
+// restart makes it finish its runs first and return ErrRestart.
+func (sv *server) serve(ctx context.Context, l net.Listener, restart <-chan os.Signal) error {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
-	stop := context.AfterFunc(ctx, func() { _ = l.Close() })
+	accepting, done := context.WithCancel(ctx)
+	defer done()
+	stop := context.AfterFunc(accepting, func() { _ = l.Close() })
 	defer stop()
 	var wctx context.Context
 	wctx, sv.stopWatch = context.WithCancel(ctx)
 	sv.watching.Add(1)
 	go sv.watchLoop(wctx)
+	go func() {
+		select {
+		case <-restart:
+			sv.drain()
+			done()
+		case <-accepting.Done():
+		}
+	}()
 	var err error
 	for {
 		c, aerr := l.Accept()
 		if aerr != nil {
-			if ctx.Err() == nil {
+			switch {
+			case accepting.Err() == nil:
 				err = aerr
+			case ctx.Err() == nil:
+				err = ErrRestart
 			}
 			break
 		}
@@ -73,6 +100,23 @@ func (sv *server) serve(ctx context.Context, l net.Listener) error {
 	_ = l.Close()
 	sv.shutdown(cancel)
 	return err
+}
+
+// drain refuses new runs, ends the watch loop and returns once every run has ended, also those that a query under
+// way still starts. The next service finds the commits that come meanwhile.
+func (sv *server) drain() {
+	sv.mu.Lock()
+	sv.draining = true
+	close(sv.drained)
+	sv.mu.Unlock()
+	sv.watching.Wait()
+	sv.owned.Wait()
+}
+
+func (sv *server) isDraining() bool {
+	sv.mu.Lock()
+	defer sv.mu.Unlock()
+	return sv.draining
 }
 
 func (sv *server) track(c net.Conn) bool {
@@ -130,6 +174,9 @@ func (sv *server) start(ctx context.Context, req runs.Request) (*runs.Handle, er
 	defer sv.mu.Unlock()
 	if sv.stopping {
 		return nil, errStopping
+	}
+	if sv.draining {
+		return nil, errRestarting
 	}
 	h, err := runs.Start(ctx, sv.store, req)
 	if err != nil {

@@ -80,6 +80,9 @@ type Message struct {
 	Min     int    `json:"min,omitempty"`
 	Max     int    `json:"max,omitempty"`
 	Version string `json:"version,omitempty"`
+	// Restarting is set in the answer to hello while the service finishes its runs before it restarts after an
+	// update; it refuses test.run then.
+	Restarting bool `json:"restarting,omitempty"`
 	// Run is a run with the fields of `qargus test run --output json`, for queued, started, ended and run.
 	Run json.RawMessage `json:"run,omitempty"`
 	// Runs is a list of runs as the command line prints it, for runs.

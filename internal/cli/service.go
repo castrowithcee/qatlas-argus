@@ -28,7 +28,9 @@ const serviceLong = "service sets up the qargus service (see `qargus serve --hel
 	"once; qargus never runs it for you.\n\n" +
 	"Every command prints the state of the service: installed, running, pid (0 unless it runs), version (of the\n" +
 	"service that answers), by_hand (that one was started with `qargus serve`, not by systemd), linger, tests (its\n" +
-	"running and waiting tests) and hint, the next step if there is one.\n\n" +
+	"running and waiting tests), restart_pending and hint, the next step if there is one.\n\n" +
+	"After `qargus update` the service finishes its running and waiting tests, takes no new ones and then starts again\n" +
+	"with the new version; restart_pending is true until then. `qargus service restart` does not wait.\n\n" +
 	"The service runs on Linux; on macOS and Windows every command ends with an error."
 
 func newServiceCommand(program *cobracli.Program) *cobra.Command {
@@ -103,7 +105,7 @@ func finishService(c *cobra.Command, program *cobracli.Program, d *daemon.Servic
 	return output.Encode(c.OutOrStdout(), program.Format(), output.Object{Fields: []output.Field{
 		{Name: "installed", Value: st.Installed}, {Name: "running", Value: st.Running}, {Name: "pid", Value: st.PID},
 		{Name: "version", Value: st.Version}, {Name: "by_hand", Value: st.ByHand}, {Name: "linger", Value: st.Linger},
-		{Name: "tests", Value: st.Tests}, {Name: "hint", Value: serviceHint(st, use)},
+		{Name: "tests", Value: st.Tests}, {Name: "restart_pending", Value: st.Restarting}, {Name: "hint", Value: serviceHint(st, use)},
 	}})
 }
 
@@ -111,6 +113,10 @@ func finishService(c *cobra.Command, program *cobracli.Program, d *daemon.Servic
 func serviceHint(st daemon.Status, use string) string {
 	linger := "The service runs only while you are logged in; run `" + daemon.LingerCommand + "` to keep it running."
 	switch {
+	case st.ByHand && st.Restarting:
+		return "The service started with `qargus serve` ends once its tests are done; start it again then."
+	case st.Restarting:
+		return "The service restarts after an update once its tests are done; `qargus service restart` cancels them and restarts now."
 	case st.ByHand:
 		return "A service started with `qargus serve` runs; stop it before you start the one of systemd."
 	case use == "install" && st.Running:

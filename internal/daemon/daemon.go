@@ -45,6 +45,8 @@ type Status struct {
 	Linger bool
 	// Tests is the number of running and waiting runs of the running service; stopping it cancels them.
 	Tests int
+	// Restarting says that the service restarts after an update once its tests are done.
+	Restarting bool
 }
 
 // Error is a refusal with the next step for the person or agent.
@@ -58,8 +60,10 @@ type Host struct {
 	Run func(ctx context.Context, name string, args ...string) ([]byte, error)
 	// Executable is the path of the running program.
 	Executable func() (string, error)
-	// Version asks the service on the socket for its version.
-	Version func(ctx context.Context) (string, error)
+	// Ask returns the answer of the service on the socket to the handshake.
+	Ask func(ctx context.Context) (protocol.Message, error)
+	// Signal asks the service in the process to restart once its tests are done.
+	Signal func(pid int) error
 	// Tests counts the runs the process owns.
 	Tests func(pid int) (int, error)
 	// Wait is how long a started service gets to answer.
@@ -80,8 +84,11 @@ func New(h Host) (*Service, error) {
 	if h.Executable == nil {
 		h.Executable = os.Executable
 	}
-	if h.Version == nil {
-		h.Version = askVersion
+	if h.Ask == nil {
+		h.Ask = ask
+	}
+	if h.Signal == nil {
+		h.Signal = service.SignalRestart
 	}
 	if h.Tests == nil {
 		h.Tests = runs.OwnedBy
@@ -101,20 +108,20 @@ func runCommand(ctx context.Context, name string, args ...string) ([]byte, error
 	return out.Bytes(), err
 }
 
-// askVersion returns an empty version for a service that answers but speaks another protocol.
-func askVersion(ctx context.Context) (string, error) {
+// ask returns an empty answer for a service that answers but speaks another protocol.
+func ask(ctx context.Context) (protocol.Message, error) {
 	ctx, cancel := context.WithTimeout(ctx, client.DialTimeout)
 	defer cancel()
 	c, err := client.Dial(ctx)
 	var perr *protocol.Error
 	switch {
 	case errors.As(err, &perr):
-		return "", nil
+		return protocol.Message{}, nil
 	case err != nil:
-		return "", err
+		return protocol.Message{}, err
 	}
 	defer c.Close()
-	return c.Hello.Version, nil
+	return c.Hello, nil
 }
 
 // unit is the service of the kit; args are only needed to install it. It fails without a user manager.
@@ -143,9 +150,9 @@ func (s *Service) status(ctx context.Context, u *userservice.Service) (Status, e
 			"If its unit was changed by hand, run `qargus service install` to write it again."}
 	}
 	st := Status{Installed: k.Installed, Running: k.Running, PID: k.PID}
-	version, err := s.h.Version(ctx)
+	hello, err := s.h.Ask(ctx)
 	if err == nil {
-		st.Version, st.ByHand = version, !k.Running
+		st.Version, st.Restarting, st.ByHand = hello.Version, hello.Restarting, !k.Running
 	}
 	// loginctl does not know a user who neither is logged in nor lingers.
 	out, err := s.h.Run(ctx, "loginctl", "show-user", strconv.Itoa(os.Getuid()), "--property=Linger")
@@ -216,9 +223,7 @@ func (s *Service) checkProgram(want string) error {
 	if err != nil {
 		return err
 	}
-	a, aerr := os.Stat(want)
-	b, berr := os.Stat(exe)
-	if aerr == nil && berr == nil && os.SameFile(a, b) {
+	if sameFile(want, exe) {
 		return nil
 	}
 	return &Error{fmt.Sprintf("the service runs the program %s, but this qargus is %s", want, exe),
@@ -268,7 +273,7 @@ func (s *Service) begin(ctx context.Context, st Status, start func(context.Conte
 	ctx, cancel := context.WithTimeout(ctx, s.h.Wait)
 	defer cancel()
 	for {
-		if _, err := s.h.Version(ctx); err == nil {
+		if _, err := s.h.Ask(ctx); err == nil {
 			return nil
 		}
 		select {

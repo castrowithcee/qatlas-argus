@@ -10,6 +10,8 @@ import (
 	"testing"
 
 	"github.com/castrowithcee/qatlas-argus/internal/daemon"
+	"github.com/castrowithcee/qatlas-argus/internal/protocol"
+	"github.com/castrowithcee/qatlas-argus/internal/releasefake"
 )
 
 // fakeSystemd replaces the machine of the service commands: a home of the test, a user manager that only notes
@@ -52,13 +54,14 @@ func fakeSystemd(t *testing.T, tests int) *[]string {
 			return nil, nil
 		},
 		Executable: func() (string, error) { return exe, nil },
-		Version: func(context.Context) (string, error) {
+		Ask: func(context.Context) (protocol.Message, error) {
 			if !active {
-				return "", errors.New("nobody answers")
+				return protocol.Message{}, errors.New("nobody answers")
 			}
-			return "v9.9.9", nil
+			return protocol.Message{Version: "v9.9.9", Restarting: slices.Contains(did, "signal")}, nil
 		},
-		Tests: func(int) (int, error) { return tests, nil },
+		Signal: func(int) error { did = append(did, "signal"); return nil },
+		Tests:  func(int) (int, error) { return tests, nil },
 	}
 	return &did
 }
@@ -135,5 +138,54 @@ func TestServeOptionsReplaceTheEnvironment(t *testing.T) {
 	}
 	if p := os.Getenv("PATH"); p != "/opt/tools" {
 		t.Fatalf("PATH %q", p)
+	}
+}
+
+func TestUpdateLetsTheServiceFinishItsTestsFirst(t *testing.T) {
+	signer := releasefake.NewSigner(t)
+	did := fakeSystemd(t, 2)
+	exe := updateEnv(t, "v0.1.0", signer, signer, "v0.1.1")
+	installed, _ := daemonHost.Executable()
+	if err := errors.Join(os.Remove(installed), os.Symlink(exe, installed)); err != nil {
+		t.Fatal(err)
+	}
+	run(t, "service", "install")
+	// The update replaces the file, so the same place is asked for afterwards.
+	run(t, "service", "start")
+	code, out, errOut := run(t, "--output", "json", "update", "--yes")
+	if code != 0 || decodeService(t, out)["service"] != "restarts" || !slices.Contains(*did, "signal") || slices.Contains(*did, "restart") {
+		t.Fatalf("code %d, out %q, err %q, did %v", code, out, errOut, *did)
+	}
+	_, out, _ = run(t, "--output", "json", "service", "status")
+	if st := decodeService(t, out); st["restart_pending"] != true || !strings.Contains(st["hint"].(string), "once its tests are done") {
+		t.Fatalf("status %q", out)
+	}
+}
+
+func TestUpdateWarnsWhenTheServiceCannotBeAsked(t *testing.T) {
+	signer := releasefake.NewSigner(t)
+	fakeSystemd(t, 0)
+	exe := updateEnv(t, "v0.1.0", signer, signer, "v0.1.1")
+	installed, _ := daemonHost.Executable()
+	if err := errors.Join(os.Remove(installed), os.Symlink(exe, installed)); err != nil {
+		t.Fatal(err)
+	}
+	daemonHost.Signal = func(int) error { return errors.New("no such process") }
+	run(t, "service", "install")
+	run(t, "service", "start")
+	code, out, errOut := run(t, "update", "--yes")
+	if code != 0 || !strings.Contains(out, "updated from v0.1.0 to v0.1.1") || !strings.Contains(errOut, "qargus service restart") {
+		t.Fatalf("code %d, out %q, err %q", code, out, errOut)
+	}
+}
+
+func TestUpdateOnlyTellsAServiceByHand(t *testing.T) {
+	signer := releasefake.NewSigner(t)
+	did := fakeSystemd(t, 0)
+	updateEnv(t, "v0.1.0", signer, signer, "v0.1.1")
+	daemonHost.Ask = func(context.Context) (protocol.Message, error) { return protocol.Message{Version: "v0.1.0"}, nil }
+	code, out, errOut := run(t, "update", "--yes")
+	if code != 0 || !strings.Contains(out, "stop it and start it again yourself") || len(*did) != 0 {
+		t.Fatalf("code %d, out %q, err %q, did %v", code, out, errOut, *did)
 	}
 }

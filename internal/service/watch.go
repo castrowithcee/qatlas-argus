@@ -46,8 +46,13 @@ func (sv *server) watchLoop(ctx context.Context) {
 	defer t.Stop()
 	states := map[string]*watchState{}
 	for {
+		if sv.isDraining() {
+			return
+		}
 		sv.watchOnce(ctx, states, test)
 		select {
+		case <-sv.drained:
+			return
 		case <-ctx.Done():
 			return
 		case <-t.C:

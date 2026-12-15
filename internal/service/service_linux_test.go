@@ -264,7 +264,7 @@ func TestSocketIsPrivateAndOneServiceRuns(t *testing.T) {
 	if derr != nil || ferr != nil || d.Mode().Perm() != 0o700 || f.Mode()&fs.ModeSocket == 0 || f.Mode().Perm() != 0o600 {
 		t.Fatalf("directory %v %v, socket %v %v", d.Mode(), derr, f.Mode(), ferr)
 	}
-	if err := service.Serve(context.Background(), "test", io.Discard); !errors.Is(err, service.ErrRunning) {
+	if err := service.Serve(context.Background(), "test", io.Discard, nil); !errors.Is(err, service.ErrRunning) {
 		t.Fatalf("second service: %v", err)
 	}
 }

@@ -24,6 +24,8 @@ func (sv *server) do(ctx context.Context, req protocol.Request, version int, out
 		if req.Run == "" {
 			return out.fail(invalid("%s needs the run", req.Command))
 		}
+		// The cancel of the last run may end a service that waits for a restart; the client still gets its answer.
+		ctx := context.WithoutCancel(ctx)
 		r, err := runs.Cancel(ctx, sv.store, req.Run)
 		if err != nil {
 			return out.fail(failure(err))
@@ -154,6 +156,8 @@ func failure(err error) *protocol.Error {
 		e.Code, e.NextStep = string(output.CodeNotFound), "List the projects and repeat the request with one of them."
 	case errors.Is(err, core.ErrInvalid):
 		e.Code, e.NextStep = string(output.CodeInvalidRequest), "Correct the request and repeat it."
+	case errors.Is(err, errRestarting):
+		e.NextStep = "Repeat the request after the restart; `qargus service status` on the machine of the service shows when it is done."
 	case errors.Is(err, errStopping):
 		e.NextStep = "Start the service again and repeat the request."
 	}

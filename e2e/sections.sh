@@ -13,6 +13,7 @@ commit:
 host:
 watch:
 service:
+service-update:
 '
 
 for f in "$(dirname "$0")"/sections/*.sh; do . "$f"; done
