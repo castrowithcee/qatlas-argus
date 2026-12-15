@@ -42,11 +42,7 @@ const (
 	actSort        kit.ActionID = "sort"
 	actHistory     kit.ActionID = "history"
 	actMark        kit.ActionID = "mark"
-	actJUnit       kit.ActionID = "junit"
-	actStatus      kit.ActionID = "status.command"
-	actWatch       kit.ActionID = "watch"
 	actCheck       kit.ActionID = "check"
-	actLimit       kit.ActionID = "check.limit"
 	actException   kit.ActionID = "check.except"
 	actFreeze      kit.ActionID = "check.freeze"
 	actLower       kit.ActionID = "check.lower"
@@ -93,14 +89,10 @@ func keyTable() []kit.Action {
 		act(actHistory, kit.LevelLetter, textKeyHistory, "h"),
 		act(actSort, kit.LevelLetter, textKeySort, "s"),
 		act(actMark, kit.LevelLetter, textKeyMark, "b"),
-		act(actLimit, kit.LevelLetter, textKeyLimit, "v"),
 		act(actException, kit.LevelLetter, textKeyException, "p"),
 		act(actFreeze, kit.LevelLetter, textKeyFreeze, "z"),
 		act(actLower, kit.LevelLetter, textKeyLower, "u"),
 		named(std[actRemove], textKeyRemove),
-		act(actJUnit, kit.LevelLetter, textKeyJUnit, "j"),
-		act(actStatus, kit.LevelLetter, textKeyStatus, "S"),
-		act(actWatch, kit.LevelLetter, textKeyWatch, "W"),
 		act(actService, kit.LevelLetter, textKeyService, "D"),
 		act(actRestart, kit.LevelLetter, textKeyRestart, "G"),
 		act(actOutline, kit.LevelHelp, kit.TextHelpOutline, "o"),

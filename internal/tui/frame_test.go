@@ -90,7 +90,7 @@ func TestKeysActOnTheirPagesOnly(t *testing.T) {
 		acts   bool
 	}{
 		{areaProjects, "a", actCheck, false}, {areaCode, "a", actCheck, true},
-		{areaProjects, "j", actJUnit, true}, {areaCode, "j", actJUnit, false},
+		{areaProjects, "n", actAdd, true}, {areaCode, "n", actAdd, false},
 		{areaHosts, "D", actService, true}, {areaTests, "D", actService, false},
 	} {
 		m.area = c.area

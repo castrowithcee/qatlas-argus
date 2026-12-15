@@ -134,7 +134,7 @@ func (m *model) dashLines(width int, spaced bool) []dashLine {
 		if spaced && len(lines) > 0 {
 			add("")
 		}
-		add(m.dashTitle(s.title, width))
+		add(m.titleLine(m.text.Lookup(s.title), width))
 		if len(s.rows) == 0 {
 			add("  " + m.styles.Render(kit.StyleHint, m.styles.Truncate(m.text.Lookup(s.empty), max(width-2, 1))))
 		}
@@ -145,9 +145,9 @@ func (m *model) dashLines(width int, spaced bool) []dashLine {
 	return lines
 }
 
-// dashTitle is the title of a section with a rule up to the right edge.
-func (m *model) dashTitle(id kit.TextID, width int) string {
-	title := m.styles.Truncate(m.text.Lookup(id), max(width-2, 1))
+// titleLine is a title with a rule up to the right edge; the caller escapes data in it.
+func (m *model) titleLine(title string, width int) string {
+	title = m.styles.Truncate(title, max(width-2, 1))
 	rule := strings.Repeat(m.styles.Glyph(kit.GlyphRule), max(width-cells(title)-3, 0))
 	return "  " + m.styles.Render(kit.StyleTitle, title) + " " + m.styles.Render(kit.StyleHint, rule)
 }

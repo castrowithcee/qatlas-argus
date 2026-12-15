@@ -1,10 +1,17 @@
 package tui
 
-import kit "github.com/castrowithcee/qatlas-kit/tui"
+import (
+	"slices"
 
-// The area Projects, and the area Settings with its tabs.
+	kit "github.com/castrowithcee/qatlas-kit/tui"
+)
+
+// The area Projects with the pages of an open project, and the area Settings with its tabs.
 const (
 	areaProjects kit.AreaID = "projects"
+	tabProject   kit.TabID  = "overview"
+	tabRecipes   kit.TabID  = "recipes"
+	tabOptions   kit.TabID  = "settings"
 	areaSettings kit.AreaID = "settings"
 	tabGeneral   kit.TabID  = "general"
 	tabBudget    kit.TabID  = "budget"
@@ -13,6 +20,9 @@ const (
 // area is an area of the interface. An area without tabs is one page; with tabs, each tab is a page of its own.
 type area struct {
 	kit.Area
+	// entry are the tabs the area has only while one of its entries is open, as a project is; its page without
+	// them is the list of the entries.
+	entry []kit.Tab
 	// empty is the text the page shows where it draws nothing.
 	empty kit.TextID
 	// work draws the open page into room, reading m.tab for the tab of an area with tabs; nil shows empty.
@@ -24,7 +34,9 @@ type area struct {
 func areas() []area {
 	return []area{
 		{Area: kit.Area{ID: areaOverview, Title: textAreaOverview}, work: (*model).dashWorkspace},
-		{Area: kit.Area{ID: areaProjects, Title: textAreaProjects}, empty: textEmptyProjects, work: (*model).projectsWorkspace},
+		{Area: kit.Area{ID: areaProjects, Title: textAreaProjects}, entry: []kit.Tab{
+			{ID: tabProject, Title: textAreaOverview}, {ID: tabRecipes, Title: textTabRecipes}, {ID: tabOptions, Title: textAreaSettings}},
+			empty: textEmptyProjects, work: (*model).projectsWorkspace},
 		{Area: kit.Area{ID: areaTests, Title: textAreaTests}, empty: textEmptyTests, work: (*model).testsWorkspace},
 		{Area: kit.Area{ID: areaCode, Title: textAreaCode}, empty: textEmptyCode, work: (*model).codeWorkspace},
 		{Area: kit.Area{ID: areaHosts, Title: textAreaHosts}, empty: textEmptyHosts, work: (*model).hostsWorkspace},
@@ -56,7 +68,7 @@ func pages(as []area) []string {
 		if len(a.Tabs) == 0 {
 			out = append(out, pageName(a.ID, ""))
 		}
-		for _, t := range a.Tabs {
+		for _, t := range slices.Concat(a.Tabs, a.entry) {
 			out = append(out, pageName(a.ID, t.ID))
 		}
 	}

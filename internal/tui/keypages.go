@@ -12,6 +12,10 @@ const (
 	onTests    = string(areaTests)
 	onCode     = string(areaCode)
 	onHosts    = string(areaHosts)
+	// The pages of an open project.
+	onProject = onProjects + "/" + string(tabProject)
+	onRecipes = onProjects + "/" + string(tabRecipes)
+	onOptions = onProjects + "/" + string(tabOptions)
 	// The pages of the area Settings, one per tab.
 	onGeneral = onSettings + "/" + string(tabGeneral)
 	onBudget  = onSettings + "/" + string(tabBudget)
@@ -22,17 +26,13 @@ var actionPages = map[kit.ActionID][]string{
 	actAdd:    {onOverview, onProjects, onHosts},
 	actRemove: {onProjects, onHosts, onCode},
 	// Hosts is in the pages of both for the service dialog, which answers with them.
-	actStart:     {onProjects, onTests, onHosts},
-	actCancel:    {onProjects, onTests, onHosts},
-	actJUnit:     {onProjects},
-	actStatus:    {onProjects},
-	actWatch:     {onProjects},
-	actSave:      {onGeneral, onBudget},
+	actStart:     {onRecipes, onTests, onHosts},
+	actCancel:    {onRecipes, onTests, onHosts},
+	actSave:      {onGeneral, onBudget, onOptions},
 	actSort:      {onCode},
 	actHistory:   {onCode},
 	actMark:      {onCode},
 	actCheck:     {onCode},
-	actLimit:     {onCode},
 	actException: {onCode},
 	actFreeze:    {onCode},
 	actLower:     {onCode},

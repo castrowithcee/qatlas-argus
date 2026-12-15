@@ -11,14 +11,14 @@
         ║ _                                                            ║        
         ║   ~/                                                         ║        
         ║                                                              ║        
-Name:   ║ [ enter Add ]  [ Cancel ]                                    ║        
-Path:   ║ tab complete  ↑/↓ mark  enter Add  esc Cancel                ║        
-Git:    ╚══════════════════════════════════════════════════════════════╝        
-Runners:  just, make                                                            
-JUnit:    not set                                                               
-Recipes:                                                                        
-  just  build target=all +files  Build the shop                                 
-  just  check                                                                   
-  make  all  Build everything                                                   
+        ║ [ enter Add ]  [ Cancel ]                                    ║        
+        ║ tab complete  ↑/↓ mark  enter Add  esc Cancel                ║        
+        ╚══════════════════════════════════════════════════════════════╝        
                                                                                 
-n add project  g start test  d remove project  ? help  k actions  m menu  q quit
+                                                                                
+Name:     shop                                                                  
+Path:     /home/example/shop                                                    
+Git:      main 1a2b3c4                                                          
+Runners:  just, make                                                            
+                                                                                
+enter open project  n add project  ? help  k actions  m menu  q quit            

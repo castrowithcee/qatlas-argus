@@ -5,12 +5,14 @@ import (
 	kit "github.com/castrowithcee/qatlas-kit/tui"
 )
 
-// The texts of a test run started from the detail of a project.
+// The texts of a test run started from the recipes of a project.
 const (
 	textKeyStart          kit.TextID = "argus.key.start"
 	textKeyCancel         kit.TextID = "argus.key.cancel"
 	textStartTitle        kit.TextID = "argus.start.title"
-	textStartQuestion     kit.TextID = "argus.start.question"
+	textStartArgs         kit.TextID = "argus.start.args"
+	textArgsQuote         kit.TextID = "argus.start.quote"
+	textTestBusy          kit.TextID = "argus.test.busy"
 	textAnswerStart       kit.TextID = "argus.answer.start"
 	textCancelTitle       kit.TextID = "argus.cancel.title"
 	textCancelQuestion    kit.TextID = "argus.cancel.question"
@@ -37,7 +39,9 @@ func testRunTexts(lang i18n.Lang) map[kit.TextID]string {
 			textKeyStart:          "Test starten",
 			textKeyCancel:         "Test abbrechen",
 			textStartTitle:        "Test starten",
-			textStartQuestion:     "Rezept von %s",
+			textStartArgs:         "Argumente für %s: %s. Trenne sie mit Leerzeichen und setze eines mit Leerzeichen in Anführungszeichen.",
+			textArgsQuote:         "Ein Anführungszeichen ist nicht geschlossen.",
+			textTestBusy:          "Der Test %s von %s läuft noch. Er steht bei den Rezepten dieses Projekts, dort kannst du ihn abbrechen.",
 			textAnswerStart:       "Starten",
 			textCancelTitle:       "Test abbrechen",
 			textCancelQuestion:    "Den Test \"%s\" abbrechen?",
@@ -61,7 +65,9 @@ func testRunTexts(lang i18n.Lang) map[kit.TextID]string {
 		textKeyStart:          "start test",
 		textKeyCancel:         "cancel test",
 		textStartTitle:        "Start test",
-		textStartQuestion:     "Recipe of %s",
+		textStartArgs:         "Arguments for %s: %s. Separate them with spaces and put one that has spaces in quotes.",
+		textArgsQuote:         "A quote is not closed.",
+		textTestBusy:          "The test %s of %s is still running. It is with the recipes of that project, where you can cancel it.",
 		textAnswerStart:       "Start",
 		textCancelTitle:       "Cancel test",
 		textCancelQuestion:    "Cancel the test \"%s\"?",

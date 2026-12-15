@@ -1,0 +1,24 @@
+◆ qargus                                                            [esc] Zurück
+   ▣ Übersicht  [▦ Projekte]  ◈ Tests   ▤ Code   ◎ Hosts   ⚙ Einstellungen      
+   Übersicht  (Rezepte)  Einstellungen                                          
+────────────────────────────────────────────────────────────────────────────────
+  shop ─────────────────────────────────────────────────────────────────────────
+  REZEPT  RUNNER  LETZTER LAUF                 BESCHREIBUNG                     
+  ─────────────────────────────────────────────────────────────                 
+> build   just    noch kein Lauf               Build the shop                   
+  check   just    fehlgeschlagen · vor 5 Min.                                   
+  all     make    bestanden · vor 2 Std.       Build everything                 
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+Argumente:    target=all +files                                                 
+Beschreibung: Build the shop                                                    
+                                                                                
+g Test starten  ? Hilfe  k Aktionen  m Menü  esc Zurück  q Beenden              

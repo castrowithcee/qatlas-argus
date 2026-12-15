@@ -5,11 +5,16 @@ import (
 	kit "github.com/castrowithcee/qatlas-kit/tui"
 )
 
-// The texts of the recipes in the detail of a project.
+// The texts of the recipes of a project.
 const (
-	textDetailRecipes  kit.TextID = "argus.detail.recipes"
-	textRecipesNone    kit.TextID = "argus.recipes.none"
-	textRecipesMore    kit.TextID = "argus.recipes.more"
+	textEmptyRecipes   kit.TextID = "argus.empty.recipes"
+	textColRunner      kit.TextID = "argus.col.runner"
+	textColLast        kit.TextID = "argus.col.last"
+	textColAbout       kit.TextID = "argus.col.about"
+	textRecipeParams   kit.TextID = "argus.recipes.params"
+	textParamsNone     kit.TextID = "argus.recipes.params.none"
+	textRecipeAbout    kit.TextID = "argus.recipes.about"
+	textRecipeHidden   kit.TextID = "argus.recipes.hidden"
 	textNoteMissing    kit.TextID = "argus.recipes.note.missing"
 	textNoteUnreadable kit.TextID = "argus.recipes.note.unreadable"
 )
@@ -18,17 +23,27 @@ const (
 func recipeTexts(lang i18n.Lang) map[kit.TextID]string {
 	if lang == i18n.German {
 		return map[kit.TextID]string{
-			textDetailRecipes:  "Rezepte:",
-			textRecipesNone:    "keine gefunden",
-			textRecipesMore:    "… und %d weitere",
+			textEmptyRecipes:   "Keine Rezepte gefunden. Sie kommen aus dem justfile und dem Makefile des Projekts.",
+			textColRunner:      "Runner",
+			textColLast:        "Letzter Lauf",
+			textColAbout:       "Beschreibung",
+			textRecipeParams:   "Argumente:    %s",
+			textParamsNone:     "keine",
+			textRecipeAbout:    "Beschreibung: %s",
+			textRecipeHidden:   "Auch just hat ein Rezept mit diesem Namen, und qargus startet das von just.",
 			textNoteMissing:    "%s ist nicht installiert, seine Rezepte fehlen",
 			textNoteUnreadable: "%s konnte die Datei nicht lesen, seine Rezepte fehlen",
 		}
 	}
 	return map[kit.TextID]string{
-		textDetailRecipes:  "Recipes:",
-		textRecipesNone:    "none found",
-		textRecipesMore:    "… and %d more",
+		textEmptyRecipes:   "No recipes found. They come from the justfile and the Makefile of the project.",
+		textColRunner:      "Runner",
+		textColLast:        "Last run",
+		textColAbout:       "Description",
+		textRecipeParams:   "Arguments:   %s",
+		textParamsNone:     "none",
+		textRecipeAbout:    "Description: %s",
+		textRecipeHidden:   "just has a recipe of this name too, and qargus starts the one of just.",
 		textNoteMissing:    "%s is not installed, its recipes are missing",
 		textNoteUnreadable: "%s could not read the file, its recipes are missing",
 	}

@@ -15,7 +15,7 @@ Grenzen:  lines-code 3*, lines-test 1000, lines-markdown 300
           lines-other off, comment-ratio off, comment-block off                 
           func-lines 60, func-complexity 15                                     
           * für das Projekt gesetzt                                             
-                                                                                
+          Ändern in Projekte, auf der Seite Einstellungen des Projekts          
                                                                                 
                                                                                 
                                                                                 

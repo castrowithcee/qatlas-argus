@@ -24,7 +24,10 @@ func (m *model) openMenu() {
 	if slices.ContainsFunc(m.areas, func(a area) bool { return len(a.Tabs) > 0 }) {
 		open = nav.OpenOverview
 	}
-	if open(m.frameSpec()) {
+	// The pages of an open project are no entries, so the menu never leads to a page without its project.
+	spec := m.frameSpec()
+	spec.Areas = iconAreas(m.areas, m.prefs.Icons)
+	if open(spec) {
 		m.menu = nav
 	}
 }
@@ -32,8 +35,11 @@ func (m *model) openMenu() {
 // menuDone goes to the page a choice of the menu names, and drops the menu once it has closed. No choice
 // leaves the screen as it is.
 func (m *model) menuDone(c kit.PathChoice) {
-	if c.Area != "" {
+	switch {
+	case c.Tab != "":
 		m.setPage(c.Area, c.Tab)
+	case c.Area != "":
+		m.setArea(c.Area)
 	}
 	if !m.menu.Open() {
 		m.menu = nil

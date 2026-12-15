@@ -36,7 +36,7 @@ func focusField(t *testing.T, m *model, id kit.FieldID) *kit.Form {
 	t.Helper()
 	f := m.currentForm()
 	for _, key := range []rune{tea.KeyDown, tea.KeyUp} {
-		for range 12 {
+		for range 20 {
 			if f.Focused() == id {
 				return f
 			}
@@ -64,7 +64,7 @@ func choose(t *testing.T, m *model, id kit.FieldID, value kit.ChoiceID) {
 func retype(t *testing.T, m *model, id kit.FieldID, text string) {
 	t.Helper()
 	focusField(t, m, id)
-	for range 10 {
+	for range 20 {
 		pressKey(m, tea.KeyBackspace)
 	}
 	typeText(m, text)
@@ -412,16 +412,19 @@ func TestSettingsKeysOfTheFormAreFreeOnOtherPages(t *testing.T) {
 	}
 }
 
-func TestTheOldKeysForThemeLanguageAndBudgetDoNothing(t *testing.T) {
+// oldKeys once set the theme, the language, the budget, the settings of a project and the limit of a rule.
+var oldKeys = []string{"t", "l", "w", "j", "S", "W", "v"}
+
+func TestTheOldKeysDoNothing(t *testing.T) {
 	for _, a := range keyTable() {
 		for _, k := range a.DefaultKeys {
-			if k == "t" || k == "l" || k == "w" {
+			if slices.Contains(oldKeys, k) {
 				t.Errorf("the action %q is on %q", a.ID, k)
 			}
 		}
 	}
 	for _, st := range pageStates() {
-		for _, k := range []string{"t", "l", "w"} {
+		for _, k := range oldKeys {
 			m := st.build(t)
 			before := outcome(m, nil)
 			_, cmd := m.Update(tea.KeyPressMsg{Code: rune(k[0]), Text: k})

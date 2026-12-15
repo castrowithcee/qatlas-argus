@@ -6,7 +6,7 @@ screens: [settings]
 ---
 # Settings
 
-The area Settings has two pages, General and Test budget. Both are forms for this device. Go from the line of tabs into the form with {down} or {enter}, and back up with {up} at the first field or with {back}. Change a field with {left} and {right} or open it with {enter}. A click works as well. {next} and {prev} move between the fields and the buttons Save and Discard.
+The area Settings has two pages, General and Test budget. Both are forms for this device. What belongs to one project is on the page Settings of that project in Projects, a form that works the same way. Go from the line of tabs into the form with {down} or {enter}, and back up with {up} at the first field or with {back}. Change a field with {left} and {right} or open it with {enter}. A click works as well. {next} and {prev} move between the fields and the buttons Save and Discard.
 
 - Save with {save} or the button Save. A value that is refused stays in the form with its message. Nothing applies before you save.
 - Drop your changes with {back} or the button Discard. Leaving the page, the area or the program with unsaved changes asks first, whichever way you take.

@@ -10,7 +10,6 @@ const (
 	textBudgetRuns    kit.TextID = "argus.budget.runs"
 	textBudgetLimits  kit.TextID = "argus.budget.limits"
 	textNoLimit       kit.TextID = "argus.budget.nolimit"
-	textAnswerChange  kit.TextID = "argus.answer.change"
 	textNoticeLimits  kit.TextID = "argus.notice.limits"
 	textTestsWaiting  kit.TextID = "argus.tests.waiting"
 	textStateQueued   kit.TextID = "argus.state.queued"
@@ -26,7 +25,6 @@ func queueTexts(lang i18n.Lang) map[kit.TextID]string {
 			textBudgetRuns:    "Budget:   %d Tests gleichzeitig",
 			textBudgetLimits:  "Je Test:  CPU %s · Speicher %s · Zeit %s",
 			textNoLimit:       "unbegrenzt",
-			textAnswerChange:  "Ändern",
 			textStateQueued:   "wartet, Platz %d",
 			textTestReason:    "Grund:    %s",
 			textTestNotice:    "Hinweis:  %s",
@@ -39,7 +37,6 @@ func queueTexts(lang i18n.Lang) map[kit.TextID]string {
 		textBudgetRuns:    "Budget:   %d tests at a time",
 		textBudgetLimits:  "Per test: CPU %s · memory %s · time %s",
 		textNoLimit:       "no limit",
-		textAnswerChange:  "Change",
 		textStateQueued:   "waiting, place %d",
 		textTestReason:    "Reason:   %s",
 		textTestNotice:    "Notice:   %s",

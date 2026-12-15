@@ -9,6 +9,11 @@ import (
 const (
 	textHintAdd           kit.TextID = "argus.hint.add"
 	textHintRemove        kit.TextID = "argus.hint.remove"
+	textHintProject       kit.TextID = "argus.hint.project"
+	textHintLastRun       kit.TextID = "argus.hint.lastrun"
+	textTabRecipes        kit.TextID = "argus.tab.recipes"
+	textDetailLast        kit.TextID = "argus.detail.last"
+	textLastNone          kit.TextID = "argus.last.none"
 	textColName           kit.TextID = "argus.col.name"
 	textColPath           kit.TextID = "argus.col.path"
 	textColGit            kit.TextID = "argus.col.git"
@@ -55,6 +60,7 @@ func projectTexts(lang i18n.Lang) map[kit.TextID]string {
 			textAnswerAdd:         "Hinzufügen",
 			textAnswerRemove:      "Entfernen",
 			textAnswerCancel:      "Abbrechen",
+			textHintProject:       "Projekt öffnen",
 			textHintAdd:           "Projekt hinzufügen",
 			textHintRemove:        "Projekt entfernen",
 		}
@@ -80,7 +86,26 @@ func projectTexts(lang i18n.Lang) map[kit.TextID]string {
 		textAnswerAdd:         "Add",
 		textAnswerRemove:      "Remove",
 		textAnswerCancel:      "Cancel",
+		textHintProject:       "open project",
 		textHintAdd:           "add project",
 		textHintRemove:        "remove project",
+	}
+}
+
+// projectPageTexts are the texts of the pages of a project in one language.
+func projectPageTexts(lang i18n.Lang) map[kit.TextID]string {
+	if lang == i18n.German {
+		return map[kit.TextID]string{
+			textHintLastRun: "letzter Lauf",
+			textTabRecipes:  "Rezepte",
+			textDetailLast:  "Zuletzt:  %s",
+			textLastNone:    "noch kein Lauf",
+		}
+	}
+	return map[kit.TextID]string{
+		textHintLastRun: "last run",
+		textTabRecipes:  "Recipes",
+		textDetailLast:  "Last run: %s",
+		textLastNone:    "no run yet",
 	}
 }

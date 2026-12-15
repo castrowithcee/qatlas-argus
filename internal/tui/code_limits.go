@@ -12,13 +12,11 @@ import (
 	"github.com/castrowithcee/qatlas-argus/internal/core/code"
 )
 
-// The dialogs of the check view; they come after the dialogs of the area Tests.
+// The dialogs of the check view; they come after the dialogs of a test run.
 const (
-	limitDialog    = junitDialog + 1
-	exceptDialog   = limitDialog + 1
+	exceptDialog   = cancelDialog + 1
 	unexceptDialog = exceptDialog + 1
 	freezeDialog   = unexceptDialog + 1
-	statusDialog   = freezeDialog + 1
 )
 
 // toggleCheck switches between the files and the check; the check leaves the history.
@@ -36,8 +34,6 @@ func (m *model) checkAction(action kit.ActionID) {
 	switch action {
 	case actBack:
 		m.code.check.on = false
-	case actLimit:
-		m.openLimit()
 	case actException:
 		m.openException()
 	case actRemove:
@@ -61,20 +57,6 @@ func (m *model) openLimitDialog(kind int, title, question kit.TextID, answer kit
 			SuggestDown: actSuggestDown},
 	}, "")
 	m.projects.testDialog = kind
-}
-
-// openLimit asks for a rule and its limit.
-func (m *model) openLimit() {
-	suggest := func(typed string) []kit.Suggestion {
-		var out []kit.Suggestion
-		for _, name := range code.RuleNames {
-			if !strings.Contains(typed, " ") && strings.HasPrefix(name, typed) {
-				out = append(out, kit.Suggestion{Text: name})
-			}
-		}
-		return out
-	}
-	m.openLimitDialog(limitDialog, textLimitTitle, textLimitQuestion, textAnswerChange, "", suggest)
 }
 
 // openException asks for the exception of the marked violation: file, rule, limit and reason.
@@ -159,8 +141,6 @@ func (m *model) applyLimits(kind int, d *kit.Dialog) error {
 	// shortcut: the fields are split at spaces, so a path with a space cannot be typed; use the command line then.
 	f := strings.Fields(d.Value())
 	switch {
-	case kind == limitDialog && len(f) == 2:
-		_, err = code.SetLimit(ctx, s, o.Project, f[0], f[1])
 	case kind == exceptDialog && len(f) >= 3:
 		_, err = code.AddException(ctx, s, o.Project, f[0], f[1], f[2], strings.Join(f[3:], " "))
 	case kind == unexceptDialog && (len(f) == 1 || len(f) == 2):
@@ -171,4 +151,4 @@ func (m *model) applyLimits(kind int, d *kit.Dialog) error {
 	return err
 }
 
-var usageTexts = map[int]kit.TextID{limitDialog: textLimitUsage, exceptDialog: textExceptUsage, unexceptDialog: textUnexceptUsage}
+var usageTexts = map[int]kit.TextID{exceptDialog: textExceptUsage, unexceptDialog: textUnexceptUsage}

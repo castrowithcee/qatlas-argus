@@ -192,6 +192,9 @@ func (m *model) testsMsg() tea.Cmd {
 	if m.area == areaOverview {
 		m.reloadDash()
 	}
+	if m.projects.open != "" {
+		m.reloadLast()
+	}
 	return testsTick()
 }
 

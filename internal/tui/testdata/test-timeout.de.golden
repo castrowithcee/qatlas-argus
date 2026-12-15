@@ -1,5 +1,6 @@
 ◆ qargus                                                            [esc] Zurück
->  ▣ Übersicht  [▦ Projekte]  ◈ Tests   ▤ Code   ◎ Hosts   ⚙ Einstellungen      
+   ▣ Übersicht  [▦ Projekte]  ◈ Tests   ▤ Code   ◎ Hosts   ⚙ Einstellungen      
+   Übersicht  (Rezepte)  Einstellungen                                          
 ────────────────────────────────────────────────────────────────────────────────
 Test:     shop › just check                                                     
 Zustand:  fehlgeschlagen · 00:08                                                
@@ -8,7 +9,6 @@ Hinweis:  Die Grenzen für CPU und Speicher greifen bei diesem Test nicht.
 Log:      /home/example/.qatlas/argus/logs/1a2b3c4d5e6f.log                     
                                                                                 
 Noch keine Ausgabe.                                                             
-                                                                                
                                                                                 
                                                                                 
                                                                                 

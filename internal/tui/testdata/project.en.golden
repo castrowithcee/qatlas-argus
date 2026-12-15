@@ -1,0 +1,24 @@
+◆ qargus                                                              [esc] back
+   ▣ Overview  [▦ Projects]  ◈ Tests   ▤ Code   ◎ Hosts   ⚙ Settings            
+  (Overview)  Recipes   Settings                                                
+────────────────────────────────────────────────────────────────────────────────
+  Name:     shop                                                                
+  Path:     /home/example/shop                                                  
+  Git:      main 1a2b3c4                                                        
+  Runners:  just, make                                                          
+> Last run: check · failed · 5 min ago                                          
+  Polling:  failed last: remote \x1b[31munreachable                             
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+enter last run  ? help  k actions  m menu  esc back  q quit                     

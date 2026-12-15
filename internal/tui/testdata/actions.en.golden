@@ -1,24 +1,24 @@
 ◆ qargus                                                                        
 >  ▣ Overview  [▦ Projects]  ◈ Tests   ▤ Code   ◎ Hosts   ⚙ Settings            
-──╔═ Actions ════════════════════════════════════════════════════════════════╗──
-  ║ / search…                                                                ║  
+────────────────────────────────────────────────────────────────────────────────
+  NAME  PATH                GIT                                                 
+  ╔═ Actions ════════════════════════════════════════════════════════════════╗  
+> ║ / search…                                                                ║  
   ║                                                                          ║  
-> ║ This screen                                                              ║  
-  ║ > n     add             Adds a project by the path of its folder.        ║  
-  ║   g     start test      Starts a recipe of the marked project as a test. ║  
-  ║   d     remove          Forgets the marked project. Its files stay.      ║  
-  ║   j     JUnit pattern   Sets the pattern of the JUnit files of the       ║  
-  ║                         project.                                         ║  
-  ║   S     status command  Sets the status command of the project.          ║  
-  ║   W     automatic runs  Sets the automatic runs of the project.          ║  
-Na║                                                                          ║  
-Pa║ Everywhere                                                               ║  
-Gi║   ?/F9  help            Opens the help with topics and the keys of this  ║  
-Ru║                         screen.                                          ║  
-JU║   m     menu            Opens the list of all pages.                     ║  
-  ║   q     quit            Quits the program.                               ║  
+  ║ This screen                                                              ║  
+  ║ > enter  open    Opens the marked project with its overview, recipes and ║  
+  ║ >                settings.                                               ║  
+  ║   n      add     Adds a project by the path of its folder.               ║  
+  ║   d      remove  Forgets the marked project. Its files stay.             ║  
   ║                                                                          ║  
-  ║ enter run  / search  esc/k close                            ↑ up  ↓ down ║  
-  ╚══════════════════════════════════════════════════════════════════════════╝  
+  ║ Everywhere                                                               ║  
+  ║   ?/F9   help    Opens the help with topics and the keys of this screen. ║  
+  ║   m      menu    Opens the list of all pages.                            ║  
+  ║   q      quit    Quits the program.                                      ║  
+  ║                                                                          ║  
+Na║ enter run  / search  esc/k close                            ↑ up  ↓ down ║  
+Pa╚══════════════════════════════════════════════════════════════════════════╝  
+Git:      not a Git repository                                                  
+Runners:  none found                                                            
                                                                                 
-n add project  g start test  d remove project  ? help  k actions  m menu  q quit
+enter open project  n add project  ? help  k actions  m menu  q quit            

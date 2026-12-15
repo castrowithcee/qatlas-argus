@@ -1,24 +1,24 @@
-◆ qargus                                                                        
->  ▣ Übersicht  [▦ Projekte]  ◈ Tests   ▤ Code   ◎ Hosts   ⚙ Einstellungen      
+◆ qargus                                                            [esc] Zurück
+   ▣ Übersicht  [▦ Projekte]  ◈ Tests   ▤ Code   ◎ Hosts   ⚙ Einstellungen      
+   Übersicht  (Rezepte)  Einstellungen                                          
 ────────────────────────────────────────────────────────────────────────────────
-  NAME  PFAD                GIT                                                 
-  ──────────────────────────────────────                                        
-  blog  /home/example/blog                                                      
-  old   /home/example/old                                                       
-> shop  ╔═ Test starten ═══════════════════════════════════════════════╗        
-        ║ Rezept von shop                                              ║        
+  shop ─────────────────────────────────────────────────────────────────────────
+  REZEPT  RUNNER  LETZTER LAUF    BESCHREIBUNG                                  
+  ────────────────────────────────────────────────                              
+> build ╔═ Test starten ═══════════════════════════════════════════════╗        
+  check ║ Argumente für build: target=all +files. Trenne sie mit       ║        
+  all   ║ Leerzeichen und setze eines mit Leerzeichen in               ║        
+        ║ Anführungszeichen.                                           ║        
         ║                                                              ║        
-        ║ ch_                                                          ║        
-        ║   check                                                      ║        
+        ║ all 'a b'_                                                   ║        
         ║                                                              ║        
-Name:   ║ [ enter Starten ]  [ Abbrechen ]                             ║        
-Pfad:   ║ tab Übernehmen  ↑/↓ Markieren  enter Starten  esc Abbrechen  ║        
-Git:    ╚══════════════════════════════════════════════════════════════╝        
-Runner:   just, make                                                            
-JUnit:    nicht gesetzt                                                         
-Rezepte:                                                                        
-  just  build target=all +files  Build the shop                                 
-  just  check                                                                   
-  make  all  Build everything                                                   
+        ║ [ enter Starten ]  [ Abbrechen ]                             ║        
+        ║ enter Starten  esc Abbrechen                                 ║        
+        ╚══════════════════════════════════════════════════════════════╝        
                                                                                 
-n Projekt hinzufügen  g Test starten  ? Hilfe  k Aktionen  m Menü  q Beenden    
+                                                                                
+                                                                                
+Argumente:    target=all +files                                                 
+Beschreibung: Build the shop                                                    
+                                                                                
+g Test starten  ? Hilfe  k Aktionen  m Menü  esc Zurück  q Beenden              

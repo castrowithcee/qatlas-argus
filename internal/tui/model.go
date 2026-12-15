@@ -131,6 +131,9 @@ func (m *model) rebuildText() error {
 		return err
 	}
 	m.projects.list = list
+	if m.projects.recipeList, err = newRecipeList(m); err != nil {
+		return err
+	}
 	if m.code.list, err = newCodeList(m); err != nil {
 		return err
 	}
@@ -274,6 +277,8 @@ func (m *model) click(res kit.MouseResult) tea.Cmd {
 		return m.formClick(res)
 	case res.Item != "" && m.area == areaOverview:
 		m.dashClick(res.Item)
+	case res.Zone == kit.ZoneRows && m.area == areaProjects:
+		m.projectsClick(res)
 	case res.Action != "":
 		return m.run(res.Action)
 	case res.Tab != "":
@@ -297,7 +302,7 @@ func (m *model) run(action kit.ActionID) tea.Cmd {
 		if m.onFormPage() {
 			return m.formBack()
 		}
-		m.areaKey(action)
+		return m.areaKey(action)
 	case actSave:
 		return m.saveForm()
 	case actMenu:
@@ -308,9 +313,8 @@ func (m *model) run(action kit.ActionID) tea.Cmd {
 		m.stepKey(action)
 	case actHelp, actHelpF9:
 		m.openHelp()
-	case actStart, actCancel, actSort, actHistory, actMark, actJUnit, actStatus, actWatch,
-		actCheck, actLimit, actException, actFreeze, actLower, actService:
-		m.areaKey(action)
+	case actStart, actCancel, actSort, actHistory, actMark, actCheck, actException, actFreeze, actLower, actService:
+		return m.areaKey(action)
 	case actEnter, actAdd, actRemove, actUp, actDown, actPageUp, actPageDown, actFirst, actLast:
 		return m.projectsAction(action)
 	}
@@ -323,6 +327,7 @@ func (m *model) setArea(id kit.AreaID) {
 		return
 	}
 	m.dropResult()
+	m.closeProject()
 	m.area, m.zone = id, kit.ZoneTabs
 	m.tab = m.current().firstTab()
 	if id != areaTests {
@@ -355,41 +360,33 @@ func (m *model) projectsAction(action kit.ActionID) tea.Cmd {
 		return nil
 	case areaHosts:
 		return m.hostsAction(action)
-	}
-	if m.area != areaProjects || m.test != nil || m.hasTabs() && m.zone != kit.ZoneRows {
-		return nil
-	}
-	switch action {
-	case actAdd:
-		m.openAdd()
-	case actRemove:
-		m.openRemove()
-	default:
-		m.projects.list.Act(action)
+	case areaProjects:
+		m.projectsMove(action)
 	}
 	return nil
 }
 
 // areaKey hands a key of one area to that area; each ignores it elsewhere.
-func (m *model) areaKey(action kit.ActionID) {
+func (m *model) areaKey(action kit.ActionID) tea.Cmd {
 	switch action {
-	case actSort, actHistory, actMark, actCheck, actLimit, actException, actFreeze, actLower:
+	case actSort, actHistory, actMark, actCheck, actException, actFreeze, actLower:
 		m.codeAction(action)
 	case actBack:
 		if m.area == areaCode && m.code.check.on {
 			m.codeAction(action)
 		} else {
-			m.testAction(action)
+			return m.testAction(action)
 		}
 	case actService:
 		m.openService()
 	default:
-		m.testAction(action)
+		return m.testAction(action)
 	}
+	return nil
 }
 
-// testAction runs the keys of a test run in the area Projects.
-func (m *model) testAction(action kit.ActionID) {
+// testAction runs the keys of a test run in the areas Projects and Tests.
+func (m *model) testAction(action kit.ActionID) tea.Cmd {
 	if m.area == areaTests {
 		switch action {
 		case actBack:
@@ -399,23 +396,18 @@ func (m *model) testAction(action kit.ActionID) {
 		case actCancel:
 			m.openHostCancel()
 		}
-		return
+		return nil
 	}
 	if m.area != areaProjects {
-		return
+		return nil
 	}
 	switch action {
 	case actStart:
-		m.openStart()
+		return m.openStart()
 	case actCancel:
 		m.openCancel()
-	case actJUnit:
-		m.openJUnit()
-	case actStatus:
-		m.openStatus()
-	case actWatch:
-		m.openWatch()
 	case actBack:
-		m.closeTest()
+		m.projectBack()
 	}
+	return nil
 }

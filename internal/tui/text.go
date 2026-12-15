@@ -32,7 +32,7 @@ func catalog() i18n.Catalogs[kit.TextID] {
 			textAreaTests:     "Tests",
 			textAreaCode:      "Code",
 			textEmptyProjects: "No projects yet. Press {new} to add one.",
-			textEmptyTests:    "No tests have run yet.\nStart one in Projects with {test.start}.",
+			textEmptyTests:    "No tests have run yet.\nOpen a project in Projects and start one of its recipes with {test.start}.",
 			textEmptyCode:     "No project marked.\nMark a project in Projects to see its code here.",
 			textTooSmall:      "The terminal is too small.",
 		},
@@ -42,7 +42,7 @@ func catalog() i18n.Catalogs[kit.TextID] {
 			textAreaTests:     "Tests",
 			textAreaCode:      "Code",
 			textEmptyProjects: "Noch keine Projekte. Mit {new} fügst du eins hinzu.",
-			textEmptyTests:    "Noch keine Tests gelaufen.\nStarte einen in Projekte mit {test.start}.",
+			textEmptyTests:    "Noch keine Tests gelaufen.\nÖffne in Projekte ein Projekt und starte eines seiner Rezepte mit {test.start}.",
 			textEmptyCode:     "Kein Projekt markiert.\nMarkiere in Projekte ein Projekt, um hier seinen Code zu sehen.",
 			textTooSmall:      "Das Terminal ist zu klein.",
 		},
@@ -65,6 +65,9 @@ func catalog() i18n.Catalogs[kit.TextID] {
 		maps.Copy(texts, frameTexts(lang))
 		maps.Copy(texts, explainTexts(lang))
 		maps.Copy(texts, settingsTexts(lang))
+		maps.Copy(texts, optionTexts(lang))
+		maps.Copy(texts, limitTexts(lang))
+		maps.Copy(texts, projectPageTexts(lang))
 	}
 	return c
 }

@@ -14,11 +14,11 @@ Lists:    0 frozen, 0 exceptions
 Limits:   lines-code 500, lines-test 1000, lines-markdown 300                   
           lines-other off, comment-ratio off, comment-block off                 
           func-lines 60, func-complexity 15                                     
+          change them in Projects, on the page Settings of the project          
                                                                                 
                                                                                 
                                                                                 
                                                                                 
                                                                                 
                                                                                 
-                                                                                
-a check  h history  v limit  ? help  k actions  m menu  esc back  q quit        
+a check  h history  p exception  ? help  k actions  m menu  esc back  q quit    

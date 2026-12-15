@@ -1,5 +1,6 @@
-◆ qargus                                                                        
->  ▣ Overview  [▦ Projects]  ◈ Tests   ▤ Code   ◎ Hosts   ⚙ Settings            
+◆ qargus                                                              [esc] back
+   ▣ Overview  [▦ Projects]  ◈ Tests   ▤ Code   ◎ Hosts   ⚙ Settings            
+   Overview  (Recipes)  Settings                                                
 ────────────────────────────────────────────────────────────────────────────────
 Test:     shop › just check                                                     
 State:    running · 01:12                                                       
@@ -20,5 +21,4 @@ evil\abell
                                                                                 
                                                                                 
                                                                                 
-                                                                                
-x cancel test  ? help  k actions  m menu  q quit                                
+x cancel test  ? help  k actions  m menu  esc back  q quit                      
