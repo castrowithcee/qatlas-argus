@@ -59,17 +59,3 @@ func (m *model) actionsDone(act kit.ActionID, closing bool) tea.Cmd {
 	}
 	return m.run(act)
 }
-
-// drawActions draws the overview over the dimmed screen where it fits, else in the workspace with its keys in the
-// footer.
-func (m *model) drawActions(spec kit.FrameSpec, screen string) (string, []kit.Target) {
-	o := m.actions
-	if view, targets, ok := o.Overlay(m.styles, screen, m.width, m.height, kit.Rect{Width: m.width, Height: m.height}); ok {
-		return view, targets
-	}
-	spec.Footer, spec.Input, spec.Message = o.Hints(), o.Input(), nil
-	room := m.frame.Workspace(spec)
-	spec.Workspace, _ = o.View(m.styles, room.Width, room.Height)
-	view, _ := m.frame.Render(m.styles, spec)
-	return view, nil
-}

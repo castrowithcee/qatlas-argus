@@ -58,6 +58,15 @@ func (m *model) dashAction(action kit.ActionID) tea.Cmd {
 	return nil
 }
 
+// dashWheel moves the mark and stops at the first and the last row.
+func (m *model) dashWheel(steps int) {
+	rows := m.dashRows()
+	if i := m.markedDash(rows); i >= 0 {
+		i = kit.WheelStep(i, len(rows), steps)
+		m.dash.key, m.dash.idx = rows[i].key, i
+	}
+}
+
 // dashClick marks the clicked row and opens it.
 func (m *model) dashClick(item string) {
 	rows := m.dashRows()
@@ -84,7 +93,7 @@ func (m *model) dashWorkspace(room kit.Rect) string {
 	v.scroll(lines, body)
 	shown := lines[v.offset:min(v.offset+body, len(lines))]
 	out := make([]string, len(shown))
-	var targets []kit.Target
+	targets := []kit.Target{{Rect: kit.Rect{Width: room.Width, Height: room.Height}, Zone: kit.ZoneRows}}
 	for i, l := range shown {
 		out[i] = l.text
 		if l.item != "" || l.action != "" {

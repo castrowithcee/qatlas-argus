@@ -309,3 +309,135 @@ func TestAQuestionOverTheHelpTakesTheClicks(t *testing.T) {
 		t.Fatalf("the question stayed or took the help with it:\n%s", screen(m))
 	}
 }
+
+type wheelCase struct {
+	name  string
+	build func(*testing.T) *model
+	// at is what a notch of the wheel moves there.
+	at func(*model) any
+}
+
+func wheelCases() []wheelCase {
+	focused := func(m *model) any { return m.currentForm().Focused() }
+	settings := func(tab kit.TabID) func(*testing.T) *model {
+		return func(t *testing.T) *model {
+			m := newTestModel(t)
+			openSettings(m, tab, kit.ZoneSubtabs)
+			return m
+		}
+	}
+	return []wheelCase{
+		{"overview", fullDash, func(m *model) any { return m.dash.key }},
+		{"project", func(t *testing.T) *model {
+			m := smallModel(t, tabProject)
+			m.refresh()
+			return m
+		}, func(m *model) any { return m.projects.offset }},
+		{"general", settings(tabGeneral), focused},
+		{"budget", settings(tabBudget), focused},
+		{"options", optionsModel, focused},
+		{"options in the smallest terminal", func(t *testing.T) *model { return smallModel(t, tabOptions) }, focused},
+	}
+}
+
+// wheelRow is a line in the content of every page and layer, in both sizes of the terminal.
+const wheelRow = 6
+
+func TestTheWheelMovesAPageOnlyOverItsContent(t *testing.T) {
+	for _, c := range wheelCases() {
+		t.Run(c.name, func(t *testing.T) {
+			m := c.build(t)
+			first := c.at(m)
+			for _, y := range []int{0, 1, m.height - 1} {
+				wheel(m, 5, y, 1)
+				if got := c.at(m); got != first {
+					t.Fatalf("the wheel in line %d moved from %v to %v", y, first, got)
+				}
+			}
+			wheel(m, 5, wheelRow, 1)
+			if c.at(m) == first {
+				t.Fatalf("the wheel did not move on from %v:\n%s", first, screen(m))
+			}
+			for range 2 {
+				wheel(m, 5, wheelRow, -1)
+				if got := c.at(m); got != first {
+					t.Fatalf("the wheel led back to %v, want %v", got, first)
+				}
+			}
+			m.prefs.MouseEnabled = false
+			m.refresh()
+			before := m.view
+			wheel(m, 5, wheelRow, 1)
+			if c.at(m) != first || m.view != before {
+				t.Fatalf("the mouse is off but the wheel changed the screen to:\n%s", screen(m))
+			}
+		})
+	}
+}
+
+func TestTheWheelMovesTheMenuAndTheActionsAndNothingBehind(t *testing.T) {
+	for _, c := range wheelCases() {
+		for _, open := range []func(*model){(*model).openMenu, (*model).openActions} {
+			m := c.build(t)
+			first := c.at(m)
+			open(m)
+			m.refresh()
+			top := m.view
+			wheel(m, 0, 0, 1)
+			wheel(m, 0, m.height-1, 1)
+			if m.view != top {
+				t.Fatalf("%s: the wheel beside the layer changed the screen to:\n%s", c.name, screen(m))
+			}
+			wheel(m, m.width/2, wheelRow, 1)
+			if m.view == top { // the menu opens on the last page
+				wheel(m, m.width/2, wheelRow, -1)
+			}
+			if m.view == top {
+				t.Fatalf("%s: the wheel did not move the mark:\n%s", c.name, screen(m))
+			}
+			if got := c.at(m); got != first {
+				t.Fatalf("%s: the page behind moved from %v to %v", c.name, first, got)
+			}
+			m.prefs.MouseEnabled = false
+			m.refresh()
+			off := m.view
+			wheel(m, m.width/2, wheelRow, 1)
+			m.Update(tea.MouseClickMsg{X: m.width / 2, Y: wheelRow, Button: tea.MouseLeft})
+			if m.view != off {
+				t.Fatalf("%s: the mouse is off but changed the screen to:\n%s", c.name, screen(m))
+			}
+		}
+	}
+}
+
+func TestTheMenuAndTheActionsTakeClicksInTheSmallestTerminal(t *testing.T) {
+	m := shopModel(t)
+	m.Update(tea.WindowSizeMsg{Width: minWidth, Height: minHeight})
+	press(m, "m")
+	m.Update(tea.MouseClickMsg{X: 5, Y: 1, Button: tea.MouseLeft})
+	if m.menu == nil || m.page() != onProjects {
+		t.Fatalf("a tab behind the menu took a click:\n%s", screen(m))
+	}
+	click(t, m, "esc back", "choose")
+	if m.menu != nil || m.page() != onProjects {
+		t.Fatalf("the click did not close the menu:\n%s", screen(m))
+	}
+	press(m, "m")
+	click(t, m, "    Tests", "")
+	if m.menu != nil || m.area != areaTests {
+		t.Fatalf("the click in the menu led to %s:\n%s", standing(m), screen(m))
+	}
+	m.setArea(areaProjects)
+	m.refresh()
+	press(m, "k")
+	click(t, m, "esc/k close", "")
+	if m.actions != nil {
+		t.Fatalf("the click did not close the actions:\n%s", screen(m))
+	}
+	press(m, "k")
+	wheel(m, m.width/2, wheelRow, 1)
+	click(t, m, "Adds a project", "")
+	if m.actions != nil || m.projects.dialog == nil {
+		t.Fatalf("the click did not run the action:\n%s", screen(m))
+	}
+}

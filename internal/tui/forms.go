@@ -200,6 +200,18 @@ func (m *model) formClick(res kit.MouseResult) tea.Cmd {
 	return nil
 }
 
+// formWheel moves the focus in the form, or the choice in an open list of values. The focus goes to the form
+// first, as it shows only there.
+func (m *model) formWheel(steps int) {
+	f := m.currentForm()
+	if f == nil {
+		return
+	}
+	m.dropNote()
+	m.zone = kit.ZoneRows
+	f.Wheel(steps)
+}
+
 // formBack is back on a form: it asks before it drops changes, else it leaves the form for the line above, or
 // the open project for the list.
 func (m *model) formBack() tea.Cmd {

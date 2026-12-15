@@ -84,9 +84,9 @@ func (m *model) refresh() {
 	case m.help != nil:
 		view, targets = m.drawLayer(m.help, m.help.Input(), spec, view)
 	case m.menu != nil:
-		view, targets = m.drawMenu(spec, view)
+		view, targets = m.drawLayer(m.menu, kit.InputNavigation, spec, view)
 	case m.actions != nil:
-		view, targets = m.drawActions(spec, view)
+		view, targets = m.drawLayer(m.actions, m.actions.Input(), spec, view)
 	case m.cmdline != nil:
 		view, targets = m.drawLayer(m.cmdline, kit.InputText, spec, view)
 	}
