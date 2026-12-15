@@ -14,11 +14,11 @@ type iconSet struct {
 
 var (
 	unicodeIcons = iconSet{logo: "◆", areas: map[kit.AreaID]string{
-		areaProjects: "▦", areaTests: "◈", areaCode: "▤", areaHosts: "◎", areaSettings: "⚙",
+		areaOverview: "▣", areaProjects: "▦", areaTests: "◈", areaCode: "▤", areaHosts: "◎", areaSettings: "⚙",
 	}}
 	// The nerd font glyphs are Font Awesome code points of the patched fonts.
 	nerdFontIcons = iconSet{logo: "", areas: map[kit.AreaID]string{
-		areaProjects: "", areaTests: "", areaCode: "", areaHosts: "", areaSettings: "",
+		areaOverview: "\uf0e4", areaProjects: "", areaTests: "", areaCode: "", areaHosts: "", areaSettings: "",
 	}}
 )
 

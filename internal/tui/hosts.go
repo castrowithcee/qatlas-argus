@@ -2,6 +2,7 @@ package tui
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"strconv"
 	"strings"
@@ -15,6 +16,7 @@ import (
 	"github.com/castrowithcee/qatlas-argus/internal/client"
 	"github.com/castrowithcee/qatlas-argus/internal/core"
 	"github.com/castrowithcee/qatlas-argus/internal/core/runs"
+	"github.com/castrowithcee/qatlas-argus/internal/protocol"
 )
 
 // The area Hosts lists this device and the registered hosts. It reads the hosts in the background every
@@ -54,9 +56,11 @@ func hostsTick() tea.Cmd {
 // hostStatus is what a probe found on a host; err is why it did not answer.
 type hostStatus struct {
 	checked, reachable bool
-	version            string
-	running, waiting   int
-	err                string
+	// incompatible is set for a host that answers but does not speak the protocol of this version.
+	incompatible     bool
+	version          string
+	running, waiting int
+	err              string
 }
 
 // hostsView is the state of the area Hosts.
@@ -92,7 +96,8 @@ func probeHost(ctx context.Context, h core.Host) hostStatus {
 	defer cancel()
 	c, err := client.DialAddress(ctx, h.Address)
 	if err != nil {
-		return hostStatus{checked: true, err: err.Error()}
+		var perr *protocol.Error
+		return hostStatus{checked: true, err: err.Error(), incompatible: errors.As(err, &perr) && perr.Code == protocol.CodeIncompatible}
 	}
 	defer c.Close()
 	st := hostStatus{checked: true, reachable: true, version: c.Hello.Version}
@@ -153,17 +158,12 @@ func (m *model) fillHosts() {
 		if id == localItem && m.host == "" || m.host != "" && id == "host:"+m.host {
 			mark = "› "
 		}
-		state, version := m.text.Lookup(textHostChecking), ""
-		switch {
-		case id == localItem:
+		state := m.hostState(st)
+		if id == localItem {
 			state = m.text.Lookup(textHostThis)
-		case st.reachable:
-			state, version = m.text.Lookup(textHostReachable), st.version
-		case st.checked:
-			state = m.text.Lookup(textHostUnreachable)
 		}
 		if id == localItem || st.reachable {
-			return kit.ListItem{ID: kit.ItemID(id), Cells: []string{kit.Escape(mark + name), kit.Escape(address), state, kit.Escape(version),
+			return kit.ListItem{ID: kit.ItemID(id), Cells: []string{kit.Escape(mark + name), kit.Escape(address), state, kit.Escape(st.version),
 				strconv.Itoa(st.running), strconv.Itoa(st.waiting)}}
 		}
 		return kit.ListItem{ID: kit.ItemID(id), Cells: []string{kit.Escape(mark + name), kit.Escape(address), state, "", "", ""}}
@@ -207,7 +207,7 @@ func (m *model) hostsMsg(msg tea.Msg) tea.Cmd {
 	case hostsTickMsg:
 		m.reloadHosts()
 		cmds := []tea.Cmd{hostsTick(), m.probeHosts()}
-		if m.area == areaHosts {
+		if m.showsService() {
 			cmds = append(cmds, m.readService())
 		}
 		return tea.Batch(cmds...)
@@ -253,7 +253,7 @@ func (m *model) useHost() tea.Cmd {
 func (m *model) useSource(name string, src testSource) {
 	m.host, m.source = name, src
 	v := m.tests
-	v.runs, v.running, v.waiting, v.log, v.err = nil, 0, 0, nil, ""
+	v.runs, v.running, v.waiting, v.log, v.err, v.pinned = nil, 0, 0, nil, "", ""
 	clear(v.results)
 }
 

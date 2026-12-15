@@ -1,7 +1,12 @@
 ◆ qargus                                                                        
-> [▦ Projects]  ◈ Tests   ▤ Code   ◎ Hosts   ⚙ Settings                         
+> [▣ Overview]  ▦ Projects   ◈ Tests   ▤ Code   ◎ Hosts   ⚙ Settings            
 ────────────────────────────────────────────────────────────────────────────────
-  No projects yet. Press n to add one.                                          
+  No projects yet. A project is a folder whose tests qargus runs and whose code 
+  it measures.                                                                  
+  [ n add a project ]                                                           
+                                                                                
+  Hosts ────────────────────────────────────────────────────────────────────────
+> Local service  not supported                                                  
                                                                                 
                                                                                 
                                                                                 
@@ -16,9 +21,4 @@
                                                                                 
                                                                                 
                                                                                 
-                                                                                
-                                                                                
-                                                                                
-                                                                                
-                                                                                
-n add project  ? help  k actions  m menu  q quit                                
+enter open  n add project  ? help  k actions  m menu  q quit                    

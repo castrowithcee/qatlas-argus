@@ -198,7 +198,7 @@ func TestStartPageOfV02IsNotAChoice(t *testing.T) {
 	dir := t.TempDir()
 	writtenByV02(t, dir, "nord", uiprefs.LanguageGerman)
 	m := reopen(t, dir)
-	if m.message != nil || m.area != areaProjects || m.prefs.Theme != "nord" || m.prefs.Language != uiprefs.LanguageGerman {
+	if m.message != nil || m.area != areaOverview || m.prefs.Theme != "nord" || m.prefs.Language != uiprefs.LanguageGerman {
 		t.Fatalf("message %v, area %q, prefs %+v", m.message, m.area, m.prefs)
 	}
 	// An older file may hold another start page; it is no choice either.
@@ -206,7 +206,7 @@ func TestStartPageOfV02IsNotAChoice(t *testing.T) {
 	if err := os.WriteFile(uiprefs.Path(dir), []byte(strings.Replace(string(raw), "start: projects", "start: hosts", 1)), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if again := reopen(t, dir); again.message != nil || again.area != areaProjects {
+	if again := reopen(t, dir); again.message != nil || again.area != areaOverview {
 		t.Fatalf("message %v, area %q", again.message, again.area)
 	}
 }
@@ -235,7 +235,7 @@ func TestFileWrittenAgainByV02CountsAsNotSet(t *testing.T) {
 	save(m)
 	// After a step back, v0.2.0 saves the file again and drops the mark; the start page is then not a choice again.
 	writtenByV02(t, dir, "nord", uiprefs.LanguageEnglish)
-	if again := reopen(t, dir); again.area != areaProjects || again.message != nil || again.prefs.Theme != "nord" {
+	if again := reopen(t, dir); again.area != areaOverview || again.message != nil || again.prefs.Theme != "nord" {
 		t.Fatalf("area %q, message %v, prefs %+v", again.area, again.message, again.prefs)
 	}
 }

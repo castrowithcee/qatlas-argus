@@ -11,7 +11,7 @@ Der Bereich Einstellungen hat zwei Seiten, Allgemein und Testbudget. Beide sind 
 
 ## Allgemein
 
-Design, Sprache (Englisch, Deutsch oder System, das der Sprache des Geräts folgt), Startseite, Maus, Symbole und die Zeilen der Fußzeile. Nach dem Speichern gelten sie sofort, die Startseite ab dem nächsten Start. Sie bleiben für dieses Gerät erhalten, auch nach einem Neustart.
+Design, Sprache (Englisch, Deutsch oder System, das der Sprache des Geräts folgt), Startseite (die Übersicht, solange du keine andere wählst), Maus, Symbole und die Zeilen der Fußzeile. Nach dem Speichern gelten sie sofort, die Startseite ab dem nächsten Start. Sie bleiben für dieses Gerät erhalten, auch nach einem Neustart.
 
 ## Testbudget
 

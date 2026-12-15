@@ -6,6 +6,7 @@ import kit "github.com/castrowithcee/qatlas-kit/tui"
 // on every other page; an action without pages acts on every page. The moves, the answers of a dialog and the
 // other standard actions of the kit stay without pages.
 const (
+	onOverview = string(areaOverview)
 	onProjects = string(areaProjects)
 	onSettings = string(areaSettings)
 	onTests    = string(areaTests)
@@ -18,7 +19,7 @@ const (
 
 // actionPages are the pages of the actions that do not act on every page.
 var actionPages = map[kit.ActionID][]string{
-	actAdd:    {onProjects, onHosts},
+	actAdd:    {onOverview, onProjects, onHosts},
 	actRemove: {onProjects, onHosts, onCode},
 	// Hosts is in the pages of both for the service dialog, which answers with them.
 	actStart:     {onProjects, onTests, onHosts},

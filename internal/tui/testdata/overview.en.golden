@@ -1,0 +1,24 @@
+◆ qargus                                                                        
+> [▣ Overview]  ▦ Projects   ◈ Tests   ▤ Code   ◎ Hosts   ⚙ Settings            
+────────────────────────────────────────────────────────────────────────────────
+  Running ──────────────────────────────────────────────────────────────────────
+> shop › check   running           01:12                                        
+  blog › build   waiting, place 1  00:03                                        
+                                                                                
+  Failed last ──────────────────────────────────────────────────────────────────
+  shop › e2e     2 of 44 failed    12 min ago                                   
+  blog › lint    failed            2 d ago                                      
+                                                                                
+  Code over its limits ─────────────────────────────────────────────────────────
+  old            folder is gone                                                 
+  shop           7 over the limit                                               
+  wiki           reading                                                        
+                                                                                
+  Hosts ────────────────────────────────────────────────────────────────────────
+  Local service  running           version 9.9.9                                
+  build1         reachable         version 9.9.9                                
+  build2         not reachable                                                  
+                                                                                
+                                                                                
+                                                                                
+enter open  ? help  k actions  m menu  q quit                                   

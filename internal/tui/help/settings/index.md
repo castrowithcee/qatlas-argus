@@ -13,7 +13,7 @@ The area Settings has two pages, General and Test budget. Both are forms for thi
 
 ## General
 
-Theme, language (English, German or System, which follows the language of the device), start page, mouse, icons and the lines of the footer. After saving they apply at once, the start page from the next start. They are kept for this device, also after a restart.
+Theme, language (English, German or System, which follows the language of the device), start page (the Overview unless you choose another), mouse, icons and the lines of the footer. After saving they apply at once, the start page from the next start. They are kept for this device, also after a restart.
 
 ## Test budget
 

@@ -221,6 +221,9 @@ func (m *model) dialogKey(msg tea.KeyPressMsg) tea.Cmd {
 		}
 		pv.dialog = nil
 		m.reloadProjects()
+		if m.area == areaOverview {
+			m.reloadDash()
+		}
 	case actConfirm:
 		if _, err := m.store.RemoveProject(context.Background(), pv.removing); err != nil {
 			m.fail(err)

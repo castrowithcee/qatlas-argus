@@ -7,7 +7,7 @@ keywords: [frame, tabs, sub-pages, menu, actions, header, footer, hosts]
 
 Every page of qargus sits in the same frame: the header at the top, the line of areas, the work area and the footer.
 
-- The areas Projects, Tests, Code, Hosts and Settings are always there, in this order, also without a registered host. Step through them with {left} and {right}, or click one.
+- The areas Overview, Projects, Tests, Code, Hosts and Settings are always there, in this order, also without a registered host. Step through them with {left} and {right}, or click one.
 - An area can have sub-pages, shown as a second line of tabs under the areas. The focus is on the line of areas, on the line of sub-pages or in the work area. {next} and {prev} move it from one to the next, and so do {down} and {enter} where the line has the focus. In a line, {left} and {right} step through its tabs. A click on a tab opens it.
 - {menu} opens the list of all pages. Choose one with {up}, {down} and {enter}, or with a click. {back} closes the list.
 - {keys} opens the overview of the actions, and so does the function key F4. It lists every action that is possible on this page in its current state, with its key, its name and one sentence, and the actions that act everywhere. What is not possible now is not listed. {enter} or a click on a row does what its key does. {search} filters the rows. {back}, {keys} or a click beside the overview closes it.

@@ -1,24 +1,24 @@
 ◆ qargus                                                                        
 > ╔═ Hilfe ══════════════════════════════════════════════════════════════════╗  
-──║ Über qargus                                                              ║──
+──║ Übersicht                                                                ║──
   ║                                                                          ║  
-  ║ Bereiche                                                                 ║  
-  ║ qargus macht eine Codebasis und ihre Tests sichtbar. Der Bereich         ║  
-  ║ Projekte listet deine Projekte, Tests zeigt das Budget dieses Rechners,  ║  
-  ║ die laufenden und wartenden Tests und frühere Läufe, Code zeigt ihre     ║  
-  ║ Dateien.                                                                 ║  
-  ║                                                                          ║  
-  ║ • Öffne einen Bereich im Menü (m) oder gehe mit ← und → durch die        ║  
-  ║   Bereiche.                                                              ║  
-  ║ • Füge in Projekte mit n ein Projekt hinzu und entferne eins mit d. Gehe ║  
-  ║   mit ↑ und ↓ durch die Liste. Beim Entfernen bleiben die Dateien des    ║  
-  ║   Projekts erhalten.                                                     ║  
-  ║ • Starte mit g ein Rezept des markierten Projekts als Test. Der Test     ║  
-  ║   zeigt seine Laufzeit und das Ende seines Logs. x bricht ihn ab und     ║  
-  ║   beendet alle seine Prozesse, esc führt nach dem Ende zurück zur Liste. ║  
-  ║ • In Tests stehen die laufenden Tests aller Projekte zuerst, dann die    ║  
-  ║ Zeilen 1-17 von 42                                                       ║  
+  ║ Übersicht                                                                ║  
+  ║ qargus öffnet die Übersicht, solange du in den Einstellungen keine       ║  
+  ║ andere Startseite wählst. Sie zeigt über alle Projekte dieses Rechners,  ║  
+  ║ was Aufmerksamkeit braucht. qargus overview gibt dasselbe aus.           ║──
+> ║                                                                          ║  
+  ║ • Läuft: die laufenden Tests mit ihrer Laufzeit, dann die wartenden mit  ║  
+  ║   ihrem Platz in der Warteschlange.                                      ║  
+  ║ • Zuletzt fehlgeschlagen: die Rezepte, deren letzter beendeter Lauf      ║  
+  ║   fehlschlug, mit der Zahl der fehlgeschlagenen Tests, soweit sie        ║  
+  ║   gelesen wurde, und wie lange das her ist. Ein abgebrochener oder       ║  
+  ║   verlorener Lauf sagt nichts aus, dann zählt der davor. Ein Rezept, das ║  
+  ║   seitdem bestand, steht nicht da.                                       ║  
+  ║ • Code über Grenzwert: die Projekte mit Dateien oder Funktionen über     ║  
+  ║   einem Grenzwert und deren Zahl, dazu Projekte, deren Ordner fehlt oder ║  
+  ║   die nicht lesbar sind. Der Code wird im Hintergrund gelesen, beim      ║  
+  ║ Zeilen 1-17 von 32                                                       ║  
   ║                                                                          ║  
   ║ o Übersicht  / Suchen  ←/→ Thema  ↑/↓ Scrollen  esc/? Schließen          ║  
   ╚══════════════════════════════════════════════════════════════════════════╝  
-n Projekt hinzufügen  ? Hilfe  k Aktionen  m Menü  q Beenden                    
+enter öffnen  n Projekt hinzufügen  ? Hilfe  k Aktionen  m Menü  q Beenden      

@@ -1,7 +1,12 @@
 ◆ qargus                                                                        
-> [▦ Projekte]  ◈ Tests   ▤ Code   ◎ Hosts   ⚙ Einstellungen                    
+> [▣ Übersicht]  ▦ Projekte   ◈ Tests   ▤ Code   ◎ Hosts   ⚙ Einstellungen      
 ────────────────────────────────────────────────────────────────────────────────
-  Noch keine Projekte. Mit n fügst du eins hinzu.                               
+  Noch keine Projekte. Ein Projekt ist ein Ordner, dessen Tests qargus startet  
+  und dessen Code es misst.                                                     
+  [ n Projekt hinzufügen ]                                                      
+                                                                                
+  Hosts ────────────────────────────────────────────────────────────────────────
+> Lokaler Dienst  nicht unterstützt                                             
                                                                                 
                                                                                 
                                                                                 
@@ -16,9 +21,4 @@
                                                                                 
                                                                                 
                                                                                 
-                                                                                
-                                                                                
-                                                                                
-                                                                                
-                                                                                
-n Projekt hinzufügen  ? Hilfe  k Aktionen  m Menü  q Beenden                    
+enter öffnen  n Projekt hinzufügen  ? Hilfe  k Aktionen  m Menü  q Beenden      

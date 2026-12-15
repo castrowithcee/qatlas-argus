@@ -157,3 +157,49 @@ func TestFollowStopsWithContext(t *testing.T) {
 		t.Fatalf("got %v", err)
 	}
 }
+
+func TestLatestFailed(t *testing.T) {
+	s := openStore(t)
+	ctx := context.Background()
+	end := func(id, state, at string) {
+		insertRun(t, s, id, "shop", "check", state, at, "/x")
+		if _, err := s.SQL().Exec(`UPDATE runs SET ended_at = ? WHERE id = ?`, at, id); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// A failure that a later pass replaced is gone; a cancelled or lost run after a failure does not replace it.
+	insertRun(t, s, "x1", "blog", "check", "failed", "2026-01-01T00:00:01Z", "/x")
+	insertRun(t, s, "x2", "blog", "check", "passed", "2026-01-01T00:00:02Z", "/x")
+	end("a1", "failed", "2026-01-02T00:00:01Z")
+	end("a2", "cancelled", "2026-01-02T00:00:02Z")
+	end("a3", "lost", "2026-01-02T00:00:03Z")
+	for _, id := range []string{"x1", "x2"} {
+		if _, err := s.SQL().Exec(`UPDATE runs SET ended_at = started_at WHERE id = ?`, id); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// Another recipe: the pass ended later than the failure, though its time sorts earlier as text.
+	insertRun(t, s, "b1", "shop", "build", "failed", "2026-01-01T00:00:00.5Z", "/x")
+	insertRun(t, s, "b2", "shop", "build", "passed", "2026-01-01T00:00:00.55Z", "/x")
+	if _, err := s.SQL().Exec(`UPDATE runs SET ended_at = started_at WHERE id IN ('b1', 'b2')`); err != nil {
+		t.Fatal(err)
+	}
+	insertRun(t, s, "r1", "shop", "slow", "running", "2026-01-03T00:00:00Z", "/x")
+	insertRun(t, s, "z1", "gone", "check", "failed", "2026-01-01T00:00:00Z", "/x")
+	if _, err := s.SQL().Exec(`UPDATE runs SET ended_at = started_at WHERE id = 'z1'`); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := LatestFailed(ctx, s); err != nil || ids(got) != "a1,z1" {
+		t.Fatalf("got %q, err %v", ids(got), err)
+	}
+	if _, err := s.SQL().Exec(`DELETE FROM projects WHERE id = 'gone'`); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := LatestFailed(ctx, s); err != nil || ids(got) != "a1" {
+		t.Fatalf("removed project: %q, err %v", ids(got), err)
+	}
+	end("a4", "passed", "2026-01-02T00:00:04Z")
+	if got, err := LatestFailed(ctx, s); err != nil || len(got) != 0 {
+		t.Fatalf("after a pass: %q, err %v", ids(got), err)
+	}
+}

@@ -6,7 +6,7 @@ keywords: [Rahmen, Reiter, Unterseiten, Menü, Aktionen, Header, Fußzeile, Host
 
 Jede Seite von qargus steht im selben Rahmen: oben der Header, darunter die Zeile der Bereiche, dann der Arbeitsbereich und die Fußzeile.
 
-- Die Bereiche Projekte, Tests, Code, Hosts und Einstellungen sind immer da, in dieser Reihenfolge, auch ohne eingetragenen Host. Gehe mit {left} und {right} durch sie oder klicke einen an.
+- Die Bereiche Übersicht, Projekte, Tests, Code, Hosts und Einstellungen sind immer da, in dieser Reihenfolge, auch ohne eingetragenen Host. Gehe mit {left} und {right} durch sie oder klicke einen an.
 - Ein Bereich kann Unterseiten haben, die als zweite Zeile von Reitern unter den Bereichen stehen. Der Fokus liegt auf der Zeile der Bereiche, auf der Zeile der Unterseiten oder im Arbeitsbereich. {next} und {prev} bewegen ihn von einem zum nächsten, ebenso {down} und {enter}, wo die Zeile den Fokus hat. In einer Zeile gehst du mit {left} und {right} durch ihre Reiter. Ein Klick auf einen Reiter öffnet ihn.
 - {menu} öffnet die Liste aller Seiten. Wähle eine mit {up}, {down} und {enter} oder mit einem Klick. {back} schließt die Liste.
 - {keys} öffnet die Übersicht der Aktionen, ebenso die Funktionstaste F4. Sie nennt jede Aktion, die auf dieser Seite im jetzigen Zustand möglich ist, mit Taste, Name und einem Satz, dazu die Aktionen, die überall gelten. Was jetzt nicht möglich ist, steht nicht da. {enter} oder ein Klick auf eine Zeile tut, was ihre Taste tut. {search} filtert die Zeilen. {back}, {keys} oder ein Klick neben die Übersicht schließt sie.
