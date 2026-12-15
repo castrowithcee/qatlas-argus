@@ -11,6 +11,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/castrowithcee/qatlas-kit/i18n"
 	kit "github.com/castrowithcee/qatlas-kit/tui"
 	"github.com/castrowithcee/qatlas-kit/uiprefs"
 
@@ -144,17 +145,22 @@ func TestEveryIconSetPassesTheFrameCheck(t *testing.T) {
 }
 
 func TestLanguageSystemFollowsTheDevice(t *testing.T) {
+	// Windows names its language itself and ignores the variable, so the device says what to expect.
 	t.Setenv("LC_ALL", "de_DE.UTF-8")
+	area, help := "Settings", "Help"
+	if i18n.Detect() == i18n.German {
+		area, help = "Einstellungen", "Hilfe"
+	}
 	m := newTestModel(t)
 	openSettings(m, tabGeneral, kit.ZoneRows)
 	choose(t, m, fieldLanguage, uiprefs.LanguageSystem)
 	save(m)
-	if !strings.Contains(screen(m), "Einstellungen") {
-		t.Fatalf("the system language is German, the screen is not:\n%s", screen(m))
+	if !strings.Contains(screen(m), area) {
+		t.Fatalf("the screen does not follow the system language, no %q:\n%s", area, screen(m))
 	}
-	press(m, "?")
-	if !strings.Contains(screen(m), "Hilfe") {
-		t.Fatalf("the help does not follow the system language:\n%s", screen(m))
+	pressKey(m, tea.KeyF9)
+	if !strings.Contains(screen(m), help) {
+		t.Fatalf("the help does not follow the system language, no %q:\n%s", help, screen(m))
 	}
 }
 
