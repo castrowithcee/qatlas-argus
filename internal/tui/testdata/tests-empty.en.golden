@@ -1,5 +1,5 @@
-qargus                                                                          
->  Projects  [Tests]  Code   Hosts                                              
+◆ qargus                                                                        
+>  ▦ Projects  [◈ Tests]  ▤ Code   ◎ Hosts   ⚙ Settings                         
 ────────────────────────────────────────────────────────────────────────────────
 Budget:   8 tests at a time                                                     
 Per test: CPU no limit · memory no limit · time 15m                             
@@ -21,4 +21,4 @@ Start one in Projects with g.
                                                                                 
                                                                                 
                                                                                 
-w budget  ? help  k actions  m menu  q quit                                     
+? help  k actions  m menu  q quit                                               

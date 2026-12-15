@@ -19,6 +19,7 @@ const (
 	actSearch    = kit.ActionSearch
 	actAdd       = kit.ActionNew
 	actRemove    = kit.ActionDelete
+	actSave      = kit.ActionSave
 
 	actLeft        kit.ActionID = "left"
 	actRight       kit.ActionID = "right"
@@ -35,8 +36,7 @@ const (
 	actConfirm     kit.ActionID = "confirm"
 	actNext        kit.ActionID = "next"
 	actPrev        kit.ActionID = "prev"
-	actTheme       kit.ActionID = "set.theme"
-	actLanguage    kit.ActionID = "set.language"
+	actToggle      kit.ActionID = "toggle"
 	actStart       kit.ActionID = "test.start"
 	actCancel      kit.ActionID = "test.cancel"
 	actSort        kit.ActionID = "sort"
@@ -45,7 +45,6 @@ const (
 	actJUnit       kit.ActionID = "junit"
 	actStatus      kit.ActionID = "status.command"
 	actWatch       kit.ActionID = "watch"
-	actBudget      kit.ActionID = "budget"
 	actCheck       kit.ActionID = "check"
 	actLimit       kit.ActionID = "check.limit"
 	actException   kit.ActionID = "check.except"
@@ -60,7 +59,7 @@ func keyTable() []kit.Action {
 	act := func(id kit.ActionID, level kit.KeyLevel, help kit.TextID, keys ...string) kit.Action {
 		return kit.Action{ID: id, Level: level, DefaultKeys: keys, Help: help}
 	}
-	shared := []kit.ActionID{actQuit, actForceQuit, actHelp, actHelpF9, actActions, actActionsF4, actMenu, actBack, actSearch}
+	shared := []kit.ActionID{actQuit, actForceQuit, actHelp, actHelpF9, actActions, actActionsF4, actMenu, actBack, actSearch, actSave}
 	var table []kit.Action
 	std := map[kit.ActionID]kit.Action{}
 	for _, a := range kit.StandardActions() {
@@ -81,13 +80,12 @@ func keyTable() []kit.Action {
 		act(actFirst, kit.LevelMove, kit.TextKeyFirst, "home"),
 		act(actLast, kit.LevelMove, kit.TextKeyLast, "end"),
 		act(actEnter, kit.LevelMove, textKeyOpen, "enter"),
+		act(actToggle, kit.LevelMove, kit.TextKeyToggle, "space"),
 		act(actNext, kit.LevelMove, textKeyZone, "tab"),
 		act(actPrev, kit.LevelMove, textKeyZoneBack, "shift+tab"),
 		second(act(actSuggestUp, kit.LevelCtrl, kit.TextKeyUp, "ctrl+p"), actUp),
 		second(act(actSuggestDown, kit.LevelCtrl, kit.TextKeyDown, "ctrl+n"), actDown),
 		act(actConfirm, kit.LevelConfirm, kit.TextKeyYes, "y"),
-		act(actTheme, kit.LevelLetter, textKeyTheme, "t"),
-		act(actLanguage, kit.LevelLetter, textKeyLanguage, "l"),
 		named(std[actAdd], textKeyAdd),
 		act(actStart, kit.LevelLetter, textKeyStart, "g"),
 		act(actCancel, kit.LevelLetter, textKeyCancel, "x"),
@@ -103,7 +101,6 @@ func keyTable() []kit.Action {
 		act(actJUnit, kit.LevelLetter, textKeyJUnit, "j"),
 		act(actStatus, kit.LevelLetter, textKeyStatus, "S"),
 		act(actWatch, kit.LevelLetter, textKeyWatch, "W"),
-		act(actBudget, kit.LevelLetter, textKeyBudget, "w"),
 		act(actService, kit.LevelLetter, textKeyService, "D"),
 		act(actRestart, kit.LevelLetter, textKeyRestart, "G"),
 		act(actOutline, kit.LevelHelp, kit.TextHelpOutline, "o"),

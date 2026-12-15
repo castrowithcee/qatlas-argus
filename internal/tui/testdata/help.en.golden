@@ -1,4 +1,4 @@
-qargus                                                                          
+◆ qargus                                                                        
 > ╔═ Help ═══════════════════════════════════════════════════════════════════╗  
 ──║ About qargus                                                             ║──
   ║                                                                          ║  
@@ -17,7 +17,7 @@ qargus
   ║ • In Tests, the running tests of all projects come first, then the       ║  
   ║   waiting ones with their place in the queue, then the earlier runs with ║  
   ║   state, time and exit code. enter opens the log of the marked run; it   ║  
-  ║ lines 1-17 of 39                                                         ║  
+  ║ lines 1-17 of 38                                                         ║  
   ║                                                                          ║  
   ║ o overview  / search  ←/→ topic  ↑/↓ scroll  esc/? close                 ║  
   ╚══════════════════════════════════════════════════════════════════════════╝  

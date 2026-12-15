@@ -20,9 +20,6 @@ const (
 	textEmptyTests    kit.TextID = "argus.empty.tests"
 	textEmptyCode     kit.TextID = "argus.empty.code"
 
-	textKeyTheme    kit.TextID = "argus.key.theme"
-	textKeyLanguage kit.TextID = "argus.key.language"
-
 	textTooSmall kit.TextID = "argus.toosmall"
 )
 
@@ -37,8 +34,6 @@ func catalog() i18n.Catalogs[kit.TextID] {
 			textEmptyProjects: "No projects yet. Press {new} to add one.",
 			textEmptyTests:    "No tests have run yet.\nStart one in Projects with {test.start}.",
 			textEmptyCode:     "No project marked.\nMark a project in Projects to see its code here.",
-			textKeyTheme:      "switch theme",
-			textKeyLanguage:   "switch language",
 			textTooSmall:      "The terminal is too small.",
 		},
 		i18n.German: {
@@ -49,8 +44,6 @@ func catalog() i18n.Catalogs[kit.TextID] {
 			textEmptyProjects: "Noch keine Projekte. Mit {new} fügst du eins hinzu.",
 			textEmptyTests:    "Noch keine Tests gelaufen.\nStarte einen in Projekte mit {test.start}.",
 			textEmptyCode:     "Kein Projekt markiert.\nMarkiere in Projekte ein Projekt, um hier seinen Code zu sehen.",
-			textKeyTheme:      "Thema wechseln",
-			textKeyLanguage:   "Sprache wechseln",
 			textTooSmall:      "Das Terminal ist zu klein.",
 		},
 	}
@@ -70,6 +63,7 @@ func catalog() i18n.Catalogs[kit.TextID] {
 		maps.Copy(texts, hostsTexts(lang))
 		maps.Copy(texts, frameTexts(lang))
 		maps.Copy(texts, explainTexts(lang))
+		maps.Copy(texts, settingsTexts(lang))
 	}
 	return c
 }

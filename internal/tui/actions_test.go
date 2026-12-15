@@ -138,10 +138,38 @@ func hostsStates() []pageState {
 	}
 }
 
+// settingsStates are the settings pages with the focus on a line and in the form, with changes and without.
+func settingsStates() []pageState {
+	on := func(tab kit.TabID, zone kit.FocusZone, change string) buildFunc {
+		return func(t *testing.T) *model {
+			m := newTestModel(t)
+			openArea(m, areaSettings)
+			m.setPage(areaSettings, tab)
+			m.zone = zone
+			if change != "" {
+				m.currentForm()
+				if err := m.form.form.SetValue(fieldMouse, kit.FormValue{Choice: choiceOff}); err != nil {
+					t.Fatal(err)
+				}
+			}
+			m.refresh()
+			return m
+		}
+	}
+	return []pageState{
+		{"settings general on the tabs", on(tabGeneral, kit.ZoneTabs, "")},
+		{"settings general on the sub-tabs", on(tabGeneral, kit.ZoneSubtabs, "")},
+		{"settings general in the form", on(tabGeneral, kit.ZoneRows, "")},
+		{"settings general changed", on(tabGeneral, kit.ZoneSubtabs, "mouse")},
+		{"settings general changed in the form", on(tabGeneral, kit.ZoneRows, "mouse")},
+		{"settings budget on the sub-tabs", on(tabBudget, kit.ZoneSubtabs, "")},
+	}
+}
+
 // pageStates are the pages with their essential states, for the tests of the footer and the action overview.
 func pageStates() []pageState {
 	var all []pageState
-	for _, part := range [][]pageState{projectStates(), testsStates(), codeStates(), hostsStates()} {
+	for _, part := range [][]pageState{projectStates(), testsStates(), codeStates(), hostsStates(), settingsStates()} {
 		all = append(all, part...)
 	}
 	return all
@@ -156,7 +184,16 @@ func outcome(m *model, cmd tea.Cmd) string {
 	}
 	return fmt.Sprint(cmd != nil, m.area, m.tab, m.host, m.projects.dialog != nil, m.test != nil, m.tests.log != nil,
 		m.code.check.on, m.code.hist.on, m.code.sortBy, m.code.hist.base, m.menu != nil, m.help != nil, m.actions != nil,
-		m.prefs.Theme, m.prefs.Language, msg)
+		m.prefs.Theme, m.prefs.Language, m.zone, formState(m), msg)
+}
+
+// formState is what a person sees of the open form: the field in focus, whether its list is open and whether the
+// form holds changes.
+func formState(m *model) string {
+	if m.form == nil {
+		return ""
+	}
+	return fmt.Sprint(m.form.form.Focused(), m.form.form.Open(), m.form.form.Changed())
 }
 
 // keyOf is the key press of the first default key of an action.
@@ -173,7 +210,7 @@ func keyOf(a kit.Action) tea.KeyPressMsg {
 
 // notActions are the keys that move or answer; they are no actions of a page.
 var notActions = []kit.ActionID{actLeft, actRight, actUp, actDown, actPageUp, actPageDown, actFirst, actLast, actNext, actPrev,
-	actSuggestUp, actSuggestDown, actConfirm, actOutline, actSearch, actForceQuit, actActions, actActionsF4, actHelpF9}
+	actSuggestUp, actSuggestDown, actToggle, actConfirm, actOutline, actSearch, actForceQuit, actActions, actActionsF4, actHelpF9}
 
 func TestOverviewHoldsWhatTheKeysDoNowAndNothingElse(t *testing.T) {
 	for _, st := range pageStates() {

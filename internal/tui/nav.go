@@ -28,13 +28,31 @@ func (m *model) zones() []kit.FocusZone {
 	return []kit.FocusZone{kit.ZoneTabs, kit.ZoneSubtabs, kit.ZoneRows}
 }
 
-// setPage opens a tab of an area; a tab the area does not have leaves its first.
+// setPage opens a tab of an area; a tab the area does not have leaves its first. A form with unsaved changes
+// asks first.
 func (m *model) setPage(id kit.AreaID, tab kit.TabID) {
+	to := pageName(id, m.areaOf(id).firstTab())
+	if slices.ContainsFunc(m.areaOf(id).Tabs, func(t kit.Tab) bool { return t.ID == tab }) {
+		to = pageName(id, tab)
+	}
+	if m.holdUnsaved(to, func() { m.setPage(id, tab) }) {
+		return
+	}
 	if id != m.area {
 		m.setArea(id)
 	}
 	if slices.ContainsFunc(m.current().Tabs, func(t kit.Tab) bool { return t.ID == tab }) {
+		if tab != m.tab {
+			m.dropResult()
+		}
 		m.tab = tab
+	}
+}
+
+// dropResult takes the message of a finished action off the screen; it belongs to the page it was done on.
+func (m *model) dropResult() {
+	if m.message != nil && m.message.Kind == kit.MessageResult {
+		m.message = nil
 	}
 }
 
@@ -72,7 +90,7 @@ func (m *model) stepKey(action kit.ActionID) {
 			step = -1
 		}
 		if m.zone == kit.ZoneSubtabs {
-			m.tab = kit.StepTab(m.current().Area, m.tab, step)
+			m.setPage(m.area, kit.StepTab(m.current().Area, m.tab, step))
 		} else {
 			m.setArea(kit.StepArea(kitAreas(m.areas), m.area, step))
 		}

@@ -173,11 +173,6 @@ func TestChoosingAHostShowsAndServesItsRuns(t *testing.T) {
 		t.Fatalf("no log on:\n%s", out)
 	}
 	m.Update(tea.KeyPressMsg{Code: tea.KeyEscape})
-	press(m, "w") // the budget is not the host's to change
-	if m.projects.dialog != nil {
-		t.Fatal("a budget dialog opened on a host")
-	}
-
 }
 
 func TestStartingAndCancellingOnAHost(t *testing.T) {

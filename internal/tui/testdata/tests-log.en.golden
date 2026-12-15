@@ -1,5 +1,5 @@
-qargus                                                   ● 1 running  [esc] back
->  Projects  [Tests]  Code   Hosts                                              
+◆ qargus                                                 ● 1 running  [esc] back
+>  ▦ Projects  [◈ Tests]  ▤ Code   ◎ Hosts   ⚙ Settings                         
 ────────────────────────────────────────────────────────────────────────────────
 Test:     shop › just check                                                     
 State:    failed · 01:35                                                        
@@ -21,4 +21,4 @@ evil\abell
                                                                                 
                                                                                 
                                                                                 
-w budget  ? help  k actions  m menu  esc back  q quit                           
+? help  k actions  m menu  esc back  q quit                                     

@@ -14,10 +14,10 @@ import (
 
 // explains are the sentences of the actions where the kit has none or says something else.
 var explains = map[kit.ActionID]kit.TextID{
-	actMenu: textExplainMenu, actTheme: textExplainTheme, actLanguage: textExplainLanguage,
+	actMenu:  textExplainMenu,
 	actStart: textExplainStart, actCancel: textExplainCancel, actSort: textExplainSort, actHistory: textExplainHistory,
 	actMark: textExplainMark, actJUnit: textExplainJUnit, actStatus: textExplainStatus, actWatch: textExplainWatch,
-	actBudget: textExplainBudget, actCheck: textExplainCheck, actLimit: textExplainLimit,
+	actCheck: textExplainCheck, actLimit: textExplainLimit,
 	actException: textExplainException, actFreeze: textExplainFreeze, actLower: textExplainLower,
 	actService: textExplainService,
 }
@@ -31,7 +31,7 @@ type pageText struct{ label, explain kit.TextID }
 var pageTexts = map[kit.ActionID]map[string]pageText{
 	actAdd:    {onProjects: {textHintAdd, textExplainAddProject}, onHosts: {textHintAddHost, textExplainAddHost}},
 	actRemove: {onProjects: {textHintRemove, textExplainRemoveProject}, onHosts: {textHintRemoveHost, textExplainRemoveHost}, onCode: {textKeyUnexcept, textExplainUnexcept}},
-	actEnter:  {onTests: {textHintLog, textExplainLog}, onHosts: {textHintUse, textExplainUse}},
+	actEnter:  {onTests: {textHintLog, textExplainLog}, onHosts: {textHintUse, textExplainUse}, onGeneral: {"", textExplainForm}, onBudget: {"", textExplainForm}},
 	actStart:  {onTests: {"", textExplainStartHost}},
 	actCancel: {onTests: {"", textExplainCancelHost}},
 }
@@ -70,7 +70,7 @@ func (m *model) possible() []kit.Action {
 // here is not possible, so a key that only answers a dialog stays out of the footer and the overview.
 func (m *model) can(id kit.ActionID) bool {
 	switch id {
-	case actQuit, actHelp, actMenu, actTheme, actLanguage:
+	case actQuit, actHelp, actMenu:
 		return true
 	case actBack:
 		return m.canBack()
@@ -84,6 +84,8 @@ func (m *model) can(id kit.ActionID) bool {
 		return m.canInCode(id)
 	case areaHosts:
 		return m.canInHosts(id)
+	case areaSettings:
+		return m.canInSettings(id)
 	}
 	return false
 }
@@ -97,6 +99,9 @@ func (m *model) canBack() bool {
 		return m.tests.log != nil
 	case areaCode:
 		return m.code.check.on
+	case areaSettings:
+		// esc asks before it drops changes, and leaves the form for the line above otherwise
+		return m.formDirty() || m.zone == kit.ZoneRows
 	}
 	return false
 }
@@ -123,8 +128,6 @@ func (m *model) canInTests(id kit.ActionID) bool {
 	switch id {
 	case actEnter:
 		return m.tests.log == nil && marked
-	case actBudget:
-		return m.source.Caps().Budget
 	case actStart:
 		return m.host != ""
 	case actCancel:
@@ -165,5 +168,16 @@ func (m *model) canInHosts(id kit.ActionID) bool {
 		return !isHost && v.ops != nil && v.checked
 	}
 	// start and cancel carry the page only for the answers of the dialog of the service
+	return false
+}
+
+// canInSettings: enter steps the focus or acts in the focused field, save writes what the form holds changed.
+func (m *model) canInSettings(id kit.ActionID) bool {
+	switch id {
+	case actEnter:
+		return true
+	case actSave:
+		return m.formDirty()
+	}
 	return false
 }

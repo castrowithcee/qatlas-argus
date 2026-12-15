@@ -1,24 +1,24 @@
-qargus                                                                          
->  Projects   Tests   Code  [Hosts]                                             
-──╔═ Actions ════════════════════════════════════════════════════════════════╗──
+◆ qargus                                                                        
+>  ▦ Projects   ◈ Tests   ▤ Code  [◎ Hosts]  ⚙ Settings                         
+────────────────────────────────────────────────────────────────────────────────
+  NAME      ADDRESS         STATE        VERSION  RUNNING  WAITING              
+  ╔═ Actions ════════════════════════════════════════════════════════════════╗  
   ║ / search…                                                                ║  
-  ║                                                                          ║  
+> ║                                                                          ║  
   ║ This screen                                                              ║  
-> ║ > enter  open             Takes the marked row as the source of the      ║  
-  ║ >                         tests.                                         ║  
-  ║   n      add              Registers a host with its name and address.    ║  
-  ║   d      remove           Forgets the marked host.                       ║  
+  ║ > enter  open    Takes the marked row as the source of the tests.        ║  
+  ║   n      add     Registers a host with its name and address.             ║  
+  ║   d      remove  Forgets the marked host.                                ║  
   ║                                                                          ║  
   ║ Everywhere                                                               ║  
-  ║   ?/F9   help             Opens the help with topics and the keys of     ║  
-  ║                           this screen.                                   ║  
-  ║   m      menu             Opens the list of all pages.                   ║  
-  ║   q      quit             Quits the program.                             ║  
-  ║   t      switch theme     Switches to the next theme.                    ║  
-  ║   l      switch language  Switches between English and German.           ║  
+  ║   ?/F9   help    Opens the help with topics and the keys of this screen. ║  
+  ║   m      menu    Opens the list of all pages.                            ║  
+  ║   q      quit    Quits the program.                                      ║  
   ║                                                                          ║  
-Ad║ enter run  / search  esc/k close                            ↑ up  ↓ down ║  
+  ║ enter run  / search  esc/k close                            ↑ up  ↓ down ║  
   ╚══════════════════════════════════════════════════════════════════════════╝  
+Address:  127.0.0.1:7001                                                        
+                                                                                
                                                                                 
                                                                                 
 enter use host  n add host  d remove host  ? help  k actions  m menu  q quit    

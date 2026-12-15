@@ -32,7 +32,7 @@ func TestOverviewOpensWithKAndF4AndClosesAgain(t *testing.T) {
 		m := newTestModel(t)
 		invent(t, m)
 		m.Update(open)
-		if m.actions == nil || !contains(screen(m), "Adds a project by the path") || !contains(screen(m), "Switches to the next theme") {
+		if m.actions == nil || !contains(screen(m), "Adds a project by the path") || !contains(screen(m), "Opens the list of all pages") {
 			t.Fatalf("%v did not open the overview:\n%s", open, screen(m))
 		}
 		for _, closing := range []tea.KeyPressMsg{{Code: tea.KeyEscape}, {Code: 'k', Text: "k"}, {Code: tea.KeyF4}} {
@@ -97,9 +97,9 @@ func TestOverviewKeepsTheKeysOfItsRows(t *testing.T) {
 	m := newTestModel(t)
 	invent(t, m)
 	press(m, "k")
-	press(m, "l")
-	if m.actions != nil || m.prefs.Language != uiprefs.LanguageGerman {
-		t.Fatalf("the key of a row did not run it: overview %v, language %q", m.actions != nil, m.prefs.Language)
+	press(m, "j")
+	if m.actions != nil || m.projects.dialog == nil {
+		t.Fatalf("the key of a row did not run it: overview %v, dialog %v", m.actions != nil, m.projects.dialog != nil)
 	}
 }
 
@@ -114,7 +114,9 @@ func TestFooterNamesNeitherThemeNorLanguageAndKeepsTheOverviewKey(t *testing.T) 
 				footer := lastLine(m)
 				var keys []string
 				for _, g := range strings.Split(footer, "  ") {
-					keys = append(keys, strings.Fields(g + " ")[0])
+					if f := strings.Fields(g); len(f) > 0 {
+						keys = append(keys, f[0])
+					}
 				}
 				if slices.Contains(keys, "t") || slices.Contains(keys, "l") || contains(footer, "theme") || contains(footer, "Thema") {
 					t.Errorf("footer %q names theme or language", footer)

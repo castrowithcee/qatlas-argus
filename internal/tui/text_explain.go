@@ -8,8 +8,6 @@ import (
 // The sentences of the action overview: what an action does, one sentence each.
 const (
 	textExplainMenu          kit.TextID = "argus.explain.menu"
-	textExplainTheme         kit.TextID = "argus.explain.theme"
-	textExplainLanguage      kit.TextID = "argus.explain.language"
 	textExplainAddProject    kit.TextID = "argus.explain.addproject"
 	textExplainRemoveProject kit.TextID = "argus.explain.removeproject"
 	textExplainAddHost       kit.TextID = "argus.explain.addhost"
@@ -27,7 +25,6 @@ const (
 	textExplainJUnit         kit.TextID = "argus.explain.junit"
 	textExplainStatus        kit.TextID = "argus.explain.status"
 	textExplainWatch         kit.TextID = "argus.explain.watch"
-	textExplainBudget        kit.TextID = "argus.explain.budget"
 	textExplainCheck         kit.TextID = "argus.explain.check"
 	textExplainLimit         kit.TextID = "argus.explain.limit"
 	textExplainException     kit.TextID = "argus.explain.except"
@@ -47,8 +44,6 @@ func explainTexts(lang i18n.Lang) map[kit.TextID]string {
 func explainGerman() map[kit.TextID]string {
 	return map[kit.TextID]string{
 		textExplainMenu:          "Öffnet die Liste aller Seiten.",
-		textExplainTheme:         "Wechselt zum nächsten Thema.",
-		textExplainLanguage:      "Wechselt zwischen Englisch und Deutsch.",
 		textExplainAddProject:    "Fügt ein Projekt über den Pfad seines Ordners hinzu.",
 		textExplainRemoveProject: "Entfernt das markierte Projekt aus der Liste. Seine Dateien bleiben.",
 		textExplainAddHost:       "Trägt einen Host mit Name und Adresse ein.",
@@ -66,7 +61,6 @@ func explainGerman() map[kit.TextID]string {
 		textExplainJUnit:         "Setzt das Muster der JUnit-Dateien des Projekts.",
 		textExplainStatus:        "Setzt den Statusbefehl des Projekts.",
 		textExplainWatch:         "Setzt die automatischen Läufe des Projekts.",
-		textExplainBudget:        "Ändert, wie viele Tests gleichzeitig laufen, und ihre Grenzen.",
 		textExplainCheck:         "Wechselt zwischen den Dateien und der Prüfung der Grenzwerte.",
 		textExplainLimit:         "Ändert den Grenzwert einer Regel.",
 		textExplainException:     "Legt eine Ausnahme für eine Datei und Regel an.",
@@ -79,8 +73,6 @@ func explainGerman() map[kit.TextID]string {
 func explainEnglish() map[kit.TextID]string {
 	return map[kit.TextID]string{
 		textExplainMenu:          "Opens the list of all pages.",
-		textExplainTheme:         "Switches to the next theme.",
-		textExplainLanguage:      "Switches between English and German.",
 		textExplainAddProject:    "Adds a project by the path of its folder.",
 		textExplainRemoveProject: "Forgets the marked project. Its files stay.",
 		textExplainAddHost:       "Registers a host with its name and address.",
@@ -98,7 +90,6 @@ func explainEnglish() map[kit.TextID]string {
 		textExplainJUnit:         "Sets the pattern of the JUnit files of the project.",
 		textExplainStatus:        "Sets the status command of the project.",
 		textExplainWatch:         "Sets the automatic runs of the project.",
-		textExplainBudget:        "Changes how many tests run at a time, and their limits.",
 		textExplainCheck:         "Switches between the files and the check of the limits.",
 		textExplainLimit:         "Changes the limit of a rule.",
 		textExplainException:     "Adds an exception for one file and rule.",

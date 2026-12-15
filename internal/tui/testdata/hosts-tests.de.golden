@@ -1,5 +1,5 @@
-qargus                                      Host: build1  ● 1 laufen  ● 1 warten
->  Projekte  [Tests]  Code   Hosts                                              
+◆ qargus                                    Host: build1  ● 1 laufen  ● 1 warten
+>  ▦ Projekte  [◈ Tests]  ▤ Code   ◎ Hosts   ⚙ Einstellungen                    
 ────────────────────────────────────────────────────────────────────────────────
 Quelle:   build1                                                                
 Laufende Tests: 1                                                               

@@ -1,22 +1,22 @@
-qargus                                                  ● 1 running  ● 1 waiting
-> [Projects]  Tests   Code   Hosts                                              
+◆ qargus                                                ● 1 running  ● 1 waiting
+> [▦ Projects]  ◈ Tests   ▤ Code   ◎ Hosts   ⚙ Settings                         
 ────────────────────────────────────────────────────────────────────────────────
   No projects yet. Press n to add one.                                          
                                                                                 
-                                                                                
         ╔═ All areas ══════════════════════════════════════════════════╗        
-        ║   PLACE                                                      ║        
-        ║   ────────                                                   ║        
-        ║ > Projects                                                   ║        
-        ║   Tests                                                      ║        
-        ║   Code                                                       ║        
-        ║   Hosts                                                      ║        
+        ║       PLACE                                                  ║        
+        ║       ───────────                                            ║        
+        ║ >   Projects                                                 ║        
+        ║     Tests                                                    ║        
+        ║     Code                                                     ║        
+        ║     Hosts                                                    ║        
+        ║   ▾ Settings                                                 ║        
+        ║       General                                                ║        
+        ║       Test budget                                            ║        
         ║                                                              ║        
         ║                                                              ║        
         ║ enter choose  esc back                          ↑ up  ↓ down ║        
         ╚══════════════════════════════════════════════════════════════╝        
-                                                                                
-                                                                                
                                                                                 
                                                                                 
                                                                                 

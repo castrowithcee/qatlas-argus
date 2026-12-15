@@ -2,8 +2,13 @@ package tui
 
 import kit "github.com/castrowithcee/qatlas-kit/tui"
 
-// areaProjects is the ID of the area Projects.
-const areaProjects kit.AreaID = "projects"
+// The area Projects, and the area Settings with its tabs.
+const (
+	areaProjects kit.AreaID = "projects"
+	areaSettings kit.AreaID = "settings"
+	tabGeneral   kit.TabID  = "general"
+	tabBudget    kit.TabID  = "budget"
+)
 
 // area is an area of the interface. An area without tabs is one page; with tabs, each tab is a page of its own.
 type area struct {
@@ -22,6 +27,8 @@ func areas() []area {
 		{Area: kit.Area{ID: areaTests, Title: textAreaTests}, empty: textEmptyTests, work: (*model).testsWorkspace},
 		{Area: kit.Area{ID: areaCode, Title: textAreaCode}, empty: textEmptyCode, work: (*model).codeWorkspace},
 		{Area: kit.Area{ID: areaHosts, Title: textAreaHosts}, empty: textEmptyHosts, work: (*model).hostsWorkspace},
+		{Area: kit.Area{ID: areaSettings, Title: textAreaSettings, Tabs: []kit.Tab{
+			{ID: tabGeneral, Title: textTabGeneral}, {ID: tabBudget, Title: textTabBudget}}}, work: (*model).formWorkspace},
 	}
 }
 

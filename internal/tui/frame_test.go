@@ -51,7 +51,7 @@ func TestAreasAreFixedAndHostsNeedsNoHost(t *testing.T) {
 	for _, a := range m.areas {
 		ids = append(ids, a.ID)
 	}
-	if !slices.Equal(ids, []kit.AreaID{areaProjects, areaTests, areaCode, areaHosts}) {
+	if !slices.Equal(ids, []kit.AreaID{areaProjects, areaTests, areaCode, areaHosts, areaSettings}) {
 		t.Fatalf("areas %v", ids)
 	}
 	for _, k := range []string{"1", "2", "3", "4", "H"} {
@@ -60,6 +60,7 @@ func TestAreasAreFixedAndHostsNeedsNoHost(t *testing.T) {
 			t.Fatalf("%q opened the area %q", k, m.area)
 		}
 	}
+	m.Update(tea.KeyPressMsg{Code: tea.KeyLeft})
 	m.Update(tea.KeyPressMsg{Code: tea.KeyLeft})
 	if m.area != areaHosts || !strings.Contains(screen(m), "this device") {
 		t.Fatalf("area %q:\n%s", m.area, screen(m))
@@ -89,7 +90,6 @@ func TestKeysActOnTheirPagesOnly(t *testing.T) {
 	}{
 		{areaProjects, "a", actCheck, false}, {areaCode, "a", actCheck, true},
 		{areaProjects, "j", actJUnit, true}, {areaCode, "j", actJUnit, false},
-		{areaTests, "w", actBudget, true}, {areaHosts, "w", actBudget, false},
 		{areaHosts, "D", actService, true}, {areaTests, "D", actService, false},
 	} {
 		m.area = c.area
@@ -114,7 +114,7 @@ func TestMenuListsAllPagesAndChoosesOne(t *testing.T) {
 	if m.menu == nil {
 		t.Fatalf("the menu did not open:\n%s", screen(m))
 	}
-	for _, want := range []string{"Projects", "Tests", "Code", "Hosts"} {
+	for _, want := range []string{"Projects", "Tests", "Code", "Hosts", "Settings"} {
 		if !strings.Contains(screen(m), want) {
 			t.Fatalf("no %q in the menu:\n%s", want, screen(m))
 		}

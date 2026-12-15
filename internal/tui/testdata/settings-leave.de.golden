@@ -1,0 +1,24 @@
+◆ qargus                                                            [esc] Zurück
+   ▦ Projekte   ◈ Tests   ▤ Code   ◎ Hosts  [⚙ Einstellungen]                   
+>  Allgemein  (Testbudget)                                                      
+────────────────────────────────────────────────────────────────────────────────
+Das Budget dieses Rechners. Es gilt auch, wenn unter Tests ein Host verwendet   
+wird. Mit default stellst du den Standard wieder her.                           
+                                                                                
+[!] invalid request: runs "0" is not a whole number from 1 - Korrigiere den Wert
+und spei╔═ Ungespeicherte Änderungen ══════════════════════════════════╗        
+        ║ ⚠ Die ungespeicherten Änderungen verwerfen?                  ║───────╮
+  Gleich║                                                              ║ard: 4 │
+        ║ Was du auf dieser Seite geändert hast, geht verloren.        ║───────╯
+        ║                                                              ║───────╮
+  CPU je║ [ Verwerfen ]  [ enter Weiter bearbeiten ]                   ║grenzt │
+        ║ y Verwerfen  esc/enter Weiter bearbeiten                     ║───────╯
+        ╚══════════════════════════════════════════════════════════════╝───────╮
+  Speicher je Test    │ 0                                 Standard: unbegrenzt │
+                      ╰────────────────────────────────────────────────────────╯
+                      ╭────────────────────────────────────────────────────────╮
+  Zeit je Test        │ 15m                                      Standard: 15m │
+                      ╰────────────────────────────────────────────────────────╯
+                                                                                
+[ F2 Speichern ]  [ esc Verwerfen ]                                             
+F2 Speichern  enter öffnen  ? Hilfe  k Aktionen  m Menü  esc Zurück  q Beenden  
