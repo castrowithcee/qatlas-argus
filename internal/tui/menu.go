@@ -45,15 +45,3 @@ func (m *model) menuDone(c kit.PathChoice) {
 		m.menu = nil
 	}
 }
-
-// drawMenu draws the menu over the dimmed screen where it fits, else in the workspace with its keys in the footer.
-func (m *model) drawMenu(spec kit.FrameSpec, screen string) (string, []kit.Target) {
-	if view, targets, ok := m.menu.Overlay(m.styles, screen, m.width, m.height, kit.Rect{Width: m.width, Height: m.height}); ok {
-		return view, targets
-	}
-	spec.Footer, spec.Input, spec.Message = m.menu.Hints(), kit.InputNavigation, nil
-	room := m.frame.Workspace(spec)
-	spec.Workspace, _ = m.menu.View(m.styles, room.Width, room.Height)
-	view, _ := m.frame.Render(m.styles, spec)
-	return view, nil
-}

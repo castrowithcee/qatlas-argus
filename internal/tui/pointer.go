@@ -71,7 +71,8 @@ func (m *model) rowsClick(res kit.MouseResult) tea.Cmd {
 	return nil
 }
 
-// wheel scrolls what lies on top of the screen. On a page the pointer has to be over its list, whose mark moves.
+// wheel scrolls what lies on top of the screen. The menu and the action overview move their mark while the
+// pointer is over them.
 func (m *model) wheel(res kit.MouseResult) {
 	switch {
 	case m.projects.dialog != nil:
@@ -80,7 +81,34 @@ func (m *model) wheel(res kit.MouseResult) {
 		m.help.Wheel(res.WheelSteps)
 	case m.cmdline != nil:
 		m.cmdline.Wheel(res.WheelSteps)
-	case m.menu != nil, m.actions != nil, res.Zone != kit.ZoneRows:
+	case m.menu != nil:
+		if overLayer(res) {
+			m.menu.Wheel(res.WheelSteps)
+		}
+	case m.actions != nil:
+		if overLayer(res) {
+			m.actions.Wheel(res.WheelSteps)
+		}
+	default:
+		m.pageWheel(res)
+	}
+}
+
+// overLayer reports whether the pointer is over the content of the layer that drawLayer drew.
+func overLayer(res kit.MouseResult) bool { return res.Zone != "" && res.Zone != kit.ZoneOutside }
+
+// pageWheel gives the wheel to the open page while the pointer is over its content: it moves the mark or the
+// focus, and rolls the overview of a project.
+func (m *model) pageWheel(res kit.MouseResult) {
+	switch {
+	case res.Zone == kit.ZoneForm && m.onFormPage():
+		m.formWheel(res.WheelSteps)
+	case res.Zone != kit.ZoneRows:
+	case m.area == areaOverview:
+		m.dashWheel(res.WheelSteps)
+	case m.area == areaProjects && m.tab == tabProject:
+		// The drawing keeps the offset in range.
+		m.projects.offset += res.WheelSteps
 	default:
 		if l := m.openList(); l != nil {
 			l.Wheel(res.WheelSteps)
@@ -139,10 +167,12 @@ type layer interface {
 }
 
 // drawLayer draws l over the dimmed screen where it fits, else in the workspace with its keys in the footer. Only
-// l and its keys take clicks then, not the tabs and the header.
+// l and its keys take clicks then, not the tabs and the header. A bare zone lies below the targets of l, as not
+// every layer has one that tells the wheel it is over the layer.
 func (m *model) drawLayer(l layer, input kit.InputFocus, spec kit.FrameSpec, screen string) (string, []kit.Target) {
 	if view, targets, ok := l.Overlay(m.styles, screen, m.width, m.height, kit.Rect{Width: m.width, Height: m.height}); ok {
-		return view, targets
+		screenZone := kit.Target{Rect: kit.Rect{Width: m.width, Height: m.height}, Zone: kit.ZoneDetail}
+		return view, append([]kit.Target{screenZone}, targets...)
 	}
 	spec.Footer, spec.Input, spec.Message = l.Hints(), input, nil
 	room := m.frame.Workspace(spec)
@@ -150,5 +180,6 @@ func (m *model) drawLayer(l layer, input kit.InputFocus, spec kit.FrameSpec, scr
 	spec.Workspace = body
 	view, frame := m.frame.Render(m.styles, spec)
 	frame = slices.DeleteFunc(frame, func(t kit.Target) bool { return t.Rect.Y < room.Y+room.Height })
-	return view, append(kit.OffsetTargets(targets, room.X, room.Y), frame...)
+	targets = append([]kit.Target{{Rect: room, Zone: kit.ZoneDetail}}, kit.OffsetTargets(targets, room.X, room.Y)...)
+	return view, append(targets, frame...)
 }

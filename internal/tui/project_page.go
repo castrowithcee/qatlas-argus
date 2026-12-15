@@ -124,7 +124,7 @@ func (m *model) projectPage(o core.Overview, room kit.Rect) string {
 }
 
 // projectOverview draws what the project is, its last run, which opens, and what the automatic runs complain
-// about. Where it does not fit, up and down roll it.
+// about. Where it does not fit, up, down and the wheel roll it.
 func (m *model) projectOverview(o core.Overview, room kit.Rect) string {
 	v := m.projects
 	var lines []string
@@ -151,10 +151,12 @@ func (m *model) projectOverview(o core.Overview, room kit.Rect) string {
 	v.offset = max(min(v.offset, len(lines)-body), 0)
 	v.more = v.offset+body < len(lines)
 	shown := lines[v.offset:min(v.offset+body, len(lines))]
+	targets := []kit.Target{{Rect: kit.Rect{Width: room.Width, Height: room.Height}, Zone: kit.ZoneRows}}
 	if y := at - v.offset; ran && y >= 0 && y < len(shown) {
-		m.workTargets = kit.OffsetTargets([]kit.Target{{Rect: kit.Rect{Y: y, Width: lipgloss.Width(lines[at]), Height: 1},
-			Zone: kit.ZoneRows, Item: last.ID}}, room.X, room.Y)
+		targets = append(targets, kit.Target{Rect: kit.Rect{Y: y, Width: lipgloss.Width(lines[at]), Height: 1},
+			Zone: kit.ZoneRows, Item: last.ID})
 	}
+	m.workTargets = kit.OffsetTargets(targets, room.X, room.Y)
 	if hidden := len(lines) - len(shown); hidden > 0 {
 		shown = append(shown[:len(shown):len(shown)], "  "+m.styles.Render(kit.StyleHint,
 			m.styles.Truncate(m.text.Lookup(textDashMore, v.offset, hidden-v.offset), max(room.Width-2, 1))))
