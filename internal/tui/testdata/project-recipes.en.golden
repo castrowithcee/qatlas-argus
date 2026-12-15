@@ -3,11 +3,11 @@
    Overview  (Recipes)  Settings                                                
 ────────────────────────────────────────────────────────────────────────────────
   shop ─────────────────────────────────────────────────────────────────────────
-  RECIPE  RUNNER  LAST RUN            DESCRIPTION                               
-  ────────────────────────────────────────────────────                          
-> build   just    no run yet          Build the shop                            
-  check   just    failed · 5 min ago                                            
-  all     make    passed · 2 h ago    Build everything                          
+  RECIPE  RUNNER  LAST RUN                                      DESCRIPTION     
+  ──────────────────────────────────────────────────────────────────────────────
+> build   just    no run yet                                    Build the shop  
+  check   just    passed · 5 min ago · open failures: 1 · cart                  
+  all     make    passed · 2 h ago                              Build everything
                                                                                 
                                                                                 
                                                                                 

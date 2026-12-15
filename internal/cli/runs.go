@@ -68,7 +68,9 @@ func newHistoryCommand(program *cobracli.Program) *cobra.Command {
 		Use:   "history [project]",
 		Short: "Show earlier test runs with their state, duration and exit code",
 		Long: "List test runs, the newest first, of one project or of all. --recipe keeps the runs of one recipe and\n" +
-			"--limit the newest n runs (default " + fmt.Sprint(runs.DefaultLimit) + "). The log of a run is shown with `qargus test log <run>`.",
+			"--limit the newest n runs (default " + fmt.Sprint(runs.DefaultLimit) + "). The log of a run is shown with `qargus test log <run>`.\n" +
+			"args are the arguments of a run; JSON has them as a list, which is empty for none and null where they are\n" +
+			"unknown, as for a run recorded before qargus kept them. The other formats show " + runs.UnknownArgs + " then.",
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
 			if limit < 1 {

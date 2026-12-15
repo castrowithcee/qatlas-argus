@@ -36,7 +36,9 @@ type projectsView struct {
 	// open is the ID of the project whose page is open; empty shows the list.
 	open string
 	// last are the last runs of the recipes of the open project, the newest first, as read at now.
-	last       []runs.Run
+	last []runs.Run
+	// failed are the open failures of all projects, read with last.
+	failed     []runs.Run
 	now        time.Time
 	recipeList *kit.List
 	// offset is the first drawn line of the overview of the project, and more says that lines follow below.

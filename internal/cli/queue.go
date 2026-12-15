@@ -27,7 +27,7 @@ func newQueueCommand(program *cobracli.Program) *cobra.Command {
 				if err != nil {
 					return err
 				}
-				return output.Encode(c.OutOrStdout(), program.Format(), runs.QueueList(list))
+				return output.Encode(c.OutOrStdout(), program.Format(), runs.QueueList(list, program.Format() != output.FormatJSON))
 			})
 		},
 	}

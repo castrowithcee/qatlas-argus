@@ -5,14 +5,8 @@ section_settings() {
 	[ "$(uname -s)" = Linux ] || { printf 'e2e: settings: skipped, no script of util-linux\n'; return 0; }
 	command -v script >/dev/null || fail "script of util-linux is missing"
 	d=$work/settings
-	mkdir -p "$d/src" "$d/home"
-	update_build "$d" "$d/unused"
-	git -C "$root" archive v0.2.0 >"$d/src.tar" || fail "the tag v0.2.0 is missing, run: git fetch origin tag v0.2.0"
-	tar -x -f "$d/src.tar" -C "$d/src"
-	pkg=github.com/castrowithcee/qatlas-argus/internal
-	# The version number only has to be older than the one the fake release carries.
-	(cd "$d/src" && go build -ldflags "-X $pkg/cli.version=v0.0.9 -X '$pkg/release.testKeyLines=$("$d/fakerelease" key "$d/keys")'" -o "$d/qargus" .) ||
-		fail "go build v0.2.0"
+	mkdir -p "$d/home"
+	update_build_release "$d" v0.2.0
 	file=$d/home/.qatlas/argus/tui.yaml
 
 	settings_tui l t q

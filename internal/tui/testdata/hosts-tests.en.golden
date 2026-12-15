@@ -5,10 +5,10 @@ Source:   build1
 Running tests: 1                                                                
 Waiting: 1                                                                      
                                                                                 
-  PROJECT  RECIPE  STATE              TIME  EXIT  STARTED                       
-  ────────────────────────────────────────────────────────────────              
-> shop     check   running           01:00        2026-01-02 03:03              
-  blog     build   waiting, place 1  02:00        2026-01-02 03:02              
+  PROJECT  RECIPE                     STATE              TIME  EXIT             
+  ─────────────────────────────────────────────────────────────────             
+> shop     check                      running           01:00                   
+  blog     build (arguments unknown)  waiting, place 1  02:00                   
                                                                                 
                                                                                 
                                                                                 

@@ -58,7 +58,7 @@ func Start(ctx context.Context, s *core.Store, req Request) (*Handle, error) {
 	if err != nil {
 		return nil, err
 	}
-	return start(ctx, s, Run{ProjectID: p.ID, Project: p.Name, Recipe: rec.Name, Runner: rec.Source, Origin: req.Origin}, p.Path, argv)
+	return start(ctx, s, Run{ProjectID: p.ID, Project: p.Name, Recipe: rec.Name, Args: req.Args, Runner: rec.Source, Origin: req.Origin}, p.Path, argv)
 }
 
 // recipeArgv is the command that runs the recipe with the arguments.
@@ -153,7 +153,7 @@ func startWith(ctx context.Context, s *core.Store, r Run, prepare func(*Run) (st
 	if err != nil {
 		return nil, err
 	}
-	r.ID, r.State, r.Started = id, Queued, time.Now().UTC()
+	r.ID, r.State, r.Started, r.Args = id, Queued, time.Now().UTC(), knownArgs(r.Args)
 	if r.Origin == "" {
 		r.Origin = OriginManual
 	}
@@ -169,8 +169,8 @@ func startWith(ctx context.Context, s *core.Store, r Run, prepare func(*Run) (st
 		return nil, err
 	}
 	err = s.Write(ctx, func(tx core.Tx) error {
-		_, err := tx.ExecContext(ctx, `INSERT INTO runs (id, project_id, recipe, runner, started_at, queued_at, state, log_path, commit_id, origin)
-			VALUES (?, ?, ?, ?, ?, ?, 'queued', ?, ?, ?)`, r.ID, r.ProjectID, r.Recipe, r.Runner, stamp(r.Started), stamp(r.Started), r.Log, r.Commit, r.Origin)
+		_, err := tx.ExecContext(ctx, `INSERT INTO runs (id, project_id, recipe, runner, started_at, queued_at, state, log_path, commit_id, origin, args)
+			VALUES (?, ?, ?, ?, ?, ?, 'queued', ?, ?, ?, ?)`, r.ID, r.ProjectID, r.Recipe, r.Runner, stamp(r.Started), stamp(r.Started), r.Log, r.Commit, r.Origin, encodeArgs(r.Args))
 		return err
 	})
 	if err != nil {

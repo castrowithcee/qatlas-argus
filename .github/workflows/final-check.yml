@@ -64,10 +64,10 @@ jobs:
           sudo loginctl enable-linger "$(id -un)"
           for _ in $(seq 30); do [ -S "/run/user/$(id -u)/systemd/private" ] && exit 0; sleep 1; done
           echo "no user manager" >&2; exit 1
-      # The section settings starts from this release.
-      - name: Earlier release
+      # The sections settings and release-update start from these releases.
+      - name: Earlier releases
         if: matrix.part == 'scenario'
-        run: git fetch -q --depth 1 origin refs/tags/v0.2.0:refs/tags/v0.2.0
+        run: git fetch -q --depth 1 origin refs/tags/v0.2.0:refs/tags/v0.2.0 refs/tags/v0.3.0:refs/tags/v0.3.0
       - name: Scenario
         if: matrix.part == 'scenario'
         run: just test-e2e

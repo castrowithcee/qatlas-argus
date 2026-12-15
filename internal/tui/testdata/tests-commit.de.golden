@@ -7,12 +7,12 @@ Laufende Tests: 1
 Wartend: 0                                                                      
 Frühere Läufe: 3                                                                
                                                                                 
-  PROJEKT  REZEPT                ZUSTAND         DAUER  EXIT  GESTARTET         
-  ────────────────────────────────────────────────────────────────────────────  
-  shop     check                 läuft           01:12        2026-01-02 04:02  
-> shop     check @ 0123456789ab  fehlgeschlagen  01:35     1  2026-01-02 03:04  
-  blog     build                 bestanden       00:03     0  2026-01-02 02:04  
-  blog     build                 verloren        01:00        2026-01-02 01:04  
+  PROJEKT  REZEPT                       ZUSTAND         DAUER  EXIT             
+  ─────────────────────────────────────────────────────────────────             
+  shop     check cart 'two words'       läuft           01:12                   
+> shop     check @ 0123456789ab         fehlgeschlagen  01:35     1             
+  blog     build                        bestanden       00:03     0             
+  blog     build (Argumente unbekannt)  verloren        01:00                   
                                                                                 
                                                                                 
                                                                                 

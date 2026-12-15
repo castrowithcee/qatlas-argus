@@ -10,6 +10,7 @@ queue:
 history: testrun
 results:
 overview:
+release-update:
 commit:
 host:
 watch:

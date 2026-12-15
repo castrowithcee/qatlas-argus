@@ -3,11 +3,11 @@
    Übersicht  (Rezepte)  Einstellungen                                          
 ────────────────────────────────────────────────────────────────────────────────
   shop ─────────────────────────────────────────────────────────────────────────
-  REZEPT  RUNNER  LETZTER LAUF                 BESCHREIBUNG                     
-  ─────────────────────────────────────────────────────────────                 
-> build   just    noch kein Lauf               Build the shop                   
-  check   just    fehlgeschlagen · vor 5 Min.                                   
-  all     make    bestanden · vor 2 Std.       Build everything                 
+  REZEPT  RUNNER  LETZTER LAUF                                      BESCHREIBUNG
+  ──────────────────────────────────────────────────────────────────────────────
+> build   just    noch kein Lauf                                    Build the s…
+  check   just    bestanden · vor 5 Min. · offene Fehlschläge: 1 …              
+  all     make    bestanden · vor 2 Std.                            Build every…
                                                                                 
                                                                                 
                                                                                 

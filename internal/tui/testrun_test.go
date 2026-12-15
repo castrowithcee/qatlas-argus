@@ -29,13 +29,21 @@ func inventRun(t *testing.T, m *model) {
 	}
 	m.test = &testView{
 		handle: &runs.Handle{},
-		run: runs.Run{ID: "1a2b3c4d5e6f", ProjectID: shop.ID, Project: "shop", Recipe: "check", Runner: "just", State: runs.Running,
+		run: runs.Run{ID: "1a2b3c4d5e6f", ProjectID: shop.ID, Project: "shop", Recipe: "check", Args: []string{}, Runner: "just", State: runs.Running,
 			Log: "/home/example/.qatlas/argus/logs/1a2b3c4d5e6f.log"},
 		elapsed: 72 * time.Second,
 		lines:   []string{"compiling shop", "\x1b[32mok\x1b[0m   shop/cart  0.4s", "evil\x07bell", "--- FAIL: TestCheckout"},
 	}
 	t.Cleanup(func() { m.test = nil })
 	m.refresh()
+}
+
+// TestSplitArgsReadsWhatIsShown types the arguments of a run as they are shown.
+func TestSplitArgsReadsWhatIsShown(t *testing.T) {
+	want := []string{"-v", "a b", "", "it's", `"`, "(x)"}
+	if got, closed := splitArgs(runs.ArgsText(want)); !closed || !slices.Equal(got, want) {
+		t.Fatalf("got %q, want %q", got, want)
+	}
 }
 
 func TestGoldenTestRun(t *testing.T) {
@@ -104,7 +112,7 @@ func (s recordingSource) Start(_ context.Context, req runs.Request) (runHandle, 
 	}
 	done := make(chan struct{})
 	close(done)
-	return fakeHandle{run: runs.Run{ID: "new", ProjectID: req.Project, Project: req.Project, Recipe: req.Recipe, State: runs.Running}, done: done}, nil
+	return &fakeHandle{run: runs.Run{ID: "new", ProjectID: req.Project, Project: req.Project, Recipe: req.Recipe, Args: append([]string{}, req.Args...), State: runs.Running}, done: done}, nil
 }
 
 // recordStarts replaces the starts of m and lets no placeholder of a run outlive the test.
@@ -240,7 +248,7 @@ func TestALocalTestIsReadFromThisDeviceAfterAHostIsChosen(t *testing.T) {
 	m.local = queuedSource{local, 3}
 	inventRun(t, m)
 	m.test.run.State = runs.Queued
-	m.test.handle = fakeHandle{run: m.test.run}
+	m.test.handle = &fakeHandle{run: m.test.run}
 	useBuild1(t, m)
 	m.Update(testTickMsg{})
 	if m.test.run.Position != 3 {
