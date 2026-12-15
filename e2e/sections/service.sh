@@ -130,9 +130,8 @@ service_until() {
 service_cleanup() {
 	[ -n "${service_own:-}" ] || return 0
 	service_own=
-	[ -z "${service_hand:-}" ] || kill "$service_hand" 2>/dev/null
-	service_ctl disable --now qargus.service >/dev/null 2>&1
+	[ -z "${service_hand:-}" ] || kill "$service_hand" 2>/dev/null || true
+	service_ctl disable --now qargus.service >/dev/null 2>&1 || true
 	rm -f "$service_unit" "$service_exe"
-	service_ctl daemon-reload >/dev/null 2>&1
-	return 0
+	service_ctl daemon-reload >/dev/null 2>&1 || true
 }
