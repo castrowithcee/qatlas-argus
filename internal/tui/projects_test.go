@@ -75,10 +75,14 @@ func inventLast(m *model) {
 	now := time.Date(2026, 1, 2, 12, 0, 0, 0, time.UTC)
 	m.projects.now = now
 	m.projects.last = []runs.Run{
-		{ID: "c0ffee000001", ProjectID: "shop", Project: "shop", Runner: "just", Recipe: "check", State: runs.Failed,
+		{ID: "c0ffee000001", ProjectID: "shop", Project: "shop", Runner: "just", Recipe: "check", Args: []string{"cart"}, State: runs.Passed,
 			Started: now.Add(-6 * time.Minute), Ended: now.Add(-5 * time.Minute)},
-		{ID: "c0ffee000002", ProjectID: "shop", Project: "shop", Runner: "make", Recipe: "all", State: runs.Passed,
+		{ID: "c0ffee000002", ProjectID: "shop", Project: "shop", Runner: "make", Recipe: "all", Args: []string{}, State: runs.Passed,
 			Started: now.Add(-3 * time.Hour), Ended: now.Add(-2 * time.Hour)},
+	}
+	m.projects.failed = []runs.Run{
+		{ID: "c0ffee000003", ProjectID: "shop", Project: "shop", Runner: "just", Recipe: "check", Args: []string{}, State: runs.Failed,
+			Started: now.Add(-26 * time.Minute), Ended: now.Add(-25 * time.Minute)},
 	}
 	m.fillRecipes()
 	m.refresh()

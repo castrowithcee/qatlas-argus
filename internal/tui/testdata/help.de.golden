@@ -10,14 +10,14 @@
   ║ • Läuft: die laufenden Tests mit ihrer Laufzeit, dann die wartenden mit  ║  
   ║   ihrem Platz in der Warteschlange.                                      ║  
   ║ • Zuletzt fehlgeschlagen: die Rezepte, deren letzter beendeter Lauf      ║  
-  ║   fehlschlug, mit der Zahl der fehlgeschlagenen Tests, soweit sie        ║  
-  ║   gelesen wurde, und wie lange das her ist. Ein abgebrochener oder       ║  
-  ║   verlorener Lauf sagt nichts aus, dann zählt der davor. Ein Rezept, das ║  
-  ║   seitdem bestand, steht nicht da.                                       ║  
-  ║ • Automatische Läufe: die Projekte, deren Remote sich zuletzt nicht      ║  
-  ║   abfragen ließ, mit der Meldung. Sie bekommen keine automatischen       ║  
-  ║   Läufe, bis eine Abfrage gelingt. Der Abschnitt steht nur da, solange   ║  
-  ║ Zeilen 1-17 von 37                                                       ║  
+  ║   fehlschlug, mit den Argumenten dieses Laufs, der Zahl der              ║  
+  ║   fehlgeschlagenen Tests, soweit sie gelesen wurde, und wie lange das    ║  
+  ║   her ist. Ein Fehlschlag verschwindet, sobald dasselbe Rezept mit       ║  
+  ║   denselben Argumenten oder ganz ohne Argumente bestand, denn ohne       ║  
+  ║   Argumente läuft meist alles. Ein bestandener Lauf mit anderen          ║  
+  ║   Argumenten lässt ihn stehen, weil er nur einen Teil geprüft hat. Ein   ║  
+  ║   abgebrochener oder verlorener Lauf sagt nichts aus, dann zählt der     ║  
+  ║ Zeilen 1-17 von 43                                                       ║  
   ║                                                                          ║  
   ║ o Übersicht  / Suchen  ←/→ Thema  ↑/↓ Scrollen  esc/? Schließen          ║  
   ╚══════════════════════════════════════════════════════════════════════════╝  

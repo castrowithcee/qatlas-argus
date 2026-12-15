@@ -8,7 +8,8 @@ import (
 )
 
 // LatestByRecipe returns the latest run of each recipe of the project with the ID, in whatever state, the newest
-// first; a queued run has its Position. Recipes of the same name in both task runners count apart.
+// first; a queued run has its Position. It may be a run of a part, so its arguments and the open failures of
+// LatestFailed belong beside it. Recipes of the same name in both task runners count apart.
 func LatestByRecipe(ctx context.Context, s *core.Store, projectID string) ([]Run, error) {
 	if err := MarkLost(ctx, s); err != nil {
 		return nil, err

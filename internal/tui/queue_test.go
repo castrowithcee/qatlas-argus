@@ -19,11 +19,11 @@ func inventQueue(m *model) {
 	v.now = epoch
 	v.budget = runs.BudgetInfo{Budget: runs.Budget{MaxRuns: 2, MemoryMB: 4096, Timeout: 15 * time.Minute}, Custom: []string{"memory"}}
 	v.runs = []runs.Run{
-		{ID: "a1", Project: "shop", Recipe: "check", State: runs.Running, Started: epoch.Add(-72 * time.Second)},
-		{ID: "a2", Project: "blog", Recipe: "build", State: runs.Running, Started: epoch.Add(-5 * time.Second)},
-		{ID: "a3", Project: "shop", Recipe: "e2e", State: runs.Queued, Position: 1, Started: epoch.Add(-3 * time.Second)},
-		{ID: "a4", Project: "old", Recipe: "check", State: runs.Queued, Position: 2, Started: epoch.Add(-2 * time.Second)},
-		{ID: "a5", Project: "shop", Recipe: "check", State: runs.Passed, ExitCode: &code, Started: epoch.Add(-time.Hour),
+		{ID: "a1", Project: "shop", Recipe: "check", Args: []string{}, State: runs.Running, Started: epoch.Add(-72 * time.Second)},
+		{ID: "a2", Project: "blog", Recipe: "build", Args: []string{}, State: runs.Running, Started: epoch.Add(-5 * time.Second)},
+		{ID: "a3", Project: "shop", Recipe: "e2e", Args: []string{}, State: runs.Queued, Position: 1, Started: epoch.Add(-3 * time.Second)},
+		{ID: "a4", Project: "old", Recipe: "check", Args: []string{}, State: runs.Queued, Position: 2, Started: epoch.Add(-2 * time.Second)},
+		{ID: "a5", Project: "shop", Recipe: "check", Args: []string{}, State: runs.Passed, ExitCode: &code, Started: epoch.Add(-time.Hour),
 			Ended: epoch.Add(-time.Hour + 9*time.Second)},
 	}
 	v.running, v.waiting = 2, 2
@@ -45,7 +45,7 @@ func TestGoldenQueue(t *testing.T) {
 		invent(t, m)
 		m.test = &testView{
 			handle: &runs.Handle{},
-			run: runs.Run{ID: "1a2b3c4d5e6f", ProjectID: "shop", Project: "shop", Recipe: "check", Runner: "just", State: runs.Queued, Position: 2,
+			run: runs.Run{ID: "1a2b3c4d5e6f", ProjectID: "shop", Project: "shop", Recipe: "check", Args: []string{}, Runner: "just", State: runs.Queued, Position: 2,
 				Log: "/home/example/.qatlas/argus/logs/1a2b3c4d5e6f.log"},
 			elapsed: 8 * time.Second,
 		}

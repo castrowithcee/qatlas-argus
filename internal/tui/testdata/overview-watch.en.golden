@@ -2,23 +2,23 @@
 > [▣ Overview]  ▦ Projects   ◈ Tests   ▤ Code   ◎ Hosts   ⚙ Settings            
 ────────────────────────────────────────────────────────────────────────────────
   Running ──────────────────────────────────────────────────────────────────────
-> shop › check   running           01:12                                        
-  blog › build   waiting, place 1  00:03                                        
+> shop › check cart                running           01:12                      
+  blog › build                     waiting, place 1  00:03                      
                                                                                 
   Failed last ──────────────────────────────────────────────────────────────────
-  shop › e2e     2 of 44 failed    12 min ago                                   
-  blog › lint    failed            2 d ago                                      
+  shop › e2e                       2 of 44 failed    12 min ago                 
+  blog › lint (arguments unknown)  failed            2 d ago                    
                                                                                 
   Automatic runs ───────────────────────────────────────────────────────────────
-  blog           failed            cannot list the refs of remote "origin": \x1…
+  blog                             failed            cannot list the refs of re…
                                                                                 
   Code over its limits ─────────────────────────────────────────────────────────
-  old            folder is gone                                                 
-  shop           7 over the limit                                               
-  wiki           reading                                                        
+  old                              folder is gone                               
+  shop                             7 over the limit                             
+  wiki                             reading                                      
                                                                                 
   Hosts ────────────────────────────────────────────────────────────────────────
-  Local service  running           version 9.9.9                                
-  build1         reachable         version 9.9.9                                
-  build2         not reachable                                                  
+  Local service                    running           version 9.9.9              
+  build1                           reachable         version 9.9.9              
+  build2                           not reachable                                
 enter open  ? help  k actions  m menu  : commands  q quit                       

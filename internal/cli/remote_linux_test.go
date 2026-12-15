@@ -114,6 +114,7 @@ func TestHostCommandsMatchLocal(t *testing.T) {
 	hostSetup(t)
 	same(t, "test", "run", "shop", "green")
 	same(t, "test", "run", "shop", "red")
+	same(t, "test", "run", "shop", "green", "--", "V=a b")
 	same(t, "test", "status")
 	same(t, "test", "queue")
 	id := slowOnHost(t)

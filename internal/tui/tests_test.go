@@ -20,11 +20,11 @@ func inventRuns(m *model) {
 	at := time.Date(2026, 1, 2, 3, 4, 5, 0, time.Local)
 	m.tests.now = at.Add(time.Hour)
 	m.tests.runs = []runs.Run{
-		{ID: "1a2b3c4d5e6f", Project: "shop", Recipe: "check", Runner: "just", State: runs.Running, Started: m.tests.now.Add(-72 * time.Second),
+		{ID: "1a2b3c4d5e6f", Project: "shop", Recipe: "check", Args: []string{"cart", "two words"}, Runner: "just", State: runs.Running, Started: m.tests.now.Add(-72 * time.Second),
 			Log: "/home/example/.qatlas/argus/logs/1a2b3c4d5e6f.log"},
-		{ID: "2b3c4d5e6f7a", Project: "shop", Recipe: "check", Runner: "just", State: runs.Failed, ExitCode: code(1), Started: at,
+		{ID: "2b3c4d5e6f7a", Project: "shop", Recipe: "check", Args: []string{}, Runner: "just", State: runs.Failed, ExitCode: code(1), Started: at,
 			Ended: at.Add(95 * time.Second), Log: "/home/example/.qatlas/argus/logs/2b3c4d5e6f7a.log"},
-		{ID: "3c4d5e6f7a8b", Project: "blog", Recipe: "build", Runner: "make", State: runs.Passed, ExitCode: code(0), Started: at.Add(-time.Hour),
+		{ID: "3c4d5e6f7a8b", Project: "blog", Recipe: "build", Args: []string{}, Runner: "make", State: runs.Passed, ExitCode: code(0), Started: at.Add(-time.Hour),
 			Ended: at.Add(-time.Hour + 3*time.Second), Log: "/home/example/.qatlas/argus/logs/3c4d5e6f7a8b.log"},
 		{ID: "4d5e6f7a8b9c", Project: "blog", Recipe: "build", Runner: "make", State: runs.Lost, Started: at.Add(-2 * time.Hour),
 			Ended: at.Add(-2*time.Hour + time.Minute), Log: "/home/example/.qatlas/argus/logs/4d5e6f7a8b9c.log"},

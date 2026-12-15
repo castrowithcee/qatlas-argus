@@ -11,21 +11,23 @@ import (
 // runJSON is a run as the service sends it: the JSON of the command line, a status or ended run, or an entry of
 // the queue, which names its start "since".
 type runJSON struct {
-	ID       string  `json:"id"`
-	Project  string  `json:"project"`
-	Recipe   string  `json:"recipe"`
-	Runner   string  `json:"runner"`
-	State    string  `json:"state"`
-	ExitCode *int    `json:"exit_code"`
-	Started  string  `json:"started"`
-	Since    string  `json:"since"`
-	Ended    *string `json:"ended"`
-	Log      string  `json:"log"`
-	Commit   *string `json:"commit"`
-	Position int     `json:"position"`
-	Reason   string  `json:"reason"`
-	Notice   string  `json:"notice"`
-	Origin   string  `json:"origin"`
+	ID      string `json:"id"`
+	Project string `json:"project"`
+	Recipe  string `json:"recipe"`
+	// Args stays nil, which means unknown, for a service that does not send it.
+	Args     []string `json:"args"`
+	Runner   string   `json:"runner"`
+	State    string   `json:"state"`
+	ExitCode *int     `json:"exit_code"`
+	Started  string   `json:"started"`
+	Since    string   `json:"since"`
+	Ended    *string  `json:"ended"`
+	Log      string   `json:"log"`
+	Commit   *string  `json:"commit"`
+	Position int      `json:"position"`
+	Reason   string   `json:"reason"`
+	Notice   string   `json:"notice"`
+	Origin   string   `json:"origin"`
 }
 
 // DecodeRun reads a run of a message of the service into the form of the core. The process and the project ID
@@ -39,7 +41,7 @@ func DecodeRun(raw json.RawMessage) (runs.Run, error) {
 	if started == "" {
 		started = j.Since
 	}
-	r := runs.Run{ID: j.ID, Project: j.Project, Recipe: j.Recipe, Runner: j.Runner, State: runs.State(j.State),
+	r := runs.Run{ID: j.ID, Project: j.Project, Recipe: j.Recipe, Args: j.Args, Runner: j.Runner, State: runs.State(j.State),
 		ExitCode: j.ExitCode, Log: j.Log, Position: j.Position, Reason: j.Reason, Notice: j.Notice,
 		Origin: j.Origin}
 	if j.Commit != nil {

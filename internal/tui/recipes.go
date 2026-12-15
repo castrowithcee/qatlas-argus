@@ -2,6 +2,7 @@ package tui
 
 import (
 	"context"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -54,7 +55,7 @@ func (m *model) fillRecipes() {
 	for i, rec := range r.Recipes {
 		last := m.text.Lookup(textLastNone)
 		if run, ran := m.lastOf(rec); ran {
-			last = m.lastText(run)
+			last = m.recipeLast(rec, run)
 		}
 		items[i] = kit.ListItem{ID: kit.ItemID(strconv.Itoa(i)), Cells: []string{rec.Name, rec.Source, last, rec.Description}}
 	}
@@ -88,6 +89,25 @@ func (m *model) lastOf(rec core.Recipe) (runs.Run, bool) {
 	return runs.OfRecipe(m.projects.last, rec.Source, rec.Name)
 }
 
+// recipeLast is the last run of a recipe for its row: how many other failures of the recipe are still open, and
+// the arguments of the run. recipeDetail has the whole.
+func (m *model) recipeLast(rec core.Recipe, last runs.Run) string {
+	text := m.lastText(last)
+	if n := len(m.openFailures(rec, last)); n > 0 {
+		text += " · " + m.text.Lookup(textRecipeOpen, n)
+	}
+	if args := m.argsCell(last); args != "" {
+		text += " · " + args
+	}
+	return text
+}
+
+// openFailures are the open failures of a recipe of the open project other than its last run.
+func (m *model) openFailures(rec core.Recipe, last runs.Run) []runs.Run {
+	failed := runs.FailedOf(m.projects.failed, m.projects.open, rec.Source, rec.Name)
+	return slices.DeleteFunc(failed, func(r runs.Run) bool { return r.ID == last.ID })
+}
+
 // hidden reports whether a recipe of just has the name of rec, so that a start by name never reaches rec.
 func (m *model) hidden(rec core.Recipe) bool {
 	o, _ := m.opened()
@@ -115,8 +135,8 @@ func (m *model) recipesWorkspace(o core.Overview, room kit.Rect) string {
 }
 
 // recipeDetail says whole what the list may have cut, in at most half of the room: the arguments, the
-// description and, in a low room, where the list is narrow too, the last run. Arguments and description are data
-// of the project, so they are escaped.
+// description, the last run where it had arguments or the room is low, where the list is narrow too, and the
+// failures that are still open. All of it is data of the project, so it is escaped.
 func (m *model) recipeDetail(room kit.Rect) []string {
 	rec, ok := m.markedRecipe()
 	if !ok {
@@ -134,8 +154,15 @@ func (m *model) recipeDetail(room kit.Rect) []string {
 		texts = append(texts, m.text.Lookup(textRecipeHidden))
 	}
 	low := room.Height < titleMinRows
-	if last, ran := m.lastOf(rec); ran && low {
-		texts = append([]string{m.text.Lookup(textDetailLast, m.lastText(last))}, texts...)
+	if last, ran := m.lastOf(rec); ran {
+		var runTexts []string
+		if low || len(last.Args) > 0 {
+			runTexts = append(runTexts, m.text.Lookup(textDetailLast, m.recipeText(last)+" · "+m.lastText(last)))
+		}
+		for _, r := range m.openFailures(rec, last) {
+			runTexts = append(runTexts, m.text.Lookup(textRecipeFailed, m.recipeText(r)+" · "+m.lastText(r)))
+		}
+		texts = append(runTexts, texts...)
 	}
 	var lines []string
 	if !low {
