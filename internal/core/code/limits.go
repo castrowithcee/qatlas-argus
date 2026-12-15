@@ -5,6 +5,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 
@@ -143,29 +144,40 @@ func toNull(l Limit) sql.NullInt64 { return sql.NullInt64{Int64: int64(l), Valid
 // SetLimit changes the limit of a rule for the project and returns the limits afterwards. The value is a
 // number, "off", or ValueDefault, which removes the setting of the project.
 func SetLimit(ctx context.Context, s *core.Store, p core.Project, rule, value string) (Limits, error) {
-	r, err := FindRule(rule)
-	if err != nil {
-		return Limits{}, err
-	}
-	var l Limit
-	if value != ValueDefault {
-		if l, err = ParseLimit(r, value); err != nil {
-			return Limits{}, err
-		}
-	}
-	err = s.Write(ctx, func(tx core.Tx) error {
-		if value == ValueDefault {
-			_, err := tx.ExecContext(ctx, `DELETE FROM code_limits WHERE project_id = ? AND rule = ?`, p.ID, rule)
-			return err
-		}
-		_, err := tx.ExecContext(ctx, `INSERT INTO code_limits (project_id, rule, value) VALUES (?, ?, ?)
-			ON CONFLICT (project_id, rule) DO UPDATE SET value = excluded.value`, p.ID, rule, toNull(l))
-		return err
-	})
+	err := s.Write(ctx, func(tx core.Tx) error { return SetLimits(ctx, tx, p.ID, map[string]string{rule: value}) })
 	if err != nil {
 		return Limits{}, err
 	}
 	return ReadLimits(ctx, s, p)
+}
+
+// SetLimits changes the limits of the rules in values within a transaction of the caller, each to a value as
+// SetLimit takes it. A refusal is a core.SettingError that names the rule; the caller gives up the transaction.
+func SetLimits(ctx context.Context, tx core.Tx, projectID string, values map[string]string) error {
+	for _, rule := range slices.Sorted(maps.Keys(values)) {
+		if err := setLimit(ctx, tx, projectID, rule, values[rule]); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func setLimit(ctx context.Context, tx core.Tx, projectID, rule, value string) error {
+	r, err := FindRule(rule)
+	if err != nil {
+		return &core.SettingError{Setting: rule, Err: err}
+	}
+	if value == ValueDefault {
+		_, err := tx.ExecContext(ctx, `DELETE FROM code_limits WHERE project_id = ? AND rule = ?`, projectID, rule)
+		return err
+	}
+	l, err := ParseLimit(r, value)
+	if err != nil {
+		return &core.SettingError{Setting: rule, Err: err}
+	}
+	_, err = tx.ExecContext(ctx, `INSERT INTO code_limits (project_id, rule, value) VALUES (?, ?, ?)
+		ON CONFLICT (project_id, rule) DO UPDATE SET value = excluded.value`, projectID, rule, toNull(l))
+	return err
 }
 
 // AddException lifts the limit of a rule for one file of the project, to a number or "off", for the given

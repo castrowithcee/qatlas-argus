@@ -175,7 +175,7 @@ func queryProjects(ctx context.Context, q querier) ([]Project, error) {
 			&branches, &tags, &p.Watch.Recipe, &p.Watch.Interval, &p.Watch.Error); err != nil {
 			return nil, err
 		}
-		p.Watch.Branches, p.Watch.Tags = splitPatterns(branches), splitPatterns(tags)
+		p.Watch.Branches, p.Watch.Tags = SplitPatterns(branches), SplitPatterns(tags)
 		p.CreatedAt, _ = time.Parse(time.RFC3339, created)
 		out = append(out, p)
 	}
