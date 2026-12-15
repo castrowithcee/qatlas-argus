@@ -5,10 +5,10 @@ Quelle:   build1
 Laufende Tests: 1                                                               
 Wartend: 1                                                                      
                                                                                 
-  PROJEKT  REZEPT  ZUSTAND          DAUER  EXIT  GESTARTET                      
-  ───────────────────────────────────────────────────────────────               
-> shop     check   läuft            01:00        2026-01-02 03:03               
-  blog     build   wartet, Platz 1  02:00        2026-01-02 03:02               
+  PROJEKT  REZEPT                       ZUSTAND          DAUER  EXIT            
+  ──────────────────────────────────────────────────────────────────            
+> shop     check                        läuft            01:00                  
+  blog     build (Argumente unbekannt)  wartet, Platz 1  02:00                  
                                                                                 
                                                                                 
                                                                                 

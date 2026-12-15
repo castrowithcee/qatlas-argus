@@ -2,22 +2,22 @@
 > [▣ Übersicht]  ▦ Projekte   ◈ Tests   ▤ Code   ◎ Hosts   ⚙ Einstellungen      
 ────────────────────────────────────────────────────────────────────────────────
   Läuft ────────────────────────────────────────────────────────────────────────
-> shop › check    läuft             01:12                                       
-  blog › build    wartet, Platz 1   00:03                                       
+> shop › check cart                  läuft             01:12                    
+  blog › build                       wartet, Platz 1   00:03                    
                                                                                 
   Zuletzt fehlgeschlagen ───────────────────────────────────────────────────────
-  shop › e2e      2 von 44 Tests    vor 12 Min.                                 
-  blog › lint     fehlgeschlagen    vor 2 Tg.                                   
+  shop › e2e                         2 von 44 Tests    vor 12 Min.              
+  blog › lint (Argumente unbekannt)  fehlgeschlagen    vor 2 Tg.                
                                                                                 
   Code über Grenzwert ──────────────────────────────────────────────────────────
-  old             Ordner fehlt                                                  
-  shop            7 über Grenzwert                                              
-  wiki            wird gelesen                                                  
+  old                                Ordner fehlt                               
+  shop                               7 über Grenzwert                           
+  wiki                               wird gelesen                               
                                                                                 
   Hosts ────────────────────────────────────────────────────────────────────────
-  Lokaler Dienst  läuft             Version 9.9.9                               
-  build1          erreichbar        Version 9.9.9                               
-  build2          nicht erreichbar                                              
+  Lokaler Dienst                     läuft             Version 9.9.9            
+  build1                             erreichbar        Version 9.9.9            
+  build2                             nicht erreichbar                           
                                                                                 
                                                                                 
                                                                                 

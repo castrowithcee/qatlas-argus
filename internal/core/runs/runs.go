@@ -10,6 +10,7 @@ package runs
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -47,6 +48,9 @@ type Run struct {
 	// Project is the name of the project; empty when the project was removed since.
 	Project string
 	Recipe  string
+	// Args are the arguments handed to the recipe: empty for none, nil where they are unknown because the run was
+	// recorded before they were kept.
+	Args []string
 	// Runner is the task runner: "just" or "make".
 	Runner string
 	// Started is the time the run began; while it is queued, the time it was queued.
@@ -120,7 +124,7 @@ func stamp(t time.Time) string { return t.UTC().Format(time.RFC3339Nano) }
 
 const selectRun = `SELECT r.id, r.project_id, COALESCE(p.name, ''), r.recipe, r.runner, r.started_at,
 	COALESCE(r.ended_at, ''), r.exit_code, r.state, COALESCE(r.pid, 0), r.log_path,
-	COALESCE(r.reason, ''), COALESCE(r.notice, ''), r.commit_id, r.origin
+	COALESCE(r.reason, ''), COALESCE(r.notice, ''), r.commit_id, r.origin, r.args
 	FROM runs r LEFT JOIN projects p ON p.id = r.project_id`
 
 type rowQuerier interface {
@@ -140,13 +144,19 @@ func scanRun(row interface{ Scan(...any) error }) (Run, error) {
 	var r Run
 	var started, ended string
 	var code sql.NullInt64
+	var args sql.NullString
 	if err := row.Scan(&r.ID, &r.ProjectID, &r.Project, &r.Recipe, &r.Runner, &started, &ended, &code, &r.State,
-		&r.PID, &r.Log, &r.Reason, &r.Notice, &r.Commit, &r.Origin); err != nil {
+		&r.PID, &r.Log, &r.Reason, &r.Notice, &r.Commit, &r.Origin, &args); err != nil {
 		return Run{}, err
 	}
 	r.Started, _ = time.Parse(time.RFC3339Nano, started)
 	if ended != "" {
 		r.Ended, _ = time.Parse(time.RFC3339Nano, ended)
+	}
+	if args.Valid {
+		if err := json.Unmarshal([]byte(args.String), &r.Args); err != nil {
+			return Run{}, fmt.Errorf("the arguments of run %s: %w", r.ID, err)
+		}
 	}
 	if code.Valid {
 		c := int(code.Int64)

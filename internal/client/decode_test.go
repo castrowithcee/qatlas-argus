@@ -2,6 +2,7 @@ package client
 
 import (
 	"encoding/json"
+	"reflect"
 	"testing"
 
 	"github.com/castrowithcee/qatlas-argus/internal/core/runs"
@@ -23,6 +24,15 @@ func TestDecodeRunsReadsStatusAndQueueEntries(t *testing.T) {
 	}
 	if b.State != runs.Queued || b.Position != 2 || b.Started.IsZero() || b.ExitCode != nil {
 		t.Fatalf("queue entry: %+v", b)
+	}
+}
+
+func TestDecodeRunKeepsUnknownArgumentsApart(t *testing.T) {
+	for args, want := range map[string][]string{``: nil, `"args":null,`: nil, `"args":[],`: {}, `"args":["a b"],`: {"a b"}} {
+		r, err := DecodeRun(json.RawMessage(`{"id":"a1",` + args + `"started":"2026-01-02T03:04:05Z"}`))
+		if err != nil || !reflect.DeepEqual(r.Args, want) {
+			t.Errorf("%s: %#v, err %v", args, r.Args, err)
+		}
 	}
 }
 

@@ -36,7 +36,7 @@ func (sv *server) do(ctx context.Context, req protocol.Request, version int, out
 		return sendList(out, runs.List(list, time.Now(), false), err)
 	case protocol.CmdQueue:
 		list, err := runs.Queue(ctx, sv.store)
-		return sendList(out, runs.QueueList(list), err)
+		return sendList(out, runs.QueueList(list, false), err)
 	case protocol.CmdLog:
 		return sv.testLog(ctx, req, out)
 	}

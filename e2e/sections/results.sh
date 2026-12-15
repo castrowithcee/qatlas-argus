@@ -30,7 +30,7 @@ JUST
 	case $out in *'"suite":"demo.Cart"'*'"name":"pays"'*) ;; *) fail "failures: $out" ;; esac
 
 	out=$("$qargus" --output json project show results-demo) || fail "project show exited non-zero"
-	case $out in *'{"name":"events","source":"just"}'*'"last_run":{"id":"'"$run_id"'","started":"'*'","state":"failed"},"name":"junit"'*) ;; *) fail "project show: the last runs: $out" ;; esac
+	case $out in *'{"name":"events","source":"just"}'*'"last_run":{"args":[],"id":"'"$run_id"'","started":"'*'","state":"failed"},"name":"junit","open_failures":[{"args":[],"id":"'"$run_id"'"'*) ;; *) fail "project show: the last runs: $out" ;; esac
 	out=$("$qargus" --output table project show results-demo) || fail "project show as a table exited non-zero"
 	case $out in *'just events never run'*'just junit failed '*" $run_id"*) ;; *) fail "project show as a table: $out" ;; esac
 

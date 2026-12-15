@@ -6,7 +6,7 @@
   Pfad:     /home/example/shop                                                  
   Git:      main 1a2b3c4                                                        
   Runner:   just, make                                                          
-> Zuletzt:  check · fehlgeschlagen · vor 5 Min.                                 
+> Zuletzt:  check cart · bestanden · vor 5 Min.                                 
   Abfrage:  zuletzt fehlgeschlagen: remote \x1b[31munreachable                  
                                                                                 
                                                                                 

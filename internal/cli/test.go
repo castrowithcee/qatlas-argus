@@ -55,7 +55,8 @@ func newTestRun(program *cobracli.Program, exit *int) *cobra.Command {
 		Long: "Run a recipe of the project through its task runner (just or make) in the project directory. The run id\n" +
 			"and the log path come first on standard error, then the output of the recipe as it runs; the summary of\n" +
 			"the run follows on standard output. Arguments after -- go to the task runner as a list, untouched by any\n" +
-			"shell of qargus. Ctrl+C cancels the run and ends all of its processes, as `qargus test cancel` does.\n" +
+			"shell of qargus, and are recorded and shown with the run. Ctrl+C cancels the run and ends all of its\n" +
+			"processes, as `qargus test cancel` does.\n" +
 			"qargus exits with the exit code of the recipe, and with 130 when the run was cancelled.\n\n" +
 			"--commit <id> tests that commit instead of the project directory: the full ID (40 or 64 hex characters)\n" +
 			"of a commit that a branch or tag of the remote of the project holds (see `qargus project set --remote`).\n" +

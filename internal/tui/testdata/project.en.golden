@@ -6,7 +6,7 @@
   Path:     /home/example/shop                                                  
   Git:      main 1a2b3c4                                                        
   Runners:  just, make                                                          
-> Last run: check · failed · 5 min ago                                          
+> Last run: check cart · passed · 5 min ago                                     
   Polling:  failed last: remote \x1b[31munreachable                             
                                                                                 
                                                                                 

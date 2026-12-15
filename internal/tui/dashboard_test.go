@@ -56,8 +56,8 @@ var tooLong = map[string]string{"big.go": "package big\n" + strings.Repeat("var 
 func insertEnded(t *testing.T, m *model, id, project, recipe string, state runs.State, at time.Time) {
 	t.Helper()
 	stamp := at.UTC().Format(time.RFC3339)
-	if _, err := m.store.SQL().Exec(`INSERT INTO runs (id, project_id, recipe, runner, started_at, ended_at, state, log_path)
-		VALUES (?, ?, ?, 'make', ?, ?, ?, '/x')`, id, project, recipe, stamp, stamp, string(state)); err != nil {
+	if _, err := m.store.SQL().Exec(`INSERT INTO runs (id, project_id, recipe, runner, started_at, ended_at, state, log_path, args)
+		VALUES (?, ?, ?, 'make', ?, ?, ?, '/x', '[]')`, id, project, recipe, stamp, stamp, string(state)); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -98,8 +98,8 @@ func fullDash(t *testing.T) *model {
 		insertEnded(t, m, fmt.Sprintf("p%03d", i), shop.ID, "other", runs.Passed, now.Add(-time.Duration(i+10)*time.Minute))
 	}
 	live := liveSource{localSource{m.store}, []runs.Run{
-		{ID: "live1", ProjectID: shop.ID, Project: "shop", Recipe: "check", Runner: "make", State: runs.Running, Started: now},
-		{ID: "live2", ProjectID: shop.ID, Project: "shop", Recipe: "e2e", Runner: "make", State: runs.Queued, Position: 1, Started: now}}}
+		{ID: "live1", ProjectID: shop.ID, Project: "shop", Recipe: "check", Args: []string{}, Runner: "make", State: runs.Running, Started: now},
+		{ID: "live2", ProjectID: shop.ID, Project: "shop", Recipe: "e2e", Args: []string{}, Runner: "make", State: runs.Queued, Position: 1, Started: now}}}
 	m.source, m.local = live, live
 	m.setArea(areaOverview)
 	m.dash.Running, m.dash.Waiting = live.live[:1], live.live[1:]
@@ -451,7 +451,7 @@ func TestDataOfTheOverviewIsEscaped(t *testing.T) {
 	m := newStartModel(t)
 	bad := "evil\x1b[2J\x07"
 	m.dash.Projects = []core.Project{{ID: "p", Name: bad}}
-	m.dash.Running = []runs.Run{{ID: "r", Project: bad, Recipe: bad, State: runs.Running}}
+	m.dash.Running = []runs.Run{{ID: "r", Project: bad, Recipe: bad, Args: []string{bad}, State: runs.Running}}
 	m.dash.code["p"] = overview.CodeStatus{State: overview.CodeFailed, Err: bad}
 	m.refresh()
 	if strings.Contains(m.view, "\x1b[2J") || strings.Contains(m.view, "\x07") {
@@ -527,7 +527,7 @@ func inventDash(t *testing.T, m *model) {
 	v := m.dash
 	v.now = epoch
 	run := func(id, project, recipe string, state runs.State, ago time.Duration) runs.Run {
-		return runs.Run{ID: id, ProjectID: project, Project: project, Recipe: recipe, State: state, Started: epoch.Add(-ago), Ended: epoch.Add(-ago)}
+		return runs.Run{ID: id, ProjectID: project, Project: project, Recipe: recipe, Args: []string{}, State: state, Started: epoch.Add(-ago), Ended: epoch.Add(-ago)}
 	}
 	active := run("a1", "shop", "check", runs.Running, 72*time.Second)
 	active.Ended = time.Time{}
@@ -538,6 +538,7 @@ func inventDash(t *testing.T, m *model) {
 		{Run: run("f1", "shop", "e2e", runs.Failed, 12*time.Minute), Result: &results.Result{Passed: 41, Failed: 2, Skipped: 1}},
 		{Run: run("f2", "blog", "lint", runs.Failed, 50*time.Hour)},
 	}
+	v.Running[0].Args, v.Failed[1].Run.Args = []string{"cart"}, nil // nil are unknown ones
 	for _, name := range []string{"blog", "old", "shop", "wiki"} {
 		v.Projects = append(v.Projects, core.Project{ID: name, Name: name, Path: "/home/example/" + name})
 	}

@@ -33,3 +33,15 @@ update_build() {
 		(cd "$root" && go build -ldflags "-X $pkg/cli.version=$v -X '$pkg/release.testKeyLines=$pub'" -o "$out" .) || fail "go build $v"
 	done
 }
+
+# update_build_release makes the folder $1 as update_build does, and the program of the release $2 from its tag as
+# $1/qargus, which can update itself to the release v0.1.1 of this version.
+update_build_release() {
+	update_build "$1" "$1/unused"
+	git -C "$root" rev-parse -q --verify "refs/tags/$2" >/dev/null || fail "the tag $2 is missing, run: git fetch origin tag $2"
+	mkdir -p "$1/src"
+	git -C "$root" archive "$2" | (cd "$1/src" && tar -x) || fail "git archive $2"
+	# The version number only has to be older than the one the fake release carries.
+	(cd "$1/src" && go build -ldflags "-X $pkg/cli.version=v0.0.9 -X '$pkg/release.testKeyLines=$pub'" -o "$1/qargus$exe" .) ||
+		fail "go build $2"
+}

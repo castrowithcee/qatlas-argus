@@ -19,7 +19,7 @@ import (
 
 // overviewColumns are the columns of every row of the overview; a row leaves the ones that do not apply to its
 // section empty.
-var overviewColumns = []string{"section", "id", "project", "recipe", "state", "position", "started", "ended", "duration_ms",
+var overviewColumns = []string{"section", "id", "project", "recipe", "args", "state", "position", "started", "ended", "duration_ms",
 	"passed", "failed", "skipped", "violations", "name", "address", "version", "error"}
 
 func newOverviewCommand(program *cobracli.Program) *cobra.Command {
@@ -28,22 +28,26 @@ func newOverviewCommand(program *cobracli.Program) *cobra.Command {
 		Short: "Show what needs attention across all projects and hosts",
 		Long: "List, over all projects of this machine, what the terminal interface shows on its page Overview. Every row has a\n" +
 			"section: running and waiting (test runs of this machine, a waiting one with its position), failed (the\n" +
-			"recipes whose last run with a verdict failed, with the counts of failed tests where they were read; a run you\n" +
-			"cancelled or that was lost says nothing, so the run before it counts, and a recipe that has passed since is\n" +
-			"not listed), code (projects over a code limit, see `qargus code check`, and projects whose directory is gone\n" +
-			"or that could not be read), service (the service of this machine, see `qargus service status`; its state is\n" +
+			"recipes with an open failure and its arguments, with the counts of failed tests where they were read), code\n" +
+			"(projects over a code limit, see `qargus code check`, and projects whose directory is gone or that could not\n" +
+			"be read), service (the service of this machine, see `qargus service status`; its state is\n" +
 			"running, by_hand, stopped, not_installed, unsupported or error) and host (each host, asked at once: state\n" +
 			"reachable, unreachable or incompatible, see `qargus host list`). An unreachable host is a state, not a\n" +
 			"failure of the command, which exits with 0. Rows come in this order of sections. Each run row names the run\n" +
 			"id, project and recipe, so `qargus test log <id>` and `qargus test run <project> <recipe>` follow. The command\n" +
 			"measures the code of every project, which takes as long as `code check` for each of them. It does not take\n" +
-			"--host.",
+			"--host.\n\n" +
+			"A failure is gone once the same recipe has passed with the same arguments or without any, which by custom\n" +
+			"runs everything. A pass with other arguments leaves it, as it tested only a part. A run you cancelled or that\n" +
+			"was lost says nothing, so the run before it counts. The arguments of a run are unknown if it was recorded before\n" +
+			"qargus kept them: args is then null in JSON and " + runs.UnknownArgs + " in the other formats. Such runs count as runs\n" +
+			"with the same arguments, but never as runs without any.",
 		Args: cobra.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
 			var rows []output.Row
 			err := withStore(func(s *core.Store) error {
 				var err error
-				rows, err = overviewRows(c.Context(), s)
+				rows, err = overviewRows(c.Context(), s, program.Format() != output.FormatJSON)
 				return err
 			})
 			if err != nil {
@@ -54,7 +58,8 @@ func newOverviewCommand(program *cobracli.Program) *cobra.Command {
 	}
 }
 
-func overviewRows(ctx context.Context, s *core.Store) ([]output.Row, error) {
+// overviewRows are all rows; text gives the arguments of the runs as text.
+func overviewRows(ctx context.Context, s *core.Store, text bool) ([]output.Row, error) {
 	q, err := overview.Read(ctx, s)
 	if err != nil {
 		return nil, err
@@ -66,15 +71,15 @@ func overviewRows(ctx context.Context, s *core.Store) ([]output.Row, error) {
 	now := time.Now()
 	var rows []output.Row
 	for _, r := range q.Running {
-		rows = append(rows, runRow("running", r, now))
+		rows = append(rows, runRow("running", r, now, text))
 	}
 	for _, r := range q.Waiting {
-		row := runRow("waiting", r, now)
+		row := runRow("waiting", r, now, text)
 		row["position"] = int64(r.Position)
 		rows = append(rows, row)
 	}
 	for _, f := range q.Failed {
-		row := runRow("failed", f.Run, now)
+		row := runRow("failed", f.Run, now, text)
 		row["ended"] = f.Run.Ended.Format(time.RFC3339)
 		if f.Result != nil {
 			row["passed"], row["failed"], row["skipped"] = f.Result.Passed, f.Result.Failed, f.Result.Skipped
@@ -103,9 +108,10 @@ func overviewRows(ctx context.Context, s *core.Store) ([]output.Row, error) {
 	return rows, nil
 }
 
-func runRow(section string, r runs.Run, now time.Time) output.Row {
-	return output.Row{"section": section, "id": r.ID, "project": r.Project, "recipe": r.Recipe, "state": string(r.State),
-		"started": r.Started.Format(time.RFC3339), "duration_ms": r.Duration(now).Milliseconds()}
+func runRow(section string, r runs.Run, now time.Time, text bool) output.Row {
+	return output.Row{"section": section, "id": r.ID, "project": r.Project, "recipe": r.Recipe,
+		"args": runs.ArgsValue(r, text), "state": string(r.State), "started": r.Started.Format(time.RFC3339),
+		"duration_ms": r.Duration(now).Milliseconds()}
 }
 
 // serviceRow is the service of this machine; what keeps it from being read is its state.

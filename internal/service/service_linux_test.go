@@ -123,7 +123,7 @@ func checkLists(t *testing.T, s *core.Store, c *client.Client) {
 	}
 	queue, err := c.Queue(ctx)
 	list, qerr := runs.Queue(ctx, s)
-	if err != nil || qerr != nil || len(list) != 2 || !reflect.DeepEqual(decode(t, queue), cliJSON(t, runs.QueueList(list))) {
+	if err != nil || qerr != nil || len(list) != 2 || !reflect.DeepEqual(decode(t, queue), cliJSON(t, runs.QueueList(list, false))) {
 		t.Fatalf("queue %s, err %v %v", queue, err, qerr)
 	}
 }
