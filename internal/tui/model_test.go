@@ -1,8 +1,11 @@
 package tui
 
 import (
+	"errors"
 	"os"
+	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
@@ -10,6 +13,8 @@ import (
 
 	"github.com/castrowithcee/qatlas-kit/archtest"
 	kit "github.com/castrowithcee/qatlas-kit/tui"
+
+	"github.com/castrowithcee/qatlas-argus/internal/core"
 )
 
 // The size of every test screen; goldens never depend on the real terminal.
@@ -31,7 +36,9 @@ func newTestModel(t *testing.T) *model {
 // reads the home.
 func newStartModel(t *testing.T) *model {
 	t.Helper()
-	m, err := newModel(t.TempDir(), kit.ProfileNone, kit.CharsetUnicode)
+	dir := t.TempDir()
+	copyEmptyStore(t, dir)
+	m, err := newModel(dir, kit.ProfileNone, kit.CharsetUnicode)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -39,6 +46,48 @@ func newStartModel(t *testing.T) *model {
 	t.Cleanup(func() { _ = m.close() })
 	m.Update(tea.WindowSizeMsg{Width: testWidth, Height: testHeight})
 	return m
+}
+
+// emptyStore is the content of a data directory whose database is new and has no projects. Running every migration
+// for each model would take most of the time of these tests; internal/core tests the migrations.
+var emptyStore = sync.OnceValues(func() (files map[string][]byte, err error) {
+	dir, err := os.MkdirTemp("", "qargus-empty-store")
+	if err != nil {
+		return nil, err
+	}
+	defer func() { err = errors.Join(err, os.RemoveAll(dir)) }()
+	s, err := core.OpenStoreAt(dir)
+	if err != nil {
+		return nil, err
+	}
+	if err := s.Close(); err != nil {
+		return nil, err
+	}
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return nil, err
+	}
+	files = map[string][]byte{}
+	for _, e := range entries {
+		if files[e.Name()], err = os.ReadFile(filepath.Join(dir, e.Name())); err != nil {
+			return nil, err
+		}
+	}
+	return files, nil
+})
+
+// copyEmptyStore puts a new database into dir.
+func copyEmptyStore(t *testing.T, dir string) {
+	t.Helper()
+	files, err := emptyStore()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, content := range files {
+		if err := os.WriteFile(filepath.Join(dir, name), content, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
 }
 
 func press(m *model, key string) {
