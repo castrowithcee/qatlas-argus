@@ -285,8 +285,7 @@ func (m *model) runHeader(r runs.Run, elapsed time.Duration) string {
 	return escapeLines(append(lines, m.text.Lookup(textTestLog, r.Log)))
 }
 
-// runScreen shows a run and the end of its log. The log is output of the project: escape sequences are dropped
-// and every other control character is escaped.
+// runScreen shows a run and the end of its log.
 func (m *model) runScreen(room kit.Rect, r runs.Run, elapsed time.Duration, log []string) string {
 	head := m.runHeader(r, elapsed) + "\n"
 	if res := m.resultLines(r, true); len(res) > 1 {
@@ -298,7 +297,26 @@ func (m *model) runScreen(room kit.Rect, r runs.Run, elapsed time.Duration, log 
 	log = log[max(len(log)-(room.Height-strings.Count(head, "\n")-1), 0):]
 	lines := []string{head}
 	for _, l := range log {
-		lines = append(lines, ansi.Truncate(kit.Escape(ansi.Strip(l)), room.Width, "…"))
+		lines = append(lines, ansi.Truncate(logLine(l), room.Width, "…"))
 	}
 	return strings.Join(lines, "\n")
+}
+
+// logLine makes a line of a log fit for the screen. The log is output of the project: escape sequences are
+// dropped, a tab becomes spaces up to the next column of 8 cells and every other control character is escaped.
+func logLine(line string) string {
+	const tabWidth = 8
+	var b strings.Builder
+	width := 0
+	for i, part := range strings.Split(ansi.Strip(line), "\t") {
+		if i > 0 {
+			gap := tabWidth - width%tabWidth
+			b.WriteString(strings.Repeat(" ", gap))
+			width += gap
+		}
+		part = kit.Escape(part)
+		b.WriteString(part)
+		width += ansi.StringWidth(part)
+	}
+	return b.String()
 }
