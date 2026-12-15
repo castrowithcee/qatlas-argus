@@ -77,6 +77,33 @@ func TestOverviewNamesFailuresCodeAndHosts(t *testing.T) {
 	}
 }
 
+func TestOverviewNamesAFailedQueryUntilOneSucceeds(t *testing.T) {
+	dir := setup(t)
+	if code, _, errOut := run(t, "project", "add", dir); code != 0 {
+		t.Fatal(errOut)
+	}
+	if code, _, errOut := run(t, "project", "set", "shop", "--watch-branches", "main", "--watch-recipe", "check"); code != 0 {
+		t.Fatal(errOut)
+	}
+	s, err := core.OpenStore()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = s.Close() })
+	for _, msg := range []string{"", "no \"answer\"", ""} {
+		if _, err := s.SQL().Exec(`UPDATE projects SET watch_error = ?`, msg); err != nil {
+			t.Fatal(err)
+		}
+		got := overviewRowsOf(t)["watch"]
+		if msg == "" && len(got) != 0 {
+			t.Fatalf("a row without a failed query: %v", got)
+		}
+		if msg != "" && (len(got) != 1 || got[0]["project"] != "shop" || got[0]["state"] != "failed" || got[0]["error"] != msg) {
+			t.Fatalf("watch: %v", got)
+		}
+	}
+}
+
 func checkFailedAndCode(t *testing.T, got map[string][]map[string]any) {
 	t.Helper()
 	if f := got["failed"]; len(f) != 1 || f[0]["id"] != "aaaa" || f[0]["project"] != "shop" || f[0]["recipe"] != "check" || f[0]["state"] != "failed" {

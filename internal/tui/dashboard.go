@@ -149,6 +149,14 @@ func (m *model) openCheck(project string) {
 	m.setArea(areaCode)
 }
 
+// openProjectRow shows the page of the project in the area Projects, or the list when it was removed since.
+func (m *model) openProjectRow(id string) {
+	m.setArea(areaProjects)
+	if m.projects.list.Select(kit.ItemID(id)) {
+		m.openProject(id)
+	}
+}
+
 // openHostRow shows the row of the area Hosts and marks it there.
 func (m *model) openHostRow(id string) {
 	m.setArea(areaHosts)
