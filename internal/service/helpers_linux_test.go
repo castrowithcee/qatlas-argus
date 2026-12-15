@@ -24,6 +24,7 @@ import (
 )
 
 const makefile = "green:\n\t@echo all good\n\nslow:\n\t@sleep 60\n\n" +
+	"brief:\n\t@sleep 1\n\n" +
 	"tick:\n\t@while true; do echo tick; sleep 0.1; done\n"
 
 // setup gives the test a data directory with the project "shop" and a runtime directory, and only one run a
@@ -68,9 +69,20 @@ func setup(t *testing.T) *core.Store {
 // stops it at its end at the latest.
 func serve(t *testing.T) func() error {
 	t.Helper()
+	stop, _ := serveUntil(t, nil)
+	return stop
+}
+
+// serveUntil is serve with the channel that asks for a restart; the second result gets what Serve returned.
+func serveUntil(t *testing.T, restart <-chan os.Signal) (func() error, <-chan error) {
+	t.Helper()
 	ctx, cancel := context.WithCancel(context.Background())
-	done := make(chan error, 1)
-	go func() { done <- service.Serve(ctx, "test", io.Discard) }()
+	done, ended := make(chan error, 1), make(chan error, 1)
+	go func() {
+		err := service.Serve(ctx, "test", io.Discard, restart)
+		done <- err
+		ended <- err
+	}()
 	path, err := protocol.SocketPath()
 	if err != nil {
 		t.Fatal(err)
@@ -97,7 +109,7 @@ func serve(t *testing.T) func() error {
 		return serveErr
 	}
 	t.Cleanup(func() { _ = stop() })
-	return stop
+	return stop, ended
 }
 
 func dial(t *testing.T) *client.Client {

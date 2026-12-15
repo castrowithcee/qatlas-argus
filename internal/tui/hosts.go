@@ -23,7 +23,7 @@ const (
 	areaHosts     kit.AreaID = "hosts"
 	hostsInterval            = 10 * time.Second
 	// hostDetailRows is the room below the list.
-	hostDetailRows = 3
+	hostDetailRows = 4
 	// localItem is the ID of the row of this device; the IDs of hosts start with "host:".
 	localItem = "local"
 )

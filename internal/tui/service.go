@@ -175,9 +175,13 @@ func (m *model) serviceLines() []string {
 	if st.Tests > 0 {
 		words = append(words, text(textServiceTests, strconv.Itoa(st.Tests)))
 	}
+	lines := []string{text(textServiceState, strings.Join(words, ", "))}
+	if st.Restarting {
+		lines = append(lines, text(textServiceRestarting))
+	}
 	linger := text(textServiceLingerOn)
 	if !st.Linger {
 		linger = text(textServiceLingerOff, daemon.LingerCommand)
 	}
-	return []string{text(textServiceState, strings.Join(words, ", ")), linger}
+	return append(lines, linger)
 }

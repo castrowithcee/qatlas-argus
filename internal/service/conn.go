@@ -62,7 +62,8 @@ func (sv *server) handshake(in *bufio.Reader, out sender) (int, bool) {
 		_ = out.fail(invalid("the first request must be %s with the protocol version of the client", protocol.CmdHello))
 		return 0, false
 	}
-	hello := protocol.Message{Type: protocol.TypeHello, Min: protocol.MinVersion, Max: protocol.MaxVersion, Version: sv.version}
+	hello := protocol.Message{Type: protocol.TypeHello, Min: protocol.MinVersion, Max: protocol.MaxVersion, Version: sv.version,
+		Restarting: sv.isDraining()}
 	if req.Protocol < protocol.MinVersion || req.Protocol > protocol.MaxVersion {
 		hello.Type, hello.Error = protocol.TypeError, incompatible(req.Protocol)
 		_ = out.send(hello)

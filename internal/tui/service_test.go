@@ -62,6 +62,11 @@ func TestServiceStateIsShownAtThisDevice(t *testing.T) {
 	wantScreen(t, m, "not set up, started by hand with qargus serve, version 9.9.9", "Linger:   on")
 }
 
+func TestServiceShowsThatItRestartsAfterItsTests(t *testing.T) {
+	m, _ := serviceModel(t, daemon.Status{Installed: true, Running: true, PID: 42, Version: "9.9.9", Tests: 1, Restarting: true, Linger: true})
+	wantScreen(t, m, "tests: 1", "restarts as soon as its tests are done")
+}
+
 func TestServiceActionsFollowTheState(t *testing.T) {
 	m, f := serviceModel(t, daemon.Status{})
 	act(m, "D")
@@ -141,6 +146,11 @@ func TestGoldenService(t *testing.T) {
 		m.hosts.service.ops = &fakeService{status: daemon.Status{Installed: true, Running: true, PID: 4242, Version: "9.9.9", Tests: 2}}
 		act(m, "H")
 		checkGolden(t, "service."+lang.code+".golden", m)
+		m.hosts.service.ops.(*fakeService).status.Restarting = true
+		settle(m, m.readService())
+		checkGolden(t, "service-restarting."+lang.code+".golden", m)
+		m.hosts.service.ops.(*fakeService).status.Restarting = false
+		settle(m, m.readService())
 		act(m, "D")
 		checkGolden(t, "service-actions."+lang.code+".golden", m)
 		act(m, "x")

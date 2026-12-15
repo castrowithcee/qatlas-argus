@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/castrowithcee/qatlas-argus/internal/core"
+	"github.com/castrowithcee/qatlas-argus/internal/protocol"
 )
 
 // systemd is an invented user manager: it knows one unit, whether it runs and what was asked of it.
@@ -20,6 +21,9 @@ type systemd struct {
 	// dead keeps a started service from answering.
 	dead  bool
 	calls []string
+	// signalled is the process that was asked to restart, and deaf the failure of that.
+	signalled int
+	deaf      error
 }
 
 func (s *systemd) run(_ context.Context, name string, args ...string) ([]byte, error) {
@@ -76,14 +80,15 @@ func setup(t *testing.T) (*Service, *systemd) {
 	s, err := New(Host{
 		Run:        sd.run,
 		Executable: func() (string, error) { return exe, nil },
-		Version: func(context.Context) (string, error) {
+		Ask: func(context.Context) (protocol.Message, error) {
 			if !sd.answers {
-				return "", errors.New("nobody answers")
+				return protocol.Message{}, errors.New("nobody answers")
 			}
-			return "v9.9.9", nil
+			return protocol.Message{Version: "v9.9.9", Restarting: sd.signalled > 0}, nil
 		},
-		Tests: func(pid int) (int, error) { return 3, nil },
-		Wait:  time.Millisecond,
+		Signal: func(pid int) error { sd.signalled = pid; return sd.deaf },
+		Tests:  func(pid int) (int, error) { return 3, nil },
+		Wait:   time.Millisecond,
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -211,5 +216,36 @@ func TestEveryActionNeedsAUserManagerAndAServiceToSteer(t *testing.T) {
 	status := func(ctx context.Context) error { _, err := s.Status(ctx); return err }
 	for _, act := range []func(context.Context) error{s.Install, s.Start, s.Stop, s.Restart, s.Remove, status} {
 		wantError(t, act(ctx), "no systemd user manager")
+	}
+}
+
+func TestUpdatedAsksOnlyTheRunningServiceOfSystemdToRestart(t *testing.T) {
+	s, sd := setup(t)
+	ctx := context.Background()
+	exe, _ := s.h.Executable()
+	updated := func(exe string, want Update, signalled int) {
+		t.Helper()
+		sd.signalled = 0
+		if got, err := Updated(ctx, s.h, exe); err != nil || got != want || sd.signalled != signalled {
+			t.Fatalf("%q, %v, signalled %d, want %q, %d", got, err, sd.signalled, want, signalled)
+		}
+	}
+	updated(exe, UpdateNone, 0)
+	sd.answers = true
+	updated(exe, UpdateByHand, 0)
+	sd.gone = true
+	updated(exe, UpdateByHand, 0)
+	sd.gone, sd.answers = false, false
+	if err := errors.Join(s.Install(ctx), s.Start(ctx)); err != nil {
+		t.Fatal(err)
+	}
+	updated("/opt/other/qargus", UpdateNone, 0)
+	updated(exe, UpdateRestarts, 4242)
+	if st, err := s.Status(ctx); err != nil || !st.Restarting {
+		t.Fatalf("status %+v, %v", st, err)
+	}
+	sd.deaf = errors.New("no such process")
+	if _, err := Updated(ctx, s.h, exe); err == nil {
+		t.Fatal("a failed signal is not reported")
 	}
 }

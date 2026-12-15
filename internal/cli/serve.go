@@ -45,7 +45,7 @@ func newServeCommand(*cobracli.Program) *cobra.Command {
 			}
 			ctx, stop := signal.NotifyContext(c.Context(), os.Interrupt, syscall.SIGTERM)
 			defer stop()
-			return serveFailure(service.Serve(ctx, version, c.ErrOrStderr()))
+			return serveFailure(service.Serve(ctx, version, c.ErrOrStderr(), service.NotifyRestart()))
 		},
 	}
 	cmd.Flags().StringVar(&path, "path", "", "search path for the programs of the tests, in place of PATH")
@@ -57,6 +57,9 @@ func serveFailure(err error) error {
 	switch {
 	case err == nil:
 		return nil
+	case errors.Is(err, service.ErrRestart):
+		return &cli.Failure{Code: output.CodeRuntime, Message: err.Error(), Cause: err,
+			NextStep: "systemd starts it again by itself; a service started by hand needs `qargus serve` again."}
 	case errors.Is(err, service.ErrRunning):
 		return &cli.Failure{Code: output.CodeInvalidRequest, Message: err.Error(), Cause: err,
 			NextStep: "Use the service that runs, or stop it before you start another."}

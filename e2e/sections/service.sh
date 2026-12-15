@@ -3,26 +3,7 @@
 # and leaves no unit behind. systemd resolves the home of the user itself, so this section writes into the real one:
 # it runs only in CI and never where qargus is installed there. Skipped outside Linux, where the service does not run.
 section_service() {
-	case $(uname -s) in
-	Linux) ;;
-	*)
-		printf 'e2e: section service skipped: the service runs on Linux only\n'
-		return 0
-		;;
-	esac
-	if [ -z "${CI:-}" ]; then
-		printf 'e2e: section service skipped: it uses the real home, so it runs in CI only\n'
-		return 0
-	fi
-	service_run=/run/user/$(id -u)
-	service_exe=$real_home/.local/bin/qargus
-	service_unit=$real_home/.config/systemd/user/qargus.service
-	service_data=$work/service-data
-	service_sock=$service_run/qatlas-argus/serve.sock
-	service_ctl show --property=Version >/dev/null || fail "no user manager is reachable"
-	for f in "$service_exe" "$service_unit" "$service_sock"; do [ ! -e "$f" ] || fail "$f exists already"; done
-	service_own=1
-	mkdir -p "$(dirname "$service_exe")" "$work/service-tools" "$work/service-demo"
+	service_prepare service || return 0
 	cp "$qargus" "$service_exe"
 	printf '#!/bin/sh\necho found the tool\n' >"$work/service-tools/only-in-terminal"
 	chmod +x "$work/service-tools/only-in-terminal"
@@ -54,13 +35,41 @@ section_service() {
 	service_cleanup
 }
 
+# service_prepare makes the folders of the section $1 and marks the real home as used; it fails where the section
+# is skipped.
+service_prepare() {
+	case $(uname -s) in
+	Linux) ;;
+	*)
+		printf 'e2e: section %s skipped: the service runs on Linux only\n' "$1"
+		return 1
+		;;
+	esac
+	if [ -z "${CI:-}" ]; then
+		printf 'e2e: section %s skipped: it uses the real home, so it runs in CI only\n' "$1"
+		return 1
+	fi
+	service_run=/run/user/$(id -u)
+	service_exe=$real_home/.local/bin/qargus
+	service_unit=$real_home/.config/systemd/user/qargus.service
+	service_data=$work/$1-data
+	service_man=$real_home/.local/share/man/man1/qargus.1
+	service_sock=$service_run/qatlas-argus/serve.sock
+	service_ctl show --property=Version >/dev/null || fail "no user manager is reachable"
+	for f in "$service_exe" "$service_unit" "$service_man" "$service_sock"; do [ ! -e "$f" ] || fail "$f exists already"; done
+	service_own=1
+	mkdir -p "$(dirname "$service_exe")" "$work/service-tools" "$work/service-demo"
+}
+
 # svc runs the installed qargus as the person at the terminal would: real home and user manager, own data folder.
 svc() { (svc_exec "$@"); }
 
 # svc_exec replaces the shell, so that a background call has the process ID of qargus.
-svc_exec() {
+svc_exec() { svc_env "$service_exe" "$@"; }
+
+svc_env() {
 	exec env -u XDG_CONFIG_HOME -u XDG_STATE_HOME HOME="$real_home" XDG_RUNTIME_DIR="$service_run" \
-		QARGUS_DATA_DIR="$service_data" PATH="$work/service-tools:$PATH" "$service_exe" "$@"
+		QARGUS_DATA_DIR="$service_data" PATH="$work/service-tools:$PATH" "$@"
 }
 
 service_ctl() { XDG_RUNTIME_DIR=$service_run systemctl --user "$@"; }
@@ -130,9 +139,9 @@ service_until() {
 service_cleanup() {
 	[ -n "${service_own:-}" ] || return 0
 	service_own=
-	[ -z "${service_hand:-}" ] || kill "$service_hand" 2>/dev/null
-	service_ctl disable --now qargus.service >/dev/null 2>&1
-	rm -f "$service_unit" "$service_exe"
-	service_ctl daemon-reload >/dev/null 2>&1
-	return 0
+	[ -z "${service_hand:-}" ] || kill "$service_hand" 2>/dev/null || true
+	service_ctl unset-environment QARGUS_TEST_WATCH_INTERVAL >/dev/null 2>&1 || true
+	service_ctl disable --now qargus.service >/dev/null 2>&1 || true
+	rm -f "$service_unit" "$service_exe" "$service_man"
+	service_ctl daemon-reload >/dev/null 2>&1 || true
 }

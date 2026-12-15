@@ -21,7 +21,8 @@ const maxSocketPath = 107
 // Serve runs the service in the foreground until ctx ends, then cancels its runs with the reason
 // service-stopped and returns once they have ended. Only one service of a user runs at a time; another returns
 // ErrRunning. It first runs the transitions of the stored state for version and reports them to report.
-func Serve(ctx context.Context, version string, report io.Writer) error {
+// A value of restart, which may be nil, makes it finish its runs without taking new ones and return ErrRestart.
+func Serve(ctx context.Context, version string, report io.Writer, restart <-chan os.Signal) error {
 	dir, err := protocol.Dir()
 	if err != nil {
 		return err
@@ -51,7 +52,7 @@ func Serve(ctx context.Context, version string, report io.Writer) error {
 		return err
 	}
 	defer l.Close()
-	return newServer(s, version).serve(ctx, l)
+	return newServer(s, version).serve(ctx, l, restart)
 }
 
 // privateDir creates dir for this user only and keeps it so.

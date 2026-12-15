@@ -18,6 +18,7 @@ import (
 	"github.com/castrowithcee/qatlas-kit/output"
 	"github.com/castrowithcee/qatlas-kit/selfupdate"
 
+	"github.com/castrowithcee/qatlas-argus/internal/daemon"
 	"github.com/castrowithcee/qatlas-argus/internal/release"
 )
 
@@ -89,6 +90,10 @@ const updateLong = "update installs the newest stable release of qargus, or the 
 	"installation unchanged. Then it replaces the program and its manpage, and the newly installed program runs the\n" +
 	"transitions of its release for the stored state, each once. If one fails, it is taken back and the previous\n" +
 	"program is put back. With --check it only reports the installed version and the release it would install.\n" +
+	"A running service that `qargus service` set up finishes its running and waiting tests, takes no new ones, and then\n" +
+	"restarts with the installed version; update does not wait for it. A service started with `qargus serve` goes on\n" +
+	"with its old version until you restart it. The field service says which: restarts, by-hand, none, or failed when\n" +
+	"the service could not be asked.\n" +
 	"A development build cannot update; install a release first."
 
 func newUpdateCommand(program *cobracli.Program) *cobra.Command {
@@ -123,7 +128,7 @@ func runUpdate(c *cobra.Command, program *cobracli.Program, gate *cobracli.Gate,
 			return updateFailure(err)
 		}
 		if !latest.UpdateAvailable {
-			return emitUpdate(c, program, version, version, false, check)
+			return emitUpdate(c, program, updateReport{installed: version, target: version, checkOnly: check})
 		}
 		tag = latest.Latest
 	}
@@ -137,10 +142,10 @@ func runUpdate(c *cobra.Command, program *cobracli.Program, gate *cobracli.Gate,
 		return updateFailure(err)
 	}
 	if target.Current {
-		return emitUpdate(c, program, version, version, false, check)
+		return emitUpdate(c, program, updateReport{installed: version, target: version, checkOnly: check})
 	}
 	if check {
-		return emitUpdate(c, program, version, target.Version, true, true)
+		return emitUpdate(c, program, updateReport{installed: version, target: target.Version, available: true, checkOnly: true})
 	}
 	return gate.Run(cobracli.Request{Question: updateQuestion(updater.Consequences(target))}, func() error {
 		return installUpdate(c, program, updater, target)
@@ -183,7 +188,14 @@ func installUpdate(c *cobra.Command, program *cobracli.Program, updater *selfupd
 	case err != nil:
 		return updateFailure(err)
 	}
-	return emitUpdate(c, program, version, target.Version, true, false)
+	report := updateReport{installed: version, target: target.Version, available: true}
+	if report.service, err = daemon.Updated(ctx, daemonHost, updater.Executable); err != nil {
+		// The update holds; only the service still runs the old version.
+		report.service = serviceNotAsked
+		_, _ = fmt.Fprintf(stderr, "warning: the service could not be asked to restart and keeps the old version: %v\n"+
+			"Run 'qargus service restart' once its tests are done.\n", err)
+	}
+	return emitUpdate(c, program, report)
 }
 
 // updateFailure is a failed update or release lookup; the message says whether the installation changed.
@@ -196,9 +208,25 @@ func updateFailure(err error) error {
 		NextStep: "Read the message: the installation is unchanged unless it says otherwise. Fix the cause, then run the command again."}
 }
 
-// emitUpdate reports the outcome: installed and target version, whether a release differs, and whether it was
-// only checked.
-func emitUpdate(c *cobra.Command, program *cobracli.Program, installed, target string, available, checkOnly bool) error {
+// serviceNotAsked stands in the report for a service that could not be asked to restart.
+const serviceNotAsked daemon.Update = "failed"
+
+// serviceNotes say what an update meant for the service.
+var serviceNotes = map[daemon.Update]string{
+	daemon.UpdateRestarts: "The service restarts with the new version as soon as its running and waiting tests are done.",
+	daemon.UpdateByHand:   "A service started with `qargus serve` keeps the old version; stop it and start it again yourself.",
+}
+
+// updateReport is the outcome: installed and target version, whether a release differs, whether it was only
+// checked, and what an installation meant for the service.
+type updateReport struct {
+	installed, target    string
+	available, checkOnly bool
+	service              daemon.Update
+}
+
+func emitUpdate(c *cobra.Command, program *cobracli.Program, r updateReport) error {
+	installed, target, available, checkOnly := r.installed, r.target, r.available, r.checkOnly
 	w := io.Writer(c.OutOrStdout())
 	if program.Format() == output.FormatTable {
 		switch {
@@ -209,13 +237,21 @@ func emitUpdate(c *cobra.Command, program *cobracli.Program, installed, target s
 			_, err := fmt.Fprintf(w, "qargus %s can be updated to %s\n", installed, target)
 			return err
 		}
-		_, err := fmt.Fprintf(w, "qargus updated from %s to %s\n", installed, target)
+		text := fmt.Sprintf("qargus updated from %s to %s\n", installed, target)
+		if note := serviceNotes[r.service]; note != "" {
+			text += note + "\n"
+		}
+		_, err := io.WriteString(w, text)
 		return err
+	}
+	if r.service == "" {
+		r.service = daemon.UpdateNone
 	}
 	return output.Encode(w, program.Format(), output.Object{Fields: []output.Field{
 		{Name: "installed", Value: installed},
 		{Name: "version", Value: target},
 		{Name: "update_available", Value: available && checkOnly},
 		{Name: "updated", Value: available && !checkOnly},
+		{Name: "service", Value: string(r.service)},
 	}})
 }

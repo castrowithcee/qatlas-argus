@@ -26,7 +26,7 @@ func hostSetup(t *testing.T) {
 	t.Setenv("XDG_RUNTIME_DIR", rt)
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
-	go func() { done <- service.Serve(ctx, "test", io.Discard) }()
+	go func() { done <- service.Serve(ctx, "test", io.Discard, nil) }()
 	t.Cleanup(func() { cancel(); <-done })
 	sock, err := protocol.SocketPath()
 	if err != nil {

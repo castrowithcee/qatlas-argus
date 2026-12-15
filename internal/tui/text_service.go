@@ -21,6 +21,7 @@ const (
 	textServiceProcess           kit.TextID = "argus.service.process"
 	textServiceVersion           kit.TextID = "argus.service.version"
 	textServiceTests             kit.TextID = "argus.service.tests"
+	textServiceRestarting        kit.TextID = "argus.service.restarting"
 	textServiceLingerOn          kit.TextID = "argus.service.linger.on"
 	textServiceLingerOff         kit.TextID = "argus.service.linger.off"
 	textServiceConsequence       kit.TextID = "argus.service.consequence"
@@ -50,9 +51,10 @@ func serviceTexts(lang i18n.Lang) map[kit.TextID]string {
 			textServiceProcess:           "Prozess %s",
 			textServiceVersion:           "Version %s",
 			textServiceTests:             "Tests: %s",
+			textServiceRestarting:        "          Nach einem Update: startet neu, sobald seine Tests fertig sind",
 			textServiceLingerOn:          "Linger:   an, läuft auch ohne Anmeldung",
 			textServiceLingerOff:         "Linger:   aus, läuft nur während einer Anmeldung. Dauerhaft mit:\n          %s",
-			textServiceConsequence:       "Einrichten übernimmt den Suchpfad dieses Terminals und startet nichts.",
+			textServiceConsequence:       "Einrichten übernimmt den Suchpfad dieses Terminals. Ein laufender Dienst nutzt ihn nach einem Neustart.",
 			textServiceInstall:           "Einrichten",
 			textServiceStart:             "Starten",
 			textServiceStop:              "Stoppen",
@@ -76,9 +78,10 @@ func serviceTexts(lang i18n.Lang) map[kit.TextID]string {
 		textServiceProcess:           "process %s",
 		textServiceVersion:           "version %s",
 		textServiceTests:             "tests: %s",
+		textServiceRestarting:        "          After an update: restarts as soon as its tests are done",
 		textServiceLingerOn:          "Linger:   on, runs without a login too",
 		textServiceLingerOff:         "Linger:   off, runs only while you are logged in. To keep it running:\n          %s",
-		textServiceConsequence:       "Setting up takes over the search path of this terminal and starts nothing.",
+		textServiceConsequence:       "Setting up takes over the search path of this terminal. A running service uses it after a restart.",
 		textServiceInstall:           "Set up",
 		textServiceStart:             "Start",
 		textServiceStop:              "Stop",
