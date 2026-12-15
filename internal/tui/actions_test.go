@@ -9,6 +9,7 @@ import (
 
 	kit "github.com/castrowithcee/qatlas-kit/tui"
 
+	"github.com/castrowithcee/qatlas-argus/internal/core"
 	"github.com/castrowithcee/qatlas-argus/internal/core/runs"
 	"github.com/castrowithcee/qatlas-argus/internal/daemon"
 )
@@ -73,15 +74,79 @@ func projectStates() []pageState {
 	return []pageState{
 		{"projects empty", onArea(areaProjects, nil)},
 		{"projects marked", withProjects(nil)},
-		{"projects running test", withProjects(func(t *testing.T, m *model) { inventRun(t, m) })},
-		{"projects ended test", withProjects(func(t *testing.T, m *model) {
+		{"projects marked with its running test", withProjects(func(t *testing.T, m *model) {
 			inventRun(t, m)
-			m.test.handle, m.test.run.State = nil, runs.Passed
+			m.projects.list.Select("shop")
 		})},
-		{"projects on a host", withProjects(func(t *testing.T, m *model) {
-			withHosts(t, m)
-			useBuild1(t, m)
-			openArea(m, areaProjects)
+		{"projects marked with the running test of another", withProjects(func(t *testing.T, m *model) { inventRun(t, m) })},
+		{"projects on a host", withProjects(onBuild1)},
+	}
+}
+
+func onBuild1(t *testing.T, m *model) {
+	withHosts(t, m)
+	useBuild1(t, m)
+	openArea(m, areaProjects)
+	shape(m)
+}
+
+// openStates are the pages of an open project with the focus on the lines and in the page.
+func openStates() []pageState {
+	on := func(project string, tab kit.TabID, zone kit.FocusZone, with func(*testing.T, *model)) buildFunc {
+		return withProjects(func(t *testing.T, m *model) {
+			openTab(m, project, tab, zone)
+			if with != nil {
+				with(t, m)
+			}
+			m.refresh()
+		})
+	}
+	ran := func(t *testing.T, m *model) { inventLast(m) }
+	ended := func(t *testing.T, m *model) {
+		inventRun(t, m)
+		m.test.handle, m.test.run.State = nil, runs.Passed
+	}
+	recipe := func(i kit.ItemID, with func(*testing.T, *model)) func(*testing.T, *model) {
+		return func(t *testing.T, m *model) {
+			if with != nil {
+				with(t, m)
+			}
+			m.projects.recipeList.Select(i)
+		}
+	}
+	return []pageState{
+		{"project on the tabs", on("shop", tabProject, kit.ZoneTabs, ran)},
+		{"project on the sub-tabs", on("shop", tabProject, kit.ZoneSubtabs, nil)},
+		{"project in the page without a run", on("shop", tabProject, kit.ZoneRows, nil)},
+		{"project in the page", on("shop", tabProject, kit.ZoneRows, ran)},
+		{"recipes on the sub-tabs", on("shop", tabRecipes, kit.ZoneSubtabs, ran)},
+		{"recipes without a recipe", on("blog", tabRecipes, kit.ZoneRows, nil)},
+		{"recipes, one that never ran", on("shop", tabRecipes, kit.ZoneRows, ran)},
+		{"recipes, one that ran", on("shop", tabRecipes, kit.ZoneRows, recipe("1", ran))},
+		{"recipes, one hidden by just", on("shop", tabRecipes, kit.ZoneRows, recipe("3", func(t *testing.T, m *model) {
+			r := m.projects.recipes["shop"]
+			r.Recipes = append(r.Recipes[:3:3], core.Recipe{Source: "make", Name: "check"})
+			m.projects.recipes["shop"] = r
+			m.fillRecipes()
+		}))},
+		{"recipes with the running test", on("shop", tabRecipes, kit.ZoneRows, func(t *testing.T, m *model) { inventRun(t, m) })},
+		{"recipes with the running test, on the sub-tabs", on("shop", tabRecipes, kit.ZoneSubtabs, func(t *testing.T, m *model) { inventRun(t, m) })},
+		{"recipes with the ended test", on("shop", tabRecipes, kit.ZoneRows, ended)},
+		{"recipes while another project tests", on("old", tabRecipes, kit.ZoneRows, func(t *testing.T, m *model) {
+			m.projects.recipes["old"] = core.Recipes{Recipes: []core.Recipe{{Source: "make", Name: "all"}}}
+			m.fillRecipes()
+			inventRun(t, m)
+		})},
+		{"recipes on a host", withProjects(func(t *testing.T, m *model) {
+			onBuild1(t, m)
+			openTab(m, "shop", tabRecipes, kit.ZoneRows)
+		})},
+		{"project settings on the sub-tabs", on("shop", tabOptions, kit.ZoneSubtabs, nil)},
+		{"project settings changed", on("shop", tabOptions, kit.ZoneSubtabs, func(t *testing.T, m *model) {
+			m.currentForm()
+			if err := m.form.form.SetValue(core.SettingJUnit, kit.FormValue{Text: "out/*.xml"}); err != nil {
+				t.Fatal(err)
+			}
 		})},
 	}
 }
@@ -176,7 +241,7 @@ func settingsStates() []pageState {
 // pageStates are the pages with their essential states, for the tests of the footer and the action overview.
 func pageStates() []pageState {
 	var all []pageState
-	for _, part := range [][]pageState{overviewStates(), projectStates(), testsStates(), codeStates(), hostsStates(), settingsStates()} {
+	for _, part := range [][]pageState{overviewStates(), projectStates(), openStates(), testsStates(), codeStates(), hostsStates(), settingsStates()} {
 		all = append(all, part...)
 	}
 	return all
@@ -191,7 +256,7 @@ func outcome(m *model, cmd tea.Cmd) string {
 	}
 	return fmt.Sprint(cmd != nil, m.area, m.tab, m.host, m.projects.dialog != nil, m.test != nil, m.tests.log != nil,
 		m.code.check.on, m.code.hist.on, m.code.sortBy, m.code.hist.base, m.menu != nil, m.help != nil, m.actions != nil,
-		m.prefs.Theme, m.prefs.Language, m.zone, formState(m), msg)
+		m.prefs.Theme, m.prefs.Language, m.zone, m.projects.open, formState(m), msg)
 }
 
 // formState is what a person sees of the open form: the field in focus, whether its list is open and whether the

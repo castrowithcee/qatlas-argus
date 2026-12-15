@@ -4,10 +4,6 @@ import (
 	"context"
 	"strings"
 
-	tea "charm.land/bubbletea/v2"
-
-	kit "github.com/castrowithcee/qatlas-kit/tui"
-
 	"github.com/castrowithcee/qatlas-argus/internal/core/results"
 	"github.com/castrowithcee/qatlas-argus/internal/core/runs"
 )
@@ -54,36 +50,4 @@ func (m *model) resultLines(r runs.Run, failures bool) []string {
 		lines = append(lines, m.text.Lookup(textResultFailed, strings.TrimSpace(f.Suite+" › "+f.Name)))
 	}
 	return lines
-}
-
-// openJUnit asks for the pattern of the JUnit files of the marked project.
-func (m *model) openJUnit() {
-	o, ok := m.marked()
-	if !ok || m.test != nil {
-		return
-	}
-	m.openDialog(kit.DialogSpec{
-		Title: textJUnitTitle, Question: m.text.Lookup(textJUnitQuestion, o.Name), Input: &kit.DialogInput{Value: o.JUnit},
-		Answers: []kit.Answer{{Action: actEnter, Label: textAnswerSave}, {Action: actBack, Label: textAnswerCancel}},
-		Default: actEnter,
-		Keys:    kit.DialogKeys{Enter: actEnter, Up: actUp, Down: actDown},
-	}, "")
-	m.projects.testDialog = junitDialog
-}
-
-// junitAnswer acts on the answer to the dialog of the pattern; a refused pattern stays in the dialog.
-func (m *model) junitAnswer(answer kit.ActionID) tea.Cmd {
-	pv := m.projects
-	if answer == actEnter {
-		o, _ := m.marked()
-		if _, err := m.store.SetJUnit(context.Background(), o.Name, pv.dialog.Value()); err != nil {
-			pv.dialog.SetMessage(&kit.Message{Kind: kit.MessageError, Text: err.Error()})
-			return nil
-		}
-		m.reloadProjects()
-	} else if answer != actBack {
-		return nil
-	}
-	pv.dialog, pv.testDialog = nil, noTestDialog
-	return nil
 }

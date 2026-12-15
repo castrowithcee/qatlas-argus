@@ -36,12 +36,16 @@ type WatchChange struct {
 	Interval               *int
 }
 
+// ErrWatchRecipe is wrapped by the refusal of patterns without a recipe. Its text names the option of the command
+// line; another surface words it anew.
+var ErrWatchRecipe = fmt.Errorf("%w: watching needs a recipe (--watch-recipe)", ErrInvalid)
+
 var watchRecipe = regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9_.-]*$`)
 
 var watchPattern = regexp.MustCompile(`^[A-Za-z0-9._/*+@-]+$`)
 
-// splitPatterns reads a comma-separated list; empty entries are dropped.
-func splitPatterns(list string) []string {
+// SplitPatterns reads a comma-separated list; empty entries are dropped.
+func SplitPatterns(list string) []string {
 	var out []string
 	for _, part := range strings.Split(list, ",") {
 		if part = strings.TrimSpace(part); part != "" {
@@ -75,33 +79,33 @@ func (w Watch) apply(c WatchChange) (Watch, bool, error) {
 	reseed := false
 	if c.Branches != nil {
 		reseed = true
-		w.Branches = splitPatterns(*c.Branches)
+		w.Branches = SplitPatterns(*c.Branches)
 	}
 	if c.Tags != nil {
 		reseed = true
-		w.Tags = splitPatterns(*c.Tags)
+		w.Tags = SplitPatterns(*c.Tags)
 	}
 	if c.Recipe != nil {
 		if w.Recipe = strings.TrimSpace(*c.Recipe); w.Recipe != "" {
 			if err := checkWatchRecipe(w.Recipe); err != nil {
-				return w, false, err
+				return w, false, refuse(SettingWatchRecipe, err)
 			}
 		}
 	}
 	if c.Interval != nil {
 		if *c.Interval < MinWatchInterval {
-			return w, false, fmt.Errorf("%w: the interval must be at least %d seconds", ErrInvalid, MinWatchInterval)
+			return w, false, refuse(SettingWatchInterval, fmt.Errorf("%w: the interval must be at least %d seconds", ErrInvalid, MinWatchInterval))
 		}
 		w.Interval = *c.Interval
 	}
 	if err := checkPatterns("branch", w.Branches); err != nil {
-		return w, false, err
+		return w, false, refuse(SettingWatchBranches, err)
 	}
 	if err := checkPatterns("tag", w.Tags); err != nil {
-		return w, false, err
+		return w, false, refuse(SettingWatchTags, err)
 	}
 	if len(w.Branches)+len(w.Tags) > 0 && w.Recipe == "" {
-		return w, false, fmt.Errorf("%w: watching needs a recipe (--watch-recipe)", ErrInvalid)
+		return w, false, refuse(SettingWatchRecipe, ErrWatchRecipe)
 	}
 	return w, reseed, nil
 }
@@ -109,35 +113,28 @@ func (w Watch) apply(c WatchChange) (Watch, bool, error) {
 // SetWatch changes the settings for automatic runs. Changing the patterns makes the next query note the refs
 // again without a run, so that a new pattern never starts runs for commits that already exist.
 func (s *Store) SetWatch(ctx context.Context, name string, c WatchChange) (Project, error) {
-	var p Project
-	err := s.Write(ctx, func(tx Tx) error {
-		var err error
-		if p, err = findProject(ctx, tx, name); err != nil {
-			return err
-		}
-		w, reseed, err := p.Watch.apply(c)
-		if err != nil {
-			return err
-		}
-		if _, err = tx.ExecContext(ctx, `UPDATE projects SET watch_branches = ?, watch_tags = ?, watch_recipe = ?,
-			watch_interval = ?, watch_error = CASE WHEN ? THEN '' ELSE watch_error END,
-			watch_seeded = CASE WHEN ? THEN 0 ELSE watch_seeded END WHERE id = ?`,
-			strings.Join(w.Branches, ","), strings.Join(w.Tags, ","), w.Recipe, w.Interval, reseed, reseed, p.ID); err != nil {
-			return err
-		}
-		if reseed {
-			if _, err = tx.ExecContext(ctx, `DELETE FROM watch_seen WHERE project_id = ?`, p.ID); err != nil {
-				return err
-			}
-			w.Error = ""
-		}
-		p.Watch = w
-		return nil
-	})
+	return s.changeNamed(ctx, name, func(tx Tx, p *Project) error { return p.setWatch(ctx, tx, c) })
+}
+
+func (p *Project) setWatch(ctx context.Context, tx Tx, c WatchChange) error {
+	w, reseed, err := p.Watch.apply(c)
 	if err != nil {
-		return Project{}, err
+		return err
 	}
-	return p, nil
+	if _, err = tx.ExecContext(ctx, `UPDATE projects SET watch_branches = ?, watch_tags = ?, watch_recipe = ?,
+		watch_interval = ?, watch_error = CASE WHEN ? THEN '' ELSE watch_error END,
+		watch_seeded = CASE WHEN ? THEN 0 ELSE watch_seeded END WHERE id = ?`,
+		strings.Join(w.Branches, ","), strings.Join(w.Tags, ","), w.Recipe, w.Interval, reseed, reseed, p.ID); err != nil {
+		return err
+	}
+	if reseed {
+		if _, err = tx.ExecContext(ctx, `DELETE FROM watch_seen WHERE project_id = ?`, p.ID); err != nil {
+			return err
+		}
+		w.Error = ""
+	}
+	p.Watch = w
+	return nil
 }
 
 // WatchesRef reports whether the full ref name ("refs/heads/..." or "refs/tags/...") matches a pattern.

@@ -1,0 +1,24 @@
+◆ qargus                                                            [esc] Zurück
+   ▣ Übersicht  [▦ Projekte]  ◈ Tests   ▤ Code   ◎ Hosts   ⚙ Einstellungen      
+   Übersicht   Rezepte  (Einstellungen)                                         
+────────────────────────────────────────────────────────────────────────────────
+  shop ─────────────────────────────────────────────────────────────────────────
+  …                                                                             
+                      ╭────────────────────────────────────────────────────────╮
+  Abstand in Sekunden │ 60                                        Standard: 60 │
+                      ╰────────────────────────────────────────────────────────╯
+Grenzwerte für Code                                                             
+                          ╔════════════════════════════════════════════════════╗
+> Zeilen je Codedatei     ║ _                       Standard: 500 · lines-code ║
+                          ╚════════════════════════════════════════════════════╝
+                          Der höchste erlaubte Wert, off schaltet die Regel ab. 
+                          ╭────────────────────────────────────────────────────╮
+  Zeilen je Testdatei     │ leer                   Standard: 1000 · lines-test │
+                          ╰────────────────────────────────────────────────────╯
+                          ╭────────────────────────────────────────────────────╮
+  Zeilen je Markdown      │ leer                Standard: 300 · lines-markdown │
+                          ╰────────────────────────────────────────────────────╯
+  …                                                                             
+                                                                                
+[ F2 Speichern ]  [ esc Verwerfen ]                                             
+F2 Speichern  F4 Aktionen              tab Nächstes Feld  shift+tab Voriges Feld

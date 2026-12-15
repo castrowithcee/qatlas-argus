@@ -16,6 +16,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
 
+	kit "github.com/castrowithcee/qatlas-kit/tui"
 	"github.com/castrowithcee/qatlas-kit/uiprefs"
 
 	"github.com/castrowithcee/qatlas-argus/internal/core"
@@ -230,6 +231,10 @@ func TestACodeRowLeavesARunningTestInProjectsAlone(t *testing.T) {
 		t.Fatalf("test %+v, project %q", m.test, m.code.project)
 	}
 	openArea(m, areaProjects)
+	if id, _ := m.projects.list.Selected(); string(id) != running.run.ProjectID {
+		t.Fatalf("marked %q", id)
+	}
+	openTab(m, running.run.ProjectID, tabRecipes, kit.ZoneSubtabs)
 	if !strings.Contains(screen(m), "compiling shop") {
 		t.Fatalf("the running test is gone:\n%s", screen(m))
 	}

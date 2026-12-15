@@ -1,24 +1,24 @@
-◆ qargus                                                                        
->  ▣ Overview  [▦ Projects]  ◈ Tests   ▤ Code   ◎ Hosts   ⚙ Settings            
+◆ qargus                                                              [esc] back
+   ▣ Overview  [▦ Projects]  ◈ Tests   ▤ Code   ◎ Hosts   ⚙ Settings            
+   Overview  (Recipes)  Settings                                                
 ────────────────────────────────────────────────────────────────────────────────
-  NAME  PATH                GIT                                                 
-  ──────────────────────────────────────                                        
-  blog  /home/example/blog                                                      
-  old   /home/example/old                                                       
-> shop  ╔═ Start test ═════════════════════════════════════════════════╗        
-        ║ Recipe of shop                                               ║        
+  shop ─────────────────────────────────────────────────────────────────────────
+  RECIPE  RUNNER  LAST RUN    DESCRIPTION                                       
+  ────────────────────────────────────────────                                  
+> build ╔═ Start test ═════════════════════════════════════════════════╗        
+  check ║ Arguments for build: target=all +files. Separate them with   ║        
+  all   ║ spaces and put one that has spaces in quotes.                ║        
         ║                                                              ║        
-        ║ ch_                                                          ║        
-        ║   check                                                      ║        
+        ║ all 'a b'_                                                   ║        
         ║                                                              ║        
-Name:   ║ [ enter Start ]  [ Cancel ]                                  ║        
-Path:   ║ tab complete  ↑/↓ mark  enter Start  esc Cancel              ║        
-Git:    ╚══════════════════════════════════════════════════════════════╝        
-Runners:  just, make                                                            
-JUnit:    not set                                                               
-Recipes:                                                                        
-  just  build target=all +files  Build the shop                                 
-  just  check                                                                   
-  make  all  Build everything                                                   
+        ║ [ enter Start ]  [ Cancel ]                                  ║        
+        ║ enter Start  esc Cancel                                      ║        
+        ╚══════════════════════════════════════════════════════════════╝        
                                                                                 
-n add project  g start test  d remove project  ? help  k actions  m menu  q quit
+                                                                                
+                                                                                
+                                                                                
+Arguments:   target=all +files                                                  
+Description: Build the shop                                                     
+                                                                                
+g start test  ? help  k actions  m menu  esc back  q quit                       

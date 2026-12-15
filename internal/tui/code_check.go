@@ -114,6 +114,7 @@ func (m *model) checkDetail() string {
 	if slices.ContainsFunc(v.limits.Settings, func(s code.Setting) bool { return s.Origin == code.OriginProject }) {
 		lines = append(lines, m.text.Lookup(textCheckNote))
 	}
+	lines = append(lines, m.text.Lookup(textCheckWhere))
 	for i, n := range v.result.Notices {
 		if i == detailNotices {
 			lines = append(lines, m.text.Lookup(textCheckMore, len(v.result.Notices)-i))

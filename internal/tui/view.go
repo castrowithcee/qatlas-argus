@@ -16,7 +16,7 @@ func (m *model) current() area { return m.areaOf(m.area) }
 func (m *model) areaOf(id kit.AreaID) area {
 	for _, a := range m.areas {
 		if a.ID == id {
-			return a
+			return m.shown(a)
 		}
 	}
 	return m.areas[0]
@@ -42,7 +42,7 @@ func (m *model) frameSpec() kit.FrameSpec {
 		Width: m.width, Height: m.height, FooterRows: m.prefs.FooterRows,
 		Product: m.text.Lookup(textProduct), Icon: iconsFor(m.prefs.Icons).logo,
 		Status: m.headerMarks(), Back: m.backHint(),
-		Areas: iconAreas(m.areas, m.prefs.Icons), ActiveArea: m.area, ActiveTab: m.tab,
+		Areas: iconAreas(m.shownAreas(), m.prefs.Icons), ActiveArea: m.area, ActiveTab: m.tab,
 		Focus: m.zone, Input: m.input(),
 		Message: m.message, Footer: m.footerHints(),
 	}

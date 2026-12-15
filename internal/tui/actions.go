@@ -16,8 +16,7 @@ import (
 var explains = map[kit.ActionID]kit.TextID{
 	actMenu:  textExplainMenu,
 	actStart: textExplainStart, actCancel: textExplainCancel, actSort: textExplainSort, actHistory: textExplainHistory,
-	actMark: textExplainMark, actJUnit: textExplainJUnit, actStatus: textExplainStatus, actWatch: textExplainWatch,
-	actCheck: textExplainCheck, actLimit: textExplainLimit,
+	actMark: textExplainMark, actCheck: textExplainCheck,
 	actException: textExplainException, actFreeze: textExplainFreeze, actLower: textExplainLower,
 	actService: textExplainService,
 }
@@ -31,7 +30,10 @@ type pageText struct{ label, explain kit.TextID }
 var pageTexts = map[kit.ActionID]map[string]pageText{
 	actAdd:    {onOverview: {textHintAdd, textExplainAddProject}, onProjects: {textHintAdd, textExplainAddProject}, onHosts: {textHintAddHost, textExplainAddHost}},
 	actRemove: {onProjects: {textHintRemove, textExplainRemoveProject}, onHosts: {textHintRemoveHost, textExplainRemoveHost}, onCode: {textKeyUnexcept, textExplainUnexcept}},
-	actEnter:  {onOverview: {"", textExplainOpenRow}, onTests: {textHintLog, textExplainLog}, onHosts: {textHintUse, textExplainUse}, onGeneral: {"", textExplainForm}, onBudget: {"", textExplainForm}},
+	actEnter: {onOverview: {"", textExplainOpenRow}, onTests: {textHintLog, textExplainLog}, onHosts: {textHintUse, textExplainUse},
+		onProjects: {textHintProject, textExplainProject}, onProject: {textHintLastRun, textExplainProjectRun},
+		onRecipes: {textHintLastRun, textExplainRecipeRun},
+		onOptions: {"", textExplainForm}, onGeneral: {"", textExplainForm}, onBudget: {"", textExplainForm}},
 	actStart:  {onTests: {"", textExplainStartHost}},
 	actCancel: {onTests: {"", textExplainCancelHost}},
 }
@@ -96,7 +98,7 @@ func (m *model) can(id kit.ActionID) bool {
 func (m *model) canBack() bool {
 	switch m.area {
 	case areaProjects:
-		return m.test != nil && m.test.handle == nil
+		return m.projects.open != ""
 	case areaTests:
 		return m.tests.log != nil
 	case areaCode:
@@ -109,18 +111,40 @@ func (m *model) canBack() bool {
 }
 
 func (m *model) canInProjects(id kit.ActionID) bool {
-	_, marked := m.marked()
-	idle := m.test == nil
+	switch m.tab {
+	case tabProject:
+		_, ran := m.lastOfProject()
+		return id == actEnter && (m.zone != kit.ZoneRows || ran)
+	case tabRecipes:
+		return m.canInRecipes(id)
+	case tabOptions:
+		return m.canInSettings(id)
+	}
+	o, marked := m.marked()
 	switch id {
 	case actAdd:
-		return idle
-	case actRemove, actJUnit, actStatus, actWatch:
-		return idle && marked
+		return true
+	case actEnter:
+		return marked
+	case actRemove:
+		return marked && !m.testRuns(o.ID)
+	}
+	return false
+}
+
+// canInRecipes: enter steps down to the recipes, and there it and start act on the marked one. While a test
+// stands in their place, only cancel does something.
+func (m *model) canInRecipes(id kit.ActionID) bool {
+	rec, marked := m.markedRecipe()
+	marked = marked && m.zone == kit.ZoneRows && m.shownTest() == nil
+	switch id {
+	case actEnter:
+		_, ran := m.lastOf(rec)
+		return m.zone != kit.ZoneRows || marked && ran
 	case actStart:
-		// The projects are those of this device, so a test of them does not start while a host is in use.
-		return idle && marked && m.host == ""
+		return marked && m.startBlocked(rec) == ""
 	case actCancel:
-		return m.test != nil && m.test.handle != nil
+		return m.shownTest() != nil && m.test.handle != nil
 	}
 	return false
 }
@@ -151,7 +175,7 @@ func (m *model) canInCode(id kit.ActionID) bool {
 	case actMark:
 		_, _, ok := m.markedCommit()
 		return c.hist.on && !c.check.on && ok
-	case actLimit, actException, actFreeze, actLower, actRemove:
+	case actException, actFreeze, actLower, actRemove:
 		return c.check.on
 	}
 	return false

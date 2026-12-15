@@ -42,16 +42,22 @@ func (m *model) setPage(id kit.AreaID, tab kit.TabID) {
 		m.setArea(id)
 	}
 	if slices.ContainsFunc(m.current().Tabs, func(t kit.Tab) bool { return t.ID == tab }) {
-		if tab != m.tab {
-			m.dropResult()
+		if tab == m.tab {
+			return
 		}
+		if m.projects.open != "" {
+			m.showTab(tab)
+			return
+		}
+		m.dropResult()
 		m.tab = tab
 	}
 }
 
-// dropResult takes the message of a finished action off the screen; it belongs to the page it was done on.
+// dropResult takes the message of a finished action, or why one is not possible, off the screen; it belongs to
+// the page it was asked for on.
 func (m *model) dropResult() {
-	if m.message != nil && m.message.Kind == kit.MessageResult {
+	if m.message != nil && m.message.Kind != kit.MessageError {
 		m.message = nil
 	}
 }

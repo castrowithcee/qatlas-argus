@@ -10,9 +10,6 @@ import (
 	"github.com/castrowithcee/qatlas-argus/internal/core/runs"
 )
 
-// junitDialog is the dialog that sets the pattern of the JUnit files; it comes after the dialogs of a test run.
-const junitDialog = cancelDialog + 1
-
 // stateText names the state of a run; a queued run names its place.
 func (m *model) stateText(r runs.Run) string {
 	if r.State == runs.Queued {

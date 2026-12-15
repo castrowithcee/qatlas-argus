@@ -1,5 +1,6 @@
-◆ qargus                                                                        
->  ▣ Übersicht  [▦ Projekte]  ◈ Tests   ▤ Code   ◎ Hosts   ⚙ Einstellungen      
+◆ qargus                                                            [esc] Zurück
+   ▣ Übersicht  [▦ Projekte]  ◈ Tests   ▤ Code   ◎ Hosts   ⚙ Einstellungen      
+   Übersicht  (Rezepte)  Einstellungen                                          
 ────────────────────────────────────────────────────────────────────────────────
 Test:     shop › just check                                                     
 Zustand:  läuft · 01:12                                                         
@@ -20,5 +21,4 @@ evil\abell
                                                                                 
                                                                                 
                                                                                 
-                                                                                
-x Test abbrechen  ? Hilfe  k Aktionen  m Menü  q Beenden                        
+x Test abbrechen  ? Hilfe  k Aktionen  m Menü  esc Zurück  q Beenden            

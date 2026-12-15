@@ -15,11 +15,15 @@ import (
 	"github.com/castrowithcee/qatlas-argus/internal/core/code"
 )
 
-// setLimit types a rule and value into the limit dialog.
-func setLimit(m *model, text string) {
-	press(m, "v")
-	typeText(m, text)
-	enter(m)
+// setLimit sets the limit of a rule for the marked project and reads the check again.
+func setLimit(t *testing.T, m *model, rule, value string) {
+	t.Helper()
+	o, _ := m.marked()
+	if _, err := code.SetLimit(context.Background(), m.store, o.Project, rule, value); err != nil {
+		t.Fatal(err)
+	}
+	m.reloadCode()
+	m.refresh()
 }
 
 func limitsOf(t *testing.T, m *model) code.Limits {
@@ -50,12 +54,8 @@ func TestGoldenCheck(t *testing.T) {
 		}
 		press(m, "a")
 		checkGolden(t, "check-empty."+lang.code+".golden", m)
-		setLimit(m, "lines-code 3")
+		setLimit(t, m, "lines-code", "3")
 		checkGolden(t, "check."+lang.code+".golden", m)
-		press(m, "v")
-		typeText(m, "lines-co")
-		checkGolden(t, "check-limit."+lang.code+".golden", m)
-		m.Update(tea.KeyPressMsg{Code: tea.KeyEscape})
 		press(m, "p")
 		typeText(m, "8 sample table")
 		enter(m)
@@ -69,50 +69,33 @@ func TestGoldenCheck(t *testing.T) {
 	}
 }
 
-func TestCheckLimitSetResetAndOff(t *testing.T) {
+func TestCheckFollowsTheLimitsOfTheProject(t *testing.T) {
 	m := codeModel(t, inventedFiles)
 	press(m, "a")
 	if n := len(m.code.check.result.Violations); n != 0 {
 		t.Fatalf("%d violations with the defaults", n)
 	}
-	setLimit(m, "lines-code 3")
+	setLimit(t, m, "lines-code", "3")
 	if got := settingOf(limitsOf(t, m), "lines-code"); got.Limit != 3 || got.Origin != code.OriginProject {
 		t.Fatalf("stored %+v", got)
 	}
 	if v := m.code.check.result.Violations; len(v) != 1 || v[0].Path != "main.go" || v[0].Limit != 3 {
 		t.Fatalf("violations %+v", v)
 	}
-	setLimit(m, "lines-code off")
+	setLimit(t, m, "lines-code", "off")
 	if got := settingOf(limitsOf(t, m), "lines-code"); got.Limit != code.Off || len(m.code.check.result.Violations) != 0 {
 		t.Fatalf("not off: %+v, %d violations", got, len(m.code.check.result.Violations))
 	}
-	setLimit(m, "lines-code default")
+	setLimit(t, m, "lines-code", "default")
 	if got := settingOf(limitsOf(t, m), "lines-code"); got.Limit != 500 || got.Origin != code.OriginDefault {
 		t.Fatalf("not reset: %+v", got)
-	}
-}
-
-func TestCheckLimitDialogRefusesWhatIsNoLimit(t *testing.T) {
-	m := codeModel(t, inventedFiles)
-	press(m, "a")
-	for _, input := range []string{"lines-code", "speed 3", "lines-code many", "lines-code -1"} {
-		setLimit(m, input)
-		if m.projects.dialog == nil {
-			t.Fatalf("%q: the dialog closed:\n%s", input, ansi.Strip(m.view))
-		}
-		m.Update(tea.KeyPressMsg{Code: tea.KeyEscape})
-	}
-	for _, s := range limitsOf(t, m).Settings {
-		if s.Origin != code.OriginDefault {
-			t.Fatalf("a setting changed: %+v", s)
-		}
 	}
 }
 
 func TestCheckExceptionNeedsAReasonAndLiftsOneFile(t *testing.T) {
 	m := codeModel(t, inventedFiles)
 	press(m, "a")
-	setLimit(m, "lines-code 3")
+	setLimit(t, m, "lines-code", "3")
 	press(m, "p")
 	enter(m) // prefilled with the marked violation, but neither value nor reason
 	if m.projects.dialog == nil || len(limitsOf(t, m).Exceptions) != 0 {
@@ -160,7 +143,7 @@ func TestCheckExceptionIsRemoved(t *testing.T) {
 func TestCheckFreezeFillsOnlyAnEmptyListAndLowerShrinksIt(t *testing.T) {
 	m := codeModel(t, inventedFiles)
 	press(m, "a")
-	setLimit(m, "lines-code 3")
+	setLimit(t, m, "lines-code", "3")
 	press(m, "z")
 	press(m, "y")
 	if fr := limitsOf(t, m).Frozen; m.projects.dialog != nil || len(fr) != 1 || fr[0].Value != 11 {

@@ -4,6 +4,7 @@ import (
 	"testing"
 	"time"
 
+	kit "github.com/castrowithcee/qatlas-kit/tui"
 	"github.com/castrowithcee/qatlas-kit/uiprefs"
 
 	"github.com/castrowithcee/qatlas-argus/internal/core/runs"
@@ -44,12 +45,13 @@ func TestGoldenQueue(t *testing.T) {
 		invent(t, m)
 		m.test = &testView{
 			handle: &runs.Handle{},
-			run: runs.Run{ID: "1a2b3c4d5e6f", Project: "shop", Recipe: "check", Runner: "just", State: runs.Queued, Position: 2,
+			run: runs.Run{ID: "1a2b3c4d5e6f", ProjectID: "shop", Project: "shop", Recipe: "check", Runner: "just", State: runs.Queued, Position: 2,
 				Log: "/home/example/.qatlas/argus/logs/1a2b3c4d5e6f.log"},
 			elapsed: 8 * time.Second,
 		}
 		t.Cleanup(func() { m.test = nil })
 		openArea(m, areaProjects)
+		openTab(m, "shop", tabRecipes, kit.ZoneRows)
 		checkGolden(t, "test-queued."+lang.code+".golden", m)
 		m.test.handle, m.test.run.State, m.test.run.Position = nil, runs.Failed, 0
 		m.test.run.Reason, m.test.run.Notice = runs.ReasonTimeout, runs.NoticeLimitsUnavailable

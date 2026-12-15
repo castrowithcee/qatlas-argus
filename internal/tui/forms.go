@@ -1,9 +1,14 @@
 package tui
 
 import (
+	"errors"
+	"strings"
+
 	tea "charm.land/bubbletea/v2"
 
 	kit "github.com/castrowithcee/qatlas-kit/tui"
+
+	"github.com/castrowithcee/qatlas-argus/internal/core"
 )
 
 // A page that is a form with Save and Discard is an entry of formPageOf: the form it opens with, read from what
@@ -24,14 +29,69 @@ func formPageOf(page string) (formPage, bool) {
 		return formPage{(*model).generalSpec, (*model).saveGeneral}, true
 	case onBudget:
 		return formPage{(*model).budgetSpec, (*model).saveBudget}, true
+	case onOptions:
+		return formPage{(*model).projectSpec, (*model).saveProject}, true
 	}
 	return formPage{}, false
 }
 
-// pageForm is the open form and the page it belongs to.
+// pageForm is the open form, the page it belongs to and the values it opened with.
 type pageForm struct {
-	page string
-	form *kit.Form
+	page   string
+	form   *kit.Form
+	opened map[kit.FieldID]kit.FormValue
+	// room is where the form was drawn last, and noted says that the message of the page repeats a refusal the
+	// room does not show whole.
+	room  kit.Rect
+	noted bool
+}
+
+// tallForm is the height a form is drawn in where the room is too low for it; it holds every field with its hint
+// and its problems.
+const tallForm = 40
+
+// formView draws the form in the room. Where it would ask for a larger terminal, the rows around the field in
+// focus are cut from a taller drawing, so every field stays in reach.
+func (m *model) formView(f *kit.Form, room kit.Rect) (string, []kit.Target) {
+	view, targets := f.View(m.styles, room.Width, room.Height)
+	if len(targets) > 0 || room.Height <= 0 {
+		return view, targets
+	}
+	view, targets = f.View(m.styles, room.Width, tallForm)
+	start := 0
+	if _, onButton := f.FocusedButton(); onButton {
+		start = tallForm
+	}
+	var kept []kit.Target
+	for _, t := range targets {
+		if strings.HasSuffix(t.Item, string(f.Focused())) && start == 0 {
+			start = t.Rect.Y
+		}
+	}
+	start = min(start, tallForm-room.Height)
+	for _, t := range kit.OffsetTargets(targets, 0, -start) {
+		end := min(t.Rect.Y+t.Rect.Height, room.Height)
+		t.Rect.Y = max(t.Rect.Y, 0)
+		if t.Rect.Height = end - t.Rect.Y; t.Rect.Height > 0 {
+			kept = append(kept, t)
+		}
+	}
+	return strings.Join(strings.Split(view, "\n")[start:start+room.Height], "\n"), kept
+}
+
+// noteRefusal repeats a refusal as the message of the page where the form has no room for it at its field.
+func (m *model) noteRefusal(problem kit.FormProblem) {
+	if _, targets := m.form.form.View(m.styles, m.form.room.Width, m.form.room.Height); len(targets) == 0 {
+		m.form.noted = true
+		m.message = &kit.Message{Kind: kit.MessageError, Text: problem.Cause}
+	}
+}
+
+// dropNote takes the repeated refusal off again.
+func (m *model) dropNote() {
+	if m.form != nil && m.form.noted {
+		m.form.noted, m.message = false, nil
+	}
 }
 
 // onFormPage reports whether the open page is a form.
@@ -68,7 +128,7 @@ func (m *model) currentForm() *kit.Form {
 		m.fail(err)
 		return nil
 	}
-	m.form = &pageForm{page: page, form: f}
+	m.form = &pageForm{page: page, form: f, opened: f.Values()}
 	return f
 }
 
@@ -100,7 +160,8 @@ func (m *model) formWorkspace(room kit.Rect) string {
 		return ""
 	}
 	f.SetFocused(m.zone == kit.ZoneRows)
-	view, targets := f.View(m.styles, room.Width, room.Height)
+	m.form.room = room
+	view, targets := m.formView(f, room)
 	m.workTargets = kit.OffsetTargets(targets, room.X, room.Y)
 	return view
 }
@@ -108,6 +169,7 @@ func (m *model) formWorkspace(room kit.Rect) string {
 // formKey gives a key to the form. What it leaves goes on as the key of the page: up above the first field
 // leaves for the line above.
 func (m *model) formKey(f *kit.Form, msg tea.KeyPressMsg) tea.Cmd {
+	m.dropNote()
 	act, handled := f.Update(msg)
 	switch {
 	case act == actSave && handled:
@@ -134,6 +196,7 @@ func (m *model) formClick(res kit.MouseResult) tea.Cmd {
 	if f == nil {
 		return nil
 	}
+	m.dropNote()
 	m.zone = kit.ZoneRows
 	f.SetFocused(true)
 	switch act, _ := f.Click(res); act {
@@ -145,19 +208,22 @@ func (m *model) formClick(res kit.MouseResult) tea.Cmd {
 	return nil
 }
 
-// formBack is back on a form: it asks before it drops changes, else it leaves the form for the line above.
+// formBack is back on a form: it asks before it drops changes, else it leaves the form for the line above, or
+// the open project for the list.
 func (m *model) formBack() tea.Cmd {
 	if m.formDirty() {
 		return m.leave(func() tea.Cmd { return nil })
 	}
-	if m.zone == kit.ZoneRows {
+	if m.projects.open != "" {
+		m.closeProject()
+	} else if m.zone == kit.ZoneRows {
 		m.zone = kit.ZoneSubtabs
 	}
 	return nil
 }
 
-// saveForm saves a form with changes. A refusal stays in the form; after a save the form is read again from what
-// is stored, with the focus where it was.
+// saveForm saves a form with changes. A refusal stays in the form, at the field it names; after a save the form
+// is read again from what is stored, with the focus where it was.
 func (m *model) saveForm() tea.Cmd {
 	if !m.formDirty() {
 		return nil
@@ -167,7 +233,13 @@ func (m *model) saveForm() tea.Cmd {
 	m.message = nil
 	cmd, err := fp.save(m, f.Values())
 	if err != nil {
-		f.SetProblems([]kit.FormProblem{{Cause: err.Error(), NextStep: m.text.Lookup(textFormFix)}})
+		problem := kit.FormProblem{Cause: err.Error(), NextStep: m.text.Lookup(textFormFix)}
+		var refused *core.SettingError
+		if errors.As(err, &refused) {
+			problem.Field = kit.FieldID(refused.Setting)
+		}
+		f.SetProblems([]kit.FormProblem{problem})
+		m.noteRefusal(problem)
 		return nil
 	}
 	focus := f.Focused()
@@ -208,6 +280,7 @@ func (m *model) leave(then func() tea.Cmd) tea.Cmd {
 func (m *model) leaveAnswer(answer kit.ActionID) tea.Cmd {
 	switch answer {
 	case actConfirm:
+		m.dropNote()
 		then := m.leaving
 		m.leaving, m.projects.dialog, m.form = nil, nil, nil
 		return then()

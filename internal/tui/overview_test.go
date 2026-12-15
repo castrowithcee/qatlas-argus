@@ -7,6 +7,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	kit "github.com/castrowithcee/qatlas-kit/tui"
 	"github.com/castrowithcee/qatlas-kit/uiprefs"
 )
 
@@ -52,12 +53,12 @@ func TestOverviewRowRunsItsActionByEnterAndByClick(t *testing.T) {
 	m.refresh()
 	press(m, "k")
 	enter(m)
-	if m.actions != nil || m.projects.dialog == nil || m.projects.removing != "" || m.projects.testDialog != noTestDialog {
-		t.Fatalf("enter on the first row did not open the dialog to add a project:\n%s", screen(m))
+	if m.actions != nil || m.page() != onProject {
+		t.Fatalf("enter on the first row did not open the project:\n%s", screen(m))
 	}
-	m.Update(tea.KeyPressMsg{Code: tea.KeyEscape})
+	openTab(m, "shop", tabRecipes, kit.ZoneRows)
 	press(m, "k")
-	click(t, m, "Starts a recipe", "")
+	click(t, m, "Starts the marked recipe", "")
 	if m.actions != nil || m.projects.testDialog != startDialog {
 		t.Fatalf("a click on the row of start did not open its dialog:\n%s", screen(m))
 	}
@@ -97,7 +98,7 @@ func TestOverviewKeepsTheKeysOfItsRows(t *testing.T) {
 	m := newTestModel(t)
 	invent(t, m)
 	press(m, "k")
-	press(m, "j")
+	press(m, "n")
 	if m.actions != nil || m.projects.dialog == nil {
 		t.Fatalf("the key of a row did not run it: overview %v, dialog %v", m.actions != nil, m.projects.dialog != nil)
 	}

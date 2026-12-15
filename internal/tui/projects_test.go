@@ -6,13 +6,16 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
 
+	kit "github.com/castrowithcee/qatlas-kit/tui"
 	"github.com/castrowithcee/qatlas-kit/uiprefs"
 
 	"github.com/castrowithcee/qatlas-argus/internal/core"
+	"github.com/castrowithcee/qatlas-argus/internal/core/runs"
 )
 
 func typeText(m *model, s string) {
@@ -55,6 +58,30 @@ func shape(m *model) {
 		}
 	}
 	m.fillList()
+	m.fillRecipes()
+}
+
+// openTab opens a page of a project with the focus on a line.
+func openTab(m *model, project string, tab kit.TabID, zone kit.FocusZone) {
+	m.projects.list.Select(kit.ItemID(project))
+	m.openProject(project)
+	m.setPage(areaProjects, tab)
+	m.zone = zone
+	m.refresh()
+}
+
+// inventLast gives recipes of the invented shop a last run, at a time that does not move.
+func inventLast(m *model) {
+	now := time.Date(2026, 1, 2, 12, 0, 0, 0, time.UTC)
+	m.projects.now = now
+	m.projects.last = []runs.Run{
+		{ID: "c0ffee000001", ProjectID: "shop", Project: "shop", Runner: "just", Recipe: "check", State: runs.Failed,
+			Started: now.Add(-6 * time.Minute), Ended: now.Add(-5 * time.Minute)},
+		{ID: "c0ffee000002", ProjectID: "shop", Project: "shop", Runner: "make", Recipe: "all", State: runs.Passed,
+			Started: now.Add(-3 * time.Hour), Ended: now.Add(-2 * time.Hour)},
+	}
+	m.fillRecipes()
+	m.refresh()
 }
 
 func TestGoldenProjects(t *testing.T) {
@@ -133,23 +160,5 @@ func TestControlCharactersStayOutOfTheScreen(t *testing.T) {
 	m.refresh()
 	if strings.Contains(m.view, "\x1b[2J") {
 		t.Fatal("a control sequence of a branch name reached the screen")
-	}
-}
-
-func TestRecipesInDetail(t *testing.T) {
-	m := newTestModel(t)
-	invent(t, m)
-	m.Update(tea.KeyPressMsg{Code: tea.KeyEnd})
-	m.projects.recipes["shop"] = core.Recipes{
-		Notes: []core.Note{{Source: "just", Reason: core.NoteMissing}},
-		Recipes: []core.Recipe{
-			{Source: "make", Name: "evil\x1b[2Jname", Description: "a"}, {Source: "make", Name: "b"}, {Source: "make", Name: "c"},
-			{Source: "make", Name: "d"}, {Source: "make", Name: "e"}, {Source: "make", Name: "f"},
-		},
-	}
-	m.refresh()
-	view := ansi.Strip(m.view)
-	if strings.Contains(m.view, "\x1b[2J") || !strings.Contains(view, "just is not installed") || !strings.Contains(view, "… and 4 more") {
-		t.Fatalf("unexpected recipes:\n%s", view)
 	}
 }

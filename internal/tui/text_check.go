@@ -10,7 +10,6 @@ import (
 // The texts of the check view of the area Code.
 const (
 	textKeyCheck          kit.TextID = "argus.key.check"
-	textKeyLimit          kit.TextID = "argus.key.limit"
 	textKeyException      kit.TextID = "argus.key.except"
 	textKeyUnexcept       kit.TextID = "argus.hint.unexcept"
 	textKeyFreeze         kit.TextID = "argus.key.freeze"
@@ -29,12 +28,10 @@ const (
 	textCheckLimits       kit.TextID = "argus.check.limits"
 	textCheckLimitsMore   kit.TextID = "argus.check.limitsmore"
 	textCheckNote         kit.TextID = "argus.check.note"
+	textCheckWhere        kit.TextID = "argus.check.where"
 	textCheckNotice       kit.TextID = "argus.check.notice"
 	textCheckMore         kit.TextID = "argus.check.more"
 	textLowered           kit.TextID = "argus.check.lowered"
-	textLimitTitle        kit.TextID = "argus.limit.title"
-	textLimitQuestion     kit.TextID = "argus.limit.question"
-	textLimitUsage        kit.TextID = "argus.limit.usage"
 	textExceptTitle       kit.TextID = "argus.except.title"
 	textExceptQuestion    kit.TextID = "argus.except.question"
 	textExceptUsage       kit.TextID = "argus.except.usage"
@@ -62,7 +59,6 @@ func checkTexts(lang i18n.Lang) map[kit.TextID]string {
 func germanCheckTexts() map[kit.TextID]string {
 	return map[kit.TextID]string{
 		textKeyCheck:          "prüfen",
-		textKeyLimit:          "Grenzwert",
 		textKeyException:      "Ausnahme",
 		textKeyUnexcept:       "Ausnahme entfernen",
 		textKeyFreeze:         "einfrieren",
@@ -81,12 +77,10 @@ func germanCheckTexts() map[kit.TextID]string {
 		textCheckLimits:       "Grenzen:  %s",
 		textCheckLimitsMore:   "          %s",
 		textCheckNote:         "          * für das Projekt gesetzt",
+		textCheckWhere:        "          Ändern in Projekte, auf der Seite Einstellungen des Projekts",
 		textCheckNotice:       "Hinweis:  Ausnahme für %s (%s) trifft keine Datei oder Funktion mehr: %s",
 		textCheckMore:         "Hinweis:  und %d weitere",
 		textLowered:           "Eingefroren: %d gesenkt, %d entfernt.",
-		textLimitTitle:        "Grenzwert ändern",
-		textLimitQuestion:     "Regel und Wert, etwa: lines-code 400, lines-markdown off. Mit default zurücksetzen. Regeln: %s.",
-		textLimitUsage:        "Gib die Regel und den Wert an, etwa: lines-code 400",
 		textExceptTitle:       "Ausnahme anlegen",
 		textExceptQuestion:    "Datei, Regel, Wert oder off und der Grund, etwa: src/big.go lines-code 800 erzeugte Tabelle. Bei func-Regeln lautet die Datei <Datei>:<Funktion>. Regeln: %s.",
 		textExceptUsage:       "Gib Datei, Regel, Wert und Grund an, etwa: src/big.go lines-code 800 erzeugte Tabelle",
@@ -103,7 +97,6 @@ func germanCheckTexts() map[kit.TextID]string {
 func englishCheckTexts() map[kit.TextID]string {
 	return map[kit.TextID]string{
 		textKeyCheck:          "check",
-		textKeyLimit:          "limit",
 		textKeyException:      "exception",
 		textKeyUnexcept:       "remove exception",
 		textKeyFreeze:         "freeze",
@@ -122,12 +115,10 @@ func englishCheckTexts() map[kit.TextID]string {
 		textCheckLimits:       "Limits:   %s",
 		textCheckLimitsMore:   "          %s",
 		textCheckNote:         "          * set for the project",
+		textCheckWhere:        "          change them in Projects, on the page Settings of the project",
 		textCheckNotice:       "Notice:   the exception for %s (%s) matches no file or function any more: %s",
 		textCheckMore:         "Notice:   and %d more",
 		textLowered:           "Frozen: %d lowered, %d removed.",
-		textLimitTitle:        "Change a limit",
-		textLimitQuestion:     "Rule and value, such as: lines-code 400, lines-markdown off. Use default to reset. Rules: %s.",
-		textLimitUsage:        "Give the rule and the value, such as: lines-code 400",
 		textExceptTitle:       "Add an exception",
 		textExceptQuestion:    "File, rule, value or off, and the reason, such as: src/big.go lines-code 800 generated table. For func rules the file is <file>:<function>. Rules: %s.",
 		textExceptUsage:       "Give the file, rule, value and reason, such as: src/big.go lines-code 800 generated table",

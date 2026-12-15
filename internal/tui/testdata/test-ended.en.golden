@@ -1,5 +1,6 @@
 ◆ qargus                                                              [esc] back
->  ▣ Overview  [▦ Projects]  ◈ Tests   ▤ Code   ◎ Hosts   ⚙ Settings            
+   ▣ Overview  [▦ Projects]  ◈ Tests   ▤ Code   ◎ Hosts   ⚙ Settings            
+   Overview  (Recipes)  Settings                                                
 ────────────────────────────────────────────────────────────────────────────────
 Test:     shop › just check                                                     
 State:    failed · 01:12                                                        
@@ -10,7 +11,6 @@ compiling shop
 ok   shop/cart  0.4s                                                            
 evil\abell                                                                      
 --- FAIL: TestCheckout                                                          
-                                                                                
                                                                                 
                                                                                 
                                                                                 

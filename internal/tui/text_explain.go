@@ -15,6 +15,9 @@ const (
 	textExplainUnexcept      kit.TextID = "argus.explain.unexcept"
 	textExplainLog           kit.TextID = "argus.explain.log"
 	textExplainUse           kit.TextID = "argus.explain.use"
+	textExplainProject       kit.TextID = "argus.explain.project"
+	textExplainProjectRun    kit.TextID = "argus.explain.projectrun"
+	textExplainRecipeRun     kit.TextID = "argus.explain.reciperun"
 	textExplainStart         kit.TextID = "argus.explain.start"
 	textExplainStartHost     kit.TextID = "argus.explain.starthost"
 	textExplainCancel        kit.TextID = "argus.explain.cancel"
@@ -22,11 +25,7 @@ const (
 	textExplainSort          kit.TextID = "argus.explain.sort"
 	textExplainHistory       kit.TextID = "argus.explain.history"
 	textExplainMark          kit.TextID = "argus.explain.mark"
-	textExplainJUnit         kit.TextID = "argus.explain.junit"
-	textExplainStatus        kit.TextID = "argus.explain.status"
-	textExplainWatch         kit.TextID = "argus.explain.watch"
 	textExplainCheck         kit.TextID = "argus.explain.check"
-	textExplainLimit         kit.TextID = "argus.explain.limit"
 	textExplainException     kit.TextID = "argus.explain.except"
 	textExplainFreeze        kit.TextID = "argus.explain.freeze"
 	textExplainLower         kit.TextID = "argus.explain.lower"
@@ -51,18 +50,17 @@ func explainGerman() map[kit.TextID]string {
 		textExplainUnexcept:      "Entfernt eine Ausnahme von den Grenzwerten.",
 		textExplainLog:           "Zeigt das Log des markierten Laufs.",
 		textExplainUse:           "Nimmt die markierte Zeile als Quelle der Tests.",
-		textExplainStart:         "Startet ein Rezept des markierten Projekts als Test.",
+		textExplainStart:         "Startet das markierte Rezept als Test.",
+		textExplainProject:       "Öffnet das markierte Projekt mit Übersicht, Rezepten und Einstellungen.",
+		textExplainProjectRun:    "Geht auf die Seite und öffnet den letzten Lauf des Projekts.",
+		textExplainRecipeRun:     "Geht zu den Rezepten und öffnet den letzten Lauf des markierten.",
 		textExplainStartHost:     "Startet einen Test eines Projekts auf dem verwendeten Host.",
 		textExplainCancel:        "Bricht den laufenden Test und alle seine Prozesse ab.",
 		textExplainCancelHost:    "Bricht den markierten Test des Hosts ab.",
 		textExplainSort:          "Ändert die Reihenfolge der Dateien.",
 		textExplainHistory:       "Wechselt zwischen den Dateien und den aufgezeichneten Commits.",
 		textExplainMark:          "Markiert den Commit, mit dem verglichen wird.",
-		textExplainJUnit:         "Setzt das Muster der JUnit-Dateien des Projekts.",
-		textExplainStatus:        "Setzt den Statusbefehl des Projekts.",
-		textExplainWatch:         "Setzt die automatischen Läufe des Projekts.",
 		textExplainCheck:         "Wechselt zwischen den Dateien und der Prüfung der Grenzwerte.",
-		textExplainLimit:         "Ändert den Grenzwert einer Regel.",
 		textExplainException:     "Legt eine Ausnahme für eine Datei und Regel an.",
 		textExplainFreeze:        "Friert die heutigen Überschreitungen ein.",
 		textExplainLower:         "Senkt die eingefrorenen Werte auf den heutigen Stand.",
@@ -80,18 +78,17 @@ func explainEnglish() map[kit.TextID]string {
 		textExplainUnexcept:      "Removes an exception from the limits.",
 		textExplainLog:           "Shows the log of the marked run.",
 		textExplainUse:           "Takes the marked row as the source of the tests.",
-		textExplainStart:         "Starts a recipe of the marked project as a test.",
+		textExplainStart:         "Starts the marked recipe as a test.",
+		textExplainProject:       "Opens the marked project with its overview, recipes and settings.",
+		textExplainProjectRun:    "Moves down to the page and opens the last run of the project.",
+		textExplainRecipeRun:     "Moves down to the recipes and opens the last run of the marked one.",
 		textExplainStartHost:     "Starts a test of a project on the host in use.",
 		textExplainCancel:        "Stops the running test and all of its processes.",
 		textExplainCancelHost:    "Stops the marked test of the host.",
 		textExplainSort:          "Changes the order of the files.",
 		textExplainHistory:       "Switches between the files and the recorded commits.",
 		textExplainMark:          "Marks the commit to compare with.",
-		textExplainJUnit:         "Sets the pattern of the JUnit files of the project.",
-		textExplainStatus:        "Sets the status command of the project.",
-		textExplainWatch:         "Sets the automatic runs of the project.",
 		textExplainCheck:         "Switches between the files and the check of the limits.",
-		textExplainLimit:         "Changes the limit of a rule.",
 		textExplainException:     "Adds an exception for one file and rule.",
 		textExplainFreeze:        "Freezes the current overruns.",
 		textExplainLower:         "Lowers the frozen values to the current ones.",

@@ -3,7 +3,6 @@ package cli
 import (
 	"errors"
 	"fmt"
-	"strings"
 	"time"
 
 	"github.com/spf13/cobra"
@@ -132,38 +131,6 @@ func newProjectList(program *cobracli.Program) *cobra.Command {
 						"watch": watchSummary(p.Watch), "watch_error": p.Watch.Error}
 				}
 				return output.Encode(c.OutOrStdout(), program.Format(), output.Collection{Columns: columns, Rows: rows})
-			})
-		},
-	}
-}
-
-func newProjectShow(program *cobracli.Program) *cobra.Command {
-	return &cobra.Command{
-		Use:   "show <name>",
-		Short: "Show a project with its Git state and task runners",
-		Long: "Show a project: its path, the branch and short commit when it is a Git working tree, and the task\n" +
-			"runners (just, make) found in its root. Nothing of the project runs and nothing is fetched.",
-		Args: cobra.ExactArgs(1),
-		RunE: func(c *cobra.Command, args []string) error {
-			return withStore(func(s *core.Store) error {
-				p, err := s.FindProject(c.Context(), args[0])
-				if err != nil {
-					return failure(err)
-				}
-				o := p.Overview()
-				fields := []output.Field{
-					{Name: "name", Value: o.Name}, {Name: "path", Value: o.Path}, {Name: "created", Value: stamp(o.CreatedAt)},
-					{Name: "exists", Value: o.Exists}, {Name: "git", Value: o.Git != nil},
-				}
-				if o.Git != nil {
-					fields = append(fields, output.Field{Name: "branch", Value: o.Git.Branch}, output.Field{Name: "commit", Value: o.Git.Commit})
-				}
-				fields = append(fields, output.Field{Name: "runners", Value: strings.Join(o.Runners, ",")},
-					output.Field{Name: "junit", Value: o.JUnit},
-					output.Field{Name: "remote", Value: p.RemoteName()},
-					output.Field{Name: "status_command", Value: p.StatusCommand})
-				fields = append(fields, showWatch(p)...)
-				return output.Encode(c.OutOrStdout(), program.Format(), output.Object{Fields: fields})
 			})
 		},
 	}

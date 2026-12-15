@@ -1,0 +1,24 @@
+◆ qargus                                                            [esc] Zurück
+   ▣ Übersicht  [▦ Projekte]  ◈ Tests   ▤ Code   ◎ Hosts   ⚙ Einstellungen      
+   Übersicht   Rezepte  (Einstellungen)                                         
+────────────────────────────────────────────────────────────────────────────────
+  shop ─────────────────────────────────────────────────────────────────────────
+  …                                                                             
+                      ╭────────────────────────────────────────────────────────╮
+  Tags                │ leer                                                   │
+                      ╰────────────────────────────────────────────────────────╯
+                      ╔════════════════════════════════════════════════════════╗
+> Rezept              ║ _                                                      ║
+                      ╚════════════════════════════════════════════════════════╝
+                      Das Rezept, das für einen neuen Commit startet.           
+                      [!] Automatische Läufe brauchen ein Rezept. - Korrigiere  
+                      den Wert und speichere erneut.                            
+                      ╭────────────────────────────────────────────────────────╮
+  Abstand in Sekunden │ 60                                        Standard: 60 │
+                      ╰────────────────────────────────────────────────────────╯
+  …                                                                             
+                                                                                
+                                                                                
+                                                                                
+[ F2 Speichern ]  [ esc Verwerfen ]                                             
+F2 Speichern  F4 Aktionen              tab Nächstes Feld  shift+tab Voriges Feld

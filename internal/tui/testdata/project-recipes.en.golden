@@ -1,0 +1,24 @@
+◆ qargus                                                              [esc] back
+   ▣ Overview  [▦ Projects]  ◈ Tests   ▤ Code   ◎ Hosts   ⚙ Settings            
+   Overview  (Recipes)  Settings                                                
+────────────────────────────────────────────────────────────────────────────────
+  shop ─────────────────────────────────────────────────────────────────────────
+  RECIPE  RUNNER  LAST RUN            DESCRIPTION                               
+  ────────────────────────────────────────────────────                          
+> build   just    no run yet          Build the shop                            
+  check   just    failed · 5 min ago                                            
+  all     make    passed · 2 h ago    Build everything                          
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+Arguments:   target=all +files                                                  
+Description: Build the shop                                                     
+                                                                                
+g start test  ? help  k actions  m menu  esc back  q quit                       

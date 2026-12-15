@@ -4,7 +4,7 @@ keywords: [Einstellungen, Design, Sprache, Startseite, Maus, Symbole, Fußzeile,
 ---
 # Einstellungen
 
-Der Bereich Einstellungen hat zwei Seiten, Allgemein und Testbudget. Beide sind Formulare für dieses Gerät. Aus der Zeile der Reiter kommst du mit {down} oder {enter} ins Formular und mit {up} am ersten Feld oder mit {back} wieder hinaus. Ein Feld änderst du mit {left} und {right} oder öffnest es mit {enter}. Ein Klick geht ebenso. {next} und {prev} wechseln zwischen den Feldern und den Schaltflächen Speichern und Verwerfen.
+Der Bereich Einstellungen hat zwei Seiten, Allgemein und Testbudget. Beide sind Formulare für dieses Gerät. Was zu einem Projekt gehört, steht in Projekte auf der Seite Einstellungen dieses Projekts, einem Formular, das ebenso funktioniert. Aus der Zeile der Reiter kommst du mit {down} oder {enter} ins Formular und mit {up} am ersten Feld oder mit {back} wieder hinaus. Ein Feld änderst du mit {left} und {right} oder öffnest es mit {enter}. Ein Klick geht ebenso. {next} und {prev} wechseln zwischen den Feldern und den Schaltflächen Speichern und Verwerfen.
 
 - Speichere mit {save} oder der Schaltfläche Speichern. Ein Wert, der abgelehnt wird, bleibt mit seiner Meldung im Formular stehen. Vor dem Speichern gilt nichts.
 - Verwirf deine Änderungen mit {back} oder der Schaltfläche Verwerfen. Verlässt du die Seite, den Bereich oder das Programm mit ungespeicherten Änderungen, fragt qargus vorher nach, auf welchem Weg auch immer.

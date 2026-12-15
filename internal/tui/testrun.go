@@ -2,19 +2,23 @@ package tui
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
+	"unicode"
 
 	tea "charm.land/bubbletea/v2"
 
 	kit "github.com/castrowithcee/qatlas-kit/tui"
 
+	"github.com/castrowithcee/qatlas-argus/internal/core"
 	"github.com/castrowithcee/qatlas-argus/internal/core/runs"
 )
 
-// testView is the test run started from the detail of a project; it takes the place of the list until the
-// person closes it after the end.
+// testView is the test run started from the recipes of a project; it takes their place on the page of this
+// project until the person closes it after the end. While it runs, every other page stays in reach, and the
+// interface starts no second one.
 type testView struct {
 	// handle is nil once the run has ended.
 	handle  runHandle
@@ -38,39 +42,103 @@ func testTick() tea.Cmd {
 	return tea.Tick(time.Second, func(time.Time) tea.Msg { return testTickMsg{} })
 }
 
-// openStart asks for the recipe of the marked project, with its recipes as suggestions.
-func (m *model) openStart() {
-	o, ok := m.marked()
-	if !ok || m.test != nil {
-		return
+// shownTest is the test the open page shows in the place of the recipes.
+func (m *model) shownTest() *testView {
+	if m.test == nil || m.tab != tabRecipes || m.area != areaProjects || m.test.run.ProjectID != m.projects.open {
+		return nil
 	}
-	if m.host != "" {
+	return m.test
+}
+
+// testRuns reports whether a test the interface started in the project with the ID has not ended.
+func (m *model) testRuns(project string) bool {
+	return m.test != nil && m.test.handle != nil && m.test.run.ProjectID == project
+}
+
+// startBlocked says why a recipe cannot start now; empty where it can.
+func (m *model) startBlocked(rec core.Recipe) string {
+	switch {
+	case m.host != "":
 		// The projects of this area are those of this device, not of the host.
-		m.message = &kit.Message{Kind: kit.MessageWarning, Text: m.text.Lookup(textStartOnHost)}
-		return
+		return m.text.Lookup(textStartOnHost)
+	case m.test != nil && m.test.handle != nil:
+		return m.text.Lookup(textTestBusy, m.test.run.Recipe, m.test.run.Project)
+	case m.hidden(rec):
+		return m.text.Lookup(textRecipeHidden)
 	}
-	recipes := m.recipesOf(o).Recipes
-	suggest := func(typed string) []kit.Suggestion {
-		var out []kit.Suggestion
-		for _, r := range recipes {
-			if strings.HasPrefix(r.Name, typed) {
-				out = append(out, kit.Suggestion{Text: r.Name})
-			}
+	return ""
+}
+
+// openStart starts the marked recipe, and asks for arguments first where the recipe takes any.
+func (m *model) openStart() tea.Cmd {
+	rec, ok := m.markedRecipe()
+	if !ok || m.zone != kit.ZoneRows || m.shownTest() != nil {
+		return nil
+	}
+	m.message = nil
+	if why := m.startBlocked(rec); why != "" {
+		m.message = &kit.Message{Kind: kit.MessageWarning, Text: why}
+		return nil
+	}
+	if rec.Params == "" {
+		cmd, err := m.startRecipe(rec, nil)
+		if err != nil {
+			m.fail(err)
 		}
-		return out
+		return cmd
 	}
 	m.openDialog(kit.DialogSpec{
-		Title: textStartTitle, Question: m.text.Lookup(textStartQuestion, o.Name), Input: &kit.DialogInput{Suggest: suggest},
+		Title: textStartTitle, Question: m.text.Lookup(textStartArgs, rec.Name, rec.Params), Input: &kit.DialogInput{},
 		Answers: []kit.Answer{{Action: actEnter, Label: textAnswerStart}, {Action: actBack, Label: textAnswerCancel}},
-		Default: actEnter,
-		Keys: kit.DialogKeys{Enter: actEnter, Up: actUp, Down: actDown, Complete: actNext, SuggestUp: actSuggestUp,
-			SuggestDown: actSuggestDown},
+		Default: actEnter, Keys: kit.DialogKeys{Enter: actEnter, Up: actUp, Down: actDown},
 	}, "")
 	m.projects.testDialog = startDialog
+	return nil
+}
+
+// startRecipe starts a recipe of the open project with the arguments.
+func (m *model) startRecipe(rec core.Recipe, args []string) (tea.Cmd, error) {
+	o, _ := m.opened()
+	h, err := m.source.Start(context.Background(), runs.Request{Project: o.Name, Recipe: rec.Name, Args: args})
+	if err != nil {
+		return nil, err
+	}
+	m.test = &testView{handle: h, run: h.Run()}
+	return tea.Batch(testTick(), func() tea.Msg { <-h.Done(); return testEndedMsg{} }), nil
+}
+
+// splitArgs splits a line into arguments at spaces. Single or double quotes keep the spaces between them, and
+// every other character stands for itself, as no shell reads the line. It reports false for an open quote.
+func splitArgs(line string) ([]string, bool) {
+	var args []string
+	var arg strings.Builder
+	var quote rune
+	started := false
+	for _, r := range line {
+		switch {
+		case quote != 0 && r == quote:
+			quote = 0
+		case quote == 0 && (r == '"' || r == '\''):
+			quote, started = r, true
+		case quote == 0 && unicode.IsSpace(r):
+			if started {
+				args = append(args, arg.String())
+				arg.Reset()
+				started = false
+			}
+		default:
+			arg.WriteRune(r)
+			started = true
+		}
+	}
+	if started {
+		args = append(args, arg.String())
+	}
+	return args, quote == 0
 }
 
 func (m *model) openCancel() {
-	if m.test == nil || m.test.handle == nil {
+	if t := m.shownTest(); t == nil || t.handle == nil {
 		return
 	}
 	m.openDialog(kit.DialogSpec{
@@ -87,25 +155,23 @@ func (m *model) openCancel() {
 func (m *model) testDialogAnswer(answer kit.ActionID) tea.Cmd {
 	pv := m.projects
 	switch {
-	case pv.testDialog == junitDialog:
-		return m.junitAnswer(answer)
-	case pv.testDialog == statusDialog:
-		return m.statusAnswer(answer)
-	case pv.testDialog == watchDialog:
-		return m.watchAnswer(answer)
-	case pv.testDialog >= limitDialog:
+	case pv.testDialog >= exceptDialog:
 		return m.limitAnswer(answer)
 	case answer == actBack:
 	case answer == actEnter && pv.testDialog == startDialog:
-		o, _ := m.marked()
-		h, err := m.source.Start(context.Background(), runs.Request{Project: o.Name, Recipe: pv.dialog.Value()})
+		args, closed := splitArgs(pv.dialog.Value())
+		err := errors.New(m.text.Lookup(textArgsQuote))
+		var cmd tea.Cmd
+		if closed {
+			rec, _ := m.markedRecipe()
+			cmd, err = m.startRecipe(rec, args)
+		}
 		if err != nil {
 			pv.dialog.SetMessage(&kit.Message{Kind: kit.MessageError, Text: err.Error()})
 			return nil
 		}
-		m.test = &testView{handle: h, run: h.Run()}
 		pv.dialog, pv.testDialog = nil, noTestDialog
-		return tea.Batch(testTick(), func() tea.Msg { <-h.Done(); return testEndedMsg{} })
+		return cmd
 	case answer == actConfirm && pv.testDialog == cancelDialog:
 		if m.test != nil && m.test.handle != nil {
 			m.test.handle.Cancel()
@@ -151,13 +217,6 @@ func (m *model) readTest() {
 	}
 }
 
-// closeTest leaves an ended test for the list of projects.
-func (m *model) closeTest() {
-	if m.test != nil && m.test.handle == nil {
-		m.test = nil
-	}
-}
-
 // stopTest cancels a running test and waits for its end, so quitting leaves no process behind.
 func (m *model) stopTest() {
 	if m.test != nil && m.test.handle != nil {
@@ -177,10 +236,4 @@ func clock(d time.Duration) string {
 var stateTexts = map[runs.State]kit.TextID{
 	runs.Running: textStateRunning, runs.Passed: textStatePassed, runs.Failed: textStateFailed,
 	runs.Cancelled: textStateCancelled, runs.Lost: textStateLost,
-}
-
-// testWorkspace shows the test started from the detail of a project.
-func (m *model) testWorkspace(room kit.Rect) string {
-	tv := m.test
-	return m.runScreen(room, tv.run, tv.elapsed, tv.lines)
 }

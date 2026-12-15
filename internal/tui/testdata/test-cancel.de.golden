@@ -1,15 +1,15 @@
-◆ qargus                                                                        
->  ▣ Übersicht  [▦ Projekte]  ◈ Tests   ▤ Code   ◎ Hosts   ⚙ Einstellungen      
+◆ qargus                                                            [esc] Zurück
+   ▣ Übersicht  [▦ Projekte]  ◈ Tests   ▤ Code   ◎ Hosts   ⚙ Einstellungen      
+   Übersicht  (Rezepte)  Einstellungen                                          
 ────────────────────────────────────────────────────────────────────────────────
 Test:     shop › just check                                                     
 Zustand:  läuft · 01:12                                                         
 Log:      /home/example/.qatlas/argus/logs/1a2b3c4d5e6f.log                     
                                                                                 
-compiling shop                                                                  
-ok   sho╔═ Test abbrechen ═════════════════════════════════════════════╗        
-evil\abe║ ⚠ Den Test "check" abbrechen?                                ║        
---- FAIL║                                                              ║        
-        ║ Alle Prozesse des Tests werden beendet.                      ║        
+compilin╔═ Test abbrechen ═════════════════════════════════════════════╗        
+ok   sho║ ⚠ Den Test "check" abbrechen?                                ║        
+evil\abe║                                                              ║        
+--- FAIL║ Alle Prozesse des Tests werden beendet.                      ║        
         ║                                                              ║        
         ║ [ Abbrechen ]  [ enter Weiterlaufen ]                        ║        
         ║ y Abbrechen  esc/enter Weiterlaufen                          ║        
@@ -21,4 +21,4 @@ evil\abe║ ⚠ Den Test "check" abbrechen?                                ║
                                                                                 
                                                                                 
                                                                                 
-x Test abbrechen  ? Hilfe  k Aktionen  m Menü  q Beenden                        
+x Test abbrechen  ? Hilfe  k Aktionen  m Menü  esc Zurück  q Beenden            

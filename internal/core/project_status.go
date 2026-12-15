@@ -23,26 +23,19 @@ func checkStatusCommand(cmd string) error {
 // SetStatusCommand sets the program the project calls to report the state of its runs on a commit; an empty
 // command clears it. Only the setting of the user is stored, never anything from the project.
 func (s *Store) SetStatusCommand(ctx context.Context, name, cmd string) (Project, error) {
+	return s.changeNamed(ctx, name, func(tx Tx, p *Project) error { return p.setStatusCommand(ctx, tx, cmd) })
+}
+
+func (p *Project) setStatusCommand(ctx context.Context, tx Tx, cmd string) error {
 	cmd = strings.TrimSpace(cmd)
 	if cmd != "" {
 		if err := checkStatusCommand(cmd); err != nil {
-			return Project{}, err
+			return refuse(SettingStatusCommand, err)
 		}
-	}
-	var p Project
-	err := s.Write(ctx, func(tx Tx) error {
-		var err error
-		if p, err = findProject(ctx, tx, name); err != nil {
-			return err
-		}
-		_, err = tx.ExecContext(ctx, `UPDATE projects SET status_command = ? WHERE id = ?`, cmd, p.ID)
-		return err
-	})
-	if err != nil {
-		return Project{}, err
 	}
 	p.StatusCommand = cmd
-	return p, nil
+	_, err := tx.ExecContext(ctx, `UPDATE projects SET status_command = ? WHERE id = ?`, cmd, p.ID)
+	return err
 }
 
 // RemoteURL is the URL of the remote of the project, read as EnsureCommit reads it and without any credentials

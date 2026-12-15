@@ -11,14 +11,14 @@
         ║ Nur der Eintrag wird entfernt. Die Dateien des Projekts      ║        
         ║ bleiben.                                                     ║        
         ║                                                              ║        
-Name:   ║ [ Entfernen ]  [ enter Abbrechen ]                           ║        
-Pfad:   ║ y Entfernen  esc/enter Abbrechen                             ║        
-Git:    ╚══════════════════════════════════════════════════════════════╝        
-Runner:   just, make                                                            
-JUnit:    nicht gesetzt                                                         
-Rezepte:                                                                        
-  just  build target=all +files  Build the shop                                 
-  just  check                                                                   
-  make  all  Build everything                                                   
+        ║ [ Entfernen ]  [ enter Abbrechen ]                           ║        
+        ║ y Entfernen  esc/enter Abbrechen                             ║        
+        ╚══════════════════════════════════════════════════════════════╝        
                                                                                 
-n Projekt hinzufügen  g Test starten  ? Hilfe  k Aktionen  m Menü  q Beenden    
+                                                                                
+Name:     shop                                                                  
+Pfad:     /home/example/shop                                                    
+Git:      main 1a2b3c4                                                          
+Runner:   just, make                                                            
+                                                                                
+enter Projekt öffnen  ? Hilfe  k Aktionen  m Menü  q Beenden                    
