@@ -1,5 +1,6 @@
 # overview: a recipe whose last run failed shows under failed in the overview with its run id, project and recipe,
-# and is gone once a later run of the same recipe has passed.
+# and is gone once a later run of the same recipe has passed. On Linux, where the service runs, a watched project
+# whose remote cannot be read shows under watch until a query succeeds.
 section_overview() {
 	mkdir "$work/overview-demo"
 	printf 'flip:\n    @echo "flip ran"; test -f ok\n' >"$work/overview-demo/justfile"
@@ -20,4 +21,34 @@ section_overview() {
 	"$qargus" test run overview-demo flip >/dev/null 2>&1 || fail "flip with its file failed"
 	out=$("$qargus" --output json overview) || fail "overview exited non-zero"
 	case $out in *'"project":"overview-demo","recipe":"flip"'*) fail "a recipe that passed since is still failed: $out" ;; esac
+
+	[ "$(uname -s)" != Linux ] || overview_watch
+}
+
+# overview_watch lets the service query a remote that is missing at first.
+overview_watch() {
+	remote=$work/overview-remote.git
+	watch_run=$work/overview-run
+	mkdir -p "$watch_run"
+	git -C "$work/overview-demo" init -q -b main || fail "git init"
+	git -C "$work/overview-demo" remote add origin "file://$remote"
+	"$qargus" project set overview-demo --watch-branches main --watch-recipe flip >/dev/null || fail "project set --watch"
+	watch_start
+	overview_wait_watch yes "a remote that cannot be read is not in the overview"
+	git init -q --bare "$remote" || fail "git init --bare"
+	overview_wait_watch no "a query that succeeded leaves the row in the overview"
+	watch_stop
+}
+
+# overview_wait_watch waits with a limit until the overview names the project under watch, or no longer does.
+overview_wait_watch() {
+	i=0
+	while :; do
+		out=$("$qargus" --output json overview) || fail "overview exited non-zero"
+		case $out in *'"section":"watch","project":"overview-demo","state":"failed","error":"'*) seen=yes ;; *) seen=no ;; esac
+		[ "$seen" != "$1" ] || return 0
+		i=$((i + 1))
+		[ "$i" -lt $((100 * ${TEST_TIME_SCALE:-1})) ] || fail "$2: $out"
+		sleep 0.1
+	done
 }

@@ -13,11 +13,11 @@
   ║   tests failed where that was read, and how long ago. A run that was     ║  
   ║   cancelled or lost says nothing, so the one before it counts. A recipe  ║  
   ║   that has passed since is not listed.                                   ║  
+  ║ • Automatic runs: the projects whose remote could not be queried last,   ║  
+  ║   with the message. They get no automatic runs until a query succeeds.   ║  
+  ║   The section is there only while a query fails.                         ║  
   ║ • Code over its limits: the projects with files or functions over a      ║  
-  ║   limit and how many, and projects whose folder is gone or that cannot   ║  
-  ║   be read. The code is read in the background, when the page opens and   ║  
-  ║   every minute while it stays open.                                      ║  
-  ║ lines 1-17 of 30                                                         ║  
+  ║ lines 1-17 of 34                                                         ║  
   ║                                                                          ║  
   ║ o overview  / search  ←/→ topic  ↑/↓ scroll  esc/? close                 ║  
   ╚══════════════════════════════════════════════════════════════════════════╝  

@@ -17,6 +17,7 @@ const (
 	textDashFailed      kit.TextID = "argus.dash.failed"
 	textDashNoFailed    kit.TextID = "argus.dash.nofailed"
 	textDashFailedTests kit.TextID = "argus.dash.failedtests"
+	textDashWatch       kit.TextID = "argus.dash.watch"
 	textDashCode        kit.TextID = "argus.dash.code"
 	textDashCodeOK      kit.TextID = "argus.dash.codeok"
 	textDashReading     kit.TextID = "argus.dash.reading"
@@ -47,6 +48,7 @@ func dashTexts(lang i18n.Lang) map[kit.TextID]string {
 			textDashFailed:      "Zuletzt fehlgeschlagen",
 			textDashNoFailed:    "Kein Rezept schlug zuletzt fehl.",
 			textDashFailedTests: "%d von %d Tests",
+			textDashWatch:       "Automatische Läufe",
 			textDashCode:        "Code über Grenzwert",
 			textDashCodeOK:      "Alle Projekte liegen unter ihren Grenzwerten.",
 			textDashReading:     "wird gelesen",
@@ -60,7 +62,7 @@ func dashTexts(lang i18n.Lang) map[kit.TextID]string {
 			textAgoMinutes:      "vor %d Min.",
 			textAgoHours:        "vor %d Std.",
 			textAgoDays:         "vor %d Tg.",
-			textExplainOpenRow:  "Öffnet die Stelle der markierten Zeile: den Lauf, die Prüfung des Codes oder den Host.",
+			textExplainOpenRow:  "Öffnet die Stelle der markierten Zeile: den Lauf, das Projekt, die Prüfung des Codes oder den Host.",
 		}
 	}
 	return map[kit.TextID]string{
@@ -74,6 +76,7 @@ func dashTexts(lang i18n.Lang) map[kit.TextID]string {
 		textDashFailed:      "Failed last",
 		textDashNoFailed:    "No recipe failed last.",
 		textDashFailedTests: "%d of %d failed",
+		textDashWatch:       "Automatic runs",
 		textDashCode:        "Code over its limits",
 		textDashCodeOK:      "All projects are within their limits.",
 		textDashReading:     "reading",
@@ -87,6 +90,6 @@ func dashTexts(lang i18n.Lang) map[kit.TextID]string {
 		textAgoMinutes:      "%d min ago",
 		textAgoHours:        "%d h ago",
 		textAgoDays:         "%d d ago",
-		textExplainOpenRow:  "Opens where the marked row belongs: the run, the check of the code or the host.",
+		textExplainOpenRow:  "Opens where the marked row belongs: the run, the project, the check of the code or the host.",
 	}
 }

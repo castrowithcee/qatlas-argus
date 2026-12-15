@@ -14,10 +14,10 @@
   ║   gelesen wurde, und wie lange das her ist. Ein abgebrochener oder       ║  
   ║   verlorener Lauf sagt nichts aus, dann zählt der davor. Ein Rezept, das ║  
   ║   seitdem bestand, steht nicht da.                                       ║  
-  ║ • Code über Grenzwert: die Projekte mit Dateien oder Funktionen über     ║  
-  ║   einem Grenzwert und deren Zahl, dazu Projekte, deren Ordner fehlt oder ║  
-  ║   die nicht lesbar sind. Der Code wird im Hintergrund gelesen, beim      ║  
-  ║ Zeilen 1-17 von 32                                                       ║  
+  ║ • Automatische Läufe: die Projekte, deren Remote sich zuletzt nicht      ║  
+  ║   abfragen ließ, mit der Meldung. Sie bekommen keine automatischen       ║  
+  ║   Läufe, bis eine Abfrage gelingt. Der Abschnitt steht nur da, solange   ║  
+  ║ Zeilen 1-17 von 37                                                       ║  
   ║                                                                          ║  
   ║ o Übersicht  / Suchen  ←/→ Thema  ↑/↓ Scrollen  esc/? Schließen          ║  
   ╚══════════════════════════════════════════════════════════════════════════╝  
