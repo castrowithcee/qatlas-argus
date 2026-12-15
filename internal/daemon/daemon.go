@@ -35,6 +35,8 @@ const answerTime = 15 * time.Second
 type Status struct {
 	// Installed says that systemd starts the service at login, Running that it runs now.
 	Installed, Running bool
+	// Path is the search path the service was set up with, else empty. One that runs uses it from its next start.
+	Path string
 	// PID is the process of the running service, else 0.
 	PID int
 	// Version is the qargus version of the service that answers on the socket, else empty.
@@ -150,6 +152,11 @@ func (s *Service) status(ctx context.Context, u *userservice.Service) (Status, e
 			"If its unit was changed by hand, run `qargus service install` to write it again."}
 	}
 	st := Status{Installed: k.Installed, Running: k.Running, PID: k.PID}
+	if k.Installed {
+		if st.Path, err = unitPath(u.Paths().Definition); err != nil {
+			return Status{}, fmt.Errorf("cannot read the search path of the service: %w", err)
+		}
+	}
 	hello, err := s.h.Ask(ctx)
 	if err == nil {
 		st.Version, st.Restarting, st.ByHand = hello.Version, hello.Restarting, !k.Running
@@ -186,6 +193,9 @@ func (s *Service) Install(ctx context.Context) error {
 // unitSafe is what the kit takes as an argument of a service.
 var unitSafe = regexp.MustCompile(`^[A-Za-z0-9_.,:=@/+-]+$`)
 
+// pathOption is the option of `qargus serve` that sets the search path.
+const pathOption = "--path="
+
 // serveArgs hands the environment the service needs to `qargus serve` as options, since the unit sets none.
 func serveArgs() ([]string, error) {
 	path := os.Getenv("PATH")
@@ -202,7 +212,7 @@ func serveArgs() ([]string, error) {
 		return nil, &Error{"the service cannot take over the search path: systemd allows only letters, digits and _ . , : = @ / + - here, not " +
 			strings.Join(bad, ", "), "Set PATH without these directories for this command, then run it again."}
 	}
-	args := []string{"--path=" + path}
+	args := []string{pathOption + path}
 	if os.Getenv(core.DataDirEnv) == "" {
 		return args, nil
 	}
@@ -215,6 +225,26 @@ func serveArgs() ([]string, error) {
 			dir, core.DataDirEnv), "Use a data directory without other characters, or unset " + core.DataDirEnv + ", then run the command again."}
 	}
 	return append(args, "--data-dir="+dir), nil
+}
+
+// unitPath is the search path serveArgs wrote into the unit; empty where a unit changed by hand names none.
+func unitPath(unit string) (string, error) {
+	b, err := os.ReadFile(unit)
+	if err != nil {
+		return "", err
+	}
+	for _, line := range strings.Split(string(b), "\n") {
+		start, ok := strings.CutPrefix(line, "ExecStart=")
+		if !ok {
+			continue
+		}
+		for _, arg := range strings.Fields(start) {
+			if path, ok := strings.CutPrefix(arg, pathOption); ok {
+				return path, nil
+			}
+		}
+	}
+	return "", nil
 }
 
 // checkProgram refuses to set up a service that would run another program than this one.

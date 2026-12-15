@@ -67,6 +67,21 @@ func TestServiceShowsThatItRestartsAfterItsTests(t *testing.T) {
 	wantScreen(t, m, "tests: 1", "restarts as soon as its tests are done")
 }
 
+func TestALongPathLeavesTheHostsInSight(t *testing.T) {
+	m, f := serviceModel(t, daemon.Status{Installed: true})
+	if strings.Contains(screen(m), "Path:") {
+		t.Fatalf("a path out of nothing:\n%s", screen(m))
+	}
+	withHosts(t, m)
+	m.hosts.service.ops = f
+	f.status.Path = strings.Repeat("/opt/some/tools/bin:", 60) + "/last"
+	settle(m, m.readService())
+	wantScreen(t, m, "Local", "build2", "Path:     /opt/some/tools/bin:/opt", "in full with qargus service status", "q quit")
+	f.status.Path = "/first:/last"
+	settle(m, m.readService())
+	wantScreen(t, m, "Path:     /first:/last")
+}
+
 func TestServiceActionsFollowTheState(t *testing.T) {
 	m, f := serviceModel(t, daemon.Status{})
 	act(m, "D")
@@ -143,7 +158,8 @@ func TestGoldenService(t *testing.T) {
 		if err := m.rebuildText(); err != nil {
 			t.Fatal(err)
 		}
-		m.hosts.service.ops = &fakeService{status: daemon.Status{Installed: true, Running: true, PID: 4242, Version: "9.9.9", Tests: 2}}
+		m.hosts.service.ops = &fakeService{status: daemon.Status{Installed: true, Running: true, PID: 4242, Version: "9.9.9", Tests: 2,
+			Path: "/home/example/.local/bin:/home/example/go/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin"}}
 		openArea(m, areaHosts)
 		checkGolden(t, "service."+lang.code+".golden", m)
 		m.hosts.service.ops.(*fakeService).status.Restarting = true

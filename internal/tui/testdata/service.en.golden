@@ -16,9 +16,9 @@
                                                                                 
                                                                                 
                                                                                 
-                                                                                
 Service:  set up, running, process 4242, version 9.9.9, tests: 2                
 Linger:   off, runs only while you are logged in. To keep it running:           
           loginctl enable-linger                                                
-                                                                                
+Path:     /home/example/.local/bin:/home/example/go/bin:/usr/local/sbin:        
+          /usr/local/bin:/usr/sbin:/usr/bin                                     
 enter use host  n add host  D service  ? help  k actions  m menu  q quit        

@@ -13,6 +13,7 @@ section_service() {
 	expect_fail svc service start
 	out=$(svc --output json service install) || fail "service install"
 	service_has "$out" '"installed":true,"running":false'
+	service_has "$out" '"path":"'"$work/service-tools:"
 	service_by_hand
 	out=$(svc --output json service start) || fail "service start: $(service_journal)"
 	service_has "$out" '"installed":true,"running":true'
@@ -31,7 +32,9 @@ section_service() {
 	svc service remove >/dev/null || fail "service remove"
 	[ ! -e "$service_unit" ] || fail "the unit is still there after the removal"
 	if service_ctl cat qargus.service >/dev/null 2>&1; then fail "systemd still knows the unit after the removal"; fi
-	service_has "$(svc --output json service status)" '"installed":false,"running":false'
+	out=$(svc --output json service status) || fail "service status"
+	service_has "$out" '"installed":false,"running":false'
+	service_has "$out" '"path":""'
 	service_cleanup
 }
 
