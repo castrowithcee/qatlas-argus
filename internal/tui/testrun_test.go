@@ -82,6 +82,24 @@ func TestLogControlCharactersStayOutOfTheScreen(t *testing.T) {
 	}
 }
 
+func TestLogTabsReachTheNextColumn(t *testing.T) {
+	m := newTestModel(t)
+	invent(t, m)
+	openTab(m, "shop", tabRecipes, kit.ZoneSubtabs)
+	inventRun(t, m)
+	m.test.lines = []string{"ok  \tshop/cart\x07\t0.4s", "\x1b[32mok\x1b[0m\tgreen", "日本\twide", "12345678\tfull", "\tindented"}
+	m.refresh()
+	got := screen(m)
+	for _, want := range []string{"ok      shop/cart\\a     0.4s", "ok      green", "日本    wide", "12345678        full", "        indented"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("%q is missing:\n%s", want, got)
+		}
+	}
+	if strings.Contains(got, `\t`) {
+		t.Errorf("a tab is escaped:\n%s", got)
+	}
+}
+
 func TestSplitArgs(t *testing.T) {
 	for line, want := range map[string][]string{
 		"": nil, "  ": nil, "all": {"all"}, " a  b ": {"a", "b"}, `"a b" 'c "d"' e'f 'g`: {"a b", `c "d"`, "ef g"},
