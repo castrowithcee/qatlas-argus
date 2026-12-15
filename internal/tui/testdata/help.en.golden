@@ -17,7 +17,7 @@
   ║   run that was cancelled or lost says nothing, so the one before it      ║  
   ║   counts. Runs recorded before qargus kept the arguments say "arguments  ║  
   ║   unknown"; they count as runs with the same arguments, but never as     ║  
-  ║ lines 1-17 of 35                                                         ║  
+  ║ lines 1-17 of 39                                                         ║  
   ║                                                                          ║  
   ║ o overview  / search  ←/→ topic  ↑/↓ scroll  esc/? close                 ║  
   ╚══════════════════════════════════════════════════════════════════════════╝  

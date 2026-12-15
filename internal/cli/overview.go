@@ -28,9 +28,11 @@ func newOverviewCommand(program *cobracli.Program) *cobra.Command {
 		Short: "Show what needs attention across all projects and hosts",
 		Long: "List, over all projects of this machine, what the terminal interface shows on its page Overview. Every row has a\n" +
 			"section: running and waiting (test runs of this machine, a waiting one with its position), failed (the\n" +
-			"recipes with an open failure and its arguments, with the counts of failed tests where they were read), code\n" +
-			"(projects over a code limit, see `qargus code check`, and projects whose directory is gone or that could not\n" +
-			"be read), service (the service of this machine, see `qargus service status`; its state is\n" +
+			"recipes with an open failure and its arguments, with the counts of failed tests where they were read), watch\n" +
+			"(watched projects whose last query of the remote failed, with the state failed and the message as error; they\n" +
+			"get no automatic runs until a query succeeds), code (projects over a code limit, see `qargus code check`, and\n" +
+			"projects whose directory is gone or that could not be read), service (the service of this machine, see\n" +
+			"`qargus service status`; its state is\n" +
 			"running, by_hand, stopped, not_installed, unsupported or error) and host (each host, asked at once: state\n" +
 			"reachable, unreachable or incompatible, see `qargus host list`). An unreachable host is a state, not a\n" +
 			"failure of the command, which exits with 0. Rows come in this order of sections. Each run row names the run\n" +
@@ -85,6 +87,9 @@ func overviewRows(ctx context.Context, s *core.Store, text bool) ([]output.Row, 
 			row["passed"], row["failed"], row["skipped"] = f.Result.Passed, f.Result.Failed, f.Result.Skipped
 		}
 		rows = append(rows, row)
+	}
+	for _, p := range q.WatchFailed() {
+		rows = append(rows, output.Row{"section": "watch", "project": p.Name, "state": string(runs.Failed), "error": p.Watch.Error})
 	}
 	for _, st := range overview.CheckAll(ctx, s, q.Projects) {
 		if st.State == overview.CodeChecked && st.Violations == 0 {

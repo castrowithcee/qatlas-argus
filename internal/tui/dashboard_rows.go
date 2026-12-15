@@ -29,7 +29,8 @@ type dashSection struct {
 // dashEmpty reports whether there is no project yet, so the page says what projects are for.
 func (m *model) dashEmpty() bool { return len(m.dash.Projects) == 0 && m.dash.err == "" }
 
-// dashSections are the sections in the order that matters most. Without a project only those stand that have
+// dashSections are the sections in the order that matters most. The automatic runs stand only while one of their
+// queries fails, as most projects have none. Without a project only those stand that have
 // something to show.
 func (m *model) dashSections() []dashSection {
 	active := dashSection{textDashRunning, textDashNoRuns, m.runRows()}
@@ -37,7 +38,11 @@ func (m *model) dashSections() []dashSection {
 	overLimit := dashSection{textDashCode, textDashCodeOK, m.codeRows()}
 	hosts := dashSection{textAreaHosts, textEmptyHosts, m.hostRows()}
 	if !m.dashEmpty() {
-		return []dashSection{active, failed, overLimit, hosts}
+		sections := []dashSection{active, failed}
+		if rows := m.watchRows(); len(rows) > 0 {
+			sections = append(sections, dashSection{title: textDashWatch, rows: rows})
+		}
+		return append(sections, overLimit, hosts)
 	}
 	if len(active.rows) > 0 {
 		return []dashSection{active, hosts}
@@ -85,6 +90,16 @@ func (m *model) failedRows() []dashRow {
 		}
 		rows = append(rows, dashRow{key: "failed:" + f.Run.ProjectID + ":" + m.recipeText(f.Run), label: m.runLabel(f.Run), word: word,
 			note: m.ago(m.dash.now.Sub(f.Run.Ended)), tone: kit.StyleFail, open: func() { m.openRun(f.Run.ID) }})
+	}
+	return rows
+}
+
+// watchRows are the projects whose last query of the remote failed, with the message.
+func (m *model) watchRows() []dashRow {
+	var rows []dashRow
+	for _, p := range m.dash.WatchFailed() {
+		rows = append(rows, dashRow{key: "watch:" + p.ID, label: p.Name, word: m.text.Lookup(stateTexts[runs.Failed]),
+			note: p.Watch.Error, tone: kit.StyleFail, open: func() { m.openProjectRow(p.ID) }})
 	}
 	return rows
 }

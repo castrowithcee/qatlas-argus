@@ -22,6 +22,17 @@ type Quick struct {
 	Failed []Failure
 }
 
+// WatchFailed are the watched projects whose last query of the remote failed; their Watch.Error says why.
+func (q Quick) WatchFailed() []core.Project {
+	var out []core.Project
+	for _, p := range q.Projects {
+		if p.Watch.On() && p.Watch.Error != "" {
+			out = append(out, p)
+		}
+	}
+	return out
+}
+
 // Failure is the last run of a recipe, which failed.
 type Failure struct {
 	Run runs.Run
