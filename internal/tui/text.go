@@ -69,6 +69,7 @@ func catalog() i18n.Catalogs[kit.TextID] {
 		maps.Copy(texts, limitTexts(lang))
 		maps.Copy(texts, projectPageTexts(lang))
 		maps.Copy(texts, commandTexts(lang))
+		maps.Copy(texts, updateTexts(lang))
 	}
 	return c
 }

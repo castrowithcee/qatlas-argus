@@ -241,7 +241,7 @@ func settingsStates() []pageState {
 // pageStates are the pages with their essential states, for the tests of the footer and the action overview.
 func pageStates() []pageState {
 	var all []pageState
-	for _, part := range [][]pageState{overviewStates(), projectStates(), openStates(), testsStates(), codeStates(), hostsStates(), settingsStates()} {
+	for _, part := range [][]pageState{overviewStates(), projectStates(), openStates(), testsStates(), codeStates(), hostsStates(), settingsStates(), updateStates()} {
 		all = append(all, part...)
 	}
 	return all

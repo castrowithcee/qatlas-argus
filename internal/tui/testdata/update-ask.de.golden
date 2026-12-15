@@ -1,0 +1,24 @@
+◆ qargus                                                         ● Update v0.1.1
+>  ▣ Übersicht  [▦ Projekte]  ◈ Tests   ▤ Code   ◎ Hosts   ⚙ Einstellungen      
+────────────────────────────────────────────────────────────────────────────────
+  Noch keine Projekte. Mit n fügst du eins hinzu.                               
+                                                                                
+                                                                                
+        ╔═ Update ═════════════════════════════════════════════════════╗        
+        ║ ⚠ qargus von v0.1.0 auf v0.1.1 aktualisieren?                ║        
+        ║                                                              ║        
+        ║ 2 andere qargus-Prozesse laufen mit der alten Version        ║        
+        ║ weiter, bis sie neu starten. Ein eingerichteter Dienst       ║        
+        ║ bringt seine laufenden und wartenden Tests zu Ende und       ║        
+        ║ startet dann neu. Ein von Hand gestarteter Dienst behält die ║        
+        ║ alte Version.                                                ║        
+        ║                                                              ║        
+        ║ [ Aktualisieren ]  [ enter Abbrechen ]                       ║        
+        ║ y Aktualisieren  esc/enter Abbrechen                         ║        
+        ╚══════════════════════════════════════════════════════════════╝        
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+n Projekt hinzufügen  ? Hilfe  k Aktionen  m Menü  : Befehle  q Beenden         

@@ -44,6 +44,10 @@ section_settings() {
 
 left=$(printf '\033[D') right=$(printf '\033[C') down=$(printf '\033[B') f2=$(printf '\033OQ')
 
+# settings_api is a local address where nothing listens: the interface of a test build checks for a newer release at
+# its start and must never reach the real server. A build that does not know the variable does not check.
+settings_api=http://127.0.0.1:9/repos/none/none
+
 # settings_tui runs the interface of the installed program, gives it the keys one by one and keeps what it drew.
 settings_tui() {
 	{
@@ -52,7 +56,7 @@ settings_tui() {
 			printf '%s' "$key"
 			sleep 1
 		done
-	} | HOME=$d/home TERM=xterm-256color timeout $((60 * ${TEST_TIME_SCALE:-1})) \
+	} | HOME=$d/home TERM=xterm-256color QARGUS_RELEASE_API=$settings_api timeout $((60 * ${TEST_TIME_SCALE:-1})) \
 		script -qec "stty rows 40 cols 100; exec '$d/qargus'" /dev/null >"$d/screen" || fail "the interface failed: $(cat "$d/screen")"
 }
 

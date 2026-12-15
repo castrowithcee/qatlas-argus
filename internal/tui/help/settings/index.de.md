@@ -1,6 +1,6 @@
 ---
 title: Einstellungen
-keywords: [Einstellungen, Design, Sprache, Startseite, Maus, Symbole, Fußzeile, Budget]
+keywords: [Einstellungen, Design, Sprache, Startseite, Maus, Symbole, Fußzeile, Budget, Update, Release]
 ---
 # Einstellungen
 
@@ -11,7 +11,7 @@ Der Bereich Einstellungen hat zwei Seiten, Allgemein und Testbudget. Beide sind 
 
 ## Allgemein
 
-Design, Sprache (Englisch, Deutsch oder System, das der Sprache des Geräts folgt), Startseite (die Übersicht, solange du keine andere wählst), Maus, Symbole und die Zeilen der Fußzeile. Nach dem Speichern gelten sie sofort, die Startseite ab dem nächsten Start. Sie bleiben für dieses Gerät erhalten, auch nach einem Neustart.
+Design, Sprache (Englisch, Deutsch oder System, das der Sprache des Geräts folgt), Startseite (die Übersicht, solange du keine andere wählst), Maus, Symbole, die Zeilen der Fußzeile und Auf Updates prüfen. Ist es an, fragt qargus beim Start und danach höchstens einmal am Tag den Release-Server, ob es eine neuere Version gibt, und zeigt sie im Header. Es ist an, solange du es nicht ausschaltest. Aus sendet qargus nichts, und die Aktion Update sagt das. Nach dem Speichern gelten sie sofort, die Startseite ab dem nächsten Start. Sie bleiben für dieses Gerät erhalten, auch nach einem Neustart.
 
 ## Testbudget
 

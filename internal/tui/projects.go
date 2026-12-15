@@ -237,7 +237,7 @@ func (m *model) openDialog(spec kit.DialogSpec, removing string) {
 		m.fail(err)
 		return
 	}
-	m.projects.dialog, m.projects.removing = d, removing
+	m.projects.dialog, m.projects.removing, m.upd.dialog = d, removing, noUpdateDialog
 }
 
 // dialogAnswer acts on the answer of the open dialog; an empty one leaves it open.
@@ -245,6 +245,9 @@ func (m *model) dialogAnswer(answer kit.ActionID) tea.Cmd {
 	pv := m.projects
 	if m.leaving != nil {
 		return m.leaveAnswer(answer)
+	}
+	if m.upd.dialog != noUpdateDialog {
+		return m.updateAnswer(answer)
 	}
 	if pv.hostDialog == serviceDialog || pv.hostDialog == serviceCancelDialog {
 		return m.serviceAnswer(answer)

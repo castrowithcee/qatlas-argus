@@ -21,7 +21,7 @@ func (m *model) headerMarks() []kit.StatusMark {
 	if m.sourceProblem() {
 		marks = append(marks, kit.StatusMark{Kind: kit.StatusWarn, Text: m.text.Lookup(textHeaderProblem), Rank: kit.MarkBeforeBack})
 	}
-	return marks
+	return append(marks, m.updateMarks()...)
 }
 
 // runCounts are the running and waiting tests of the source in use. Outside the area Tests a host is counted

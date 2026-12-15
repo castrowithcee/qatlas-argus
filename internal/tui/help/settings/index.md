@@ -1,7 +1,7 @@
 ---
 title: Settings
 order: 4
-keywords: [settings, theme, language, start page, mouse, icons, footer, budget]
+keywords: [settings, theme, language, start page, mouse, icons, footer, budget, update, release]
 screens: [settings]
 ---
 # Settings
@@ -13,7 +13,7 @@ The area Settings has two pages, General and Test budget. Both are forms for thi
 
 ## General
 
-Theme, language (English, German or System, which follows the language of the device), start page (the Overview unless you choose another), mouse, icons and the lines of the footer. After saving they apply at once, the start page from the next start. They are kept for this device, also after a restart.
+Theme, language (English, German or System, which follows the language of the device), start page (the Overview unless you choose another), mouse, icons, the lines of the footer and Check for updates. With it on, qargus asks the release server at the start and then at most once a day whether a newer version exists, and shows it in the header; it is on unless you switch it off. Off, qargus sends nothing, and the action Update says so. After saving they apply at once, the start page from the next start. They are kept for this device, also after a restart.
 
 ## Test budget
 

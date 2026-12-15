@@ -1,0 +1,24 @@
+◆ qargus                                                        ● Restart needed
+>  ▣ Overview  [▦ Projects]  ◈ Tests   ▤ Code   ◎ Hosts   ⚙ Settings            
+────────────────────────────────────────────────────────────────────────────────
+  No projects yet. Press n to add one.                                          
+                                                                                
+                                                                                
+                                                                                
+        ╔═ Update ═════════════════════════════════════════════════════╗        
+        ║ ⚠ qargus v0.1.1 is installed.                                ║        
+        ║                                                              ║        
+        ║ This interface still runs the old version. Quit qargus and   ║        
+        ║ start it again. The service restarts with the new version as ║        
+        ║ soon as its running and waiting tests are done.              ║        
+        ║                                                              ║        
+        ║ [ Quit ]  [ enter Close ]                                    ║        
+        ║ y Quit  esc/enter Close                                      ║        
+        ╚══════════════════════════════════════════════════════════════╝        
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+n add project  ? help  k actions  m menu  : commands  q quit                    

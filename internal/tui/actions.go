@@ -74,6 +74,8 @@ func (m *model) can(id kit.ActionID) bool {
 	switch id {
 	case actQuit, actHelp, actMenu, actCommand:
 		return true
+	case actUpdate:
+		return m.updateReason() == ""
 	case actBack:
 		return m.canBack()
 	}

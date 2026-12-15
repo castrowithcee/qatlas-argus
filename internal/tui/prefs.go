@@ -10,7 +10,7 @@ const (
 
 // prefsSchema is the schema of the settings file of the device.
 func prefsSchema(themes, areas []string) uiprefs.Schema {
-	return uiprefs.Schema{Themes: themes, Areas: areas, DefaultArea: areas[0],
+	return uiprefs.Schema{Themes: themes, Areas: areas, DefaultArea: areas[0], ReleaseCheck: true,
 		Rewrite: dropUnchosenStart, WriteKeys: map[string]any{prefsFormatKey: prefsFormat}}
 }
 

@@ -21,6 +21,7 @@ const (
 	actAdd       = kit.ActionNew
 	actRemove    = kit.ActionDelete
 	actSave      = kit.ActionSave
+	actUpdate    = kit.ActionUpdate
 
 	actLeft        kit.ActionID = "left"
 	actRight       kit.ActionID = "right"
@@ -56,7 +57,7 @@ func keyTable() []kit.Action {
 	act := func(id kit.ActionID, level kit.KeyLevel, help kit.TextID, keys ...string) kit.Action {
 		return kit.Action{ID: id, Level: level, DefaultKeys: keys, Help: help}
 	}
-	shared := []kit.ActionID{actQuit, actForceQuit, actHelp, actHelpF9, actActions, actActionsF4, actMenu, actCommand, actBack, actSearch, actSave}
+	shared := []kit.ActionID{actQuit, actForceQuit, actHelp, actHelpF9, actActions, actActionsF4, actMenu, actCommand, actBack, actSearch, actSave, actUpdate}
 	var table []kit.Action
 	std := map[kit.ActionID]kit.Action{}
 	for _, a := range kit.StandardActions() {
