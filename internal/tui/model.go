@@ -165,7 +165,11 @@ func (m *model) Init() tea.Cmd {
 }
 
 func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	before := m.area
 	cmd := m.handle(msg)
+	if m.area == areaHosts && before != areaHosts {
+		cmd = tea.Batch(cmd, m.readService())
+	}
 	m.refresh()
 	return m, cmd
 }
@@ -194,7 +198,7 @@ func (m *model) handle(msg tea.Msg) tea.Cmd {
 		return m.testMsg(msg)
 	case hostsTickMsg, hostsProbedMsg:
 		return m.hostsMsg(msg)
-	case hostStartedMsg, hostActionMsg, sourceReadMsg:
+	case hostStartedMsg, hostActionMsg, sourceReadMsg, serviceMsg:
 		return m.hostRunMsg(msg)
 	case tea.MouseClickMsg:
 		// The help is keyboard only, so a click never reaches the screen behind it.
@@ -274,7 +278,7 @@ func (m *model) run(action kit.ActionID, key string) tea.Cmd {
 	case actHelp, actHelpF9:
 		m.openHelp()
 	case actStart, actCancel, actBack, actSort, actHistory, actMark, actJUnit, actStatus, actWatch, actBudget,
-		actCheck, actLimit, actException, actFreeze, actLower, actHosts:
+		actCheck, actLimit, actException, actFreeze, actLower, actHosts, actService:
 		m.areaKey(action)
 	case actEnter, actAdd, actRemove, actUp, actDown, actPageUp, actPageDown, actFirst, actLast:
 		return m.projectsAction(action)
@@ -339,6 +343,8 @@ func (m *model) areaKey(action kit.ActionID) {
 		m.openBudget()
 	case actHosts:
 		m.setArea(areaHosts)
+	case actService:
+		m.openService()
 	default:
 		m.testAction(action)
 	}

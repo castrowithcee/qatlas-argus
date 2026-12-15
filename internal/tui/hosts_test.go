@@ -12,6 +12,7 @@ import (
 	"github.com/castrowithcee/qatlas-argus/internal/core"
 	"github.com/castrowithcee/qatlas-argus/internal/core/results"
 	"github.com/castrowithcee/qatlas-argus/internal/core/runs"
+	"github.com/castrowithcee/qatlas-argus/internal/daemon"
 	"github.com/castrowithcee/qatlas-kit/uiprefs"
 )
 
@@ -97,6 +98,7 @@ func withHosts(t *testing.T, m *model) *fakeHost {
 		return hostStatus{checked: true, reachable: true, version: "9.9.9", running: 1, waiting: 1}
 	}
 	m.connect = func(core.Host) testSource { return fake }
+	m.hosts.service.ops = &fakeService{status: daemon.Status{Installed: true, Running: true, PID: 4242, Version: "9.9.9", Linger: true}}
 	m.reloadHosts()
 	return fake
 }
@@ -288,7 +290,7 @@ func TestGoldenHosts(t *testing.T) {
 			t.Fatal(err)
 		}
 		withHosts(t, m)
-		press(m, "H")
+		act(m, "H")
 		settle(m, m.probeHosts())
 		checkGolden(t, "hosts."+lang.code+".golden", m)
 		press(m, "down")

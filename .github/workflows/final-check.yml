@@ -57,6 +57,13 @@ jobs:
       - name: Unit tests
         if: matrix.part == 'unit'
         run: just test
+      # The section service sets up a systemd service of this user; only Linux has one.
+      - name: User manager
+        if: matrix.part == 'scenario' && runner.os == 'Linux'
+        run: |
+          sudo loginctl enable-linger "$(id -un)"
+          for _ in $(seq 30); do [ -S "/run/user/$(id -u)/systemd/private" ] && exit 0; sleep 1; done
+          echo "no user manager" >&2; exit 1
       - name: Scenario
         if: matrix.part == 'scenario'
         run: just test-e2e

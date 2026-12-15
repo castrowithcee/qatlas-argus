@@ -1,0 +1,24 @@
+qargus                                         Thema: terminal  Sprache: deutsch
+>  Projekte   Tests   Code  [Hosts]                                             
+────────────────────────────────────────────────────────────────────────────────
+  NAME     ADRESSE  ZUSTAND         VERSION  LAUFEND  WARTEND                   
+  ───────────────────────────────────────────────────────────                   
+> › Lokal           dieser Rechner                 0        0                   
+        ╔═ Dienst dieses Rechners ═════════════════════════════════════╗        
+        ║ ⚠ Dienst:   eingerichtet, läuft, Prozess 4242, Version       ║        
+        ║   9.9.9, Tests: 2                                            ║        
+        ║                                                              ║        
+        ║ Einrichten übernimmt den Suchpfad dieses Terminals und       ║        
+        ║ startet nichts.                                              ║        
+        ║                                                              ║        
+        ║ [ Neu starten ]  [ Stoppen ]  [ Einrichten ]  [ Entfernen ]  ║        
+        ║ [ enter Abbrechen ]                                          ║        
+        ║ G Neu s…  x Stoppen  n Einric…  d Entfer…  esc/enter Abbrec… ║        
+        ╚══════════════════════════════════════════════════════════════╝        
+                                                                                
+                                                                                
+                                                                                
+Dienst:   eingerichtet, läuft, Prozess 4242, Version 9.9.9, Tests: 2            
+Linger:   aus, läuft nur während einer Anmeldung. Dauerhaft mit:                
+          loginctl enable-linger                                                
+? Hilfe  q Beenden  enter Host verwenden  n Host eintragen  D Dienst            

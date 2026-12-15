@@ -404,6 +404,9 @@ func (h *Handle) watch() {
 	if h.timer != nil {
 		h.timer.Stop()
 	}
+	if !h.cmd.ProcessState.Success() && inService() {
+		h.awaitCancel()
+	}
 	h.mu.Lock()
 	h.exited = true
 	cancelled, timedOut := h.cancelling, h.timedOut

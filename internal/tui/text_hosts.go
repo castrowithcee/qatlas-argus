@@ -43,6 +43,7 @@ const (
 func hostsTexts(lang i18n.Lang) map[kit.TextID]string {
 	texts := hostListTexts(lang)
 	maps.Copy(texts, hostDialogTexts(lang))
+	maps.Copy(texts, serviceTexts(lang))
 	return texts
 }
 

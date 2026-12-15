@@ -35,6 +35,8 @@ const (
 	hostRemoveDialog
 	hostStartDialog
 	hostCancelDialog
+	serviceDialog
+	serviceCancelDialog
 )
 
 type hostsTickMsg struct{}
@@ -64,6 +66,7 @@ type hostsView struct {
 	status  map[string]hostStatus
 	local   hostStatus
 	probing bool
+	service serviceView
 }
 
 func newHostsList(m *model) (*kit.List, error) {
@@ -198,7 +201,11 @@ func (m *model) hostsMsg(msg tea.Msg) tea.Cmd {
 	switch msg := msg.(type) {
 	case hostsTickMsg:
 		m.reloadHosts()
-		return tea.Batch(hostsTick(), m.probeHosts())
+		cmds := []tea.Cmd{hostsTick(), m.probeHosts()}
+		if m.area == areaHosts {
+			cmds = append(cmds, m.readService())
+		}
+		return tea.Batch(cmds...)
 	case hostsProbedMsg:
 		v.probing = false
 		for i, h := range msg.hosts {
@@ -279,6 +286,8 @@ func (m *model) hostsWorkspace(room kit.Rect) string {
 		if st := v.status[h.Name]; st.err != "" {
 			detail += "\n" + m.text.Lookup(textHostProblem, st.err)
 		}
+	} else {
+		detail = strings.Join(m.serviceLines(), "\n")
 	}
 	return rows + "\n\n" + escapeLines(strings.Split(detail, "\n"))
 }

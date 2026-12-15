@@ -1,7 +1,8 @@
 #!/bin/sh
 # Scenario: runs the built qargus against the example projects in e2e/projects, in sections.
 # Usage: e2e/run.sh [section...]   named sections plus the ones they need; none named runs every section.
-# Runs with an isolated home and needs no network, ports or privileges. Intended to run in CI via `just test-e2e`.
+# Runs with an isolated home and needs no network, ports or privileges. Only the section service uses the real home,
+# and only in CI. Intended to run there via `just test-e2e`.
 set -eu
 
 here=$(cd "$(dirname "$0")" && pwd)
@@ -24,7 +25,7 @@ expect_fail() {
 selected=$(sections_select "$@") || exit 1
 
 work=$(mktemp -d "${TMPDIR:-/tmp}/qargus-e2e.XXXXXX")
-trap 'host_stop; watch_stop; rm -rf "$work"' EXIT INT TERM
+trap 'host_stop; watch_stop; service_cleanup; rm -rf "$work"' EXIT INT TERM
 # The Windows program needs a path it understands.
 case $(uname -s) in MINGW* | MSYS* | CYGWIN*) work=$(cygpath -m "$work") ;; esac
 
@@ -35,6 +36,7 @@ qargus=$work/bin/qargus$(go env GOEXE)
 # Isolated home: nothing of the real one is read or written. Set after the build, which needs the real Go caches;
 # sections that build again keep using them, so they neither download modules nor fill the isolated home.
 export GOMODCACHE=$(go env GOMODCACHE) GOCACHE=$(go env GOCACHE)
+real_home=$HOME
 home=$work/home
 mkdir -p "$home"
 export HOME=$home USERPROFILE=$home APPDATA=$home/appdata LOCALAPPDATA=$home/localappdata \

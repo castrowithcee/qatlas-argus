@@ -50,6 +50,8 @@ const (
 	actFreeze      kit.ActionID = "check.freeze"
 	actLower       kit.ActionID = "check.lower"
 	actHosts       kit.ActionID = "hosts"
+	actService     kit.ActionID = "service"
+	actRestart     kit.ActionID = "service.restart"
 )
 
 // keyTable is the key table of the program; the digits of actArea follow the number of areas.
@@ -101,6 +103,8 @@ func keyTable(areas int) []kit.Action {
 		act(actFreeze, kit.LevelLetter, textKeyFreeze, "z"),
 		act(actLower, kit.LevelLetter, textKeyLower, "u"),
 		act(actHosts, kit.LevelLetter, textKeyHosts, "H"),
+		act(actService, kit.LevelLetter, textKeyService, "D"),
+		act(actRestart, kit.LevelLetter, textKeyRestart, "G"),
 		act(actOutline, kit.LevelHelp, kit.TextHelpOutline, "o"),
 	)
 }
