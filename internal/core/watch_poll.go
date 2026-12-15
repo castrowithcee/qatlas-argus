@@ -130,7 +130,8 @@ func (s *Store) seed(ctx context.Context, p Project, matched map[string]string) 
 //
 // A ref is noted before start is called, so a crash between the two skips one run and never starts one twice.
 // A start that fails with ErrInvalid keeps the note, since the same commit would fail again. Any other failure,
-// such as a fetch that broke off, takes the note back so that the next query tries again.
+// such as a fetch that broke off, and any failure after ctx ended take the note back so that the next query
+// tries again.
 func (s *Store) PollRemote(ctx context.Context, name string, start func(ref, commit string) error) error {
 	p, err := s.FindProject(ctx, name)
 	if err != nil || !p.Watch.On() {
@@ -199,8 +200,9 @@ func (s *Store) startChanged(ctx context.Context, p Project, changed []string, m
 		started[id] = true
 		if serr := start(ref, id); serr != nil {
 			failures = append(failures, fmt.Sprintf("cannot start a run for %s: %v", ref, serr))
-			if !errors.Is(serr, ErrInvalid) {
-				if err := s.noteRef(ctx, p, ref, seen[ref]); err != nil {
+			// A git that the end of ctx killed can look like an invalid request.
+			if ctx.Err() != nil || !errors.Is(serr, ErrInvalid) {
+				if err := s.noteRef(context.WithoutCancel(ctx), p, ref, seen[ref]); err != nil {
 					return nil, err
 				}
 			}
