@@ -2,8 +2,11 @@ package core
 
 import (
 	"context"
+	"encoding/json"
+	"errors"
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -16,29 +19,57 @@ const MinWatchInterval = 30
 // Watch is what a project has set for runs that start on their own when a branch or tag of its remote gets a
 // new commit.
 type Watch struct {
-	// Branches and Tags are globs where "*" stands for any characters; no pattern at all means off.
-	Branches, Tags []string
-	// Recipe is the recipe the automatic runs start.
-	Recipe string
+	// Rules say what runs for which branch or tag; the first one that matches counts, and none means off.
+	Rules []WatchRule
 	// Interval is the seconds between two queries of the remote.
 	Interval int
 	// Error is the message of the last failed query; empty after a successful one.
 	Error string
 }
 
-// On reports whether the project is watched.
-func (w Watch) On() bool { return len(w.Branches)+len(w.Tags) > 0 && w.Recipe != "" }
+// WatchRule starts a recipe for the new commits of the branches and tags that match one of its patterns.
+type WatchRule struct {
+	// Branches and Tags are globs where "*" stands for any characters. The only rule of a project may have no
+	// pattern: then it matches nothing and only keeps its recipe.
+	Branches, Tags []string
+	Recipe         string
+}
 
-// WatchChange names the settings to change; a nil field stays as it is, an empty pattern list switches that
-// kind off.
+func (r WatchRule) patterns() int { return len(r.Branches) + len(r.Tags) }
+
+// Empty reports whether the rule says nothing at all.
+func (r WatchRule) Empty() bool { return r.patterns() == 0 && r.Recipe == "" }
+
+// On reports whether the project is watched.
+func (w Watch) On() bool {
+	return slices.ContainsFunc(w.Rules, func(r WatchRule) bool { return r.patterns() > 0 && r.Recipe != "" })
+}
+
+// Single is the rule of a project with at most one, which the changes Branches, Tags and Recipe are about; ok is
+// false for a project with several.
+func (w Watch) Single() (r WatchRule, ok bool) {
+	if len(w.Rules) == 1 {
+		r = w.Rules[0]
+	}
+	return r, len(w.Rules) <= 1
+}
+
+// WatchChange names the settings to change; a nil field stays as it is. Rules replaces all rules. Branches, Tags
+// and Recipe change the rule of a project that has at most one, where an empty pattern list switches that kind
+// off; they do not go together with Rules.
 type WatchChange struct {
+	Rules                  *[]WatchRule
 	Branches, Tags, Recipe *string
 	Interval               *int
 }
 
-// ErrWatchRecipe is wrapped by the refusal of patterns without a recipe. Its text names the option of the command
-// line; another surface words it anew.
-var ErrWatchRecipe = fmt.Errorf("%w: watching needs a recipe (--watch-recipe)", ErrInvalid)
+// The refusals of a rule that lacks a part, and of a change of the one rule where there are several. Their texts
+// name the options of the command line; another surface words them anew.
+var (
+	ErrWatchRecipe  = fmt.Errorf("%w: watching needs a recipe (--watch-recipe, or recipe= in --watch-rule)", ErrInvalid)
+	ErrWatchPattern = fmt.Errorf("%w: each of several rules needs a pattern (branches= or tags= in --watch-rule)", ErrInvalid)
+	ErrWatchSeveral = fmt.Errorf("%w: the project has several rules for automatic runs; give all of them with --watch-rule", ErrInvalid)
+)
 
 var watchRecipe = regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9_.-]*$`)
 
@@ -74,40 +105,125 @@ func checkWatchRecipe(name string) error {
 	return nil
 }
 
-// apply returns the settings with the change made and whether the change touched the patterns.
-func (w Watch) apply(c WatchChange) (Watch, bool, error) {
-	reseed := false
+// rules returns the rules with the change made, before they are checked, and whether the refs have to be noted
+// again: when the change names a pattern, or with Rules when the patterns as a whole are others than before.
+func (w Watch) rules(c WatchChange) ([]WatchRule, bool, error) {
+	one := c.Branches != nil || c.Tags != nil || c.Recipe != nil
+	switch {
+	case c.Rules != nil && one:
+		return nil, false, fmt.Errorf("%w: --watch-rule does not go together with --watch-branches, --watch-tags and --watch-recipe", ErrInvalid)
+	case c.Rules != nil:
+		return *c.Rules, !slices.Equal(patternSet(w.Rules), patternSet(*c.Rules)), nil
+	case !one:
+		return w.Rules, false, nil
+	}
+	r, ok := w.Single()
+	if !ok {
+		return nil, false, ErrWatchSeveral
+	}
 	if c.Branches != nil {
-		reseed = true
-		w.Branches = SplitPatterns(*c.Branches)
+		r.Branches = SplitPatterns(*c.Branches)
 	}
 	if c.Tags != nil {
-		reseed = true
-		w.Tags = SplitPatterns(*c.Tags)
+		r.Tags = SplitPatterns(*c.Tags)
 	}
 	if c.Recipe != nil {
-		if w.Recipe = strings.TrimSpace(*c.Recipe); w.Recipe != "" {
-			if err := checkWatchRecipe(w.Recipe); err != nil {
-				return w, false, refuse(SettingWatchRecipe, err)
-			}
+		r.Recipe = strings.TrimSpace(*c.Recipe)
+	}
+	if r.Empty() {
+		return nil, true, nil
+	}
+	return []WatchRule{r}, c.Branches != nil || c.Tags != nil, nil
+}
+
+// patternSet is every pattern of the rules once, whatever their order.
+func patternSet(rules []WatchRule) []string {
+	var out []string
+	for _, r := range rules {
+		for _, b := range r.Branches {
+			out = append(out, "branch "+b)
+		}
+		for _, t := range r.Tags {
+			out = append(out, "tag "+t)
 		}
 	}
+	slices.Sort(out)
+	return slices.Compact(out)
+}
+
+// check refuses a rule that cannot work; several says that the project has more than this one.
+func (r WatchRule) check(several bool) error {
+	if r.Recipe != "" {
+		if err := checkWatchRecipe(r.Recipe); err != nil {
+			return refuse(SettingWatchRecipe, err)
+		}
+	}
+	if err := checkPatterns("branch", r.Branches); err != nil {
+		return refuse(SettingWatchBranches, err)
+	}
+	if err := checkPatterns("tag", r.Tags); err != nil {
+		return refuse(SettingWatchTags, err)
+	}
+	if r.Recipe == "" {
+		return refuse(SettingWatchRecipe, ErrWatchRecipe)
+	}
+	if several && r.patterns() == 0 {
+		return refuse(SettingWatchBranches, ErrWatchPattern)
+	}
+	return nil
+}
+
+// apply returns the settings with the change made and whether the refs have to be noted again.
+func (w Watch) apply(c WatchChange) (Watch, bool, error) {
+	rules, reseed, err := w.rules(c)
+	if err != nil {
+		return w, false, err
+	}
+	for i, r := range rules {
+		if err := r.check(len(rules) > 1); err != nil {
+			var refused *SettingError
+			if errors.As(err, &refused) {
+				refused.Rule = i
+			}
+			return w, false, err
+		}
+	}
+	w.Rules = rules
 	if c.Interval != nil {
 		if *c.Interval < MinWatchInterval {
 			return w, false, refuse(SettingWatchInterval, fmt.Errorf("%w: the interval must be at least %d seconds", ErrInvalid, MinWatchInterval))
 		}
 		w.Interval = *c.Interval
 	}
-	if err := checkPatterns("branch", w.Branches); err != nil {
-		return w, false, refuse(SettingWatchBranches, err)
-	}
-	if err := checkPatterns("tag", w.Tags); err != nil {
-		return w, false, refuse(SettingWatchTags, err)
-	}
-	if len(w.Branches)+len(w.Tags) > 0 && w.Recipe == "" {
-		return w, false, refuse(SettingWatchRecipe, ErrWatchRecipe)
-	}
 	return w, reseed, nil
+}
+
+// storedRule is a rule as the database keeps it.
+type storedRule struct {
+	Branches string `json:"branches"`
+	Tags     string `json:"tags"`
+	Recipe   string `json:"recipe"`
+}
+
+func encodeRules(rules []WatchRule) (string, error) {
+	stored := make([]storedRule, len(rules))
+	for i, r := range rules {
+		stored[i] = storedRule{strings.Join(r.Branches, ","), strings.Join(r.Tags, ","), r.Recipe}
+	}
+	b, err := json.Marshal(stored)
+	return string(b), err
+}
+
+func decodeRules(text string) ([]WatchRule, error) {
+	var stored []storedRule
+	if err := json.Unmarshal([]byte(text), &stored); err != nil {
+		return nil, fmt.Errorf("the stored rules for automatic runs: %w", err)
+	}
+	var rules []WatchRule
+	for _, r := range stored {
+		rules = append(rules, WatchRule{SplitPatterns(r.Branches), SplitPatterns(r.Tags), r.Recipe})
+	}
+	return rules, nil
 }
 
 // SetWatch changes the settings for automatic runs. Changing the patterns makes the next query note the refs
@@ -121,10 +237,14 @@ func (p *Project) setWatch(ctx context.Context, tx Tx, c WatchChange) error {
 	if err != nil {
 		return err
 	}
-	if _, err = tx.ExecContext(ctx, `UPDATE projects SET watch_branches = ?, watch_tags = ?, watch_recipe = ?,
+	rules, err := encodeRules(w.Rules)
+	if err != nil {
+		return err
+	}
+	if _, err = tx.ExecContext(ctx, `UPDATE projects SET watch_rules = ?,
 		watch_interval = ?, watch_error = CASE WHEN ? THEN '' ELSE watch_error END,
 		watch_seeded = CASE WHEN ? THEN 0 ELSE watch_seeded END WHERE id = ?`,
-		strings.Join(w.Branches, ","), strings.Join(w.Tags, ","), w.Recipe, w.Interval, reseed, reseed, p.ID); err != nil {
+		rules, w.Interval, reseed, reseed, p.ID); err != nil {
 		return err
 	}
 	if reseed {
@@ -137,11 +257,19 @@ func (p *Project) setWatch(ctx context.Context, tx Tx, c WatchChange) error {
 	return nil
 }
 
-// WatchesRef reports whether the full ref name ("refs/heads/..." or "refs/tags/...") matches a pattern.
-func (w Watch) WatchesRef(ref string) bool {
-	list, short := w.Branches, strings.TrimPrefix(ref, "refs/heads/")
+// RuleFor is the first rule with a pattern that matches the full ref name ("refs/heads/..." or "refs/tags/...").
+func (w Watch) RuleFor(ref string) (WatchRule, bool) {
+	i := slices.IndexFunc(w.Rules, func(r WatchRule) bool { return r.matches(ref) })
+	if i < 0 {
+		return WatchRule{}, false
+	}
+	return w.Rules[i], true
+}
+
+func (r WatchRule) matches(ref string) bool {
+	list, short := r.Branches, strings.TrimPrefix(ref, "refs/heads/")
 	if strings.HasPrefix(ref, "refs/tags/") {
-		list, short = w.Tags, strings.TrimPrefix(ref, "refs/tags/")
+		list, short = r.Tags, strings.TrimPrefix(ref, "refs/tags/")
 	} else if short == ref {
 		return false
 	}

@@ -2,6 +2,7 @@ package cli
 
 import (
 	"context"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -77,5 +78,45 @@ func TestStatusAndHistoryShowOriginAndWatchError(t *testing.T) {
 	}
 	if code, out, _ := run(t, "--output", "json", "test", "history"); code != 0 || strings.Contains(out, "origin") {
 		t.Fatalf("history without poll runs: %q", out)
+	}
+}
+
+func TestProjectWatchRules(t *testing.T) {
+	dir := setup(t)
+	run(t, "project", "add", dir)
+	set := []string{"--output", "json", "project", "set", "shop", "--watch-rule", "branches=task/*,fix/* recipe=fast",
+		"--watch-rule", "recipe=full tags=v* branches=main"}
+	want := []any{map[string]any{"branches": []any{"task/*", "fix/*"}, "recipe": "fast"},
+		map[string]any{"branches": []any{"main"}, "tags": []any{"v*"}, "recipe": "full"}}
+	code, out, errOut := run(t, set...)
+	if code != 0 || !reflect.DeepEqual(decodeRun(t, out)["watch_rules"], want) {
+		t.Fatalf("set: code %d, out %q, err %q", code, out, errOut)
+	}
+	_, out, _ = run(t, "--output", "json", "project", "show", "shop")
+	if r := decodeRun(t, out); !reflect.DeepEqual(r["watch_rules"], want) || r["watch_recipe"] != nil {
+		t.Fatalf("show: %q", out)
+	}
+	if _, out, _ = run(t, "--output", "compact", "project", "show", "shop"); !strings.Contains(out,
+		"watch_rule=branches\\=task/*,fix/* recipe\\=fast\nwatch_rule=branches\\=main tags\\=v* recipe\\=full\n") {
+		t.Fatalf("show in lines: %q", out)
+	}
+	if _, out, _ = run(t, "project", "list"); !strings.Contains(out, "branch:task/*,branch:fix/* -> fast; branch:main,tag:v* -> full every 60s") {
+		t.Fatalf("list: %q", out)
+	}
+	for _, args := range [][]string{{"--watch-recipe", "all"}, {"--watch-rule", "branches=main"}, {"--watch-rule", "main fast"},
+		{"--watch-rule", "branch=main recipe=all"}, {"--watch-rule", "branches=a, b recipe=all"}, {"--watch-rule", "recipe=a recipe=b"},
+		{"--watch-rule", "branches=main recipe=all", "--watch-tags", "v*"}, {"--watch-rule", "branches=main recipe=all", "--watch-rule", ""}} {
+		if code, _, errOut := run(t, append([]string{"project", "set", "shop"}, args...)...); code != 2 || !strings.Contains(errOut, "rule") {
+			t.Errorf("%v: code %d, err %q", args, code, errOut)
+		}
+	}
+	if code, _, errOut := run(t, "project", "set", "shop", "--watch-interval", "90"); code != 0 {
+		t.Fatalf("the interval of a project with several rules: %q", errOut)
+	}
+	if code, _, errOut := run(t, "project", "set", "shop", "--watch-rule", ""); code != 0 {
+		t.Fatalf("no rules: %q", errOut)
+	}
+	if _, out, _ = run(t, "--output", "json", "project", "show", "shop"); decodeRun(t, out)["watch_rules"] != nil {
+		t.Fatalf("show without rules: %q", out)
 	}
 }

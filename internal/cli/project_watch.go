@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"fmt"
 	"strconv"
 	"strings"
 
@@ -13,6 +14,7 @@ import (
 
 // watchFlags are the options of `project set` for runs that start on their own.
 type watchFlags struct {
+	rules                  []string
 	branches, tags, recipe string
 	interval               int
 }
@@ -24,6 +26,14 @@ const watchHelp = "--watch-branches and --watch-tags set the branches and tags o
 	"pattern list (--watch-branches \"\") switches that kind off. Changing a pattern notes the refs that exist then\n" +
 	"without a run; only commits that come later start runs. The runs show origin poll. A failed query shows as the\n" +
 	"message of the project in `project show` and `test status`.\n\n" +
+	"--watch-rule starts different recipes for different branches or tags. Give it once per rule, in the order that\n" +
+	"counts: for a branch or tag that matches several rules only the first one starts its recipe. A rule has the\n" +
+	"parts branches=, tags= and recipe=, separated by spaces:\n\n" +
+	"  --watch-rule 'branches=task/* recipe=test-fast' --watch-rule 'branches=main tags=v* recipe=test'\n\n" +
+	"The given rules replace all rules of the project, and an empty one (--watch-rule \"\") removes them all. Another\n" +
+	"order or recipe alone does not note the refs again. --watch-branches, --watch-tags and --watch-recipe set the\n" +
+	"rule of a project that has at most one and do not go together with --watch-rule; `project show` has their\n" +
+	"values only for such a project, and watch_rules, or one line watch_rule for each rule, for every project.\n\n" +
 	"The service never asks for a password or a passphrase and does not use your SSH agent, as the agent would give the\n" +
 	"tests it starts access to all your keys. A remote over SSH needs a key without a passphrase that ssh finds on its\n" +
 	"own, best a deploy key that can only read this repository, named in ~/.ssh/config or with its full path in\n" +
@@ -33,47 +43,112 @@ const watchHelp = "--watch-branches and --watch-tags set the branches and tags o
 	"  git config url.<address>.insteadOf <address>"
 
 func (f *watchFlags) register(cmd *cobra.Command) {
+	cmd.Flags().StringArrayVar(&f.rules, "watch-rule", nil, "a rule for automatic runs, repeated in the order that counts, as 'branches=main tags=v* recipe=test' (empty removes all)")
 	cmd.Flags().StringVar(&f.branches, "watch-branches", "", "branches whose new commits are tested, comma-separated patterns (empty switches off)")
 	cmd.Flags().StringVar(&f.tags, "watch-tags", "", "tags whose new commits are tested, comma-separated patterns (empty switches off)")
 	cmd.Flags().StringVar(&f.recipe, "watch-recipe", "", "recipe the automatic runs start")
 	cmd.Flags().IntVar(&f.interval, "watch-interval", core.DefaultWatchInterval, "seconds between two queries of the remote (at least 30)")
 }
 
-// given reports whether any option was given.
-func (f *watchFlags) given(c *cobra.Command) bool {
-	_, given := f.change(c)
-	return given
-}
-
 // change is the change the options name, and whether any option was given.
-func (f *watchFlags) change(c *cobra.Command) (core.WatchChange, bool) {
+func (f *watchFlags) change(c *cobra.Command) (core.WatchChange, bool, error) {
 	var w core.WatchChange
 	given := false
-	for name, set := range map[string]func(){
-		"watch-branches": func() { w.Branches = &f.branches },
-		"watch-tags":     func() { w.Tags = &f.tags },
-		"watch-recipe":   func() { w.Recipe = &f.recipe },
-		"watch-interval": func() { w.Interval = &f.interval },
+	for name, set := range map[string]func() error{
+		"watch-rule": func() error {
+			rules, err := parseRules(f.rules)
+			w.Rules = &rules
+			return err
+		},
+		"watch-branches": func() error { w.Branches = &f.branches; return nil },
+		"watch-tags":     func() error { w.Tags = &f.tags; return nil },
+		"watch-recipe":   func() error { w.Recipe = &f.recipe; return nil },
+		"watch-interval": func() error { w.Interval = &f.interval; return nil },
 	} {
 		if c.Flags().Changed(name) {
-			set()
 			given = true
+			if err := set(); err != nil {
+				return w, true, err
+			}
 		}
 	}
-	return w, given
+	return w, given, nil
 }
 
-// fields are the settings the change named, as stored.
-func watchFields(c core.WatchChange, p core.Project) []output.Field {
+// parseRules reads the values of --watch-rule; a single empty one means no rules.
+func parseRules(texts []string) ([]core.WatchRule, error) {
+	if len(texts) == 1 && strings.TrimSpace(texts[0]) == "" {
+		return nil, nil
+	}
+	rules := make([]core.WatchRule, len(texts))
+	for i, text := range texts {
+		seen := map[string]bool{}
+		for _, part := range strings.Fields(text) {
+			key, value, ok := strings.Cut(part, "=")
+			switch {
+			case !ok || seen[key]:
+				return nil, badRule(text)
+			case key == "branches":
+				rules[i].Branches = core.SplitPatterns(value)
+			case key == "tags":
+				rules[i].Tags = core.SplitPatterns(value)
+			case key == "recipe":
+				rules[i].Recipe = value
+			default:
+				return nil, badRule(text)
+			}
+			seen[key] = true
+		}
+	}
+	return rules, nil
+}
+
+func badRule(text string) error {
+	return fmt.Errorf("%w: %q is not a rule: give each of branches=, tags= and recipe= at most once, separated by spaces, and patterns separated by commas only",
+		core.ErrInvalid, text)
+}
+
+// ruleText is a rule as --watch-rule takes it.
+func ruleText(r core.WatchRule) string {
+	var parts []string
+	if len(r.Branches) > 0 {
+		parts = append(parts, "branches="+strings.Join(r.Branches, ","))
+	}
+	if len(r.Tags) > 0 {
+		parts = append(parts, "tags="+strings.Join(r.Tags, ","))
+	}
+	return strings.Join(append(parts, "recipe="+r.Recipe), " ")
+}
+
+// ruleFields are the rules in their order: a list where the format can nest, else one field per rule.
+func ruleFields(rules []core.WatchRule, f output.Format) []output.Field {
+	var list []any
+	var lines []output.Field
+	for _, r := range rules {
+		list = append(list, map[string]any{"branches": r.Branches, "tags": r.Tags, "recipe": r.Recipe})
+		lines = append(lines, output.Field{Name: "watch_rule", Value: ruleText(r)})
+	}
+	if f == output.FormatJSON || f == output.FormatTOON {
+		return []output.Field{{Name: "watch_rules", Value: list}}
+	}
+	return lines
+}
+
+// watchFields are the settings the change named, as stored.
+func watchFields(c core.WatchChange, p core.Project, format output.Format) []output.Field {
 	var f []output.Field
+	r, _ := p.Watch.Single()
+	if c.Rules != nil {
+		f = ruleFields(p.Watch.Rules, format)
+	}
 	if c.Branches != nil {
-		f = append(f, output.Field{Name: "watch_branches", Value: strings.Join(p.Watch.Branches, ",")})
+		f = append(f, output.Field{Name: "watch_branches", Value: strings.Join(r.Branches, ",")})
 	}
 	if c.Tags != nil {
-		f = append(f, output.Field{Name: "watch_tags", Value: strings.Join(p.Watch.Tags, ",")})
+		f = append(f, output.Field{Name: "watch_tags", Value: strings.Join(r.Tags, ",")})
 	}
 	if c.Recipe != nil {
-		f = append(f, output.Field{Name: "watch_recipe", Value: p.Watch.Recipe})
+		f = append(f, output.Field{Name: "watch_recipe", Value: r.Recipe})
 	}
 	if c.Interval != nil {
 		f = append(f, output.Field{Name: "watch_interval", Value: int64(p.Watch.Interval)})
@@ -81,28 +156,38 @@ func watchFields(c core.WatchChange, p core.Project) []output.Field {
 	return f
 }
 
-// showWatch are the settings of every project in `project show`.
-func showWatch(p core.Project) []output.Field {
-	return []output.Field{
-		{Name: "watch_branches", Value: strings.Join(p.Watch.Branches, ",")},
-		{Name: "watch_tags", Value: strings.Join(p.Watch.Tags, ",")},
-		{Name: "watch_recipe", Value: p.Watch.Recipe},
-		{Name: "watch_interval", Value: int64(p.Watch.Interval)},
-		{Name: "watch_error", Value: p.Watch.Error},
+// showWatch are the settings of every project in `project show`. Branches, tags and recipe have a field of their
+// own only where they are those of the one rule.
+func showWatch(p core.Project, format output.Format) []output.Field {
+	var f []output.Field
+	if r, ok := p.Watch.Single(); ok {
+		f = []output.Field{
+			{Name: "watch_branches", Value: strings.Join(r.Branches, ",")},
+			{Name: "watch_tags", Value: strings.Join(r.Tags, ",")},
+			{Name: "watch_recipe", Value: r.Recipe},
+		}
 	}
+	return append(append(f, ruleFields(p.Watch.Rules, format)...),
+		output.Field{Name: "watch_interval", Value: int64(p.Watch.Interval)},
+		output.Field{Name: "watch_error", Value: p.Watch.Error})
 }
 
-// watchSummary is the settings in one cell: the patterns, the recipe and the interval; empty when not watched.
+// watchSummary is the settings in one cell: the patterns and the recipe of each rule and the interval; empty when
+// not watched.
 func watchSummary(w core.Watch) string {
 	if !w.On() {
 		return ""
 	}
-	var parts []string
-	for _, b := range w.Branches {
-		parts = append(parts, "branch:"+b)
+	rules := make([]string, len(w.Rules))
+	for i, r := range w.Rules {
+		var parts []string
+		for _, b := range r.Branches {
+			parts = append(parts, "branch:"+b)
+		}
+		for _, t := range r.Tags {
+			parts = append(parts, "tag:"+t)
+		}
+		rules[i] = strings.Join(parts, ",") + " -> " + r.Recipe
 	}
-	for _, t := range w.Tags {
-		parts = append(parts, "tag:"+t)
-	}
-	return strings.Join(parts, ",") + " -> " + w.Recipe + " every " + strconv.Itoa(w.Interval) + "s"
+	return strings.Join(rules, "; ") + " every " + strconv.Itoa(w.Interval) + "s"
 }

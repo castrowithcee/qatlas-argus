@@ -16,7 +16,7 @@ func newProjectSet(program *cobracli.Program) *cobra.Command {
 	var junit, remote, statusCommand string
 	var watch watchFlags
 	cmd := &cobra.Command{
-		Use:   "set <name> [--junit <pattern>] [--remote <name>] [--status-command <program>] [--watch-branches <patterns>] [--watch-tags <patterns>] [--watch-recipe <recipe>] [--watch-interval <seconds>]",
+		Use:   "set <name> [--junit <pattern>] [--remote <name>] [--status-command <program>] [--watch-rule <rule>]... [--watch-branches <patterns>] [--watch-tags <patterns>] [--watch-recipe <recipe>] [--watch-interval <seconds>]",
 		Short: "Set the JUnit pattern, the remote, the status command or the automatic runs of a project",
 		Long: "--junit sets the pattern of the JUnit XML files a test run of the project writes, so qargus can count the\n" +
 			"tests that passed, failed or were skipped. The pattern is relative to the project directory and uses / as\n" +
@@ -28,11 +28,14 @@ func newProjectSet(program *cobracli.Program) *cobra.Command {
 			"the project. An empty name (--remote \"\") restores the default.\n\n" +
 			"--status-command sets the program qargus calls with the state of every run on a commit, for instance to\n" +
 			"report it to a code platform. Give a program name or a path without arguments; it never runs through a\n" +
-			"shell. An empty value (--status-command \"\") removes it. See `qargus help status-command`.",
+			"shell. An empty value (--status-command \"\") removes it. See `qargus help status-command`.\n\n" + watchHelp,
 		Args: cobra.ExactArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
 			ctx, name, f := c.Context(), args[0], c.Flags()
-			wc, _ := watch.change(c)
+			wc, watched, err := watch.change(c)
+			if err != nil {
+				return failure(err)
+			}
 			steps := []setStep{
 				{f.Changed("junit"), func(s *core.Store) (core.Project, error) { return s.SetJUnit(ctx, name, junit) },
 					func(p core.Project) []output.Field { return []output.Field{{Name: "junit", Value: p.JUnit}} }},
@@ -42,8 +45,8 @@ func newProjectSet(program *cobracli.Program) *cobra.Command {
 					func(p core.Project) []output.Field {
 						return []output.Field{{Name: "status_command", Value: p.StatusCommand}}
 					}},
-				{watch.given(c), func(s *core.Store) (core.Project, error) { return s.SetWatch(ctx, name, wc) },
-					func(p core.Project) []output.Field { return watchFields(wc, p) }},
+				{watched, func(s *core.Store) (core.Project, error) { return s.SetWatch(ctx, name, wc) },
+					func(p core.Project) []output.Field { return watchFields(wc, p, program.Format()) }},
 			}
 			return runSetSteps(c, program, name, steps)
 		},

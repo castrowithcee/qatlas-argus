@@ -80,7 +80,7 @@ func TestReadSplitsQueueAndKeepsOnlyOpenFailures(t *testing.T) {
 
 func TestOnlyAWatchedProjectWithAFailedQueryNeedsALook(t *testing.T) {
 	watch := func(name, recipe, msg string) core.Project {
-		return core.Project{Name: name, Watch: core.Watch{Branches: []string{"main"}, Recipe: recipe, Error: msg}}
+		return core.Project{Name: name, Watch: core.Watch{Rules: []core.WatchRule{{Branches: []string{"main"}, Recipe: recipe}}, Error: msg}}
 	}
 	q := Quick{Projects: []core.Project{watch("fine", "check", ""), watch("broken", "check", "no answer"), watch("off", "", "old")}}
 	if got := q.WatchFailed(); len(got) != 1 || got[0].Name != "broken" {

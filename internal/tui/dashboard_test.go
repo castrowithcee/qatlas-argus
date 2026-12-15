@@ -192,8 +192,11 @@ func TestAFailedQueryLeadsToItsProject(t *testing.T) {
 		m := newStartModel(t)
 		shop := addDir(t, m, "shop", nil)
 		addDir(t, m, "fine", nil)
-		if _, err := m.store.SQL().Exec(`UPDATE projects SET watch_branches = 'main', watch_recipe = 'check',
-			watch_error = CASE WHEN id = ? THEN 'no answer' ELSE '' END`, shop.ID); err != nil {
+		branches, recipe := "main", "check"
+		if _, err := m.store.SetWatch(context.Background(), "shop", core.WatchChange{Branches: &branches, Recipe: &recipe}); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := m.store.SQL().Exec(`UPDATE projects SET watch_error = 'no answer' WHERE id = ?`, shop.ID); err != nil {
 			t.Fatal(err)
 		}
 		m.setArea(areaOverview)
@@ -594,7 +597,8 @@ func TestGoldenOverview(t *testing.T) {
 		inventDash(t, m)
 		checkGolden(t, "overview."+lang.code+".golden", m)
 		blog := &m.dash.Projects[0]
-		blog.Watch = core.Watch{Branches: []string{"main"}, Recipe: "build", Error: "cannot list the refs of remote \"origin\": \x1b[2Jno answer"}
+		blog.Watch = core.Watch{Rules: []core.WatchRule{{Branches: []string{"main"}, Recipe: "build"}},
+			Error: "cannot list the refs of remote \"origin\": \x1b[2Jno answer"}
 		m.refresh()
 		checkGolden(t, "overview-watch."+lang.code+".golden", m)
 		blog.Watch = core.Watch{}
