@@ -36,7 +36,7 @@ func focusField(t *testing.T, m *model, id kit.FieldID) *kit.Form {
 	t.Helper()
 	f := m.currentForm()
 	for _, key := range []rune{tea.KeyDown, tea.KeyUp} {
-		for range 20 {
+		for range 40 {
 			if f.Focused() == id {
 				return f
 			}

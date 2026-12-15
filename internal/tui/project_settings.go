@@ -3,7 +3,7 @@ package tui
 import (
 	"context"
 	"errors"
-	"slices"
+	"reflect"
 	"strconv"
 	"strings"
 
@@ -22,7 +22,8 @@ const (
 	sectionLimits kit.SectionID = "limits"
 )
 
-// projectFields are the fields of the settings of a project but for the limits. The ID of a field is the name the
+// projectFields are the fields of the settings of a project but for the rules of the
+// automatic runs and the limits. The ID of a field is the name the
 // core gives the setting, so a refusal finds its field; std is what an empty field means, if it means a value.
 var projectFields = []struct {
 	setting     string
@@ -33,9 +34,6 @@ var projectFields = []struct {
 	{core.SettingJUnit, sectionTests, textFieldJUnit, textHintJUnit, ""},
 	{core.SettingRemote, sectionTests, textFieldRemote, textHintRemote, core.DefaultRemote},
 	{core.SettingStatusCommand, sectionTests, textFieldStatus, textHintStatus, ""},
-	{core.SettingWatchBranches, sectionWatch, textFieldBranches, textHintBranches, ""},
-	{core.SettingWatchTags, sectionWatch, textFieldTags, textHintTags, ""},
-	{core.SettingWatchRecipe, sectionWatch, textFieldWatchRecipe, textHintWatchRecipe, ""},
 	{core.SettingWatchInterval, sectionWatch, textFieldInterval, textHintInterval, strconv.Itoa(core.DefaultWatchInterval)},
 }
 
@@ -55,12 +53,6 @@ func projectText(p core.Project, setting string) string {
 		return p.Remote
 	case core.SettingStatusCommand:
 		return p.StatusCommand
-	case core.SettingWatchBranches:
-		return strings.Join(p.Watch.Branches, ",")
-	case core.SettingWatchTags:
-		return strings.Join(p.Watch.Tags, ",")
-	case core.SettingWatchRecipe:
-		return p.Watch.Recipe
 	}
 	return strconv.Itoa(p.Watch.Interval)
 }
@@ -83,6 +75,7 @@ func (m *model) projectSpec() (kit.FormSpec, error) {
 		fields = append(fields, kit.FormField{ID: kit.FieldID(id), Section: section, Kind: kit.FieldText, Label: label, Hint: hint,
 			Value: kit.FormValue{Text: value}, Status: kit.FormStatus{Text: status, Style: kit.StyleHint}})
 	}
+	fields = append(fields, m.ruleSlots(p.Watch.Rules)...)
 	for _, f := range projectFields {
 		status := ""
 		if f.std != "" {
@@ -106,19 +99,15 @@ func (m *model) projectSpec() (kit.FormSpec, error) {
 // saveProject writes what differs from the values the form opened with, all in one step or nothing. A setting
 // that was not touched is not named, as naming a pattern makes the next query note the refs again.
 func (m *model) saveProject(now map[kit.FieldID]kit.FormValue) (tea.Cmd, error) {
-	change, err := m.projectChange(now, m.form.opened)
+	change, slots, err := m.projectChange(now, m.form.opened)
 	if err != nil {
 		return nil, err
 	}
 	limits := changedLimits(now, m.form.opened)
 	ctx, id := context.Background(), m.projects.open
 	err = m.store.ChangeProject(ctx, id, change, func(tx core.Tx) error { return code.SetLimits(ctx, tx, id, limits) })
-	if errors.Is(err, core.ErrWatchRecipe) {
-		// The text of the core names an option of the command line.
-		err = &core.SettingError{Setting: core.SettingWatchRecipe, Err: errors.New(m.text.Lookup(textWatchNeedsRecipe))}
-	}
 	if err != nil {
-		return nil, err
+		return nil, m.ruleRefusal(err, slots)
 	}
 	m.reloadProjects()
 	m.message = &kit.Message{Kind: kit.MessageResult, Text: m.text.Lookup(textSettingsSaved)}
@@ -129,34 +118,32 @@ func typed(v map[kit.FieldID]kit.FormValue, setting string) string {
 	return strings.TrimSpace(v[kit.FieldID(setting)].Text)
 }
 
-// projectChange names the settings whose value differs between was and now; other blanks are no difference.
-func (m *model) projectChange(now, was map[kit.FieldID]kit.FormValue) (core.ProjectChange, error) {
+// projectChange names the settings whose value differs between was and now; other blanks are no difference. slots
+// are the places in the form of the rules it names.
+func (m *model) projectChange(now, was map[kit.FieldID]kit.FormValue) (c core.ProjectChange, slots []int, err error) {
 	changed := func(setting string) *string {
 		if v := typed(now, setting); v != typed(was, setting) {
 			return &v
 		}
 		return nil
 	}
-	patterns := func(setting string) *string {
-		if slices.Equal(core.SplitPatterns(typed(now, setting)), core.SplitPatterns(typed(was, setting))) {
-			return nil
-		}
-		return changed(setting)
+	c = core.ProjectChange{JUnit: changed(core.SettingJUnit), Remote: changed(core.SettingRemote),
+		StatusCommand: changed(core.SettingStatusCommand)}
+	rules, slots := typedRules(now)
+	if before, _ := typedRules(was); !reflect.DeepEqual(rules, before) {
+		c.Watch.Rules = &rules
 	}
-	c := core.ProjectChange{JUnit: changed(core.SettingJUnit), Remote: changed(core.SettingRemote),
-		StatusCommand: changed(core.SettingStatusCommand), Watch: core.WatchChange{Branches: patterns(core.SettingWatchBranches),
-			Tags: patterns(core.SettingWatchTags), Recipe: changed(core.SettingWatchRecipe)}}
 	if v := changed(core.SettingWatchInterval); v != nil {
 		seconds, err := core.DefaultWatchInterval, error(nil)
 		if *v != "" {
 			seconds, err = strconv.Atoi(*v)
 		}
 		if err != nil {
-			return c, &core.SettingError{Setting: core.SettingWatchInterval, Err: errors.New(m.text.Lookup(textWatchSeconds))}
+			return c, nil, &core.SettingError{Setting: core.SettingWatchInterval, Err: errors.New(m.text.Lookup(textWatchSeconds))}
 		}
 		c.Watch.Interval = &seconds
 	}
-	return c, nil
+	return c, slots, nil
 }
 
 // changedLimits are the limits whose value differs between was and now, as the core takes them. An empty field

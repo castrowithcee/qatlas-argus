@@ -19,7 +19,9 @@ const (
 // SettingError is the refusal of one setting; its text is that of Err.
 type SettingError struct {
 	Setting string
-	Err     error
+	// Rule is the index of the rule for automatic runs the setting belongs to; 0 for every other setting.
+	Rule int
+	Err  error
 }
 
 func (e *SettingError) Error() string { return e.Err.Error() }

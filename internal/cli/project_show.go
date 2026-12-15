@@ -44,14 +44,14 @@ func newProjectShow(program *cobracli.Program) *cobra.Command {
 					return err
 				}
 				f := program.Format()
-				fields := append(projectFields(p), recipeFields(p.ID, p.Recipes(c.Context()), last, failed, f)...)
+				fields := append(projectFields(p, f), recipeFields(p.ID, p.Recipes(c.Context()), last, failed, f)...)
 				return output.Encode(c.OutOrStdout(), f, output.Object{Fields: fields})
 			})
 		},
 	}
 }
 
-func projectFields(p core.Project) []output.Field {
+func projectFields(p core.Project, format output.Format) []output.Field {
 	o := p.Overview()
 	fields := []output.Field{
 		{Name: "name", Value: o.Name}, {Name: "path", Value: o.Path}, {Name: "created", Value: stamp(o.CreatedAt)},
@@ -64,7 +64,7 @@ func projectFields(p core.Project) []output.Field {
 		output.Field{Name: "junit", Value: o.JUnit},
 		output.Field{Name: "remote", Value: p.RemoteName()},
 		output.Field{Name: "status_command", Value: p.StatusCommand})
-	return append(fields, showWatch(p)...)
+	return append(fields, showWatch(p, format)...)
 }
 
 // recipeFields are the recipes with their last run and open failures: nested in one field where the format can
