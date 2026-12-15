@@ -8,6 +8,10 @@ screens: [hosts]
 
 The area Hosts lists this device ("Local") and every registered host with its state, the version of qargus and the number of running and waiting tests. A host that does not answer is shown as not reachable and does not block the interface. Open the area with {hosts}; the list is read again every few seconds.
 
+With "Local" marked, the lines below the list show the service of this device: whether it is set up and runs, its process, its version and its tests, and whether it keeps running without a login (linger).
+
+- Press {service} on "Local" to set the service up, start, stop, restart or remove it. Setting up takes over the search path of this terminal; do it again after a change. Stopping cancels the tests of the service and asks first if there are any. The service runs on Linux only.
+- While linger is off, the service ends with your last login. Run `loginctl enable-linger` yourself to keep it running, also after a restart of the machine.
 - Press {enter} on a row to choose it as the source. The area Tests then shows the running and waiting tests and the log of that host, and its head names the source. Choose "Local" to return to this device.
 - Add a host with {new}: its name and its address, which must be on this machine (loopback) or a socket. Remove the marked host with {delete}; this only forgets the entry.
 - In Tests on a host, {test.start} starts a test of a project of that host and {test.cancel} cancels the marked run.

@@ -12,6 +12,7 @@ results:
 commit:
 host:
 watch:
+service:
 '
 
 for f in "$(dirname "$0")"/sections/*.sh; do . "$f"; done

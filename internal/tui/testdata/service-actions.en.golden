@@ -1,0 +1,24 @@
+qargus                                        theme: terminal  language: english
+>  Projects   Tests   Code  [Hosts]                                             
+────────────────────────────────────────────────────────────────────────────────
+  NAME     ADDRESS  STATE        VERSION  RUNNING  WAITING                      
+  ────────────────────────────────────────────────────────                      
+> › Local           this device                 0        0                      
+        ╔═ Service of this device ═════════════════════════════════════╗        
+        ║ ⚠ Service:  set up, running, process 4242, version 9.9.9,    ║        
+        ║   tests: 2                                                   ║        
+        ║                                                              ║        
+        ║ Setting up takes over the search path of this terminal. A    ║        
+        ║ running service uses it after a restart.                     ║        
+        ║                                                              ║        
+        ║ [ Restart ]  [ Stop ]  [ Set up ]  [ Remove ]                ║        
+        ║ [ enter Cancel ]                                             ║        
+        ║ G Restart  x Stop  n Set up  d Remove  esc/enter Cancel      ║        
+        ╚══════════════════════════════════════════════════════════════╝        
+                                                                                
+                                                                                
+                                                                                
+Service:  set up, running, process 4242, version 9.9.9, tests: 2                
+Linger:   off, runs only while you are logged in. To keep it running:           
+          loginctl enable-linger                                                
+t switch theme  ? help  q quit  enter use host  n add host  D service           

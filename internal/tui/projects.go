@@ -199,6 +199,9 @@ func (m *model) openDialog(spec kit.DialogSpec, removing string) {
 func (m *model) dialogKey(msg tea.KeyPressMsg) tea.Cmd {
 	pv := m.projects
 	answer, _ := pv.dialog.Update(msg)
+	if pv.hostDialog == serviceDialog || pv.hostDialog == serviceCancelDialog {
+		return m.serviceAnswer(answer)
+	}
 	if pv.hostDialog != noHostDialog {
 		return m.hostDialogAnswer(answer)
 	}

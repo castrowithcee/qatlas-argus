@@ -1,0 +1,24 @@
+qargus                                         Thema: terminal  Sprache: deutsch
+>  Projekte   Tests   Code  [Hosts]                                             
+────────────────────────────────────────────────────────────────────────────────
+  NAME     ADRESSE  ZUSTAND         VERSION  LAUFEND  WARTEND                   
+  ───────────────────────────────────────────────────────────                   
+> › Lokal           dieser Rechner                 0        0                   
+                                                                                
+        ╔═ Dienst dieses Rechners ═════════════════════════════════════╗        
+        ║ ⚠ Das bricht laufende und wartende Tests des Dienstes ab: 2. ║        
+        ║   Fortfahren?                                                ║        
+        ║                                                              ║        
+        ║ Nur Tests des Dienstes enden. Tests aus einem Terminal       ║        
+        ║ laufen weiter.                                               ║        
+        ║                                                              ║        
+        ║ [ Stoppen ]  [ enter Weiterlaufen ]                          ║        
+        ║ y Stoppen  esc/enter Weiterlaufen                            ║        
+        ╚══════════════════════════════════════════════════════════════╝        
+                                                                                
+                                                                                
+                                                                                
+Dienst:   eingerichtet, läuft, Prozess 4242, Version 9.9.9, Tests: 2            
+Linger:   aus, läuft nur während einer Anmeldung. Dauerhaft mit:                
+          loginctl enable-linger                                                
+? Hilfe  q Beenden  enter Host verwenden  n Host eintragen  D Dienst            

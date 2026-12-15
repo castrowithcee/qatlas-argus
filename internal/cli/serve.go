@@ -12,11 +12,13 @@ import (
 	"github.com/castrowithcee/qatlas-kit/cobracli"
 	"github.com/castrowithcee/qatlas-kit/output"
 
+	"github.com/castrowithcee/qatlas-argus/internal/core"
 	"github.com/castrowithcee/qatlas-argus/internal/service"
 )
 
 func newServeCommand(*cobracli.Program) *cobra.Command {
-	return &cobra.Command{
+	var path, dataDir string
+	cmd := &cobra.Command{
 		Use:   "serve",
 		Short: "Run the local service that starts and reports test runs for clients",
 		Long: "serve runs the qargus service in the foreground until it gets SIGINT or SIGTERM. It listens only on a Unix\n" +
@@ -26,17 +28,29 @@ func newServeCommand(*cobracli.Program) *cobra.Command {
 			"that asked goes away; when it stops, it cancels them with the reason service-stopped. It also asks the\n" +
 			"remotes of the projects that watch refs (see `qargus project set --help`) in their interval and starts a\n" +
 			"run for every new commit of a watched branch or tag.\n\n" +
+			"To keep the service running without a terminal, set it up with `qargus service install` instead.\n\n" +
 			"To reach the service from another machine, forward the socket over SSH, for example\n" +
 			"  ssh -N -L /tmp/qargus.sock:/run/user/<uid>/qatlas-argus/serve.sock <user>@<host>\n" +
 			"and connect to /tmp/qargus.sock there.\n\n" +
 			"The service runs on Linux; on macOS and Windows serve ends with an error.",
 		Args: cobra.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
+			for name, value := range map[string]string{"PATH": path, core.DataDirEnv: dataDir} {
+				if value == "" {
+					continue
+				}
+				if err := os.Setenv(name, value); err != nil {
+					return err
+				}
+			}
 			ctx, stop := signal.NotifyContext(c.Context(), os.Interrupt, syscall.SIGTERM)
 			defer stop()
 			return serveFailure(service.Serve(ctx, version, c.ErrOrStderr()))
 		},
 	}
+	cmd.Flags().StringVar(&path, "path", "", "search path for the programs of the tests, in place of PATH")
+	cmd.Flags().StringVar(&dataDir, "data-dir", "", "data directory of qargus, in place of "+core.DataDirEnv)
+	return cmd
 }
 
 func serveFailure(err error) error {

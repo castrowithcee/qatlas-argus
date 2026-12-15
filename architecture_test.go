@@ -14,12 +14,12 @@ func rules() []archtest.Rule {
 		{
 			Name:  "core-knows-no-surface",
 			Files: archtest.Files{Under: []string{"internal/core"}, Tests: archtest.WithTests},
-			Check: archtest.ForbidImports("internal/cli", "internal/tui", "internal/service", "internal/client", "internal/protocol"),
+			Check: archtest.ForbidImports("internal/cli", "internal/tui", "internal/service", "internal/client", "internal/protocol", "internal/daemon"),
 			Hint:  "the core sits below the command line, the terminal interface and the service and knows none of them",
 		},
 		{
 			Name:  "service-knows-no-surface",
-			Files: archtest.Files{Under: []string{"internal/service", "internal/client", "internal/protocol"}, Tests: archtest.WithTests},
+			Files: archtest.Files{Under: []string{"internal/service", "internal/client", "internal/protocol", "internal/daemon"}, Tests: archtest.WithTests},
 			Check: archtest.ForbidImports("internal/cli", "internal/tui"),
 			Hint:  "the service, its client and its protocol depend only on the core, never on the command line or the terminal interface",
 		},
@@ -56,11 +56,13 @@ func TestRulesCatchForbiddenImports(t *testing.T) {
 		{"service imports cli", "service", "cli", "service-knows-no-surface"},
 		{"client imports tui", "client", "tui", "service-knows-no-surface"},
 		{"protocol imports cli", "protocol", "cli", "service-knows-no-surface"},
+		{"daemon imports cli", "daemon", "cli", "service-knows-no-surface"},
+		{"core imports daemon", "core", "daemon", "core-knows-no-surface"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			fsys := fstest.MapFS{"go.mod": {Data: []byte("module " + mod + "\n")}}
-			for _, p := range []string{"core", "cli", "tui", "service", "client", "protocol"} {
+			for _, p := range []string{"core", "cli", "tui", "service", "client", "protocol", "daemon"} {
 				src := "package " + p + "\n"
 				if p == c.from {
 					src += "import _ \"" + mod + "/internal/" + c.to + "\"\n"

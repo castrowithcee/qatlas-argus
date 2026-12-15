@@ -60,7 +60,8 @@ func (m *model) startOnHost(req runs.Request) tea.Cmd {
 	return tea.Batch(func() tea.Msg { <-h.Done(); return hostStartedMsg{h} }, m.sourceRefresh())
 }
 
-// hostRunMsg handles the end of a read, of an action and of a run the interface started on a host.
+// hostRunMsg handles the end of a read, of an action and of a run the interface started on a host, and what the
+// service of this device did.
 func (m *model) hostRunMsg(msg tea.Msg) tea.Cmd {
 	switch msg := msg.(type) {
 	case hostStartedMsg:
@@ -74,6 +75,8 @@ func (m *model) hostRunMsg(msg tea.Msg) tea.Cmd {
 			m.fail(msg.err)
 		}
 		return m.sourceRefresh()
+	case serviceMsg:
+		m.serviceDone(msg)
 	case sourceReadMsg:
 		if m.area == areaTests {
 			m.reloadTests()

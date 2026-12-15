@@ -18,7 +18,7 @@ qargus                                        theme: terminal  language: english
                                                                                 
                                                                                 
                                                                                 
+Service:  set up, running, process 4242, version 9.9.9                          
+Linger:   on, runs without a login too                                          
                                                                                 
-                                                                                
-                                                                                
-t switch theme  ? help  q quit  enter use host  n add host  d remove host       
+t switch theme  ? help  q quit  enter use host  n add host  D service           

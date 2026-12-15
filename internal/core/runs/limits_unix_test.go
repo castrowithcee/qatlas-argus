@@ -5,7 +5,9 @@ package runs
 import (
 	"slices"
 	"strings"
+	"syscall"
 	"testing"
+	"time"
 )
 
 func limitsOn(t *testing.T, system string, manager bool) {
@@ -47,5 +49,40 @@ func TestNoLimitsLeavesTheCommandAlone(t *testing.T) {
 	argv, notice := limitArgv([]string{"just", "check"}, Limits{})
 	if !slices.Equal(argv, []string{"just", "check"}) || notice != "" {
 		t.Fatalf("argv %q, notice %q", argv, notice)
+	}
+}
+
+func serviceUnit(t *testing.T) {
+	t.Helper()
+	old := inService
+	inService = func() bool { return true }
+	t.Cleanup(func() { inService = old })
+}
+
+func TestInTheServiceARunWithoutLimitsGetsAScope(t *testing.T) {
+	limitsOn(t, "linux", true)
+	serviceUnit(t)
+	argv, notice := limitArgv([]string{"just", "check"}, Limits{})
+	if !slices.Equal(argv, []string{"systemd-run", "--user", "--scope", "--quiet", "--", "just", "check"}) || notice != "" {
+		t.Fatalf("argv %q, notice %q", argv, notice)
+	}
+	limitsOn(t, "linux", false)
+	if argv, notice = limitArgv([]string{"just", "check"}, Limits{}); len(argv) != 2 || notice != "" {
+		t.Fatalf("argv %q, notice %q", argv, notice)
+	}
+}
+
+// systemd signals the processes of the unit, and a run among them may end before the service cancels it.
+func TestARunSignalledWithTheServiceEndsAsCancelled(t *testing.T) {
+	serviceUnit(t)
+	s := openStore(t)
+	h, pids := startChildTree(t, s, "plain")
+	if err := syscall.Kill(pids[0], syscall.SIGTERM); err != nil {
+		t.Fatal(err)
+	}
+	time.Sleep(50 * time.Millisecond)
+	h.CancelWith(ReasonServiceStopped)
+	if r, err := h.Wait(); err != nil || r.State != Cancelled || r.Reason != ReasonServiceStopped {
+		t.Fatalf("run %s, %v", show(r), err)
 	}
 }

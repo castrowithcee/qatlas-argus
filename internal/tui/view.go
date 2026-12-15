@@ -41,6 +41,18 @@ func (m *model) openHelp() {
 	m.help = h
 }
 
+// hostsHints name the keys for the marked row: a host can be removed, this device has a service.
+func (m *model) hostsHints() []kit.Hint {
+	hints := []kit.Hint{{Action: actEnter, Label: textHintUse}, {Action: actAdd, Label: textHintAddHost}}
+	if _, isHost := m.markedHost(); isHost {
+		return append(hints, kit.Hint{Action: actRemove, Label: textHintRemoveHost})
+	}
+	if m.hosts.service.ops != nil {
+		hints = append(hints, kit.Hint{Action: actService, Label: textHintService})
+	}
+	return hints
+}
+
 // footerHints name the keys of the screen; help and quit always stay.
 func (m *model) footerHints() []kit.Hint {
 	hints := []kit.Hint{
@@ -53,8 +65,7 @@ func (m *model) footerHints() []kit.Hint {
 	}
 	switch {
 	case m.area == areaHosts:
-		hints = append(hints, kit.Hint{Action: actEnter, Label: textHintUse}, kit.Hint{Action: actAdd, Label: textHintAddHost},
-			kit.Hint{Action: actRemove, Label: textHintRemoveHost})
+		hints = append(hints, m.hostsHints()...)
 	case m.area == areaTests && m.host != "":
 		hints = append(hints, kit.Hint{Action: actStart, Label: textKeyStart}, kit.Hint{Action: actCancel, Label: textKeyCancel})
 	case m.area == areaTests:
