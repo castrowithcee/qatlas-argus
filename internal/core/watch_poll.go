@@ -18,12 +18,13 @@ const maxWatchError = 300
 // hexadecimal commit ID, or whose ref name has a control character or starts with "-" after its prefix, is
 // dropped.
 func (s *Store) remoteRefs(ctx context.Context, p Project) (map[string]string, error) {
-	if s.RemoteURL(ctx, p) == "" {
+	raw := rawRemoteURL(ctx, p)
+	if raw == "" {
 		return nil, fmt.Errorf("the project has no remote %q", p.RemoteName())
 	}
-	out, err := Git(ctx, p.Path, "ls-remote", "--", p.RemoteName(), "refs/heads/*", "refs/tags/*")
+	out, err := gitRemote(ctx, p.Path, p.Path, "ls-remote", "--", p.RemoteName(), "refs/heads/*", "refs/tags/*")
 	if err != nil {
-		return nil, fmt.Errorf("cannot list the refs of remote %q: %s", p.RemoteName(), gitReason(err))
+		return nil, fmt.Errorf("cannot list the refs of remote %q: %s", p.RemoteName(), remoteReason(ctx, p, p.RemoteName(), raw, err))
 	}
 	refs, peeled := map[string]string{}, map[string]string{}
 	for _, line := range strings.Split(out, "\n") {

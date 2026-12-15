@@ -39,6 +39,8 @@ func newServiceCommand(program *cobracli.Program) *cobra.Command {
 		serviceCommand(program, "install", "Set up the service so that systemd starts it at login",
 			"Set up the service. It takes over PATH of this terminal, so it finds the same programs, and the data directory\n"+
 				"if QARGUS_DATA_DIR is set; run the command again after a change of either. It does not start the service.\n"+
+				"The service does not use your SSH agent: a project with a remote over SSH needs a key without a passphrase or\n"+
+				"a remote with an HTTPS address, see `qargus project set --help`.\n"+
 				"qargus has to be installed at ~/.local/bin/qargus, where its installer puts it.", (*daemon.Service).Install),
 		serviceCommand(program, "start", "Start the service",
 			"Start the service and wait until it answers. While `qargus serve` runs in a terminal, it ends with an error.",
