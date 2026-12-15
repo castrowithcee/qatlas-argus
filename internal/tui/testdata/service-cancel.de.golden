@@ -16,9 +16,9 @@
         ║ y Stoppen  esc/enter Weiterlaufen                            ║        
         ╚══════════════════════════════════════════════════════════════╝        
                                                                                 
-                                                                                
 Dienst:   eingerichtet, läuft, Prozess 4242, Version 9.9.9, Tests: 2            
 Linger:   aus, läuft nur während einer Anmeldung. Dauerhaft mit:                
           loginctl enable-linger                                                
-                                                                                
+Suchpfad: /home/example/.local/bin:/home/example/go/bin:/usr/local/sbin:        
+          /usr/local/bin:/usr/sbin:/usr/bin                                     
 enter Host verwenden  n Host eintragen  ? Hilfe  k Aktionen  m Menü  q Beenden  

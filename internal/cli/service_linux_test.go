@@ -69,7 +69,7 @@ func fakeSystemd(t *testing.T, tests int) *[]string {
 func TestServiceCommandsPrintTheState(t *testing.T) {
 	fakeSystemd(t, 0)
 	code, out, errOut := run(t, "--output", "json", "service", "install")
-	if st := decodeService(t, out); code != 0 || st["installed"] != true || st["running"] != false || !strings.Contains(st["hint"].(string), "service start") {
+	if st := decodeService(t, out); code != 0 || st["installed"] != true || st["running"] != false || st["path"] != "/usr/bin" || !strings.Contains(st["hint"].(string), "service start") {
 		t.Fatalf("install: code %d, out %q, err %q", code, out, errOut)
 	}
 	code, out, errOut = run(t, "--output", "json", "service", "start")
@@ -84,7 +84,7 @@ func TestServiceGoesWithoutAQuestionWhenNoTestRuns(t *testing.T) {
 	did := fakeSystemd(t, 0)
 	run(t, "service", "install")
 	run(t, "service", "start")
-	if code, out, _ := run(t, "service", "status"); code != 0 || !strings.Contains(out, "4242") || !strings.Contains(out, daemon.LingerCommand) {
+	if code, out, _ := run(t, "service", "status"); code != 0 || !strings.Contains(out, "4242") || !strings.Contains(out, "/usr/bin") || !strings.Contains(out, daemon.LingerCommand) {
 		t.Fatalf("status: code %d, out %q", code, out)
 	}
 	for _, name := range []string{"restart", "stop", "remove"} {
@@ -92,7 +92,7 @@ func TestServiceGoesWithoutAQuestionWhenNoTestRuns(t *testing.T) {
 			t.Fatalf("%s without tests: code %d, err %q", name, code, errOut)
 		}
 	}
-	if _, out, _ := run(t, "--output", "json", "service", "status"); decodeService(t, out)["installed"] != false {
+	if _, out, _ := run(t, "--output", "json", "service", "status"); decodeService(t, out)["installed"] != false || decodeService(t, out)["path"] != "" {
 		t.Fatalf("state after the removal: %s", out)
 	}
 	if want := []string{"daemon-reload", "enable", "start", "restart", "stop", "disable", "daemon-reload"}; !slices.Equal(*did, want) {

@@ -283,17 +283,20 @@ func (m *model) hostsAction(action kit.ActionID) tea.Cmd {
 // hostsWorkspace is the list of the area over the detail of the marked host.
 func (m *model) hostsWorkspace(room kit.Rect) string {
 	v := m.hosts
-	rows := m.drawList(v.list, room, "", max(room.Height-hostDetailRows-1, 3))
-	detail := ""
+	var detail []string
 	if h, ok := m.markedHost(); ok {
-		detail = m.text.Lookup(textHostAddress, h.Address)
+		detail = []string{m.text.Lookup(textHostAddress, h.Address)}
 		if st := v.status[h.Name]; st.err != "" {
-			detail += "\n" + m.text.Lookup(textHostProblem, st.err)
+			detail = append(detail, m.text.Lookup(textHostProblem, st.err))
 		}
 	} else {
-		detail = strings.Join(m.serviceLines(), "\n")
+		detail = strings.Split(strings.Join(m.serviceLines(), "\n"), "\n")
+		// The path takes the rows that the list, its head of two rows and the blank one leave, so every host stays in sight.
+		free := max(room.Height-len(v.hosts)-4, hostDetailRows)
+		detail = append(detail, m.servicePathLines(room.Width, free-len(detail))...)
 	}
-	return rows + "\n\n" + escapeLines(strings.Split(detail, "\n"))
+	rows := m.drawList(v.list, room, "", max(room.Height-max(len(detail), hostDetailRows)-1, 3))
+	return rows + "\n\n" + escapeLines(detail)
 }
 
 func (m *model) openHostAdd() {

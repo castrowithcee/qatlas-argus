@@ -23,6 +23,8 @@ const (
 	textServiceRestarting        kit.TextID = "argus.service.restarting"
 	textServiceLingerOn          kit.TextID = "argus.service.linger.on"
 	textServiceLingerOff         kit.TextID = "argus.service.linger.off"
+	textServicePath              kit.TextID = "argus.service.path"
+	textServicePathMore          kit.TextID = "argus.service.path.more"
 	textServiceConsequence       kit.TextID = "argus.service.consequence"
 	textServiceInstall           kit.TextID = "argus.service.install"
 	textServiceStart             kit.TextID = "argus.service.start"
@@ -52,6 +54,8 @@ func serviceTexts(lang i18n.Lang) map[kit.TextID]string {
 			textServiceRestarting:        "          Nach einem Update: startet neu, sobald seine Tests fertig sind",
 			textServiceLingerOn:          "Linger:   an, läuft auch ohne Anmeldung",
 			textServiceLingerOff:         "Linger:   aus, läuft nur während einer Anmeldung. Dauerhaft mit:\n          %s",
+			textServicePath:              "Suchpfad: %s",
+			textServicePathMore:          "… ganz mit qargus service status",
 			textServiceConsequence:       "Einrichten übernimmt den Suchpfad dieses Terminals. Ein laufender Dienst nutzt ihn nach einem Neustart.",
 			textServiceInstall:           "Einrichten",
 			textServiceStart:             "Starten",
@@ -78,6 +82,8 @@ func serviceTexts(lang i18n.Lang) map[kit.TextID]string {
 		textServiceRestarting:        "          After an update: restarts as soon as its tests are done",
 		textServiceLingerOn:          "Linger:   on, runs without a login too",
 		textServiceLingerOff:         "Linger:   off, runs only while you are logged in. To keep it running:\n          %s",
+		textServicePath:              "Path:     %s",
+		textServicePathMore:          "… in full with qargus service status",
 		textServiceConsequence:       "Setting up takes over the search path of this terminal. A running service uses it after a restart.",
 		textServiceInstall:           "Set up",
 		textServiceStart:             "Start",

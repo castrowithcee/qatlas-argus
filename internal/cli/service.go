@@ -28,7 +28,9 @@ const serviceLong = "service sets up the qargus service (see `qargus serve --hel
 	"once; qargus never runs it for you.\n\n" +
 	"Every command prints the state of the service: installed, running, pid (0 unless it runs), version (of the\n" +
 	"service that answers), by_hand (that one was started with `qargus serve`, not by systemd), linger, tests (its\n" +
-	"running and waiting tests), restart_pending and hint, the next step if there is one.\n\n" +
+	"running and waiting tests), restart_pending, hint, the next step if there is one, and path, the search path the\n" +
+	"service was set up with (empty while it is not). Check path after `qargus service install`: it stays until the\n" +
+	"next one, also directories that only this terminal session has.\n\n" +
 	"After `qargus update` the service finishes its running and waiting tests, takes no new ones and then starts again\n" +
 	"with the new version; restart_pending is true until then. `qargus service restart` does not wait.\n\n" +
 	"The service runs on Linux; on macOS and Windows every command ends with an error."
@@ -37,8 +39,9 @@ func newServiceCommand(program *cobracli.Program) *cobra.Command {
 	cmd := &cobra.Command{Use: "service", Short: "Set up the service permanently, start, stop and remove it", Long: serviceLong}
 	cmd.AddCommand(
 		serviceCommand(program, "install", "Set up the service so that systemd starts it at login",
-			"Set up the service. It takes over PATH of this terminal, so it finds the same programs, and the data directory\n"+
-				"if QARGUS_DATA_DIR is set; run the command again after a change of either. It does not start the service.\n"+
+			"Set up the service. It takes over PATH of this terminal, so it finds the same programs, and prints it as path. It\n"+
+				"also takes over the data directory if QARGUS_DATA_DIR is set; run the command again after a change of either.\n"+
+				"It does not start the service.\n"+
 				"The service does not use your SSH agent: a project with a remote over SSH needs a key without a passphrase or\n"+
 				"a remote with an HTTPS address, see `qargus project set --help`.\n"+
 				"qargus has to be installed at ~/.local/bin/qargus, where its installer puts it.", (*daemon.Service).Install),
@@ -52,7 +55,7 @@ func newServiceCommand(program *cobracli.Program) *cobra.Command {
 		cancellingCommand(program, "remove", "Stop the service and remove it from systemd",
 			"Stop the service and remove its systemd unit. Projects, runs and settings stay.", (*daemon.Service).Remove),
 		serviceCommand(program, "status", "Show whether the service is set up and runs",
-			"Show the state of the service.", func(*daemon.Service, context.Context) error { return nil }),
+			"Show the state of the service, also the search path it was set up with.", func(*daemon.Service, context.Context) error { return nil }),
 	)
 	return cmd
 }
@@ -108,6 +111,7 @@ func finishService(c *cobra.Command, program *cobracli.Program, d *daemon.Servic
 		{Name: "installed", Value: st.Installed}, {Name: "running", Value: st.Running}, {Name: "pid", Value: st.PID},
 		{Name: "version", Value: st.Version}, {Name: "by_hand", Value: st.ByHand}, {Name: "linger", Value: st.Linger},
 		{Name: "tests", Value: st.Tests}, {Name: "restart_pending", Value: st.Restarting}, {Name: "hint", Value: serviceHint(st, use)},
+		{Name: "path", Value: st.Path},
 	}})
 }
 

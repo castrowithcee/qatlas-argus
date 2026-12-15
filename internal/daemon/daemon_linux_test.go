@@ -61,13 +61,15 @@ func (s *systemd) run(_ context.Context, name string, args ...string) ([]byte, e
 	return nil, nil
 }
 
+const testPath = "/opt/tools/bin:/usr/bin"
+
 // setup is a service on an invented systemd in a home of the test, where qargus is installed.
 func setup(t *testing.T) (*Service, *systemd) {
 	t.Helper()
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	t.Setenv("XDG_CONFIG_HOME", "")
-	t.Setenv("PATH", "/opt/tools/bin:/usr/bin")
+	t.Setenv("PATH", testPath)
 	t.Setenv(core.DataDirEnv, "")
 	exe := filepath.Join(home, ".local/bin/qargus")
 	if err := os.MkdirAll(filepath.Dir(exe), 0o755); err != nil {
@@ -122,22 +124,34 @@ func TestServiceFromSetUpToRemoval(t *testing.T) {
 	if u := unitText(t); !strings.Contains(u, "ExecStart=%h/.local/bin/qargus serve --path=/opt/tools/bin:/usr/bin\n") {
 		t.Fatalf("unit:\n%s", u)
 	}
-	wantStatus(t, s, Status{Installed: true})
+	wantStatus(t, s, Status{Installed: true, Path: testPath})
 	if err := s.Start(ctx); err != nil {
 		t.Fatal(err)
 	}
 	sd.lingers = true
-	wantStatus(t, s, Status{Installed: true, Running: true, PID: 4242, Version: "v9.9.9", Linger: true, Tests: 3})
+	wantStatus(t, s, Status{Installed: true, Path: testPath, Running: true, PID: 4242, Version: "v9.9.9", Linger: true, Tests: 3})
 	for _, act := range []func(context.Context) error{s.Restart, s.Stop} {
 		if err := act(ctx); err != nil {
 			t.Fatal(err)
 		}
 	}
-	wantStatus(t, s, Status{Installed: true, Linger: true})
+	wantStatus(t, s, Status{Installed: true, Path: testPath, Linger: true})
 	if err := s.Remove(ctx); err != nil {
 		t.Fatal(err)
 	}
 	wantStatus(t, s, Status{Linger: true})
+}
+
+func TestAUnitChangedByHandNamesNoPath(t *testing.T) {
+	s, _ := setup(t)
+	if err := s.Install(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	unit := filepath.Join(os.Getenv("HOME"), ".config/systemd/user/qargus.service")
+	if err := os.WriteFile(unit, []byte(strings.Replace(unitText(t), " --path="+testPath, "", 1)), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	wantStatus(t, s, Status{Installed: true})
 }
 
 func TestInstallTakesOverTheDataDirectory(t *testing.T) {
@@ -189,7 +203,7 @@ func TestStartBesideAServiceByHandIsRefused(t *testing.T) {
 		t.Fatal(err)
 	}
 	sd.answers, sd.calls = true, nil
-	wantStatus(t, s, Status{Installed: true, Version: "v9.9.9", ByHand: true})
+	wantStatus(t, s, Status{Installed: true, Path: testPath, Version: "v9.9.9", ByHand: true})
 	wantError(t, s.Start(ctx), "started by hand")
 	wantError(t, s.Restart(ctx), "started by hand")
 	if len(sd.calls) != 0 {

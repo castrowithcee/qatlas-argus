@@ -8,9 +8,9 @@ screens: [hosts]
 
 The area Hosts lists this device ("Local") and every registered host with its state, the version of qargus and the number of running and waiting tests. A host that does not answer is shown as not reachable, one that speaks another protocol as incompatible. Neither blocks the interface. The area is always there, even without a registered host; the list is read again every few seconds.
 
-With "Local" marked, the lines below the list show the service of this device: whether it is set up and runs, its process, its version and its tests, and whether it keeps running without a login (linger).
+With "Local" marked, the lines below the list show the service of this device: whether it is set up and runs, its process, its version and its tests, whether it keeps running without a login (linger), and the search path it was set up with. A path too long for the page is cut; `qargus service status` prints all of it.
 
-- Press {service} on "Local" to set the service up, start, stop, restart or remove it. Setting up takes over the search path of this terminal; do it again after a change. Stopping cancels the tests of the service and asks first if there are any. The service runs on Linux only.
+- Press {service} on "Local" to set the service up, start, stop, restart or remove it. Setting up takes over the search path of this terminal; do it again after a change. Look at the path afterwards: the service keeps it, also directories that only this terminal session has. Stopping cancels the tests of the service and asks first if there are any. The service runs on Linux only.
 - After an update of qargus the service finishes its running and waiting tests, takes no new ones and then restarts with the new version. Until then its line says so. Restart it with {service} if you do not want to wait.
 - While linger is off, the service ends with your last login. Run `loginctl enable-linger` yourself to keep it running, also after a restart of the machine.
 - Press {enter} on a row to choose it as the source. The area Tests then shows the running and waiting tests and the log of that host, and its head names the source. Choose "Local" to return to this device.

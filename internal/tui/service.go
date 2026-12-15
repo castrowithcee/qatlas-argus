@@ -190,3 +190,27 @@ func (m *model) serviceLines() []string {
 	}
 	return append(lines, linger)
 }
+
+// servicePathLines is the search path the service was set up with, over at most rows lines that break between
+// its directories.
+func (m *model) servicePathLines(width, rows int) []string {
+	path := m.hosts.service.status.Path
+	if path == "" || m.hosts.service.err != nil || rows < 1 {
+		return nil
+	}
+	indent := strings.Repeat(" ", cells(m.text.Lookup(textServicePath, "")))
+	// Wrap breaks at spaces only.
+	lines := kit.Wrap(strings.ReplaceAll(path, ":", ": "), max(width-len(indent), 1))
+	if len(lines) > rows {
+		lines = append(lines[:rows-1:rows-1], m.text.Lookup(textServicePathMore))
+	}
+	for i, l := range lines {
+		l = strings.ReplaceAll(l, ": ", ":")
+		if i == 0 {
+			lines[i] = m.text.Lookup(textServicePath, l)
+		} else {
+			lines[i] = indent + l
+		}
+	}
+	return lines
+}
