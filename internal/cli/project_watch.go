@@ -23,7 +23,14 @@ const watchHelp = "--watch-branches and --watch-tags set the branches and tags o
 	"--watch-interval sets the seconds between two queries of the remote (default 60, at least 30). An empty\n" +
 	"pattern list (--watch-branches \"\") switches that kind off. Changing a pattern notes the refs that exist then\n" +
 	"without a run; only commits that come later start runs. The runs show origin poll. A failed query shows as the\n" +
-	"message of the project in `project show` and `test status`."
+	"message of the project in `project show` and `test status`.\n\n" +
+	"The service never asks for a password or a passphrase and does not use your SSH agent, as the agent would give the\n" +
+	"tests it starts access to all your keys. A remote over SSH needs a key without a passphrase that ssh finds on its\n" +
+	"own, best a deploy key that can only read this repository, named in ~/.ssh/config or with its full path in\n" +
+	"core.sshCommand of the project. Without one, add a remote with the HTTPS address to the project and name it with\n" +
+	"--remote; a private repository then needs a credential helper of Git. If your Git configuration turns HTTPS\n" +
+	"addresses into SSH (url.<base>.insteadOf), exclude this one in the project:\n" +
+	"  git config url.<address>.insteadOf <address>"
 
 func (f *watchFlags) register(cmd *cobra.Command) {
 	cmd.Flags().StringVar(&f.branches, "watch-branches", "", "branches whose new commits are tested, comma-separated patterns (empty switches off)")
