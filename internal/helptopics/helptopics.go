@@ -59,7 +59,36 @@ The program may run for 30 seconds, then it is ended. Its output goes into the l
 secrets removed. A failure or timeout shows as a notice on the run and changes neither the state nor the
 exit code of the run. qargus does not try again.
 
-Example for GitHub (needs the gh program, logged in with a token that may set commit statuses)
+Example for GitHub with Qatlas Connect (recommended: the token stays in the vault of qconnect)
+
+Before you use it:
+- The tools list of the connection names github.commit-statuses.create explicitly.
+- The token of the connection may write commit statuses.
+- The vault is unlocked while the qargus service runs.
+
+    #!/bin/sh
+    # Reports a qargus run as a commit status on GitHub through qconnect.
+    set -eu
+    case "$QARGUS_STATE" in
+    running) state=pending ;;
+    passed) state=success ;;
+    failed) state=failure ;;
+    *) state=error ;; # cancelled, lost
+    esac
+    # Use the repository of the remote, or fix it: repo=example-org/shop
+    repo=$(printf '%s' "$QARGUS_REMOTE_URL" |
+        sed -E 's#^.*github\.com[:/]##; s#\.git$##')
+    # GitHub takes at most 140 characters.
+    description=$(printf '%s' "$QARGUS_DESCRIPTION" | cut -c 1-140)
+    qconnect invoke github.commit-statuses.create \
+        --connection example-github --confirm \
+        --arg repository="$repo" \
+        --arg sha="$QARGUS_COMMIT" \
+        --arg state="$state" \
+        --arg context="qargus/$QARGUS_RECIPE" \
+        --arg description="$description"
+
+Alternative for GitHub with gh (needs the gh program, logged in with a token that may set commit statuses)
 
     #!/bin/sh
     # Reports a qargus run as a commit status on GitHub.
@@ -77,7 +106,7 @@ Example for GitHub (needs the gh program, logged in with a token that may set co
         -f context="qargus/$QARGUS_RECIPE" \
         -f description="$QARGUS_DESCRIPTION"
 
-Make the script executable, then run: qargus project set shop --status-command /home/example/bin/qargus-status`
+Make the script of your choice executable, then run: qargus project set shop --status-command /home/example/bin/qargus-status`
 
 // Runner is the text of the help topic runner. A test checks every command and option it names.
 const Runner = `A GitHub self-hosted runner can start its tests through qargus, so the queue and the budget of this
