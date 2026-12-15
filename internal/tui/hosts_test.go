@@ -128,7 +128,7 @@ func TestHostsAreaShowsLocalAndHostsAndAnUnreachableOne(t *testing.T) {
 	calls := 0
 	probe := m.probe
 	m.probe = func(ctx context.Context, h core.Host) hostStatus { calls++; return probe(ctx, h) }
-	press(m, "H")
+	openArea(m, areaHosts)
 	cmd := m.probeHosts()
 	if calls != 0 {
 		t.Fatal("the interface probed a host before the command ran: a host that hangs would block it")
@@ -148,7 +148,7 @@ func TestHostsAreaShowsLocalAndHostsAndAnUnreachableOne(t *testing.T) {
 func TestChoosingAHostShowsAndServesItsRuns(t *testing.T) {
 	m := newTestModel(t)
 	fake := withHosts(t, m)
-	press(m, "H")
+	openArea(m, areaHosts)
 	press(m, "down")
 	settle(m, m.probeHosts())
 	_, cmd := m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
@@ -183,7 +183,7 @@ func TestChoosingAHostShowsAndServesItsRuns(t *testing.T) {
 func TestStartingAndCancellingOnAHost(t *testing.T) {
 	m := newTestModel(t)
 	fake := withHosts(t, m)
-	press(m, "H")
+	openArea(m, areaHosts)
 	press(m, "down")
 	_, cmd := m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
 	settle(m, cmd)
@@ -217,11 +217,11 @@ func TestLocalStaysTheDefaultAndCanBeChosenAgain(t *testing.T) {
 	if m.host != "" {
 		t.Fatalf("host %q at the start", m.host)
 	}
-	press(m, "H")
+	openArea(m, areaHosts)
 	press(m, "down")
 	_, cmd := m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
 	settle(m, cmd)
-	press(m, "H")
+	openArea(m, areaHosts)
 	press(m, "up")
 	enter(m)
 	if _, ok := m.source.(localSource); !ok || m.host != "" || m.area != areaTests {
@@ -232,7 +232,7 @@ func TestLocalStaysTheDefaultAndCanBeChosenAgain(t *testing.T) {
 func TestHostsAreAddedAndRemovedInTheInterface(t *testing.T) {
 	m := newTestModel(t)
 	m.probe = func(context.Context, core.Host) hostStatus { return hostStatus{checked: true} }
-	press(m, "H")
+	openArea(m, areaHosts)
 	press(m, "n")
 	typeText(m, "build1")
 	enter(m)
@@ -267,21 +267,6 @@ func TestHostsAreAddedAndRemovedInTheInterface(t *testing.T) {
 	}
 }
 
-func TestNoHostsLeavesTheAreasAsTheyWere(t *testing.T) {
-	m := newTestModel(t)
-	if len(m.areas) != 3 {
-		t.Fatalf("%d areas without hosts", len(m.areas))
-	}
-	press(m, "H")
-	if m.area != areaHosts || len(m.areas) != 4 {
-		t.Fatalf("area %q, %d areas", m.area, len(m.areas))
-	}
-	press(m, "1")
-	if len(m.areas) != 3 {
-		t.Fatalf("%d areas after leaving the empty area Hosts", len(m.areas))
-	}
-}
-
 func TestGoldenHosts(t *testing.T) {
 	for _, lang := range []struct{ code, pref string }{{"en", uiprefs.LanguageEnglish}, {"de", uiprefs.LanguageGerman}} {
 		m := newTestModel(t)
@@ -290,7 +275,7 @@ func TestGoldenHosts(t *testing.T) {
 			t.Fatal(err)
 		}
 		withHosts(t, m)
-		act(m, "H")
+		openArea(m, areaHosts)
 		settle(m, m.probeHosts())
 		checkGolden(t, "hosts."+lang.code+".golden", m)
 		press(m, "down")

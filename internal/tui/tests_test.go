@@ -52,7 +52,7 @@ func TestGoldenTests(t *testing.T) {
 		if err := m.rebuildText(); err != nil {
 			t.Fatal(err)
 		}
-		press(m, "2")
+		openArea(m, areaTests)
 		fixBudget(m)
 		checkGolden(t, "tests-empty."+lang.code+".golden", m)
 		inventRuns(m)
@@ -95,7 +95,7 @@ func TestTestsReadRunsAndLogFromTheStore(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	press(m, "2")
+	openArea(m, areaTests)
 	if len(m.tests.runs) != 1 || m.tests.running != 0 {
 		t.Fatalf("runs %+v", m.tests.runs)
 	}
@@ -120,4 +120,14 @@ func appendFile(path, s string) error {
 		return err
 	}
 	return os.WriteFile(path, append(b, s...), 0o600)
+}
+
+func TestRunsOfThisDeviceAreNotCancelledFromTests(t *testing.T) {
+	m := newTestModel(t)
+	openArea(m, areaTests)
+	inventRuns(m)
+	press(m, "x")
+	if m.projects.dialog != nil {
+		t.Fatalf("x offers to cancel a run the source of this device cannot cancel:\n%s", screen(m))
+	}
 }

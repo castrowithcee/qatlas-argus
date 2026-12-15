@@ -55,7 +55,7 @@ func TestTestsShowTheStoredResult(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	press(m, "2")
+	openArea(m, areaTests)
 	enter(m)
 	view := ansi.Strip(m.view)
 	if !strings.Contains(view, "3 passed, 1 failed, 0 skipped") || !strings.Contains(view, "a.B › evil") || strings.Contains(m.view, "\x1b[2J") {

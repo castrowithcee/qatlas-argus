@@ -1,4 +1,4 @@
-qargus                                         Thema: terminal  Sprache: deutsch
+qargus                                                                          
 > ╔═ Hilfe ══════════════════════════════════════════════════════════════════╗  
 ──║ Über qargus                                                              ║──
   ║                                                                          ║  
@@ -8,8 +8,8 @@ qargus                                         Thema: terminal  Sprache: deutsch
   ║ die laufenden und wartenden Tests und frühere Läufe, Code zeigt ihre     ║  
   ║ Dateien.                                                                 ║  
   ║                                                                          ║  
-  ║ • Öffne einen Bereich mit seiner Ziffer (1-3) oder gehe mit ← und →      ║  
-  ║   durch sie.                                                             ║  
+  ║ • Öffne einen Bereich im Menü (m) oder gehe mit ← und → durch die        ║  
+  ║   Bereiche.                                                              ║  
   ║ • Füge in Projekte mit n ein Projekt hinzu und entferne eins mit d. Gehe ║  
   ║   mit ↑ und ↓ durch die Liste. Beim Entfernen bleiben die Dateien des    ║  
   ║   Projekts erhalten.                                                     ║  
@@ -17,8 +17,8 @@ qargus                                         Thema: terminal  Sprache: deutsch
   ║   zeigt seine Laufzeit und das Ende seines Logs. x bricht ihn ab und     ║  
   ║   beendet alle seine Prozesse, esc führt nach dem Ende zurück zur Liste. ║  
   ║ • In Tests stehen die laufenden Tests aller Projekte zuerst, dann die    ║  
-  ║ Zeilen 1-17 von 40                                                       ║  
+  ║ Zeilen 1-17 von 42                                                       ║  
   ║                                                                          ║  
   ║ o Übersicht  / Suchen  ←/→ Thema  ↑/↓ Scrollen  esc/? Schließen          ║  
   ╚══════════════════════════════════════════════════════════════════════════╝  
-? Hilfe  q Beenden  n Projekt hinzufügen  d Projekt entfernen  g Test starten   
+n Projekt hinzufügen  ? Hilfe  k Aktionen  m Menü  q Beenden                    

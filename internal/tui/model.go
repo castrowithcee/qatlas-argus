@@ -2,7 +2,6 @@ package tui
 
 import (
 	"context"
-	"strconv"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -52,10 +51,15 @@ type model struct {
 
 	width, height int
 	area          kit.AreaID
-	help          *kit.Help
-	message       *kit.Message
-	mouse         *kit.MouseMap
-	view          string
+	// tab is the open tab of an area with tabs, else empty; zone is the line that has the focus.
+	tab     kit.TabID
+	zone    kit.FocusZone
+	menu    *kit.PathNav
+	actions *kit.ActionOverview
+	help    *kit.Help
+	message *kit.Message
+	mouse   *kit.MouseMap
+	view    string
 }
 
 // newModel loads the settings of the device from dir and builds the interface.
@@ -74,7 +78,7 @@ func newModel(dir string, profile kit.ColorProfile, charset kit.CharsetMode) (*m
 	}
 	schema := uiprefs.Schema{Themes: themes.Names(), Areas: ids, DefaultArea: ids[0]}
 	prefs, warnings := uiprefs.LoadWarnings(uiprefs.Path(dir), schema)
-	keys, err := kit.NewKeymap(keyTable(len(as)), charset)
+	keys, err := kit.NewKeymap(keyTable(), charset)
 	if err != nil {
 		return nil, err
 	}
@@ -84,7 +88,8 @@ func newModel(dir string, profile kit.ColorProfile, charset kit.CharsetMode) (*m
 	}
 	m := &model{dir: dir, store: store, source: localSource{store}, local: localSource{store}, probe: probeHost, connect: newRemoteSource,
 		hosts: &hostsView{status: map[string]hostStatus{}}, projects: &projectsView{recipes: map[string]core.Recipes{}}, code: &codeView{sortBy: 1, hist: &historyView{}, check: &checkView{}}, tests: &testsView{}, prefs: prefs, schema: schema, areas: as, themes: themes, keys: keys, profile: profile,
-		charset: charset, area: kit.AreaID(prefs.Start)}
+		charset: charset, area: kit.AreaID(prefs.Start), zone: kit.ZoneTabs}
+	m.tab = m.current().firstTab()
 	if err := m.rebuildText(); err != nil {
 		_ = store.Close()
 		return nil, err
@@ -201,12 +206,7 @@ func (m *model) handle(msg tea.Msg) tea.Cmd {
 	case hostStartedMsg, hostActionMsg, sourceReadMsg, serviceMsg:
 		return m.hostRunMsg(msg)
 	case tea.MouseClickMsg:
-		// The help is keyboard only, so a click never reaches the screen behind it.
-		if m.help == nil && m.projects.dialog == nil {
-			if res := m.mouse.Handle(msg); res.Handled {
-				return m.click(res)
-			}
-		}
+		return m.mouseClick(msg)
 	}
 	return nil
 }
@@ -219,7 +219,7 @@ func (m *model) takeTerminalColors() {
 }
 
 func (m *model) key(msg tea.KeyPressMsg) tea.Cmd {
-	if msg.String() == "ctrl+c" && (m.help != nil || m.projects.dialog != nil) {
+	if msg.String() == "ctrl+c" && (m.help != nil || m.projects.dialog != nil || m.menu != nil || m.actions != nil) {
 		return tea.Quit
 	}
 	if m.projects.dialog != nil {
@@ -231,8 +231,16 @@ func (m *model) key(msg tea.KeyPressMsg) tea.Cmd {
 		}
 		return nil
 	}
-	if action, ok := m.keys.Match(msg, kit.InputNavigation); ok {
-		return m.run(action, kit.KeyName(msg))
+	if m.menu != nil {
+		choice, _ := m.menu.Update(msg)
+		m.menuDone(choice)
+		return nil
+	}
+	if m.actions != nil {
+		return m.actionsKey(msg)
+	}
+	if action, ok := m.pageKeys().Match(msg, kit.InputNavigation); ok {
+		return m.run(action)
 	}
 	return nil
 }
@@ -240,26 +248,30 @@ func (m *model) key(msg tea.KeyPressMsg) tea.Cmd {
 func (m *model) click(res kit.MouseResult) tea.Cmd {
 	switch {
 	case res.Action != "":
-		return m.run(res.Action, "")
+		return m.run(res.Action)
+	case res.Tab != "":
+		m.setPage(res.Area, res.Tab)
+		m.zone = kit.ZoneSubtabs
 	case res.Area != "":
 		m.setArea(res.Area)
 	}
 	return nil
 }
 
-// run does one action; key is the key that triggered it, empty for a click.
-func (m *model) run(action kit.ActionID, key string) tea.Cmd {
+// run does one action.
+func (m *model) run(action kit.ActionID) tea.Cmd {
+	if m.lineKey(action) {
+		return nil
+	}
 	switch action {
 	case actQuit, actForceQuit:
 		return tea.Quit
-	case actArea:
-		if n, err := strconv.Atoi(key); err == nil && n >= 1 && n <= len(m.areas) {
-			m.setArea(m.areas[n-1].ID)
-		}
-	case actLeft:
-		m.setArea(kit.StepArea(kitAreas(m.areas), m.area, -1))
-	case actRight:
-		m.setArea(kit.StepArea(kitAreas(m.areas), m.area, 1))
+	case actMenu:
+		m.openMenu()
+	case actActions, actActionsF4:
+		m.openActions()
+	case actNext, actPrev, actLeft, actRight:
+		m.stepKey(action)
 	case actTheme:
 		m.prefs.Theme = m.themes.Step(m.prefs.Theme, 1)
 		m.restyle()
@@ -278,7 +290,7 @@ func (m *model) run(action kit.ActionID, key string) tea.Cmd {
 	case actHelp, actHelpF9:
 		m.openHelp()
 	case actStart, actCancel, actBack, actSort, actHistory, actMark, actJUnit, actStatus, actWatch, actBudget,
-		actCheck, actLimit, actException, actFreeze, actLower, actHosts, actService:
+		actCheck, actLimit, actException, actFreeze, actLower, actService:
 		m.areaKey(action)
 	case actEnter, actAdd, actRemove, actUp, actDown, actPageUp, actPageDown, actFirst, actLast:
 		return m.projectsAction(action)
@@ -286,10 +298,10 @@ func (m *model) run(action kit.ActionID, key string) tea.Cmd {
 	return nil
 }
 
-// setArea opens an area; the projects are read again, as their directories change without qargus.
+// setArea opens an area on its first tab; the projects are read again, as their directories change without qargus.
 func (m *model) setArea(id kit.AreaID) {
-	m.area = id
-	m.syncAreas()
+	m.area, m.zone = id, kit.ZoneTabs
+	m.tab = m.current().firstTab()
 	switch id {
 	case areaHosts:
 		m.reloadHosts()
@@ -341,8 +353,6 @@ func (m *model) areaKey(action kit.ActionID) {
 		}
 	case actBudget:
 		m.openBudget()
-	case actHosts:
-		m.setArea(areaHosts)
 	case actService:
 		m.openService()
 	default:

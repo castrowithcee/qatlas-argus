@@ -26,7 +26,7 @@ const (
 func resultTexts(lang i18n.Lang) map[kit.TextID]string {
 	if lang == i18n.German {
 		return map[kit.TextID]string{
-			textKeyJUnit:       "JUnit-Muster ändern",
+			textKeyJUnit:       "JUnit-Muster",
 			textResultCounts:   "Tests:    %d bestanden, %d fehlgeschlagen, %d übersprungen",
 			textResultFailed:   "Fehler:   %s",
 			textResultMore:     "          … und %d weitere",
@@ -35,14 +35,14 @@ func resultTexts(lang i18n.Lang) map[kit.TextID]string {
 			textJUnitTitle:     "JUnit-Dateien",
 			textJUnitQuestion:  "Muster der JUnit-XML-Dateien von %s, relativ zum Projekt (leer löscht es)",
 			textAnswerSave:     "Speichern",
-			textKeyStatus:      "Statusbefehl ändern",
+			textKeyStatus:      "Statusbefehl",
 			textDetailStatus:   "Status:   %s",
 			textStatusTitle:    "Statusbefehl",
 			textStatusQuestion: "Programm, das den Zustand jedes Laufs auf einem Commit von %s meldet, ohne Argumente (leer entfernt es)",
 		}
 	}
 	return map[kit.TextID]string{
-		textKeyJUnit:       "set JUnit pattern",
+		textKeyJUnit:       "JUnit pattern",
 		textResultCounts:   "Tests:    %d passed, %d failed, %d skipped",
 		textResultFailed:   "Failed:   %s",
 		textResultMore:     "          … and %d more",
@@ -51,7 +51,7 @@ func resultTexts(lang i18n.Lang) map[kit.TextID]string {
 		textJUnitTitle:     "JUnit files",
 		textJUnitQuestion:  "Pattern of the JUnit XML files of %s, relative to the project (empty clears it)",
 		textAnswerSave:     "Save",
-		textKeyStatus:      "set status command",
+		textKeyStatus:      "status command",
 		textDetailStatus:   "Status:   %s",
 		textStatusTitle:    "Status command",
 		textStatusQuestion: "Program that reports the state of every run on a commit of %s, without arguments (empty removes it)",

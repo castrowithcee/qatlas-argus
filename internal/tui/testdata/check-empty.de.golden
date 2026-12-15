@@ -1,5 +1,5 @@
-qargus                                         Thema: terminal  Sprache: deutsch
->  Projekte   Tests  [Code]                                                     
+qargus                                                              [esc] Zurück
+>  Projekte   Tests  [Code]  Hosts                                              
 ────────────────────────────────────────────────────────────────────────────────
 Projekt:   shop                                                                 
 Prüfung:  0 Verstöße, 0 Hinweise                                                
@@ -21,4 +21,4 @@ Grenzen:  lines-code 500, lines-test 1000, lines-markdown 300
                                                                                 
                                                                                 
                                                                                 
-t Thema wechseln  ? Hilfe  q Beenden  esc Zurück  v Grenzwert  p Ausnahme       
+a prüfen  h Verlauf  ? Hilfe  k Aktionen  m Menü  esc Zurück  q Beenden         

@@ -1,4 +1,4 @@
-qargus                                        theme: terminal  language: english
+qargus                                                                          
 >  Projects   Tests   Code  [Hosts]                                             
 ────────────────────────────────────────────────────────────────────────────────
   NAME      ADDRESS         STATE          VERSION  RUNNING  WAITING            
@@ -21,4 +21,4 @@ Service:  set up, running, process 4242, version 9.9.9
 Linger:   on, runs without a login too                                          
                                                                                 
                                                                                 
-t switch theme  ? help  q quit  enter use host  n add host  D service           
+enter use host  n add host  D service  ? help  k actions  m menu  q quit        

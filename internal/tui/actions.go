@@ -1,0 +1,169 @@
+package tui
+
+import (
+	"slices"
+
+	kit "github.com/castrowithcee/qatlas-kit/tui"
+
+	"github.com/castrowithcee/qatlas-argus/internal/core/runs"
+)
+
+// This file is the one place that says whether an action is possible now. The action overview and the footer
+// both read it, so a new action needs an entry in the key table (keys.go), its pages (keypages.go), a case
+// in can, and its texts.
+
+// explains are the sentences of the actions where the kit has none or says something else.
+var explains = map[kit.ActionID]kit.TextID{
+	actMenu: textExplainMenu, actTheme: textExplainTheme, actLanguage: textExplainLanguage,
+	actStart: textExplainStart, actCancel: textExplainCancel, actSort: textExplainSort, actHistory: textExplainHistory,
+	actMark: textExplainMark, actJUnit: textExplainJUnit, actStatus: textExplainStatus, actWatch: textExplainWatch,
+	actBudget: textExplainBudget, actCheck: textExplainCheck, actLimit: textExplainLimit,
+	actException: textExplainException, actFreeze: textExplainFreeze, actLower: textExplainLower,
+	actService: textExplainService,
+}
+
+// pageText is what an action says on one page where its short name or sentence in the table is too general.
+// An empty text keeps the one of the table.
+type pageText struct{ label, explain kit.TextID }
+
+// pageTexts are the texts of an action on the pages that name it differently. An action with such a text on a
+// page counts as an action of that page, as the key of enter does, which has no page of its own.
+var pageTexts = map[kit.ActionID]map[string]pageText{
+	actAdd:    {onProjects: {textHintAdd, textExplainAddProject}, onHosts: {textHintAddHost, textExplainAddHost}},
+	actRemove: {onProjects: {textHintRemove, textExplainRemoveProject}, onHosts: {textHintRemoveHost, textExplainRemoveHost}, onCode: {textKeyUnexcept, textExplainUnexcept}},
+	actEnter:  {onTests: {textHintLog, textExplainLog}, onHosts: {textHintUse, textExplainUse}},
+	actStart:  {onTests: {"", textExplainStartHost}},
+	actCancel: {onTests: {"", textExplainCancelHost}},
+}
+
+// onPage reports whether the key of a is free on the open page.
+func (m *model) onPage(a kit.Action) bool {
+	return len(a.Pages) == 0 || slices.Contains(a.Pages, m.page())
+}
+
+// explain is the sentence of a on the open page.
+func (m *model) explain(a kit.Action) kit.TextID {
+	if t := pageTexts[a.ID][m.page()].explain; t != "" {
+		return t
+	}
+	return a.Explain
+}
+
+// pageSpecific reports whether a is an action of the open page, not one that acts everywhere.
+func (m *model) pageSpecific(a kit.Action) bool {
+	return len(a.Pages) > 0 || pageTexts[a.ID][m.page()] != pageText{}
+}
+
+// possible are the actions of the open page that do something in its current state and have a sentence, in
+// the order of the key table. The moves and the answers of a dialog have no case in can and are not among them.
+func (m *model) possible() []kit.Action {
+	var out []kit.Action
+	for _, a := range m.keys.Actions() {
+		if a.SecondWayOf == "" && m.onPage(a) && m.explain(a) != "" && m.can(a.ID) {
+			out = append(out, a)
+		}
+	}
+	return out
+}
+
+// can reports whether the action does something on the open page in its current state. Whatever is not named
+// here is not possible, so a key that only answers a dialog stays out of the footer and the overview.
+func (m *model) can(id kit.ActionID) bool {
+	switch id {
+	case actQuit, actHelp, actMenu, actTheme, actLanguage:
+		return true
+	case actBack:
+		return m.canBack()
+	}
+	switch m.area {
+	case areaProjects:
+		return m.canInProjects(id)
+	case areaTests:
+		return m.canInTests(id)
+	case areaCode:
+		return m.canInCode(id)
+	case areaHosts:
+		return m.canInHosts(id)
+	}
+	return false
+}
+
+// canBack reports whether esc leads back out of a view of the open page.
+func (m *model) canBack() bool {
+	switch m.area {
+	case areaProjects:
+		return m.test != nil && m.test.handle == nil
+	case areaTests:
+		return m.tests.log != nil
+	case areaCode:
+		return m.code.check.on
+	}
+	return false
+}
+
+func (m *model) canInProjects(id kit.ActionID) bool {
+	_, marked := m.marked()
+	idle := m.test == nil
+	switch id {
+	case actAdd:
+		return idle
+	case actRemove, actJUnit, actStatus, actWatch:
+		return idle && marked
+	case actStart:
+		// The projects are those of this device, so a test of them does not start while a host is in use.
+		return idle && marked && m.host == ""
+	case actCancel:
+		return m.test != nil && m.test.handle != nil
+	}
+	return false
+}
+
+func (m *model) canInTests(id kit.ActionID) bool {
+	r, marked := m.markedRun()
+	switch id {
+	case actEnter:
+		return m.tests.log == nil && marked
+	case actBudget:
+		return m.source.Caps().Budget
+	case actStart:
+		return m.host != ""
+	case actCancel:
+		return m.host != "" && marked && (r.State == runs.Running || r.State == runs.Queued)
+	}
+	return false
+}
+
+func (m *model) canInCode(id kit.ActionID) bool {
+	c := m.code
+	if c.project == "" {
+		return false
+	}
+	switch id {
+	case actCheck, actHistory:
+		return true
+	case actSort:
+		return !c.check.on && !c.hist.on
+	case actMark:
+		_, _, ok := m.markedCommit()
+		return c.hist.on && !c.check.on && ok
+	case actLimit, actException, actFreeze, actLower, actRemove:
+		return c.check.on
+	}
+	return false
+}
+
+func (m *model) canInHosts(id kit.ActionID) bool {
+	switch id {
+	case actEnter, actAdd:
+		return true
+	case actRemove:
+		_, isHost := m.markedHost()
+		return isHost
+	case actService:
+		v := m.hosts.service
+		_, isHost := m.markedHost()
+		return !isHost && v.ops != nil && v.checked
+	}
+	// start and cancel carry the page only for the answers of the dialog of the service
+	return false
+}

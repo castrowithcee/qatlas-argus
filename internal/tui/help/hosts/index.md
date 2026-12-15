@@ -6,7 +6,7 @@ screens: [hosts]
 ---
 # Hosts
 
-The area Hosts lists this device ("Local") and every registered host with its state, the version of qargus and the number of running and waiting tests. A host that does not answer is shown as not reachable and does not block the interface. Open the area with {hosts}; the list is read again every few seconds.
+The area Hosts lists this device ("Local") and every registered host with its state, the version of qargus and the number of running and waiting tests. A host that does not answer is shown as not reachable and does not block the interface. The area is always there, even without a registered host; the list is read again every few seconds.
 
 With "Local" marked, the lines below the list show the service of this device: whether it is set up and runs, its process, its version and its tests, and whether it keeps running without a login (linger).
 

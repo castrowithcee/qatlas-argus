@@ -1,5 +1,5 @@
-qargus                                        theme: terminal  language: english
->  Projects   Tests  [Code]                                                     
+qargus                                                                          
+>  Projects   Tests  [Code]  Hosts                                              
 ────────────────────────────────────────────────────────────────────────────────
 Project:  shop                                                                  
 Total:    4 files, 20 lines, 7 code, 8 comment, 3 blank, comment share 53.3%    
@@ -21,4 +21,4 @@ Longest functions:
   main: lines 9-11 (3), complexity 1                                            
                                                                                 
                                                                                 
-t switch theme  l switch language  ? help  q quit  a check  h history  s sort   
+a check  h history  s sort  ? help  k actions  m menu  q quit                   

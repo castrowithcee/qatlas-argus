@@ -41,7 +41,7 @@ func TestGoldenQueue(t *testing.T) {
 		if err := m.rebuildText(); err != nil {
 			t.Fatal(err)
 		}
-		press(m, "2")
+		openArea(m, areaTests)
 		inventQueue(m)
 		checkGolden(t, "queue."+lang.code+".golden", m)
 		press(m, "w")
@@ -56,7 +56,7 @@ func TestGoldenQueue(t *testing.T) {
 			elapsed: 8 * time.Second,
 		}
 		t.Cleanup(func() { m.test = nil })
-		press(m, "1")
+		openArea(m, areaProjects)
 		checkGolden(t, "test-queued."+lang.code+".golden", m)
 		m.test.handle, m.test.run.State, m.test.run.Position = nil, runs.Failed, 0
 		m.test.run.Reason, m.test.run.Notice = runs.ReasonTimeout, runs.NoticeLimitsUnavailable
@@ -67,7 +67,7 @@ func TestGoldenQueue(t *testing.T) {
 
 func TestBudgetChangeFromTheDialog(t *testing.T) {
 	m := newTestModel(t)
-	press(m, "2")
+	openArea(m, areaTests)
 	press(m, "w")
 	typeText(m, "runs 3")
 	enter(m)
@@ -82,7 +82,7 @@ func TestBudgetChangeFromTheDialog(t *testing.T) {
 
 func TestBudgetDialogRefusesWhatIsNotASetting(t *testing.T) {
 	m := newTestModel(t)
-	press(m, "2")
+	openArea(m, areaTests)
 	for _, input := range []string{"runs", "speed 3", "runs 0"} {
 		press(m, "w")
 		typeText(m, input)

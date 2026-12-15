@@ -1,0 +1,216 @@
+package tui
+
+import (
+	"fmt"
+	"slices"
+	"testing"
+
+	tea "charm.land/bubbletea/v2"
+
+	kit "github.com/castrowithcee/qatlas-kit/tui"
+
+	"github.com/castrowithcee/qatlas-argus/internal/core/runs"
+	"github.com/castrowithcee/qatlas-argus/internal/daemon"
+)
+
+// pageState is a page in one state; build returns a model on that page.
+type pageState struct {
+	name  string
+	build func(t *testing.T) *model
+}
+
+// useBuild1 marks the host build1 in the area Hosts and chooses it as the source of the area Tests.
+func useBuild1(t *testing.T, m *model) {
+	t.Helper()
+	openArea(m, areaHosts)
+	press(m, "down")
+	_, cmd := m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
+	settle(m, cmd)
+	if m.host != "build1" {
+		t.Fatalf("host %q", m.host)
+	}
+}
+
+func hostModel(t *testing.T, area kit.AreaID, runsOnHost bool) *model {
+	t.Helper()
+	m := newTestModel(t)
+	fake := withHosts(t, m)
+	if !runsOnHost {
+		fake.active, fake.queue = nil, nil
+	}
+	useBuild1(t, m)
+	openArea(m, area)
+	return m
+}
+
+type buildFunc = func(*testing.T) *model
+
+// onArea builds the model on an area, then lets with change its state.
+func onArea(id kit.AreaID, with func(*testing.T, *model)) buildFunc {
+	return func(t *testing.T) *model {
+		m := newTestModel(t)
+		openArea(m, id)
+		if with != nil {
+			with(t, m)
+		}
+		return m
+	}
+}
+
+// withProjects builds the model with projects, then lets with change its state.
+func withProjects(with func(*testing.T, *model)) buildFunc {
+	return func(t *testing.T) *model {
+		m := newTestModel(t)
+		invent(t, m)
+		if with != nil {
+			with(t, m)
+		}
+		return m
+	}
+}
+
+func projectStates() []pageState {
+	return []pageState{
+		{"projects empty", onArea(areaProjects, nil)},
+		{"projects marked", withProjects(nil)},
+		{"projects running test", withProjects(func(t *testing.T, m *model) { inventRun(t, m) })},
+		{"projects ended test", withProjects(func(t *testing.T, m *model) {
+			inventRun(t, m)
+			m.test.handle, m.test.run.State = nil, runs.Passed
+		})},
+		{"projects on a host", withProjects(func(t *testing.T, m *model) {
+			withHosts(t, m)
+			useBuild1(t, m)
+			openArea(m, areaProjects)
+		})},
+	}
+}
+
+func testsStates() []pageState {
+	return []pageState{
+		{"tests empty", onArea(areaTests, nil)},
+		{"tests with runs", onArea(areaTests, func(t *testing.T, m *model) { inventRuns(m) })},
+		{"tests with log", onArea(areaTests, func(t *testing.T, m *model) {
+			inventRuns(m)
+			enter(m)
+			if m.tests.log == nil {
+				t.Fatal("no log")
+			}
+		})},
+		{"tests on a host", func(t *testing.T) *model { return hostModel(t, areaTests, true) }},
+		{"tests on a host without runs", func(t *testing.T) *model { return hostModel(t, areaTests, false) }},
+	}
+}
+
+func codeStates() []pageState {
+	return []pageState{
+		{"code without project", onArea(areaCode, nil)},
+		{"code files", func(t *testing.T) *model { return codeModel(t, inventedFiles) }},
+		{"code history", func(t *testing.T) *model { return historyModel(t, "second") }},
+		{"code check", func(t *testing.T) *model {
+			m := codeModel(t, inventedFiles)
+			press(m, "a")
+			return m
+		}},
+	}
+}
+
+func hostsStates() []pageState {
+	running := daemon.Status{Installed: true, Running: true, PID: 4242, Linger: true}
+	markHost := func(service bool) buildFunc {
+		return func(t *testing.T) *model {
+			m := newTestModel(t)
+			withHosts(t, m)
+			if !service {
+				m.hosts.service.ops = nil
+			}
+			openArea(m, areaHosts)
+			press(m, "down")
+			return m
+		}
+	}
+	return []pageState{
+		{"hosts this device", onArea(areaHosts, nil)},
+		{"hosts service running", func(t *testing.T) *model { m, _ := serviceModel(t, running); return m }},
+		{"hosts service not installed", func(t *testing.T) *model { m, _ := serviceModel(t, daemon.Status{}); return m }},
+		{"hosts marked host", markHost(true)},
+		{"hosts marked host without service", markHost(false)},
+	}
+}
+
+// pageStates are the pages with their essential states, for the tests of the footer and the action overview.
+func pageStates() []pageState {
+	var all []pageState
+	for _, part := range [][]pageState{projectStates(), testsStates(), codeStates(), hostsStates()} {
+		all = append(all, part...)
+	}
+	return all
+}
+
+// outcome is what a person could see change after a key: the page, what is open, the settings and a message
+// that is no refusal, and whether the key started a command.
+func outcome(m *model, cmd tea.Cmd) string {
+	var msg string
+	if m.message != nil && m.message.Kind != kit.MessageWarning {
+		msg = m.message.Text
+	}
+	return fmt.Sprint(cmd != nil, m.area, m.tab, m.host, m.projects.dialog != nil, m.test != nil, m.tests.log != nil,
+		m.code.check.on, m.code.hist.on, m.code.sortBy, m.code.hist.base, m.menu != nil, m.help != nil, m.actions != nil,
+		m.prefs.Theme, m.prefs.Language, msg)
+}
+
+// keyOf is the key press of the first default key of an action.
+func keyOf(a kit.Action) tea.KeyPressMsg {
+	switch k := a.DefaultKeys[0]; k {
+	case "enter":
+		return tea.KeyPressMsg{Code: tea.KeyEnter}
+	case "esc":
+		return tea.KeyPressMsg{Code: tea.KeyEscape}
+	default:
+		return tea.KeyPressMsg{Code: rune(k[0]), Text: k}
+	}
+}
+
+// notActions are the keys that move or answer; they are no actions of a page.
+var notActions = []kit.ActionID{actLeft, actRight, actUp, actDown, actPageUp, actPageDown, actFirst, actLast, actNext, actPrev,
+	actSuggestUp, actSuggestDown, actConfirm, actOutline, actSearch, actForceQuit, actActions, actActionsF4, actHelpF9}
+
+func TestOverviewHoldsWhatTheKeysDoNowAndNothingElse(t *testing.T) {
+	for _, st := range pageStates() {
+		t.Run(st.name, func(t *testing.T) {
+			probe := st.build(t)
+			screenRows, everywhere := probe.overviewLists()
+			var listed []kit.ActionID
+			for _, r := range screenRows {
+				listed = append(listed, r.Action)
+			}
+			listed = append(listed, everywhere...)
+			for _, a := range probe.keys.Actions() {
+				if slices.Contains(notActions, a.ID) || !probe.onPage(a) {
+					continue
+				}
+				m := st.build(t)
+				before := outcome(m, nil)
+				_, cmd := m.Update(keyOf(a))
+				acts := outcome(m, cmd) != before
+				if acts != slices.Contains(listed, a.ID) {
+					t.Errorf("%q (%s): the key does something %v, the overview lists it %v:\n%s", a.ID, a.DefaultKeys[0], acts,
+						!acts, screen(m))
+				}
+			}
+		})
+	}
+}
+
+func TestStartAndCancelAreNotOfferedOnHosts(t *testing.T) {
+	// The service dialog answers with start and cancel, so the page Hosts carries them, but they do nothing there.
+	m, _ := serviceModel(t, daemon.Status{Installed: true, Running: true, PID: 4242, Linger: true})
+	for _, a := range m.possible() {
+		if a.ID == actStart || a.ID == actCancel {
+			t.Errorf("%q is offered on Hosts", a.ID)
+		}
+	}
+	if footer := lastLine(m); contains(footer, "start test") || contains(footer, "cancel test") {
+		t.Errorf("footer %q", footer)
+	}
+}

@@ -26,7 +26,7 @@ func codeModel(t *testing.T, files map[string]string) *model {
 		t.Fatal(err)
 	}
 	m.reloadProjects()
-	press(m, "3")
+	openArea(m, areaCode)
 	return m
 }
 
@@ -56,7 +56,7 @@ func TestGoldenCode(t *testing.T) {
 func TestCodeWithoutProjectIsEmpty(t *testing.T) {
 	m := newTestModel(t)
 	t.Cleanup(func() { _ = m.close() })
-	press(m, "3")
+	openArea(m, areaCode)
 	if !strings.Contains(m.view, "No project marked.") {
 		t.Fatalf("the empty view is missing:\n%s", m.view)
 	}

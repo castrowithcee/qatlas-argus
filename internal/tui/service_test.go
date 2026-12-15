@@ -35,7 +35,7 @@ func serviceModel(t *testing.T, st daemon.Status) (*model, *fakeService) {
 	m := newTestModel(t)
 	f := &fakeService{status: st}
 	m.hosts.service.ops = f
-	act(m, "H")
+	openArea(m, areaHosts)
 	return m, f
 }
 
@@ -120,7 +120,7 @@ func TestServiceFailureShowsAsMessage(t *testing.T) {
 
 func TestNoServiceActionsWhereItIsNotSupportedOrOnAHost(t *testing.T) {
 	m := newTestModel(t)
-	act(m, "H")
+	openArea(m, areaHosts)
 	wantScreen(t, m, "not supported on this system yet")
 	act(m, "D")
 	if m.projects.dialog != nil || strings.Contains(screen(m), "D service") {
@@ -128,7 +128,7 @@ func TestNoServiceActionsWhereItIsNotSupportedOrOnAHost(t *testing.T) {
 	}
 	m = newTestModel(t)
 	withHosts(t, m)
-	act(m, "H")
+	openArea(m, areaHosts)
 	press(m, "down")
 	act(m, "D")
 	if m.projects.dialog != nil {
@@ -144,7 +144,7 @@ func TestGoldenService(t *testing.T) {
 			t.Fatal(err)
 		}
 		m.hosts.service.ops = &fakeService{status: daemon.Status{Installed: true, Running: true, PID: 4242, Version: "9.9.9", Tests: 2}}
-		act(m, "H")
+		openArea(m, areaHosts)
 		checkGolden(t, "service."+lang.code+".golden", m)
 		m.hosts.service.ops.(*fakeService).status.Restarting = true
 		settle(m, m.readService())

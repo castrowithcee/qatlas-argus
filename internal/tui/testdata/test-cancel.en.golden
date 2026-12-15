@@ -1,5 +1,5 @@
-qargus                                        theme: terminal  language: english
-> [Projects]  Tests   Code                                                      
+qargus                                                                          
+> [Projects]  Tests   Code   Hosts                                              
 ────────────────────────────────────────────────────────────────────────────────
 Test:     shop › just check                                                     
 State:    running · 01:12                                                       
@@ -21,4 +21,4 @@ evil\abe║ ⚠ Cancel the test "check"?                                   ║
                                                                                 
                                                                                 
                                                                                 
-t switch theme  l switch language  ? help  q quit  x cancel test                
+x cancel test  ? help  k actions  m menu  q quit                                

@@ -1,5 +1,5 @@
-qargus                                         Thema: terminal  Sprache: deutsch
->  Projekte   Tests  [Code]                                                     
+qargus                                                                          
+>  Projekte   Tests  [Code]  Hosts                                              
 ────────────────────────────────────────────────────────────────────────────────
 Projekt:   shop                                                                 
 Summe:     4 Dateien, 20 Zeilen, 7 Code, 8 Komm., 3 leer, Anteil 53.3%          
@@ -21,4 +21,4 @@ Längste Funktionen:
   main: Zeilen 9-11 (3), Komplexität 1                                          
                                                                                 
                                                                                 
-t Thema wechseln  ? Hilfe  q Beenden  a prüfen  h Verlauf  s sortieren          
+a prüfen  h Verlauf  s sortieren  ? Hilfe  k Aktionen  m Menü  q Beenden        

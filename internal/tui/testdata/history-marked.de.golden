@@ -1,5 +1,5 @@
-qargus                                         Thema: terminal  Sprache: deutsch
->  Projekte   Tests  [Code]                                                     
+qargus                                                                          
+>  Projekte   Tests  [Code]  Hosts                                              
 ────────────────────────────────────────────────────────────────────────────────
 Projekt:   shop                                                                 
 Verlauf:   3 Commits aufgezeichnet                                              
@@ -21,4 +21,4 @@ Summe:     Zeilen +6, Code +2, Kommentar +2, leer +1
                                                                                 
                                                                                 
                                                                                 
-t Thema wechseln  ? Hilfe  q Beenden  a prüfen  h Verlauf  b Vergleichsstand    
+a prüfen  h Verlauf  b Vergleichsstand  ? Hilfe  k Aktionen  m Menü  q Beenden  

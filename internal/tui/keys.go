@@ -2,7 +2,6 @@ package tui
 
 import (
 	"slices"
-	"strconv"
 
 	kit "github.com/castrowithcee/qatlas-kit/tui"
 )
@@ -11,6 +10,9 @@ import (
 const (
 	actQuit      = kit.ActionQuit
 	actForceQuit = kit.ActionForceQuit
+	actMenu      = kit.ActionMenu
+	actActions   = kit.ActionActions
+	actActionsF4 = kit.ActionActionsF4
 	actHelp      = kit.ActionHelp
 	actHelpF9    = kit.ActionHelpF9
 	actBack      = kit.ActionBack
@@ -18,7 +20,6 @@ const (
 	actAdd       = kit.ActionNew
 	actRemove    = kit.ActionDelete
 
-	actArea        kit.ActionID = "area"
 	actLeft        kit.ActionID = "left"
 	actRight       kit.ActionID = "right"
 	actUp          kit.ActionID = "up"
@@ -33,6 +34,7 @@ const (
 	actSuggestDown kit.ActionID = "suggest.down"
 	actConfirm     kit.ActionID = "confirm"
 	actNext        kit.ActionID = "next"
+	actPrev        kit.ActionID = "prev"
 	actTheme       kit.ActionID = "set.theme"
 	actLanguage    kit.ActionID = "set.language"
 	actStart       kit.ActionID = "test.start"
@@ -49,30 +51,27 @@ const (
 	actException   kit.ActionID = "check.except"
 	actFreeze      kit.ActionID = "check.freeze"
 	actLower       kit.ActionID = "check.lower"
-	actHosts       kit.ActionID = "hosts"
 	actService     kit.ActionID = "service"
 	actRestart     kit.ActionID = "service.restart"
 )
 
-// keyTable is the key table of the program; the digits of actArea follow the number of areas.
-func keyTable(areas int) []kit.Action {
-	digits := make([]string, areas)
-	for i := range digits {
-		digits[i] = strconv.Itoa(i + 1)
-	}
+// keyTable is the key table of the program, with the pages of its actions.
+func keyTable() []kit.Action {
 	act := func(id kit.ActionID, level kit.KeyLevel, help kit.TextID, keys ...string) kit.Action {
 		return kit.Action{ID: id, Level: level, DefaultKeys: keys, Help: help}
 	}
-	shared := []kit.ActionID{actQuit, actForceQuit, actHelp, actHelpF9, actBack, actSearch, actAdd, actRemove}
+	shared := []kit.ActionID{actQuit, actForceQuit, actHelp, actHelpF9, actActions, actActionsF4, actMenu, actBack, actSearch}
 	var table []kit.Action
+	std := map[kit.ActionID]kit.Action{}
 	for _, a := range kit.StandardActions() {
+		std[a.ID] = a
 		if slices.Contains(shared, a.ID) {
 			table = append(table, a)
 		}
 	}
+	named := func(a kit.Action, help kit.TextID) kit.Action { a.Help = help; return a }
 	second := func(a kit.Action, of kit.ActionID) kit.Action { a.SecondWayOf = of; return a }
-	return append(table,
-		act(actArea, kit.LevelGlobal, textKeyArea, digits...),
+	table = append(table,
 		act(actLeft, kit.LevelMove, kit.TextKeyLeft, "left"),
 		act(actRight, kit.LevelMove, kit.TextKeyRight, "right"),
 		act(actUp, kit.LevelMove, kit.TextKeyUp, "up"),
@@ -81,30 +80,39 @@ func keyTable(areas int) []kit.Action {
 		act(actPageDown, kit.LevelMove, kit.TextKeyPageDown, "pgdown"),
 		act(actFirst, kit.LevelMove, kit.TextKeyFirst, "home"),
 		act(actLast, kit.LevelMove, kit.TextKeyLast, "end"),
-		act(actEnter, kit.LevelMove, kit.TextKeyEnter, "enter"),
-		act(actNext, kit.LevelMove, kit.TextKeyComplete, "tab"),
+		act(actEnter, kit.LevelMove, textKeyOpen, "enter"),
+		act(actNext, kit.LevelMove, textKeyZone, "tab"),
+		act(actPrev, kit.LevelMove, textKeyZoneBack, "shift+tab"),
 		second(act(actSuggestUp, kit.LevelCtrl, kit.TextKeyUp, "ctrl+p"), actUp),
 		second(act(actSuggestDown, kit.LevelCtrl, kit.TextKeyDown, "ctrl+n"), actDown),
 		act(actConfirm, kit.LevelConfirm, kit.TextKeyYes, "y"),
 		act(actTheme, kit.LevelLetter, textKeyTheme, "t"),
 		act(actLanguage, kit.LevelLetter, textKeyLanguage, "l"),
+		named(std[actAdd], textKeyAdd),
 		act(actStart, kit.LevelLetter, textKeyStart, "g"),
 		act(actCancel, kit.LevelLetter, textKeyCancel, "x"),
-		act(actSort, kit.LevelLetter, textKeySort, "s"),
-		act(actHistory, kit.LevelLetter, textKeyHistory, "h"),
-		act(actMark, kit.LevelLetter, textKeyMark, "b"),
-		act(actJUnit, kit.LevelLetter, textKeyJUnit, "j"),
-		act(actStatus, kit.LevelLetter, textKeyStatus, "S"),
-		act(actWatch, kit.LevelLetter, textKeyWatch, "W"),
-		act(actBudget, kit.LevelLetter, textKeyBudget, "w"),
 		act(actCheck, kit.LevelLetter, textKeyCheck, "a"),
+		act(actHistory, kit.LevelLetter, textKeyHistory, "h"),
+		act(actSort, kit.LevelLetter, textKeySort, "s"),
+		act(actMark, kit.LevelLetter, textKeyMark, "b"),
 		act(actLimit, kit.LevelLetter, textKeyLimit, "v"),
 		act(actException, kit.LevelLetter, textKeyException, "p"),
 		act(actFreeze, kit.LevelLetter, textKeyFreeze, "z"),
 		act(actLower, kit.LevelLetter, textKeyLower, "u"),
-		act(actHosts, kit.LevelLetter, textKeyHosts, "H"),
+		named(std[actRemove], textKeyRemove),
+		act(actJUnit, kit.LevelLetter, textKeyJUnit, "j"),
+		act(actStatus, kit.LevelLetter, textKeyStatus, "S"),
+		act(actWatch, kit.LevelLetter, textKeyWatch, "W"),
+		act(actBudget, kit.LevelLetter, textKeyBudget, "w"),
 		act(actService, kit.LevelLetter, textKeyService, "D"),
 		act(actRestart, kit.LevelLetter, textKeyRestart, "G"),
 		act(actOutline, kit.LevelHelp, kit.TextHelpOutline, "o"),
 	)
+	for i := range table {
+		table[i].Pages = actionPages[table[i].ID]
+		if e, ok := explains[table[i].ID]; ok {
+			table[i].Explain = e
+		}
+	}
+	return table
 }

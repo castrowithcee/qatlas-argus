@@ -1,5 +1,5 @@
-qargus                                        theme: terminal  language: english
->  Projects  [Tests]  Code                                                      
+qargus                                                  ● 2 running  ● 2 waiting
+>  Projects  [Tests]  Code   Hosts                                              
 ────────────────────────────────────────────────────────────────────────────────
 Budget:   2 tests at a time                                                     
 Per test: CPU no limit · memory 4096 MB · time 15m                              
@@ -21,4 +21,4 @@ State:    running · 01:12
 Log:                                                                            
                                                                                 
                                                                                 
-t switch theme  ? help  q quit  w change budget  enter show log                 
+enter show log  w budget  ? help  k actions  m menu  q quit                     

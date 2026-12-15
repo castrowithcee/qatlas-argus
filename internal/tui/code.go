@@ -101,7 +101,7 @@ func share(ratio float64, ok bool) string {
 
 // codeAction runs a key of the area Code.
 func (m *model) codeAction(action kit.ActionID) {
-	if m.area != areaCode {
+	if m.area != areaCode || m.code.project == "" {
 		return
 	}
 	switch {

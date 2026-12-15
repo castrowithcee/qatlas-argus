@@ -4,7 +4,7 @@ keywords: [Hosts, entfernt, Quelle, Dienst]
 ---
 # Hosts
 
-Der Bereich Hosts listet diesen Rechner („Lokal“) und jeden eingetragenen Host mit Zustand, Version von qargus und Zahl der laufenden und wartenden Tests. Ein Host, der nicht antwortet, erscheint als nicht erreichbar und blockiert die Oberfläche nicht. Öffne den Bereich mit {hosts}; die Liste wird alle paar Sekunden neu gelesen.
+Der Bereich Hosts listet diesen Rechner („Lokal“) und jeden eingetragenen Host mit Zustand, Version von qargus und Zahl der laufenden und wartenden Tests. Ein Host, der nicht antwortet, erscheint als nicht erreichbar und blockiert die Oberfläche nicht. Der Bereich ist immer da, auch ohne eingetragenen Host; die Liste wird alle paar Sekunden neu gelesen.
 
 Ist „Lokal“ markiert, zeigen die Zeilen unter der Liste den Dienst dieses Rechners: ob er eingerichtet ist und läuft, Prozess, Version und seine Tests, und ob er ohne Anmeldung weiterläuft (Linger).
 

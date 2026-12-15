@@ -41,7 +41,7 @@ func historyModel(t *testing.T, subject string) *model {
 			t.Fatal(err)
 		}
 	}
-	press(m, "3")
+	openArea(m, areaCode)
 	press(m, "h")
 	return m
 }
