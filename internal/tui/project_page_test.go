@@ -109,6 +109,43 @@ func TestThePagesOfAProjectHaveKeysAndClicks(t *testing.T) {
 	}
 }
 
+func TestTheArrowsInThePageOfAProjectStepItsPages(t *testing.T) {
+	m := shopModel(t)
+	openTab(m, "shop", tabProject, kit.ZoneRows)
+	pressKey(m, tea.KeyRight)
+	if m.page() != onRecipes || m.projects.open != "shop" || m.zone != kit.ZoneSubtabs {
+		t.Fatalf("page %q, open %q, zone %q", m.page(), m.projects.open, m.zone)
+	}
+	m.zone = kit.ZoneRows
+	pressKey(m, tea.KeyLeft)
+	if m.page() != onProject || m.projects.open != "shop" {
+		t.Fatalf("page %q, open %q", m.page(), m.projects.open)
+	}
+	// An area without pages steps to the next one.
+	m.setArea(areaTests)
+	pressKey(m, tea.KeyRight)
+	if m.area != areaCode {
+		t.Fatalf("area %q", m.area)
+	}
+	pressKey(m, tea.KeyLeft)
+	if m.area != areaTests {
+		t.Fatalf("area %q", m.area)
+	}
+}
+
+func TestTheArrowsInAFormChangeItsField(t *testing.T) {
+	m := newTestModel(t)
+	openSettings(m, tabGeneral, kit.ZoneRows)
+	focusField(t, m, fieldMouse)
+	before := string(m.form.form.Values()[fieldMouse].Choice)
+	pressKey(m, tea.KeyRight)
+	changed := string(m.form.form.Values()[fieldMouse].Choice)
+	pressKey(m, tea.KeyLeft)
+	if changed == before || string(m.form.form.Values()[fieldMouse].Choice) != before || m.page() != "settings/general" || m.zone != kit.ZoneRows {
+		t.Fatalf("value %q, then %q, page %q, zone %q", before, changed, m.page(), m.zone)
+	}
+}
+
 func TestMenuAndStartPageKnowNoPageOfAProject(t *testing.T) {
 	m := shopModel(t)
 	openTab(m, "shop", tabRecipes, kit.ZoneSubtabs)
