@@ -63,9 +63,12 @@ func choose(t *testing.T, m *model, id kit.FieldID, value kit.ChoiceID) {
 // retype replaces the text of a text field by typing.
 func retype(t *testing.T, m *model, id kit.FieldID, text string) {
 	t.Helper()
-	focusField(t, m, id)
-	for range 20 {
+	f := focusField(t, m, id)
+	for range []rune(f.Values()[id].Text) {
 		pressKey(m, tea.KeyBackspace)
+	}
+	if left := f.Values()[id].Text; left != "" {
+		t.Fatalf("the field %q still holds %q", id, left)
 	}
 	typeText(m, text)
 }
@@ -424,11 +427,9 @@ func TestTheOldKeysDoNothing(t *testing.T) {
 		}
 	}
 	for _, st := range pageStates() {
+		page := keyProbe{state: st}
 		for _, k := range oldKeys {
-			m := st.build(t)
-			before := outcome(m, nil)
-			_, cmd := m.Update(tea.KeyPressMsg{Code: rune(k[0]), Text: k})
-			if outcome(m, cmd) != before {
+			if page.acts(t, tea.KeyPressMsg{Code: rune(k[0]), Text: k}) {
 				t.Errorf("%s: %q does something", st.name, k)
 			}
 		}

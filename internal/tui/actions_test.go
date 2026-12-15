@@ -259,6 +259,28 @@ func outcome(m *model, cmd tea.Cmd) string {
 		m.prefs.Theme, m.prefs.Language, m.zone, m.projects.open, formState(m), msg)
 }
 
+// keyProbe presses keys on a page in one state. Building the state is what costs, so a key gets a new model only
+// after one that did something or changed the screen.
+type keyProbe struct {
+	state          pageState
+	m              *model
+	before, screen string
+	used           bool
+}
+
+// acts reports whether key does something in the state.
+func (p *keyProbe) acts(t *testing.T, key tea.KeyPressMsg) bool {
+	t.Helper()
+	if p.m == nil || p.used {
+		p.m = p.state.build(t)
+		p.before, p.screen = outcome(p.m, nil), p.m.view
+	}
+	_, cmd := p.m.Update(key)
+	acts := outcome(p.m, cmd) != p.before
+	p.used = acts || p.m.view != p.screen
+	return acts
+}
+
 // formState is what a person sees of the open form: the field in focus, whether its list is open and whether the
 // form holds changes.
 func formState(m *model) string {
@@ -294,17 +316,15 @@ func TestOverviewHoldsWhatTheKeysDoNowAndNothingElse(t *testing.T) {
 				listed = append(listed, r.Action)
 			}
 			listed = append(listed, everywhere...)
+			page := keyProbe{state: st}
 			for _, a := range probe.keys.Actions() {
 				if slices.Contains(notActions, a.ID) || !probe.onPage(a) {
 					continue
 				}
-				m := st.build(t)
-				before := outcome(m, nil)
-				_, cmd := m.Update(keyOf(a))
-				acts := outcome(m, cmd) != before
+				acts := page.acts(t, keyOf(a))
 				if acts != slices.Contains(listed, a.ID) {
 					t.Errorf("%q (%s): the key does something %v, the overview lists it %v:\n%s", a.ID, a.DefaultKeys[0], acts,
-						!acts, screen(m))
+						!acts, screen(page.m))
 				}
 			}
 		})
