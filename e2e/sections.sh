@@ -9,6 +9,7 @@ testrun:
 queue:
 history: testrun
 results:
+overview:
 commit:
 host:
 watch:

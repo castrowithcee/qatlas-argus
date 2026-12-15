@@ -12,3 +12,4 @@
 ^(internal/(daemon|service|client|protocol)/|internal/cli/serv|internal/core/runs/(start|limits|owner|tree)|e2e/sections/service|\.github/workflows/ci\.yml$) service service-update
 ^(internal/cli/update|e2e/sections/update|e2e/fakerelease/) service-update
 ^(internal/tui/(prefs|settings|forms|model)|internal/core/transitions|e2e/sections/(settings|update)) settings
+^(internal/core/(overview|runs)/|internal/cli/(overview|host)|e2e/sections/overview) overview

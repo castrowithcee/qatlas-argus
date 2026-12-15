@@ -120,22 +120,28 @@ func newHostList(program *cobracli.Program) *cobra.Command {
 				if err != nil {
 					return err
 				}
-				rows := make([]output.Row, len(all))
-				var wg sync.WaitGroup
-				for i, h := range all {
-					wg.Add(1)
-					go func() {
-						defer wg.Done()
-						status, version := probeHost(c.Context(), h)
-						rows[i] = output.Row{"name": h.Name, "address": h.Address, "status": status, "version": version}
-					}()
-				}
-				wg.Wait()
+				rows := probeHosts(c.Context(), all)
 				return output.Encode(c.OutOrStdout(), program.Format(),
 					output.Collection{Columns: []string{"name", "address", "status", "version"}, Rows: rows})
 			})
 		},
 	}
+}
+
+// probeHosts asks every host for its status at once; the row of a host is name, address, status and version.
+func probeHosts(ctx context.Context, all []core.Host) []output.Row {
+	rows := make([]output.Row, len(all))
+	var wg sync.WaitGroup
+	for i, h := range all {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			status, version := probeHost(ctx, h)
+			rows[i] = output.Row{"name": h.Name, "address": h.Address, "status": status, "version": version}
+		}()
+	}
+	wg.Wait()
+	return rows
 }
 
 // probeHost connects to the host and returns its status and the version of its qargus.
