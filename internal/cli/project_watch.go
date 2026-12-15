@@ -33,7 +33,14 @@ const watchHelp = "--watch-branches and --watch-tags set the branches and tags o
 	"The given rules replace all rules of the project, and an empty one (--watch-rule \"\") removes them all. Another\n" +
 	"order or recipe alone does not note the refs again. --watch-branches, --watch-tags and --watch-recipe set the\n" +
 	"rule of a project that has at most one and do not go together with --watch-rule; `project show` has their\n" +
-	"values only for such a project, and watch_rules, or one line watch_rule for each rule, for every project."
+	"values only for such a project, and watch_rules, or one line watch_rule for each rule, for every project.\n\n" +
+	"The service never asks for a password or a passphrase and does not use your SSH agent, as the agent would give the\n" +
+	"tests it starts access to all your keys. A remote over SSH needs a key without a passphrase that ssh finds on its\n" +
+	"own, best a deploy key that can only read this repository, named in ~/.ssh/config or with its full path in\n" +
+	"core.sshCommand of the project. Without one, add a remote with the HTTPS address to the project and name it with\n" +
+	"--remote; a private repository then needs a credential helper of Git. If your Git configuration turns HTTPS\n" +
+	"addresses into SSH (url.<base>.insteadOf), exclude this one in the project:\n" +
+	"  git config url.<address>.insteadOf <address>"
 
 func (f *watchFlags) register(cmd *cobra.Command) {
 	cmd.Flags().StringArrayVar(&f.rules, "watch-rule", nil, "a rule for automatic runs, repeated in the order that counts, as 'branches=main tags=v* recipe=test' (empty removes all)")

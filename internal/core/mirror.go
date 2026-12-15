@@ -71,9 +71,8 @@ func (s *Store) ensureCommit(ctx context.Context, p Project, remote, commit stri
 			return "", fmt.Errorf("cannot create the mirror: %w", err)
 		}
 	}
-	if _, err := Git(ctx, mirror, "fetch", "-q", "--no-tags", "--prune", "--force", "--", url,
-		"+refs/heads/*:refs/heads/*", "+refs/tags/*:refs/tags/*"); err != nil {
-		return "", fmt.Errorf("cannot fetch remote %q: %s", remote, gitReason(err))
+	if err := fetchMirror(ctx, p, remote, url, mirror); err != nil {
+		return "", err
 	}
 	out, err := Git(ctx, mirror, "for-each-ref", "--count=1", "--format=%(refname)", "--contains", commit,
 		"refs/heads", "refs/tags")
@@ -82,4 +81,18 @@ func (s *Store) ensureCommit(ctx context.Context, p Project, remote, commit stri
 			ErrInvalid, commit, remote)
 	}
 	return mirror, nil
+}
+
+// fetchMirror updates the branches and tags of the mirror from the URL of the remote.
+func fetchMirror(ctx context.Context, p Project, remote, url, mirror string) error {
+	var args []string
+	if !strings.Contains(url, "=") {
+		// The project has resolved insteadOf already; its longest match, the URL itself, keeps Git from doing it again.
+		args = []string{"-c", "url." + url + ".insteadOf=" + url}
+	}
+	args = append(args, "fetch", "-q", "--no-tags", "--prune", "--force", "--", url, "+refs/heads/*:refs/heads/*", "+refs/tags/*:refs/tags/*")
+	if _, err := gitRemote(ctx, p.Path, mirror, args...); err != nil {
+		return fmt.Errorf("cannot fetch remote %q: %s", remote, remoteReason(ctx, p, remote, url, err))
+	}
+	return nil
 }
