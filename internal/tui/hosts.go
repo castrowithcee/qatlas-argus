@@ -283,8 +283,7 @@ func (m *model) hostsAction(action kit.ActionID) tea.Cmd {
 // hostsWorkspace is the list of the area over the detail of the marked host.
 func (m *model) hostsWorkspace(room kit.Rect) string {
 	v := m.hosts
-	v.list.SetFocused(true)
-	rows, _ := v.list.View(m.styles, room.Width, max(room.Height-hostDetailRows-1, 3))
+	rows := m.drawList(v.list, room, "", max(room.Height-hostDetailRows-1, 3))
 	detail := ""
 	if h, ok := m.markedHost(); ok {
 		detail = m.text.Lookup(textHostAddress, h.Address)

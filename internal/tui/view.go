@@ -37,6 +37,17 @@ func (m *model) openHelp() {
 	m.help = h
 }
 
+// helpDone closes the help on back and on its own key, and opens the action overview its text points to.
+func (m *model) helpDone(act kit.ActionID) {
+	switch act {
+	case actActions:
+		m.help = nil
+		m.openActions()
+	case actBack, actHelp:
+		m.help = nil
+	}
+}
+
 func (m *model) frameSpec() kit.FrameSpec {
 	return kit.FrameSpec{
 		Width: m.width, Height: m.height, FooterRows: m.prefs.FooterRows,
@@ -68,10 +79,10 @@ func (m *model) refresh() {
 	view, targets := m.frame.Render(m.styles, spec)
 	targets = append(targets, m.workTargets...)
 	switch {
-	case m.help != nil:
-		view, targets = m.drawHelp(spec, view)
 	case m.projects.dialog != nil:
-		view, targets = m.drawDialog(spec, view)
+		view, targets = m.drawLayer(m.projects.dialog, m.projects.dialog.Input(), spec, view)
+	case m.help != nil:
+		view, targets = m.drawLayer(m.help, m.help.Input(), spec, view)
 	case m.menu != nil:
 		view, targets = m.drawMenu(spec, view)
 	case m.actions != nil:
@@ -79,19 +90,6 @@ func (m *model) refresh() {
 	}
 	m.view = m.styles.Paint(view, m.width, m.height)
 	m.mouse = kit.NewMouseMap(targets, m.prefs.MouseEnabled)
-}
-
-// drawHelp draws the help over the dimmed screen where it fits, else in the workspace with its keys in the
-// footer.
-func (m *model) drawHelp(spec kit.FrameSpec, screen string) (string, []kit.Target) {
-	if view, targets, ok := m.help.Overlay(m.styles, screen, m.width, m.height, kit.Rect{Width: m.width, Height: m.height}); ok {
-		return view, targets
-	}
-	spec.Footer, spec.Input, spec.Message = m.help.Hints(), m.help.Input(), nil
-	room := m.frame.Workspace(spec)
-	spec.Workspace, _ = m.help.View(m.styles, room.Width, room.Height)
-	view, _ := m.frame.Render(m.styles, spec)
-	return view, nil
 }
 
 func (m *model) View() tea.View {

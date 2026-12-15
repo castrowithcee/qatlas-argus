@@ -31,6 +31,7 @@ func TestAProjectOpensByEnterAndByClickAndGoesBackToItsRow(t *testing.T) {
 				enter(m)
 			} else {
 				click(t, m, "old", "/home/example/old")
+				click(t, m, "old", "/home/example/old")
 			}
 			if m.page() != onProject || m.projects.open != "old" || !contains(screen(m), "Path:     /home/example/old") {
 				t.Fatalf("%s: page %q, open %q:\n%s", way, m.page(), m.projects.open, screen(m))
