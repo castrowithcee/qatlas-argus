@@ -195,4 +195,29 @@ func TestPollMissingRecipeIsReportedAndNotRetried(t *testing.T) {
 	}
 }
 
+// A stop ends the context of the query while the start still fetches the commit. Git, killed by it, can make the
+// start fail as ErrInvalid as well.
+func TestPollStoppedDuringTheStartTriesTheCommitAgain(t *testing.T) {
+	for name, cause := range map[string]error{"aborted": context.Canceled, "reported as invalid": core.ErrInvalid} {
+		t.Run(name, func(t *testing.T) {
+			r := pollSetup(t)
+			r.poll(t)
+			testgit.Commit(t, r.work, "two", map[string]string{"a.txt": "a"})
+			r.push(t, "main")
+			ctx, cancel := context.WithCancel(context.Background())
+			defer cancel()
+			calls := 0
+			_ = r.s.PollRemote(ctx, "shop", func(_, _ string) error {
+				calls++
+				cancel()
+				return cause
+			})
+			if calls != 1 {
+				t.Fatalf("start called %d times", calls)
+			}
+			wantOne(t, r.poll(t), testgit.Head(t, r.work))
+		})
+	}
+}
+
 func renameDir(from, to string) error { return os.Rename(from, to) }
