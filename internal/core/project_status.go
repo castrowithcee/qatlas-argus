@@ -41,14 +41,20 @@ func (p *Project) setStatusCommand(ctx context.Context, tx Tx, cmd string) error
 // RemoteURL is the URL of the remote of the project, read as EnsureCommit reads it and without any credentials
 // in it; empty when the project has no such remote.
 func (s *Store) RemoteURL(ctx context.Context, p Project) string {
-	out, err := Git(ctx, p.Path, "ls-remote", "--get-url", p.RemoteName())
-	raw := strings.TrimSpace(out)
-	if err != nil || raw == "" || raw == p.RemoteName() {
-		return ""
-	}
+	raw := rawRemoteURL(ctx, p)
 	if u, err := url.Parse(raw); err == nil && u.User != nil && u.Host != "" {
 		u.User = nil
 		return u.String()
+	}
+	return raw
+}
+
+// rawRemoteURL is RemoteURL with the credentials.
+func rawRemoteURL(ctx context.Context, p Project) string {
+	out, err := Git(ctx, p.Path, "ls-remote", "--get-url", p.RemoteName())
+	raw := strings.TrimSpace(out)
+	if err != nil || raw == p.RemoteName() {
+		return ""
 	}
 	return raw
 }
