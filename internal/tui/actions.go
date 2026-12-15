@@ -29,9 +29,9 @@ type pageText struct{ label, explain kit.TextID }
 // pageTexts are the texts of an action on the pages that name it differently. An action with such a text on a
 // page counts as an action of that page, as the key of enter does, which has no page of its own.
 var pageTexts = map[kit.ActionID]map[string]pageText{
-	actAdd:    {onProjects: {textHintAdd, textExplainAddProject}, onHosts: {textHintAddHost, textExplainAddHost}},
+	actAdd:    {onOverview: {textHintAdd, textExplainAddProject}, onProjects: {textHintAdd, textExplainAddProject}, onHosts: {textHintAddHost, textExplainAddHost}},
 	actRemove: {onProjects: {textHintRemove, textExplainRemoveProject}, onHosts: {textHintRemoveHost, textExplainRemoveHost}, onCode: {textKeyUnexcept, textExplainUnexcept}},
-	actEnter:  {onTests: {textHintLog, textExplainLog}, onHosts: {textHintUse, textExplainUse}, onGeneral: {"", textExplainForm}, onBudget: {"", textExplainForm}},
+	actEnter:  {onOverview: {"", textExplainOpenRow}, onTests: {textHintLog, textExplainLog}, onHosts: {textHintUse, textExplainUse}, onGeneral: {"", textExplainForm}, onBudget: {"", textExplainForm}},
 	actStart:  {onTests: {"", textExplainStartHost}},
 	actCancel: {onTests: {"", textExplainCancelHost}},
 }
@@ -76,6 +76,8 @@ func (m *model) can(id kit.ActionID) bool {
 		return m.canBack()
 	}
 	switch m.area {
+	case areaOverview:
+		return id == actEnter && len(m.dashRows()) > 0 || id == actAdd && m.dashEmpty()
 	case areaProjects:
 		return m.canInProjects(id)
 	case areaTests:

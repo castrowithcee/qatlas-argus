@@ -35,6 +35,7 @@ type model struct {
 	test     *testView
 	tests    *testsView
 	code     *codeView
+	dash     *dashView
 	prefs    uiprefs.Prefs
 	schema   uiprefs.Schema
 	// form is the open form of a settings page; leaving is what waits for the answer to the question about its
@@ -95,7 +96,7 @@ func newModel(dir string, profile kit.ColorProfile, charset kit.CharsetMode) (*m
 		return nil, err
 	}
 	m := &model{dir: dir, store: store, source: localSource{store}, local: localSource{store}, probe: probeHost, connect: newRemoteSource, standard: runs.DefaultBudget,
-		hosts: &hostsView{status: map[string]hostStatus{}}, projects: &projectsView{recipes: map[string]core.Recipes{}}, code: &codeView{sortBy: 1, hist: &historyView{}, check: &checkView{}}, tests: &testsView{}, prefs: prefs, schema: schema, areas: as, themes: themes, keys: keys, profile: profile,
+		hosts: &hostsView{status: map[string]hostStatus{}}, projects: &projectsView{recipes: map[string]core.Recipes{}}, code: &codeView{sortBy: 1, hist: &historyView{}, check: &checkView{}}, tests: &testsView{}, dash: newDashView(store), prefs: prefs, schema: schema, areas: as, themes: themes, keys: keys, profile: profile,
 		charset: charset, area: kit.AreaID(prefs.Start), zone: kit.ZoneTabs}
 	m.tab = m.current().firstTab()
 	if err := m.rebuildText(); err != nil {
@@ -108,6 +109,8 @@ func newModel(dir string, profile kit.ColorProfile, charset kit.CharsetMode) (*m
 	m.restyle()
 	m.reloadHosts()
 	switch m.area {
+	case areaOverview:
+		m.openDash()
 	case areaCode:
 		m.reloadCode()
 	case areaTests:
@@ -152,8 +155,9 @@ func (m *model) rebuildText() error {
 	return nil
 }
 
-// close ends a running test and releases the database.
+// close ends a running test and a code check and releases the database.
 func (m *model) close() error {
+	m.dash.stop()
 	m.stopTest()
 	m.leaveHostRuns()
 	return m.store.Close()
@@ -171,6 +175,9 @@ func (m *model) restyle() {
 
 func (m *model) Init() tea.Cmd {
 	cmds := []tea.Cmd{testsTick(), hostsTick(), m.probeHosts()}
+	if m.showsService() {
+		cmds = append(cmds, m.readService())
+	}
 	if m.themes.AsksTerminalColors(m.prefs.Theme, m.profile) {
 		cmds = append(cmds, tea.RequestForegroundColor, tea.RequestBackgroundColor)
 	}
@@ -180,8 +187,11 @@ func (m *model) Init() tea.Cmd {
 func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	before := m.area
 	cmd := m.handle(msg)
-	if m.area == areaHosts && before != areaHosts {
+	if m.showsService() && m.area != before {
 		cmd = tea.Batch(cmd, m.readService())
+	}
+	if m.area == areaOverview {
+		cmd = tea.Batch(cmd, m.nextCheck())
 	}
 	m.refresh()
 	return m, cmd
@@ -213,6 +223,8 @@ func (m *model) handle(msg tea.Msg) tea.Cmd {
 		return m.hostsMsg(msg)
 	case hostStartedMsg, hostActionMsg, sourceReadMsg, serviceMsg:
 		return m.hostRunMsg(msg)
+	case codeCheckedMsg:
+		m.codeChecked(msg.status)
 	case tea.MouseClickMsg:
 		return m.mouseClick(msg)
 	}
@@ -260,6 +272,8 @@ func (m *model) click(res kit.MouseResult) tea.Cmd {
 	switch {
 	case res.Zone == kit.ZoneForm && m.onFormPage():
 		return m.formClick(res)
+	case res.Item != "" && m.area == areaOverview:
+		m.dashClick(res.Item)
 	case res.Action != "":
 		return m.run(res.Action)
 	case res.Tab != "":
@@ -311,7 +325,12 @@ func (m *model) setArea(id kit.AreaID) {
 	m.dropResult()
 	m.area, m.zone = id, kit.ZoneTabs
 	m.tab = m.current().firstTab()
+	if id != areaTests {
+		m.tests.pinned = ""
+	}
 	switch id {
+	case areaOverview:
+		m.openDash()
 	case areaHosts:
 		m.reloadHosts()
 	case areaProjects:
@@ -323,9 +342,11 @@ func (m *model) setArea(id kit.AreaID) {
 	}
 }
 
-// projectsAction runs the keys of the area Projects; they do nothing in the other areas.
+// projectsAction runs the keys of the lists in the area that is open.
 func (m *model) projectsAction(action kit.ActionID) tea.Cmd {
 	switch m.area {
+	case areaOverview:
+		return m.dashAction(action)
 	case areaCode:
 		m.codeAction(action)
 		return nil

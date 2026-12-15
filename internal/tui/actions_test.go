@@ -86,6 +86,13 @@ func projectStates() []pageState {
 	}
 }
 
+func overviewStates() []pageState {
+	return []pageState{
+		{"overview empty", func(t *testing.T) *model { return newStartModel(t) }},
+		{"overview filled", func(t *testing.T) *model { return fullDash(t) }},
+	}
+}
+
 func testsStates() []pageState {
 	return []pageState{
 		{"tests empty", onArea(areaTests, nil)},
@@ -169,7 +176,7 @@ func settingsStates() []pageState {
 // pageStates are the pages with their essential states, for the tests of the footer and the action overview.
 func pageStates() []pageState {
 	var all []pageState
-	for _, part := range [][]pageState{projectStates(), testsStates(), codeStates(), hostsStates(), settingsStates()} {
+	for _, part := range [][]pageState{overviewStates(), projectStates(), testsStates(), codeStates(), hostsStates(), settingsStates()} {
 		all = append(all, part...)
 	}
 	return all

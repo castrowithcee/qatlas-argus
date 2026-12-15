@@ -23,6 +23,7 @@ const (
 	textHostThis              kit.TextID = "argus.host.this"
 	textHostReachable         kit.TextID = "argus.host.reachable"
 	textHostUnreachable       kit.TextID = "argus.host.unreachable"
+	textHostIncompatible      kit.TextID = "argus.host.incompatible"
 	textHostChecking          kit.TextID = "argus.host.checking"
 	textHostAddress           kit.TextID = "argus.host.address"
 	textHostProblem           kit.TextID = "argus.host.problem"
@@ -50,45 +51,47 @@ func hostsTexts(lang i18n.Lang) map[kit.TextID]string {
 func hostListTexts(lang i18n.Lang) map[kit.TextID]string {
 	if lang == i18n.German {
 		return map[kit.TextID]string{
-			textAreaHosts:       "Hosts",
-			textEmptyHosts:      "Noch keine Hosts. Mit {new} trägst du einen ein.",
-			textEmptyHostRuns:   "Auf diesem Host läuft und wartet kein Test.\nStarte einen mit {test.start}.",
-			textHintUse:         "Host verwenden",
-			textHintAddHost:     "Host eintragen",
-			textHintRemoveHost:  "Host entfernen",
-			textColAddress:      "Adresse",
-			textColVersion:      "Version",
-			textColRunning:      "Laufend",
-			textColWaiting:      "Wartend",
-			textHostLocal:       "Lokal",
-			textHostThis:        "dieser Rechner",
-			textHostReachable:   "erreichbar",
-			textHostUnreachable: "nicht erreichbar",
-			textHostChecking:    "wird geprüft",
-			textHostAddress:     "Adresse:  %s",
-			textHostProblem:     "Problem:  %s",
-			textTestsSource:     "Quelle:   %s",
+			textAreaHosts:        "Hosts",
+			textEmptyHosts:       "Noch keine Hosts. Mit {new} trägst du einen ein.",
+			textEmptyHostRuns:    "Auf diesem Host läuft und wartet kein Test.\nStarte einen mit {test.start}.",
+			textHintUse:          "Host verwenden",
+			textHintAddHost:      "Host eintragen",
+			textHintRemoveHost:   "Host entfernen",
+			textColAddress:       "Adresse",
+			textColVersion:       "Version",
+			textColRunning:       "Laufend",
+			textColWaiting:       "Wartend",
+			textHostLocal:        "Lokal",
+			textHostThis:         "dieser Rechner",
+			textHostReachable:    "erreichbar",
+			textHostUnreachable:  "nicht erreichbar",
+			textHostIncompatible: "Protokoll passt nicht",
+			textHostChecking:     "wird geprüft",
+			textHostAddress:      "Adresse:  %s",
+			textHostProblem:      "Problem:  %s",
+			textTestsSource:      "Quelle:   %s",
 		}
 	}
 	return map[kit.TextID]string{
-		textAreaHosts:       "Hosts",
-		textEmptyHosts:      "No hosts yet. Press {new} to add one.",
-		textEmptyHostRuns:   "No test is running or waiting on this host.\nStart one with {test.start}.",
-		textHintUse:         "use host",
-		textHintAddHost:     "add host",
-		textHintRemoveHost:  "remove host",
-		textColAddress:      "Address",
-		textColVersion:      "Version",
-		textColRunning:      "Running",
-		textColWaiting:      "Waiting",
-		textHostLocal:       "Local",
-		textHostThis:        "this device",
-		textHostReachable:   "reachable",
-		textHostUnreachable: "not reachable",
-		textHostChecking:    "checking",
-		textHostAddress:     "Address:  %s",
-		textHostProblem:     "Problem:  %s",
-		textTestsSource:     "Source:   %s",
+		textAreaHosts:        "Hosts",
+		textEmptyHosts:       "No hosts yet. Press {new} to add one.",
+		textEmptyHostRuns:    "No test is running or waiting on this host.\nStart one with {test.start}.",
+		textHintUse:          "use host",
+		textHintAddHost:      "add host",
+		textHintRemoveHost:   "remove host",
+		textColAddress:       "Address",
+		textColVersion:       "Version",
+		textColRunning:       "Running",
+		textColWaiting:       "Waiting",
+		textHostLocal:        "Local",
+		textHostThis:         "this device",
+		textHostReachable:    "reachable",
+		textHostUnreachable:  "not reachable",
+		textHostIncompatible: "incompatible",
+		textHostChecking:     "checking",
+		textHostAddress:      "Address:  %s",
+		textHostProblem:      "Problem:  %s",
+		textTestsSource:      "Source:   %s",
 	}
 }
 

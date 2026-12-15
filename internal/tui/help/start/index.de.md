@@ -4,7 +4,7 @@ keywords: [Bereiche, Projekte, Tests, Code]
 ---
 # Bereiche
 
-qargus macht eine Codebasis und ihre Tests sichtbar. Der Bereich Projekte listet deine Projekte, Tests zeigt das Budget dieses Rechners, die laufenden und wartenden Tests und frühere Läufe, Code zeigt ihre Dateien.
+qargus macht eine Codebasis und ihre Tests sichtbar. Es öffnet die Übersicht, die über alle Projekte zeigt, was Aufmerksamkeit braucht. Der Bereich Projekte listet deine Projekte, Tests zeigt das Budget dieses Rechners, die laufenden und wartenden Tests und frühere Läufe, Code zeigt ihre Dateien.
 
 - Öffne einen Bereich im Menü ({menu}) oder gehe mit {left} und {right} durch die Bereiche.
 - Füge in Projekte mit {new} ein Projekt hinzu und entferne eins mit {delete}. Gehe mit {up} und {down} durch die Liste. Beim Entfernen bleiben die Dateien des Projekts erhalten.

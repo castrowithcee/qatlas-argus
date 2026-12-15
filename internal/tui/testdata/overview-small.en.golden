@@ -1,0 +1,12 @@
+◆ qargus                                
+>[Overview]Projects Tests Code Hosts +1›
+────────────────────────────────────────
+  Running ──────────────────────────────
+> shop › check  running  01:12          
+  blog › build  waiting, place 1  00:03 
+  Failed last ──────────────────────────
+  shop › e2e    2 of 44 failed  12 min …
+  blog › lint   failed  2 d ago         
+  Code over its limits ─────────────────
+  more lines: 0 above, 7 below          
+? help  k actions  m menu  q quit       

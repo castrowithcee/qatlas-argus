@@ -37,7 +37,7 @@ func checkGolden(t *testing.T, name string, m *model) {
 
 func TestGoldenScreens(t *testing.T) {
 	for _, lang := range []struct{ code, pref string }{{"en", uiprefs.LanguageEnglish}, {"de", uiprefs.LanguageGerman}} {
-		m := newTestModel(t)
+		m := newStartModel(t)
 		m.prefs.Language = lang.pref
 		if err := m.rebuildText(); err != nil {
 			t.Fatal(err)

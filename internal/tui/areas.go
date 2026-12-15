@@ -23,6 +23,7 @@ type area struct {
 // actions in keypages.go.
 func areas() []area {
 	return []area{
+		{Area: kit.Area{ID: areaOverview, Title: textAreaOverview}, work: (*model).dashWorkspace},
 		{Area: kit.Area{ID: areaProjects, Title: textAreaProjects}, empty: textEmptyProjects, work: (*model).projectsWorkspace},
 		{Area: kit.Area{ID: areaTests, Title: textAreaTests}, empty: textEmptyTests, work: (*model).testsWorkspace},
 		{Area: kit.Area{ID: areaCode, Title: textAreaCode}, empty: textEmptyCode, work: (*model).codeWorkspace},

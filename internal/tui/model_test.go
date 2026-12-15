@@ -18,8 +18,18 @@ const (
 	testHeight = 24
 )
 
-// newTestModel builds a model on a temporary folder, without colour, sized once. It never reads the home.
+// newTestModel builds a model on the area Projects, where most tests begin.
 func newTestModel(t *testing.T) *model {
+	t.Helper()
+	m := newStartModel(t)
+	m.setArea(areaProjects)
+	m.refresh()
+	return m
+}
+
+// newStartModel builds a model as the interface starts, on a temporary folder, without colour, sized once. It never
+// reads the home.
+func newStartModel(t *testing.T) *model {
 	t.Helper()
 	m, err := newModel(t.TempDir(), kit.ProfileNone, kit.CharsetUnicode)
 	if err != nil {

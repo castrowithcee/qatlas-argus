@@ -2,6 +2,7 @@ package tui
 
 import (
 	"context"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -28,7 +29,8 @@ const (
 
 type testsTickMsg struct{}
 
-// testsTick wakes the interface once a second; it reads the runs again only while the area Tests is open.
+// testsTick wakes the interface once a second; it reads the runs again only while an area that lists
+// them is open.
 func testsTick() tea.Cmd {
 	return tea.Tick(time.Second, func(time.Time) tea.Msg { return testsTickMsg{} })
 }
@@ -44,6 +46,8 @@ type testsView struct {
 	err              string
 	// log is the open log; nil shows the list.
 	log *logView
+	// pinned is the ID of the run the overview led to, which the list holds however old it is; empty for none.
+	pinned string
 	// results keeps the result read for each ended run, nil where it has none.
 	results map[string]*results.Result
 	// started are the runs the interface started on a host and still follows.
@@ -106,12 +110,24 @@ func (m *model) reloadTests() {
 				v.runs = append(v.runs, r)
 			}
 		}
+		m.keepPinned(ctx)
 	}
 	if err != nil {
 		v.err = err.Error()
 	}
 	m.fillTests()
 	m.readLog()
+}
+
+// keepPinned adds the pinned run where it is older than the runs the list holds.
+func (m *model) keepPinned(ctx context.Context) {
+	v := m.tests
+	if v.pinned == "" || slices.ContainsFunc(v.runs, func(r runs.Run) bool { return r.ID == v.pinned }) {
+		return
+	}
+	if r, err := m.source.Get(ctx, v.pinned); err == nil {
+		v.runs = append(v.runs, r)
+	}
 }
 
 // fillTests shows the runs in the list.
@@ -164,7 +180,7 @@ func (m *model) markedRun() (runs.Run, bool) {
 	return runs.Run{}, false
 }
 
-// testsMsg handles the tick of the area Tests.
+// testsMsg handles the tick of the areas Overview and Tests.
 func (m *model) testsMsg() tea.Cmd {
 	if m.area == areaTests {
 		m.reloadTests()
@@ -172,6 +188,9 @@ func (m *model) testsMsg() tea.Cmd {
 	}
 	if m.host == "" {
 		m.countLocal()
+	}
+	if m.area == areaOverview {
+		m.reloadDash()
 	}
 	return testsTick()
 }

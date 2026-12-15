@@ -26,7 +26,7 @@ func newOverviewCommand(program *cobracli.Program) *cobra.Command {
 	return &cobra.Command{
 		Use:   "overview",
 		Short: "Show what needs attention across all projects and hosts",
-		Long: "List, over all projects of this machine, what the terminal interface shows on its first page. Every row has a\n" +
+		Long: "List, over all projects of this machine, what the terminal interface shows on its page Overview. Every row has a\n" +
 			"section: running and waiting (test runs of this machine, a waiting one with its position), failed (the\n" +
 			"recipes whose last run with a verdict failed, with the counts of failed tests where they were read; a run you\n" +
 			"cancelled or that was lost says nothing, so the run before it counts, and a recipe that has passed since is\n" +

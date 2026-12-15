@@ -1,0 +1,12 @@
+◆ qargus                                
+>[Übersicht]Projekte Tests Code +2›     
+────────────────────────────────────────
+  Läuft ────────────────────────────────
+> shop › check  läuft  01:12            
+  blog › build  wartet, Platz 1  00:03  
+  Zuletzt fehlgeschlagen ───────────────
+  shop › e2e    2 von 44 Tests  vor 12 …
+  blog › lint   fehlgeschlagen  vor 2 T…
+  Code über Grenzwert ──────────────────
+  weitere Zeilen: 0 darüber, 7 darunter 
+? Hilfe  k Aktionen  m Menü  q Beenden  

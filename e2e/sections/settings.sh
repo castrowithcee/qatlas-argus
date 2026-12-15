@@ -28,16 +28,18 @@ section_settings() {
 	[ "$("$d/qargus" version)" = "qargus v0.1.1" ] || fail "the installed program is not the new version"
 
 	settings_tui q
-	settings_screen 'Noch keine Projekte'
+	settings_screen 'Ein Projekt ist ein Ordner'
 	settings_screen '!tui.yaml'
-	# left from the first area opens Settings; then down into the form, to the start page, and one value on
+	# left from the first area opens Settings; then down into the form, to the start page, and one value on, from the
+	# standard Overview to Projects
 	settings_tui "$left" "$down" "$down" "$down" "$down" "$right" "$f2" q
 	settings_screen "$theme"
 	settings_file "theme: $theme"
 	settings_file 'language: deutsch'
-	settings_file 'start: tests'
+	settings_file 'start: projects'
 	settings_tui q
-	settings_screen 'Noch keine Tests gelaufen'
+	settings_screen 'Noch keine Projekte. Mit n'
+	settings_screen '!Ein Projekt ist ein Ordner'
 }
 
 left=$(printf '\033[D') right=$(printf '\033[C') down=$(printf '\033[B') f2=$(printf '\033OQ')

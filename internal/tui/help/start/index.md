@@ -6,7 +6,7 @@ screens: [projects, tests, code]
 ---
 # Areas
 
-qargus shows a codebase and its tests. The area Projects lists your projects; Tests shows the budget of this machine, the running and waiting tests and earlier runs; Code shows their files.
+qargus shows a codebase and its tests. It opens on the Overview, which shows what needs attention over all projects. The area Projects lists your projects; Tests shows the budget of this machine, the running and waiting tests and earlier runs; Code shows their files.
 
 - Open an area from the menu ({menu}) or step through the areas with {left} and {right}.
 - In Projects, add a project with {new} and remove one with {delete}. Move through the list with {up} and {down}. Removing only forgets the project: its files stay.
