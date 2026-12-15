@@ -9,8 +9,8 @@ import (
 	kit "github.com/castrowithcee/qatlas-kit/tui"
 )
 
-// pointer gives a click or a notch of the wheel to what lies on top of the screen: a dialog, the help, the menu
-// or the action overview, else the open page. What lies behind never takes one.
+// pointer gives a click or a notch of the wheel to what lies on top of the screen: a dialog, the help, the menu,
+// the action overview or the command line, else the open page. What lies behind never takes one.
 func (m *model) pointer(msg tea.MouseMsg) tea.Cmd {
 	res := m.mouse.Handle(msg)
 	switch {
@@ -28,6 +28,8 @@ func (m *model) pointer(msg tea.MouseMsg) tea.Cmd {
 		m.menuDone(choice)
 	case m.actions != nil:
 		return m.actionsClick(res)
+	case m.cmdline != nil:
+		return m.commandDone(m.cmdline.Click(res))
 	default:
 		return m.click(res)
 	}
@@ -76,6 +78,8 @@ func (m *model) wheel(res kit.MouseResult) {
 		m.projects.dialog.Wheel(res.WheelSteps)
 	case m.help != nil:
 		m.help.Wheel(res.WheelSteps)
+	case m.cmdline != nil:
+		m.cmdline.Wheel(res.WheelSteps)
 	case m.menu != nil, m.actions != nil, res.Zone != kit.ZoneRows:
 	default:
 		if l := m.openList(); l != nil {

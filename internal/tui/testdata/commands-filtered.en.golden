@@ -1,0 +1,24 @@
+◆ qargus╔═ Commands ═══════════════════════════════════════════════════╗        
+>  ▣ Ove║ : pro_                                                       ║        
+────────║                                                              ║────────
+  NAME  ║ > go projects           Opens the area Projects.             ║        
+  ──────║   go projects overview  Opens Overview of the open projec…   ║        
+> blog  ║   go projects recipes   Opens Recipes of the open project.   ║        
+  old   ║   go projects settings  Opens Settings of the open projec…   ║        
+  shop  ║   go project blog       Opens the project blog.              ║        
+        ║   go project old        Opens the project old.               ║        
+        ║   go project shop       Opens the project shop.              ║        
+        ║   do add project        Adds a project by the path of its… n ║        
+        ║                                                              ║        
+        ║ enter open or confirm  esc back                              ║        
+        ╚══════════════════════════════════════════════════════════════╝        
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+Name:     blog                                                                  
+Path:     /home/example/blog                                                    
+Git:      not a Git repository                                                  
+Runners:  none found                                                            
+                                                                                
+enter open project  n add project  ? help  k actions  m menu  q quit            

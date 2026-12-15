@@ -105,6 +105,11 @@ func (m *model) openService() {
 	if st.Installed || st.Running {
 		answers = append(answers, kit.Answer{Action: actRemove, Label: textAnswerRemove})
 	}
+	m.askService(answers...)
+}
+
+// askService asks which of the answers the service of this device takes.
+func (m *model) askService(answers ...kit.Answer) {
 	m.openDialog(kit.DialogSpec{
 		Title: textServiceTitle, Question: m.serviceLines()[0], Consequence: m.text.Lookup(textServiceConsequence),
 		Answers: append(answers, kit.Answer{Action: actBack, Label: textAnswerCancel}),

@@ -255,7 +255,7 @@ func outcome(m *model, cmd tea.Cmd) string {
 		msg = m.message.Text
 	}
 	return fmt.Sprint(cmd != nil, m.area, m.tab, m.host, m.projects.dialog != nil, m.test != nil, m.tests.log != nil,
-		m.code.check.on, m.code.hist.on, m.code.sortBy, m.code.hist.base, m.menu != nil, m.help != nil, m.actions != nil,
+		m.code.check.on, m.code.hist.on, m.code.sortBy, m.code.hist.base, m.menu != nil, m.help != nil, m.actions != nil, m.cmdline != nil,
 		m.prefs.Theme, m.prefs.Language, m.zone, m.projects.open, formState(m), msg)
 }
 

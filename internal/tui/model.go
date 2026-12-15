@@ -66,6 +66,7 @@ type model struct {
 	menu    *kit.PathNav
 	actions *kit.ActionOverview
 	help    *kit.Help
+	cmdline *kit.CommandLine
 	message *kit.Message
 	mouse   *kit.MouseMap
 	view    string
@@ -218,6 +219,10 @@ func (m *model) handle(msg tea.Msg) tea.Cmd {
 		m.takeTerminalColors()
 	case tea.KeyPressMsg:
 		return m.key(msg)
+	case tea.PasteMsg:
+		if m.cmdline != nil {
+			m.cmdline.Paste(msg.Content)
+		}
 	case testsTickMsg:
 		return m.testsMsg()
 	case testTickMsg, testEndedMsg:
@@ -242,7 +247,7 @@ func (m *model) takeTerminalColors() {
 }
 
 func (m *model) key(msg tea.KeyPressMsg) tea.Cmd {
-	if msg.String() == "ctrl+c" && (m.help != nil || m.projects.dialog != nil || m.menu != nil || m.actions != nil) {
+	if msg.String() == "ctrl+c" && m.overlayOpen() {
 		return tea.Quit
 	}
 	if m.projects.dialog != nil {
@@ -262,6 +267,9 @@ func (m *model) key(msg tea.KeyPressMsg) tea.Cmd {
 	if m.actions != nil {
 		return m.actionsKey(msg)
 	}
+	if m.cmdline != nil {
+		return m.commandKey(msg)
+	}
 	if f := m.focusedForm(); f != nil {
 		return m.formKey(f, msg)
 	}
@@ -269,6 +277,11 @@ func (m *model) key(msg tea.KeyPressMsg) tea.Cmd {
 		return m.run(action)
 	}
 	return nil
+}
+
+// overlayOpen reports whether something is drawn over the page that takes the keys.
+func (m *model) overlayOpen() bool {
+	return m.help != nil || m.projects.dialog != nil || m.menu != nil || m.actions != nil || m.cmdline != nil
 }
 
 // run does one action.
@@ -294,6 +307,8 @@ func (m *model) run(action kit.ActionID) tea.Cmd {
 		m.stepKey(action)
 	case actHelp, actHelpF9:
 		m.openHelp()
+	case actCommand:
+		m.openCommands()
 	case actStart, actCancel, actSort, actHistory, actMark, actCheck, actException, actFreeze, actLower, actService:
 		return m.areaKey(action)
 	case actEnter, actAdd, actRemove, actUp, actDown, actPageUp, actPageDown, actFirst, actLast:

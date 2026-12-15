@@ -72,7 +72,7 @@ func (m *model) possible() []kit.Action {
 // here is not possible, so a key that only answers a dialog stays out of the footer and the overview.
 func (m *model) can(id kit.ActionID) bool {
 	switch id {
-	case actQuit, actHelp, actMenu:
+	case actQuit, actHelp, actMenu, actCommand:
 		return true
 	case actBack:
 		return m.canBack()
