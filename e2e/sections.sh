@@ -14,6 +14,7 @@ host:
 watch:
 service:
 service-update:
+settings:
 '
 
 for f in "$(dirname "$0")"/sections/*.sh; do . "$f"; done

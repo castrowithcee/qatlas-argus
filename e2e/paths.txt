@@ -11,3 +11,4 @@
 ^(internal/service/|internal/core/(watch|project_watch)|internal/core/runs/poll|internal/cli/project|e2e/sections/watch) watch
 ^(internal/(daemon|service|client|protocol)/|internal/cli/serv|internal/core/runs/(start|limits|owner|tree)|e2e/sections/service|\.github/workflows/ci\.yml$) service service-update
 ^(internal/cli/update|e2e/sections/update|e2e/fakerelease/) service-update
+^(internal/tui/(prefs|settings|forms|model)|internal/core/transitions|e2e/sections/(settings|update)) settings
