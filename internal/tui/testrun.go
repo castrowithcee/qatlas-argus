@@ -202,17 +202,18 @@ func (m *model) testMsg(msg tea.Msg) tea.Cmd {
 	return nil
 }
 
-// readTest reads the time and the end of the log; the screen shows what it read last.
+// readTest reads the time and the end of the log; the screen shows what it read last. A test of
+// this area always runs on this device, whatever the area Tests shows.
 func (m *model) readTest() {
 	tv := m.test
 	if tv.handle != nil && tv.run.State == runs.Queued {
 		tv.run = tv.handle.Run()
 		if tv.run.State == runs.Queued {
-			tv.run.Position, _ = m.source.Position(context.Background(), tv.run.ID)
+			tv.run.Position, _ = m.local.Position(context.Background(), tv.run.ID)
 		}
 	}
 	tv.elapsed = tv.run.Duration(time.Now())
-	if lines, err := m.source.Tail(context.Background(), tv.run, 200); err == nil {
+	if lines, err := m.local.Tail(context.Background(), tv.run, 200); err == nil {
 		tv.lines = lines
 	}
 }
