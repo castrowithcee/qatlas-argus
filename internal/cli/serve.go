@@ -27,7 +27,8 @@ func newServeCommand(*cobracli.Program) *cobra.Command {
 			"socket is this user. One service runs per user. The runs it starts belong to it and go on when the client\n" +
 			"that asked goes away; when it stops, it cancels them with the reason service-stopped. It also asks the\n" +
 			"remotes of the projects that watch refs (see `qargus project set --help`) in their interval and starts a\n" +
-			"run for every new commit of a watched branch or tag.\n\n" +
+			"run for every new commit of a watched branch or tag. It never uses your SSH agent, and neither do the tests it\n" +
+			"starts; `qargus project set --help` says what a remote over SSH needs.\n\n" +
 			"To keep the service running without a terminal, set it up with `qargus service install` instead.\n\n" +
 			"To reach the service from another machine, forward the socket over SSH, for example\n" +
 			"  ssh -N -L /tmp/qargus.sock:/run/user/<uid>/qatlas-argus/serve.sock <user>@<host>\n" +
@@ -42,6 +43,9 @@ func newServeCommand(*cobracli.Program) *cobra.Command {
 				if err := os.Setenv(name, value); err != nil {
 					return err
 				}
+			}
+			if err := core.DisableSSHAgent(); err != nil {
+				return err
 			}
 			ctx, stop := signal.NotifyContext(c.Context(), os.Interrupt, syscall.SIGTERM)
 			defer stop()
