@@ -160,9 +160,7 @@ func (m *model) historyWorkspace(room kit.Rect) string {
 		return m.historyHead() + "\n\n" + kit.Escape(m.text.Lookup(textCodeError, h.err))
 	}
 	listRows := max(room.Height-codeHeadRows-codeDetailRows-2, 3)
-	h.list.SetFocused(true)
-	rows, _ := h.list.View(m.styles, room.Width, listRows)
-	return m.historyHead() + "\n\n" + rows + "\n\n" + m.historyDetail()
+	return m.drawList(h.list, room, m.historyHead()+"\n\n", listRows) + "\n\n" + m.historyDetail()
 }
 
 // statusTexts names the states of a changed file.

@@ -206,31 +206,6 @@ func (m *model) commandKey(msg tea.KeyPressMsg) tea.Cmd {
 	return m.commandDone(m.cmdline.Update(msg))
 }
 
-// commandInput gives pasted text and the wheel to the open command line; the page behind it has no use for them.
-func (m *model) commandInput(msg tea.Msg) tea.Cmd {
-	switch msg := msg.(type) {
-	case tea.PasteMsg:
-		if m.cmdline != nil {
-			m.cmdline.Paste(msg.Content)
-		}
-	case tea.MouseWheelMsg:
-		if m.cmdline != nil {
-			return m.commandMouse(msg)
-		}
-	}
-	return nil
-}
-
-// commandMouse gives a click or the wheel to the open command line.
-func (m *model) commandMouse(msg tea.MouseMsg) tea.Cmd {
-	res := m.mouse.Handle(msg)
-	if res.WheelSteps != 0 {
-		m.cmdline.Wheel(res.WheelSteps)
-		return nil
-	}
-	return m.commandDone(m.cmdline.Click(res))
-}
-
 // commandDone closes the line and does what the chosen command names. The zero command is the back key.
 func (m *model) commandDone(c kit.Command, done bool) tea.Cmd {
 	if !done {
@@ -312,24 +287,4 @@ func (m *model) goThen(page string, move func(), then func() tea.Cmd) tea.Cmd {
 		move()
 		return then()
 	})
-}
-
-// drawCommands draws the command line over the dimmed screen where it fits, else in the workspace with its keys
-// in the footer; the keys and the matches take clicks in both.
-func (m *model) drawCommands(spec kit.FrameSpec, screen string) (string, []kit.Target) {
-	if view, targets, ok := m.cmdline.Overlay(m.styles, screen, m.width, m.height, kit.Rect{Width: m.width, Height: m.height}); ok {
-		return view, targets
-	}
-	spec.Footer, spec.Input, spec.Message = m.cmdline.Hints(), kit.InputText, nil
-	room := m.frame.Workspace(spec)
-	body, targets := m.cmdline.View(m.styles, room.Width, room.Height)
-	spec.Workspace = body
-	view, frame := m.frame.Render(m.styles, spec)
-	targets = kit.OffsetTargets(targets, room.X, room.Y)
-	for _, t := range frame {
-		if t.Rect.Y >= room.Y+room.Height {
-			targets = append(targets, t)
-		}
-	}
-	return view, targets
 }

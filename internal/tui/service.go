@@ -113,7 +113,7 @@ func (m *model) askService(answers ...kit.Answer) {
 	m.openDialog(kit.DialogSpec{
 		Title: textServiceTitle, Question: m.serviceLines()[0], Consequence: m.text.Lookup(textServiceConsequence),
 		Answers: append(answers, kit.Answer{Action: actBack, Label: textAnswerCancel}),
-		Default: actBack, CloseOutside: actBack, Keys: kit.DialogKeys{Enter: actEnter},
+		Default: actBack, Keys: kit.DialogKeys{Enter: actEnter},
 	}, "")
 	m.projects.hostDialog = serviceDialog
 }

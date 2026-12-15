@@ -3,8 +3,6 @@ package tui
 import (
 	"slices"
 
-	tea "charm.land/bubbletea/v2"
-
 	kit "github.com/castrowithcee/qatlas-kit/tui"
 )
 
@@ -101,23 +99,4 @@ func (m *model) stepKey(action kit.ActionID) {
 			m.setArea(kit.StepArea(kitAreas(m.areas), m.area, step))
 		}
 	}
-}
-
-// mouseClick gives a click to the menu where it is open, else to the frame. The help and a dialog are keyboard
-// only, so a click never reaches the screen behind them.
-func (m *model) mouseClick(msg tea.MouseClickMsg) tea.Cmd {
-	switch {
-	case m.menu != nil:
-		choice, _ := m.menu.Click(m.mouse.Handle(msg))
-		m.menuDone(choice)
-	case m.actions != nil:
-		return m.actionsClick(msg)
-	case m.cmdline != nil:
-		return m.commandMouse(msg)
-	case m.help == nil && m.projects.dialog == nil:
-		if res := m.mouse.Handle(msg); res.Handled {
-			return m.click(res)
-		}
-	}
-	return nil
 }

@@ -62,21 +62,13 @@ func (m *model) formView(f *kit.Form, room kit.Rect) (string, []kit.Target) {
 	if _, onButton := f.FocusedButton(); onButton {
 		start = tallForm
 	}
-	var kept []kit.Target
 	for _, t := range targets {
 		if strings.HasSuffix(t.Item, string(f.Focused())) && start == 0 {
 			start = t.Rect.Y
 		}
 	}
 	start = min(start, tallForm-room.Height)
-	for _, t := range kit.OffsetTargets(targets, 0, -start) {
-		end := min(t.Rect.Y+t.Rect.Height, room.Height)
-		t.Rect.Y = max(t.Rect.Y, 0)
-		if t.Rect.Height = end - t.Rect.Y; t.Rect.Height > 0 {
-			kept = append(kept, t)
-		}
-	}
-	return strings.Join(strings.Split(view, "\n")[start:start+room.Height], "\n"), kept
+	return strings.Join(strings.Split(view, "\n")[start:start+room.Height], "\n"), clipTargets(kit.OffsetTargets(targets, 0, -start), room.Height)
 }
 
 // noteRefusal repeats a refusal as the message of the page where the form has no room for it at its field.

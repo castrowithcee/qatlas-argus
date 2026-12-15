@@ -43,8 +43,7 @@ func (m *model) actionsKey(msg tea.KeyPressMsg) tea.Cmd {
 
 // actionsClick gives a click to the open overview. A click on a row hands over its action; one beside the frame or
 // on a key of the key line carries no item.
-func (m *model) actionsClick(msg tea.MouseClickMsg) tea.Cmd {
-	res := m.mouse.Handle(msg)
+func (m *model) actionsClick(res kit.MouseResult) tea.Cmd {
 	act, _ := m.actions.Click(res)
 	return m.actionsDone(act, res.Item == "")
 }

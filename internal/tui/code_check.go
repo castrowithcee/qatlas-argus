@@ -142,7 +142,5 @@ func (m *model) checkWorkspace(room kit.Rect) string {
 		return m.checkHead() + "\n\n" + kit.Escape(m.text.Lookup(textCodeError, v.err))
 	}
 	listRows := max(room.Height-codeHeadRows-codeDetailRows-2, 3)
-	v.list.SetFocused(true)
-	rows, _ := v.list.View(m.styles, room.Width, listRows)
-	return m.checkHead() + "\n\n" + rows + "\n\n" + m.checkDetail()
+	return m.drawList(v.list, room, m.checkHead()+"\n\n", listRows) + "\n\n" + m.checkDetail()
 }
