@@ -112,6 +112,8 @@ func (m *model) mouseClick(msg tea.MouseClickMsg) tea.Cmd {
 		m.menuDone(choice)
 	case m.actions != nil:
 		return m.actionsClick(msg)
+	case m.cmdline != nil:
+		return m.commandMouse(msg)
 	case m.help == nil && m.projects.dialog == nil:
 		if res := m.mouse.Handle(msg); res.Handled {
 			return m.click(res)

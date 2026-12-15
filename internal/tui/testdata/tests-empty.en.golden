@@ -21,4 +21,4 @@ Open a project in Projects and start one of its recipes with g.
                                                                                 
                                                                                 
                                                                                 
-? help  k actions  m menu  q quit                                               
+? help  k actions  m menu  : commands  q quit                                   

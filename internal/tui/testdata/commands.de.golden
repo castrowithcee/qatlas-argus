@@ -1,0 +1,24 @@
+◆ qargus╔═ Befehle ════════════════════════════════════════════════════╗        
+>  ▣ Übe║ : Befehl suchen oder ausführen…                              ║en      
+────────║                                                              ║────────
+  NAME  ║ > go übersicht                 Öffnet den Bereich Übersic…   ║        
+  ──────║   go projekte                  Öffnet den Bereich Projekt…   ║        
+> blog  ║   go projekte übersicht        Öffnet Übersicht des offen…   ║        
+  old   ║   go projekte rezepte          Öffnet Rezepte des offenen…   ║        
+  shop  ║   go projekte einstellungen    Öffnet Einstellungen des o…   ║        
+        ║   go tests                     Öffnet den Bereich Tests.     ║        
+        ║   go code                      Öffnet den Bereich Code.      ║        
+        ║   go hosts                     Öffnet den Bereich Hosts.     ║        
+        ║   go einstellungen             Öffnet den Bereich Einstel…   ║        
+        ║   go einstellungen allgemein   Öffnet Allgemein in Einste…   ║        
+        ║   go einstellungen testbudget  Öffnet Testbudget in Einst…   ║        
+        ║   do neues projekt             Fügt ein Projekt über den … n ║        
+        ║ 1-12 von 23                                                  ║        
+        ║                                                              ║        
+        ║ enter Öffnen oder bestätigen  esc Zurück                     ║        
+Name:   ╚══════════════════════════════════════════════════════════════╝        
+Pfad:     /home/example/blog                                                    
+Git:      kein Git-Repository                                                   
+Runner:   keine gefunden                                                        
+                                                                                
+enter Projekt öffnen  ? Hilfe  k Aktionen  m Menü  q Beenden                    

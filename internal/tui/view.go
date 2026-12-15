@@ -76,6 +76,8 @@ func (m *model) refresh() {
 		view, targets = m.drawMenu(spec, view)
 	case m.actions != nil:
 		view, targets = m.drawActions(spec, view)
+	case m.cmdline != nil:
+		view, targets = m.drawCommands(spec, view)
 	}
 	m.view = m.styles.Paint(view, m.width, m.height)
 	m.mouse = kit.NewMouseMap(targets, m.prefs.MouseEnabled)

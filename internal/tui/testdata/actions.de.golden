@@ -1,10 +1,9 @@
 ◆ qargus                                                                        
->  ▣ Übersicht  [▦ Projekte]  ◈ Tests   ▤ Code   ◎ Hosts   ⚙ Einstellungen      
-──╔═ Aktionen ═══════════════════════════════════════════════════════════════╗──
-  ║ / suchen…                                                                ║  
+> ╔═ Aktionen ═══════════════════════════════════════════════════════════════╗  
+──║ / suchen…                                                                ║──
   ║                                                                          ║  
-> ║ Dieser Bildschirm                                                        ║  
-  ║ > enter  öffnen      Öffnet das markierte Projekt mit Übersicht,         ║  
+  ║ Dieser Bildschirm                                                        ║  
+> ║ > enter  öffnen      Öffnet das markierte Projekt mit Übersicht,         ║  
   ║ >                    Rezepten und Einstellungen.                         ║  
   ║   n      hinzufügen  Fügt ein Projekt über den Pfad seines Ordners       ║  
   ║                      hinzu.                                              ║  
@@ -14,11 +13,12 @@
   ║ Überall                                                                  ║  
   ║   ?/F9   Hilfe       Öffnet die Hilfe mit Themen und den Tasten dieses   ║  
   ║                      Bildschirms.                                        ║  
+  ║   :      Befehle     Öffnet die Befehlszeile, um einen Befehl über       ║  
+  ║                      seinen Namen auszuführen.                           ║  
   ║   m      Menü        Öffnet die Liste aller Seiten.                      ║  
-  ║   q      Beenden     Beendet das Programm.                               ║  
-Na║                                                                          ║  
-Pf║ enter ausführen  / Suchen  esc/k Schließen              ↑ Hoch  ↓ Runter ║  
-Gi╚══════════════════════════════════════════════════════════════════════════╝  
-Runner:   keine gefunden                                                        
+Na║   q      Beenden     Beendet das Programm.                               ║  
+Pf║                                                                          ║  
+Gi║ enter ausführen  / Suchen  esc/k Schließen              ↑ Hoch  ↓ Runter ║  
+Ru╚══════════════════════════════════════════════════════════════════════════╝  
                                                                                 
 enter Projekt öffnen  ? Hilfe  k Aktionen  m Menü  q Beenden                    

@@ -21,4 +21,4 @@ Longest functions:
   main: lines 9-11 (3), complexity 1                                            
                                                                                 
                                                                                 
-a check  h history  s sort  ? help  k actions  m menu  q quit                   
+a check  h history  s sort  ? help  k actions  m menu  : commands  q quit       

@@ -1,24 +1,24 @@
 ◆ qargus                                                                        
 >  ▣ Overview  [▦ Projects]  ◈ Tests   ▤ Code   ◎ Hosts   ⚙ Settings            
 ────────────────────────────────────────────────────────────────────────────────
-  NAME  PATH                GIT                                                 
   ╔═ Actions ════════════════════════════════════════════════════════════════╗  
-> ║ / search…                                                                ║  
-  ║                                                                          ║  
+  ║ / search…                                                                ║  
+> ║                                                                          ║  
   ║ This screen                                                              ║  
-  ║ > enter  open    Opens the marked project with its overview, recipes and ║  
-  ║ >                settings.                                               ║  
-  ║   n      add     Adds a project by the path of its folder.               ║  
-  ║   d      remove  Forgets the marked project. Its files stay.             ║  
+  ║ > enter  open      Opens the marked project with its overview, recipes   ║  
+  ║ >                  and settings.                                         ║  
+  ║   n      add       Adds a project by the path of its folder.             ║  
+  ║   d      remove    Forgets the marked project. Its files stay.           ║  
   ║                                                                          ║  
   ║ Everywhere                                                               ║  
-  ║   ?/F9   help    Opens the help with topics and the keys of this screen. ║  
-  ║   m      menu    Opens the list of all pages.                            ║  
-  ║   q      quit    Quits the program.                                      ║  
-  ║                                                                          ║  
-Na║ enter run  / search  esc/k close                            ↑ up  ↓ down ║  
-Pa╚══════════════════════════════════════════════════════════════════════════╝  
-Git:      not a Git repository                                                  
+  ║   ?/F9   help      Opens the help with topics and the keys of this       ║  
+  ║                    screen.                                               ║  
+  ║   :      commands  Opens the command line to run a command by name.      ║  
+  ║   m      menu      Opens the list of all pages.                          ║  
+  ║   q      quit      Quits the program.                                    ║  
+Na║                                                                          ║  
+Pa║ enter run  / search  esc/k close                            ↑ up  ↓ down ║  
+Gi╚══════════════════════════════════════════════════════════════════════════╝  
 Runners:  none found                                                            
                                                                                 
 enter open project  n add project  ? help  k actions  m menu  q quit            

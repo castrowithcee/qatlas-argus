@@ -1,11 +1,10 @@
 ◆ qargus                                                                        
 >  ▣ Übersicht   ▦ Projekte   ◈ Tests   ▤ Code  [◎ Hosts]  ⚙ Einstellungen      
 ────────────────────────────────────────────────────────────────────────────────
-  NAME      ADRESSE         ZUSTAND         VERSION  LAUFEND  WARTEND           
   ╔═ Aktionen ═══════════════════════════════════════════════════════════════╗  
   ║ / suchen…                                                                ║  
-> ║                                                                          ║  
-  ║ Dieser Bildschirm                                                        ║  
+  ║                                                                          ║  
+> ║ Dieser Bildschirm                                                        ║  
   ║ > enter  öffnen      Nimmt die markierte Zeile als Quelle der Tests.     ║  
   ║   n      hinzufügen  Trägt einen Host mit Name und Adresse ein.          ║  
   ║   d      entfernen   Entfernt den markierten Host aus der Liste.         ║  
@@ -13,12 +12,13 @@
   ║ Überall                                                                  ║  
   ║   ?/F9   Hilfe       Öffnet die Hilfe mit Themen und den Tasten dieses   ║  
   ║                      Bildschirms.                                        ║  
+  ║   :      Befehle     Öffnet die Befehlszeile, um einen Befehl über       ║  
+  ║                      seinen Namen auszuführen.                           ║  
   ║   m      Menü        Öffnet die Liste aller Seiten.                      ║  
   ║   q      Beenden     Beendet das Programm.                               ║  
   ║                                                                          ║  
-  ║ enter ausführen  / Suchen  esc/k Schließen              ↑ Hoch  ↓ Runter ║  
-Ad╚══════════════════════════════════════════════════════════════════════════╝  
-                                                                                
+Ad║ enter ausführen  / Suchen  esc/k Schließen              ↑ Hoch  ↓ Runter ║  
+  ╚══════════════════════════════════════════════════════════════════════════╝  
                                                                                 
                                                                                 
 enter Host verwenden  n Host eintragen  ? Hilfe  k Aktionen  m Menü  q Beenden  
