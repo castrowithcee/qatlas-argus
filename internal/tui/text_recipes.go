@@ -15,6 +15,9 @@ const (
 	textParamsNone     kit.TextID = "argus.recipes.params.none"
 	textRecipeAbout    kit.TextID = "argus.recipes.about"
 	textRecipeHidden   kit.TextID = "argus.recipes.hidden"
+	textRecipeOpen     kit.TextID = "argus.recipes.open"
+	textRecipeFailed   kit.TextID = "argus.recipes.failed"
+	textArgsUnknown    kit.TextID = "argus.recipes.args.unknown"
 	textNoteMissing    kit.TextID = "argus.recipes.note.missing"
 	textNoteUnreadable kit.TextID = "argus.recipes.note.unreadable"
 )
@@ -31,6 +34,9 @@ func recipeTexts(lang i18n.Lang) map[kit.TextID]string {
 			textParamsNone:     "keine",
 			textRecipeAbout:    "Beschreibung: %s",
 			textRecipeHidden:   "Auch just hat ein Rezept mit diesem Namen, und qargus startet das von just.",
+			textRecipeOpen:     "offene Fehlschläge: %d",
+			textRecipeFailed:   "Noch offen:   %s",
+			textArgsUnknown:    "Argumente unbekannt",
 			textNoteMissing:    "%s ist nicht installiert, seine Rezepte fehlen",
 			textNoteUnreadable: "%s konnte die Datei nicht lesen, seine Rezepte fehlen",
 		}
@@ -44,6 +50,9 @@ func recipeTexts(lang i18n.Lang) map[kit.TextID]string {
 		textParamsNone:     "none",
 		textRecipeAbout:    "Description: %s",
 		textRecipeHidden:   "just has a recipe of this name too, and qargus starts the one of just.",
+		textRecipeOpen:     "open failures: %d",
+		textRecipeFailed:   "Still open:  %s",
+		textArgsUnknown:    "arguments unknown",
 		textNoteMissing:    "%s is not installed, its recipes are missing",
 		textNoteUnreadable: "%s could not read the file, its recipes are missing",
 	}

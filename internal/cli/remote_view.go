@@ -37,6 +37,11 @@ func decodeFields(raw json.RawMessage) ([]output.Field, error) {
 				v, _ = n.Float64()
 			}
 		}
+		if key == "args" && v != nil {
+			// As runs.ArgsValue: the output would drop an empty list, which then reads as unknown.
+			v, _ = json.Marshal(v)
+			v = json.RawMessage(v.([]byte))
+		}
 		fields = append(fields, output.Field{Name: key.(string), Value: v})
 	}
 	return fields, nil
@@ -52,8 +57,9 @@ func fieldValue(fields []output.Field, name string) any {
 }
 
 // forPerson gives a run of the protocol, which carries the JSON of the command line, the form the command line
-// prints for a person: the notice as text and the commit in short form, as runs.Summary does.
-func forPerson(fields []output.Field) {
+// prints for a person, as runs.Summary does: the notice as text, the commit in short form and the arguments in
+// one line. A run without arguments in its JSON, as an older service sends it, has unknown ones.
+func forPerson(fields []output.Field) []output.Field {
 	text := fieldValue(fields, "notice_text")
 	for i, f := range fields {
 		switch s, _ := f.Value.(string); f.Name {
@@ -65,6 +71,17 @@ func forPerson(fields []output.Field) {
 			}
 		}
 	}
+	var r runs.Run
+	if raw, ok := fieldValue(fields, "args").(json.RawMessage); ok {
+		_ = json.Unmarshal(raw, &r.Args) // what is no list of strings stays unknown
+	}
+	args := output.Field{Name: "args", Value: runs.ArgsValue(r, true)}
+	if i := slices.IndexFunc(fields, func(f output.Field) bool { return f.Name == "args" }); i >= 0 {
+		fields[i] = args
+		return fields
+	}
+	i := slices.IndexFunc(fields, func(f output.Field) bool { return f.Name == "recipe" })
+	return slices.Insert(fields, i+1, args)
 }
 
 // encodeRemoteRun prints a run of a host as encodeRun prints a local one.
@@ -74,7 +91,7 @@ func encodeRemoteRun(c *cobra.Command, program *cobracli.Program, raw json.RawMe
 		return err
 	}
 	if program.Format() != output.FormatJSON {
-		forPerson(fields)
+		fields = forPerson(fields)
 	}
 	return output.Encode(c.OutOrStdout(), program.Format(), output.Object{Fields: fields})
 }
@@ -93,7 +110,7 @@ func encodeRemoteRuns(c *cobra.Command, program *cobracli.Program, raw json.RawM
 			return err
 		}
 		if program.Format() != output.FormatJSON {
-			forPerson(fields)
+			fields = forPerson(fields)
 		}
 		rows[i] = output.Row{}
 		for _, f := range fields {

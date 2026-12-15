@@ -13,10 +13,10 @@ import (
 // stay the same. Times are in RFC 3339 in the local time zone.
 
 // ListColumns are the columns of every list of runs.
-var ListColumns = []string{"id", "project", "recipe", "runner", "state", "exit_code", "started", "duration_ms", "log"}
+var ListColumns = []string{"id", "project", "recipe", "args", "runner", "state", "exit_code", "started", "duration_ms", "log"}
 
 // QueueColumns are the columns of the queue.
-var QueueColumns = []string{"position", "id", "project", "recipe", "state", "since"}
+var QueueColumns = []string{"position", "id", "project", "recipe", "args", "state", "since"}
 
 func shown(t time.Time) string { return t.Format(time.RFC3339) }
 
@@ -42,23 +42,24 @@ func exitValue(r Run) any {
 }
 
 // Summary is the run with its result, as a test run ends; the result fields are null where the run has none.
-// textNotice gives the notice as its English text and the commit in short form, for a person, instead of the
-// code and the full ID.
-func Summary(r Run, res *results.Result, now time.Time, textNotice bool) output.Object {
+// text gives the notice as its English text, the commit in short form and the arguments in one line, for a
+// person, instead of the code, the full ID and the list.
+func Summary(r Run, res *results.Result, now time.Time, text bool) output.Object {
 	var ended any
 	if !r.Ended.IsZero() {
 		ended = shown(r.Ended)
 	}
 	notice := r.Notice
-	if textNotice {
+	if text {
 		notice = NoticeText(r.Notice)
 	}
 	fields := []output.Field{
 		{Name: "id", Value: r.ID}, {Name: "project", Value: r.Project}, {Name: "recipe", Value: r.Recipe},
-		{Name: "runner", Value: r.Runner}, {Name: "state", Value: string(r.State)}, {Name: "exit_code", Value: exitValue(r)},
+		{Name: "args", Value: ArgsValue(r, text)}, {Name: "runner", Value: r.Runner},
+		{Name: "state", Value: string(r.State)}, {Name: "exit_code", Value: exitValue(r)},
 		{Name: "started", Value: shown(r.Started)}, {Name: "ended", Value: ended},
 		{Name: "duration_ms", Value: r.Duration(now).Milliseconds()}, {Name: "log", Value: r.Log},
-		{Name: "commit", Value: CommitValue(r, textNotice)}, {Name: "origin", Value: originOf(r)}, {Name: "position", Value: int64(r.Position)}, {Name: "reason", Value: r.Reason},
+		{Name: "commit", Value: CommitValue(r, text)}, {Name: "origin", Value: originOf(r)}, {Name: "position", Value: int64(r.Position)}, {Name: "reason", Value: r.Reason},
 		{Name: "notice", Value: notice}, {Name: "notice_text", Value: NoticeText(r.Notice)},
 	}
 	return output.Object{Fields: append(fields, ResultFields(res)...)}
@@ -85,14 +86,15 @@ func originOf(r Run) string {
 func OriginField(r Run) output.Field { return output.Field{Name: "origin", Value: originOf(r)} }
 
 // List is a list of runs with ListColumns, and the column commit after them when a run of the list has one and
-// the column origin when a run of the list started on its own, so a list without them stays as it was. short gives the commits in short form, for tables.
+// the column origin when a run of the list started on its own, so a list without them stays as it was. short gives the commits in
+// short form and the arguments as text, for tables.
 func List(list []Run, now time.Time, short bool) output.Collection {
 	columns := ListColumns
 	withCommit, withOrigin := false, false
 	rows := make([]output.Row, len(list))
 	for i, r := range list {
-		rows[i] = output.Row{"id": r.ID, "project": r.Project, "recipe": r.Recipe, "runner": r.Runner,
-			"state": string(r.State), "exit_code": exitValue(r), "started": shown(r.Started),
+		rows[i] = output.Row{"id": r.ID, "project": r.Project, "recipe": r.Recipe, "args": ArgsValue(r, short),
+			"runner": r.Runner, "state": string(r.State), "exit_code": exitValue(r), "started": shown(r.Started),
 			"duration_ms": r.Duration(now).Milliseconds(), "log": r.Log, "commit": CommitValue(r, short), "origin": originOf(r)}
 		withCommit, withOrigin = withCommit || r.Commit != "", withOrigin || r.Origin == OriginPoll
 	}
@@ -105,12 +107,12 @@ func List(list []Run, now time.Time, short bool) output.Collection {
 	return output.Collection{Columns: columns, Rows: rows}
 }
 
-// QueueList is the queue as Queue returns it, with QueueColumns.
-func QueueList(list []Run) output.Collection {
+// QueueList is the queue as Queue returns it, with QueueColumns. short gives the arguments as text, for tables.
+func QueueList(list []Run, short bool) output.Collection {
 	rows := make([]output.Row, len(list))
 	for i, r := range list {
 		rows[i] = output.Row{"position": int64(r.Position), "id": r.ID, "project": r.Project, "recipe": r.Recipe,
-			"state": string(r.State), "since": shown(r.Started)}
+			"args": ArgsValue(r, short), "state": string(r.State), "since": shown(r.Started)}
 	}
 	return output.Collection{Columns: QueueColumns, Rows: rows}
 }

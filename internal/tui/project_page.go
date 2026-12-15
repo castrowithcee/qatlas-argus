@@ -60,7 +60,7 @@ func (m *model) closeProject() {
 		return
 	}
 	m.message = nil
-	m.projects.open, m.projects.last, m.form = "", nil, nil
+	m.projects.open, m.projects.last, m.projects.failed, m.form = "", nil, nil, nil
 	m.tab, m.zone = "", kit.ZoneTabs
 }
 
@@ -74,7 +74,7 @@ func (m *model) projectBack() {
 	m.closeProject()
 }
 
-// reloadLast reads the last run of each recipe of the open project.
+// reloadLast reads the last run of each recipe of the open project and the open failures.
 func (m *model) reloadLast() {
 	v := m.projects
 	last, err := runs.LatestByRecipe(context.Background(), m.store, v.open)
@@ -82,7 +82,12 @@ func (m *model) reloadLast() {
 		m.fail(err)
 		return
 	}
-	v.last, v.now = last, time.Now()
+	failed, err := runs.LatestFailed(context.Background(), m.store)
+	if err != nil {
+		m.fail(err)
+		return
+	}
+	v.last, v.failed, v.now = last, failed, time.Now()
 	m.fillRecipes()
 }
 
@@ -136,7 +141,7 @@ func (m *model) projectOverview(o core.Overview, room kit.Rect) string {
 	at, text := len(lines), m.text.Lookup(textLastNone)
 	last, ran := m.lastOfProject()
 	if ran {
-		text = last.Recipe + " · " + m.lastText(last)
+		text = m.recipeText(last) + " · " + m.lastText(last)
 	}
 	lines = append(lines, m.styles.Row(kit.Escape(m.text.Lookup(textDetailLast, text)), room.Width, ran && m.zone == kit.ZoneRows))
 	if o.Watch.Error != "" {

@@ -139,7 +139,7 @@ func (m *model) fillTests() {
 		if r.ExitCode != nil {
 			exit = strconv.Itoa(*r.ExitCode)
 		}
-		recipe := r.Recipe
+		recipe := strings.TrimSuffix(kit.Escape(r.Recipe)+" "+m.argsCell(r), " ")
 		if c := runs.CommitValue(r, true); c != nil {
 			// shortcut: the commit shares the recipe cell so lists without commits stay as they are; give it a column when it hurts.
 			recipe += " @ " + c.(string)
@@ -147,7 +147,7 @@ func (m *model) fillTests() {
 		if r.Origin == runs.OriginPoll {
 			recipe += " (" + m.text.Lookup(textOriginPoll) + ")"
 		}
-		items[i] = kit.ListItem{ID: kit.ItemID(r.ID), Cells: []string{kit.Escape(r.Project), kit.Escape(recipe),
+		items[i] = kit.ListItem{ID: kit.ItemID(r.ID), Cells: []string{kit.Escape(r.Project), recipe,
 			m.stateText(r), clock(r.Duration(v.now)), exit, r.Started.Local().Format("2006-01-02 15:04")}}
 	}
 	if err := v.list.SetItems(items); err != nil {
@@ -263,7 +263,7 @@ func (m *model) testsWorkspace(room kit.Rect) string {
 // runHeader names a run, its state and time, its exit code and its log.
 func (m *model) runHeader(r runs.Run, elapsed time.Duration) string {
 	lines := []string{
-		m.text.Lookup(textTestRecipe, r.Project, r.Runner, r.Recipe),
+		m.text.Lookup(textTestRecipe, r.Project, r.Runner, m.recipeText(r)),
 		m.text.Lookup(textTestState, m.stateText(r), clock(elapsed)),
 	}
 	if r.Commit != "" {

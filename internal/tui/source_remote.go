@@ -184,7 +184,7 @@ func (s *remoteSource) cancel(id string) error {
 func (s *remoteSource) Start(_ context.Context, req runs.Request) (runHandle, error) {
 	ctx, stop := context.WithCancel(context.Background())
 	h := &remoteHandle{src: s, stop: stop, done: make(chan struct{}),
-		run: runs.Run{Project: req.Project, Recipe: req.Recipe, State: runs.Queued, Started: time.Now()}}
+		run: runs.Run{Project: req.Project, Recipe: req.Recipe, Args: append([]string{}, req.Args...), State: runs.Queued, Started: time.Now()}}
 	go h.stream(ctx, req)
 	return h, nil
 }

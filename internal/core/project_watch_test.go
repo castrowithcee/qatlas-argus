@@ -16,7 +16,8 @@ func sp(s string) *string { return &s }
 func ip(i int) *int       { return &i }
 
 // TestDatabaseBeforeWatchIsMigrated opens a database in the state of migration 0009 with a project and a run
-// and checks that the project is not watched, polls every 60 seconds, and that the run is manual.
+// and checks that the project is not watched, polls every 60 seconds, and that the run is manual
+// with unknown arguments.
 func TestDatabaseBeforeWatchIsMigrated(t *testing.T) {
 	dir := useTempDir(t)
 	old := fstest.MapFS{}
@@ -48,8 +49,9 @@ func TestDatabaseBeforeWatchIsMigrated(t *testing.T) {
 		t.Fatalf("project %+v, err %v", p, err)
 	}
 	var origin string
-	if err := s.SQL().QueryRow("SELECT origin FROM runs WHERE id = 'r'").Scan(&origin); err != nil || origin != "manual" {
-		t.Fatalf("origin %q, err %v", origin, err)
+	var unknown bool
+	if err := s.SQL().QueryRow("SELECT origin, args IS NULL FROM runs WHERE id = 'r'").Scan(&origin, &unknown); err != nil || origin != "manual" || !unknown {
+		t.Fatalf("origin %q, unknown arguments %v, err %v", origin, unknown, err)
 	}
 }
 

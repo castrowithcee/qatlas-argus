@@ -54,7 +54,7 @@ func (f *fakeHost) Start(_ context.Context, req runs.Request) (runHandle, error)
 	f.started = append(f.started, req)
 	done := make(chan struct{})
 	close(done)
-	return fakeHandle{runs.Run{Project: req.Project, Recipe: req.Recipe, State: runs.Queued}, done}, nil
+	return &fakeHandle{runs.Run{Project: req.Project, Recipe: req.Recipe, Args: []string{}, State: runs.Queued}, done}, nil
 }
 func (f *fakeHost) Refresh() tea.Cmd {
 	f.refreshed++
@@ -71,10 +71,10 @@ type fakeHandle struct {
 	done chan struct{}
 }
 
-func (h fakeHandle) Run() runs.Run           { return h.run }
-func (fakeHandle) Cancel()                   {}
-func (h fakeHandle) Done() <-chan struct{}   { return h.done }
-func (h fakeHandle) Wait() (runs.Run, error) { return h.run, nil }
+func (h *fakeHandle) Run() runs.Run           { return h.run }
+func (*fakeHandle) Cancel()                   {}
+func (h *fakeHandle) Done() <-chan struct{}   { return h.done }
+func (h *fakeHandle) Wait() (runs.Run, error) { return h.run, nil }
 
 // withHosts gives the model two registered hosts, one that answers and one that does not, and a fake source for
 // the first. It returns the fake and runs every command the model returns, so no test waits for a clock.
@@ -86,8 +86,8 @@ func withHosts(t *testing.T, m *model) *fakeHost {
 		}
 	}
 	fake := &fakeHost{
-		active: []runs.Run{{ID: "r1", Project: "shop", Recipe: "check", Runner: "just", State: runs.Running, Started: time.Now().Add(-time.Minute)}},
-		queue: []runs.Run{{ID: "r1", Project: "shop", Recipe: "check", State: runs.Running, Started: time.Now()},
+		active: []runs.Run{{ID: "r1", Project: "shop", Recipe: "check", Args: []string{}, Runner: "just", State: runs.Running, Started: time.Now().Add(-time.Minute)}},
+		queue: []runs.Run{{ID: "r1", Project: "shop", Recipe: "check", Args: []string{}, State: runs.Running, Started: time.Now()},
 			{ID: "r2", Project: "blog", Recipe: "build", State: runs.Queued, Position: 1, Started: time.Now()}},
 		log: []string{"compiling shop", "tests pass"},
 	}

@@ -56,9 +56,9 @@ func (m *model) dashRows() []dashRow {
 
 func (m *model) runLabel(r runs.Run) string {
 	if r.Project == "" {
-		return r.Recipe // the project was removed since
+		return m.recipeText(r) // the project was removed since
 	}
-	return r.Project + " " + m.styles.Glyph(kit.GlyphPathSeparator) + " " + r.Recipe
+	return r.Project + " " + m.styles.Glyph(kit.GlyphPathSeparator) + " " + m.recipeText(r)
 }
 
 func (m *model) runRows() []dashRow {
@@ -75,7 +75,7 @@ func (m *model) runRows() []dashRow {
 	return rows
 }
 
-// failedRows names each recipe by itself, not by its run, so the mark stays on it when it fails again.
+// failedRows names each recipe with its arguments, not its run, so the mark stays on it when it fails again.
 func (m *model) failedRows() []dashRow {
 	var rows []dashRow
 	for _, f := range m.dash.Failed {
@@ -83,7 +83,7 @@ func (m *model) failedRows() []dashRow {
 		if res := f.Result; res != nil && res.Failed > 0 {
 			word = m.text.Lookup(textDashFailedTests, res.Failed, res.Passed+res.Failed+res.Skipped)
 		}
-		rows = append(rows, dashRow{key: "failed:" + f.Run.ProjectID + ":" + f.Run.Recipe, label: m.runLabel(f.Run), word: word,
+		rows = append(rows, dashRow{key: "failed:" + f.Run.ProjectID + ":" + m.recipeText(f.Run), label: m.runLabel(f.Run), word: word,
 			note: m.ago(m.dash.now.Sub(f.Run.Ended)), tone: kit.StyleFail, open: func() { m.openRun(f.Run.ID) }})
 	}
 	return rows

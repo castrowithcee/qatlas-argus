@@ -305,11 +305,14 @@ func TestASmallTerminalReachesTheWholeOverview(t *testing.T) {
 
 func TestASmallTerminalReachesEveryRecipe(t *testing.T) {
 	m := smallModel(t, tabRecipes)
-	for _, want := range [][2]string{{"build", "target=all +files"}, {"check", "failed · 5 min ago"}, {"all", "Build everything"}} {
+	for _, want := range [][2]string{{"build", "target=all +files"}, {"check", "Last run: check cart · passed"},
+		{"check", "Still open:  check · failed · 25 min ago"}, {"all", "Build everything"}} {
 		if !contains(screen(m), "> "+want[0]) || !contains(screen(m), want[1]) {
 			t.Errorf("no row %q with %q:\n%s", want[0], want[1], screen(m))
 		}
-		pressKey(m, tea.KeyDown)
+		if want[0] != "check" || strings.HasPrefix(want[1], "Still") {
+			pressKey(m, tea.KeyDown)
+		}
 	}
 }
 

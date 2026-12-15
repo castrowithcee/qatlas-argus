@@ -20,9 +20,14 @@ func newProjectShow(program *cobracli.Program) *cobra.Command {
 			"(just, make) found in its root, its settings, and its recipes with their last run. No recipe runs, no\n" +
 			"Makefile is evaluated and nothing is fetched; just is only asked to list the recipes of a justfile.\n\n" +
 			"The last run of a recipe is the newest one in whatever state, also running or waiting; show its output with\n" +
-			"`qargus test log <id>`. JSON and TOON have a list recipes with source and name for each recipe and, where it\n" +
-			"has run, last_run with id, state and started. The other formats have one line recipe for each with the same\n" +
-			"values. A task runner whose recipes cannot be read has a note instead.",
+			"`qargus test log <id>`. It may have tested only a part, so it comes with its arguments, and the open failures\n" +
+			"of the recipe stay beside it: a failure is gone once the recipe has passed with the same arguments or without\n" +
+			"any, see `qargus overview --help`.\n\n" +
+			"JSON and TOON have a list recipes with source and name for each recipe and, where it has run, last_run and\n" +
+			"the list open_failures, each run with id, args, state and started. The other formats have one line recipe for\n" +
+			"each with the same values, the arguments after --, and one line open_failure for each failure that is not the\n" +
+			"last run. Unknown arguments are left out of JSON and read " + runs.UnknownArgs + " in the other formats. A task\n" +
+			"runner whose recipes cannot be read has a note instead.",
 		Args: cobra.ExactArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
 			return withStore(func(s *core.Store) error {
@@ -34,8 +39,12 @@ func newProjectShow(program *cobracli.Program) *cobra.Command {
 				if err != nil {
 					return err
 				}
+				failed, err := runs.LatestFailed(c.Context(), s)
+				if err != nil {
+					return err
+				}
 				f := program.Format()
-				fields := append(projectFields(p), recipeFields(p.Recipes(c.Context()), last, f == output.FormatJSON || f == output.FormatTOON)...)
+				fields := append(projectFields(p), recipeFields(p.ID, p.Recipes(c.Context()), last, failed, f)...)
 				return output.Encode(c.OutOrStdout(), f, output.Object{Fields: fields})
 			})
 		},
@@ -58,30 +67,52 @@ func projectFields(p core.Project) []output.Field {
 	return append(fields, showWatch(p)...)
 }
 
-// recipeFields are the recipes with their last run: nested in one field where the format can nest, else one field
-// with a scalar per recipe.
-func recipeFields(r core.Recipes, last []runs.Run, nested bool) []output.Field {
+// recipeFields are the recipes with their last run and open failures: nested in one field where the format can
+// nest, else one field with a scalar per recipe and per open failure that is not the last run.
+func recipeFields(projectID string, r core.Recipes, last, failed []runs.Run, f output.Format) []output.Field {
 	var list []any
 	var lines []output.Field
-	line := func(parts ...string) {
-		lines = append(lines, output.Field{Name: "recipe", Value: strings.Join(parts, " ")})
+	line := func(name string, parts ...string) {
+		lines = append(lines, output.Field{Name: name, Value: strings.Join(parts, " ")})
 	}
 	for _, n := range r.Notes {
 		list = append(list, map[string]any{"source": n.Source, "note": noteText(n)})
-		line(noteText(n))
+		line("recipe", noteText(n))
 	}
 	for _, rec := range r.Recipes {
 		item := map[string]any{"source": rec.Source, "name": rec.Name}
-		if run, ok := runs.OfRecipe(last, rec.Source, rec.Name); ok {
-			item["last_run"] = map[string]any{"id": run.ID, "state": string(run.State), "started": stamp(run.Started)}
-			line(rec.Source, rec.Name, string(run.State), stamp(run.Started), run.ID)
+		run, ran := runs.OfRecipe(last, rec.Source, rec.Name)
+		if ran {
+			item["last_run"] = runItem(run, f != output.FormatJSON)
+			line("recipe", runLine(run)...)
 		} else {
-			line(rec.Source, rec.Name, "never run")
+			line("recipe", rec.Source, rec.Name, "never run")
 		}
+		var open []any
+		for _, fail := range runs.FailedOf(failed, projectID, rec.Source, rec.Name) {
+			open = append(open, runItem(fail, f != output.FormatJSON))
+			if fail.ID != run.ID {
+				line("open_failure", runLine(fail)...)
+			}
+		}
+		item["open_failures"] = open
 		list = append(list, item)
 	}
-	if nested {
+	if f == output.FormatJSON || f == output.FormatTOON {
 		return []output.Field{{Name: "recipes", Value: list}}
 	}
 	return lines
+}
+
+func runItem(r runs.Run, text bool) map[string]any {
+	return map[string]any{"id": r.ID, "args": runs.ArgsValue(r, text), "state": string(r.State), "started": stamp(r.Started)}
+}
+
+// runLine is a run in one line, with its arguments last, as the command line takes them.
+func runLine(r runs.Run) []string {
+	parts := []string{r.Runner, r.Recipe, string(r.State), stamp(r.Started), r.ID}
+	if args, _ := runs.ArgsValue(r, true).(string); args != "" {
+		parts = append(parts, "--", args)
+	}
+	return parts
 }
