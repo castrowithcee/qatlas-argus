@@ -33,10 +33,11 @@ func (m *model) openHostStart() {
 	m.projects.hostDialog = hostStartDialog
 }
 
-// openHostCancel asks whether to cancel the marked run of the host, if it is not over.
+// openHostCancel asks whether to cancel the marked run of the host, if it is not over. The source of this device
+// cannot cancel a run.
 func (m *model) openHostCancel() {
 	r, ok := m.markedRun()
-	if !ok || m.projects.dialog != nil || (r.State != runs.Running && r.State != runs.Queued) {
+	if _, onHost := m.onHost(); !onHost || !ok || m.projects.dialog != nil || (r.State != runs.Running && r.State != runs.Queued) {
 		return
 	}
 	m.openDialog(kit.DialogSpec{

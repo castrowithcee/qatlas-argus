@@ -21,4 +21,4 @@ Zustand:  fehlgeschlagen · 01:35
 Commit:   0123456789abcdef0123456789abcdef01234567                              
 Exitcode: 1                                                                     
 Tests:    41 bestanden, 2 fehlgeschlagen, 1 übersprungen                        
-m Menü  t Thema wechseln  ? Hilfe  q Beenden  w Budget ändern  enter Log ansehen
+enter Log ansehen  w Budget  ? Hilfe  k Aktionen  m Menü  q Beenden             

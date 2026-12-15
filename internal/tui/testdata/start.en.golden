@@ -21,4 +21,4 @@ qargus
                                                                                 
                                                                                 
                                                                                 
-m menu  ? help  q quit  n add project  d remove project  g start test           
+n add project  ? help  k actions  m menu  q quit                                

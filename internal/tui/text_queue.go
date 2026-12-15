@@ -27,7 +27,7 @@ const (
 func queueTexts(lang i18n.Lang) map[kit.TextID]string {
 	if lang == i18n.German {
 		return map[kit.TextID]string{
-			textKeyBudget:      "Budget ändern",
+			textKeyBudget:      "Budget",
 			textBudgetRuns:     "Budget:   %d Tests gleichzeitig",
 			textBudgetLimits:   "Je Test:  CPU %s · Speicher %s · Zeit %s",
 			textNoLimit:        "unbegrenzt",
@@ -44,7 +44,7 @@ func queueTexts(lang i18n.Lang) map[kit.TextID]string {
 		}
 	}
 	return map[kit.TextID]string{
-		textKeyBudget:      "change budget",
+		textKeyBudget:      "budget",
 		textBudgetRuns:     "Budget:   %d tests at a time",
 		textBudgetLimits:   "Per test: CPU %s · memory %s · time %s",
 		textNoLimit:        "no limit",

@@ -9,7 +9,6 @@ import (
 const (
 	textKeyService               kit.TextID = "argus.key.service"
 	textKeyRestart               kit.TextID = "argus.key.restart"
-	textHintService              kit.TextID = "argus.hint.service"
 	textServiceTitle             kit.TextID = "argus.service.title"
 	textServiceState             kit.TextID = "argus.service.state"
 	textServiceUnsupported       kit.TextID = "argus.service.unsupported"
@@ -37,9 +36,8 @@ const (
 func serviceTexts(lang i18n.Lang) map[kit.TextID]string {
 	if lang == i18n.German {
 		return map[kit.TextID]string{
-			textKeyService:               "Dienst steuern",
+			textKeyService:               "Dienst",
 			textKeyRestart:               "Dienst neu starten",
-			textHintService:              "Dienst",
 			textServiceTitle:             "Dienst dieses Rechners",
 			textServiceState:             "Dienst:   %s",
 			textServiceUnsupported:       "auf diesem System noch nicht unterstützt",
@@ -64,9 +62,8 @@ func serviceTexts(lang i18n.Lang) map[kit.TextID]string {
 		}
 	}
 	return map[kit.TextID]string{
-		textKeyService:               "control service",
+		textKeyService:               "service",
 		textKeyRestart:               "restart service",
-		textHintService:              "service",
 		textServiceTitle:             "Service of this device",
 		textServiceState:             "Service:  %s",
 		textServiceUnsupported:       "not supported on this system yet",

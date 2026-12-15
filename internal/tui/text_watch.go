@@ -21,7 +21,7 @@ const (
 func watchTexts(lang i18n.Lang) map[kit.TextID]string {
 	if lang == i18n.German {
 		return map[kit.TextID]string{
-			textKeyWatch:         "automatische Läufe ändern",
+			textKeyWatch:         "automatische Läufe",
 			textWatchTitle:       "Automatische Läufe",
 			textWatchQuestion:    "Branch-Muster, Tag-Muster, Rezept und Abstand in Sekunden (mindestens 30) für %s, mit - für leer, zum Beispiel: main,release/* v* check 60",
 			textWatchFormat:      "Vier Werte nötig: Branches, Tags, Rezept und Abstand als Zahl.",
@@ -32,7 +32,7 @@ func watchTexts(lang i18n.Lang) map[kit.TextID]string {
 		}
 	}
 	return map[kit.TextID]string{
-		textKeyWatch:         "set automatic runs",
+		textKeyWatch:         "automatic runs",
 		textWatchTitle:       "Automatic runs",
 		textWatchQuestion:    "Branch patterns, tag patterns, recipe and interval in seconds (at least 30) for %s, with - for empty, for example: main,release/* v* check 60",
 		textWatchFormat:      "Four values needed: branches, tags, recipe and the interval as a number.",

@@ -1,4 +1,4 @@
-qargus                                                              [esc] Zurück
+qargus                                                                          
 > [Projekte]  Tests   Code   Hosts                                              
 ────────────────────────────────────────────────────────────────────────────────
 Test:     shop › just check                                                     
@@ -21,4 +21,4 @@ Noch keine Ausgabe.
                                                                                 
                                                                                 
                                                                                 
-m Menü  t Thema wechseln  ? Hilfe  q Beenden  x Test abbrechen                  
+x Test abbrechen  ? Hilfe  k Aktionen  m Menü  q Beenden                        

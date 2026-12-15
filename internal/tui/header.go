@@ -48,16 +48,7 @@ func (m *model) sourceProblem() bool {
 
 // backHint is the back button of the header, where esc leads back out of a view of the open page.
 func (m *model) backHint() *kit.Hint {
-	var back bool
-	switch m.area {
-	case areaProjects:
-		back = m.test != nil
-	case areaTests:
-		back = m.tests.log != nil
-	case areaCode:
-		back = m.code.check.on
-	}
-	if !back {
+	if !m.canBack() {
 		return nil
 	}
 	return &kit.Hint{Action: actBack, Label: kit.TextKeyBack}

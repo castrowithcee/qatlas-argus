@@ -13,6 +13,9 @@ const (
 	textHeaderProblem kit.TextID = "argus.header.problem"
 	textKeyZone       kit.TextID = "argus.key.zone"
 	textKeyZoneBack   kit.TextID = "argus.key.zoneback"
+	textKeyAdd        kit.TextID = "argus.key.add"
+	textKeyRemove     kit.TextID = "argus.key.remove"
+	textKeyOpen       kit.TextID = "argus.key.open"
 )
 
 // frameTexts are the texts of the frame in one language.
@@ -25,6 +28,9 @@ func frameTexts(lang i18n.Lang) map[kit.TextID]string {
 			textHeaderProblem: "Quelle nicht lesbar",
 			textKeyZone:       "nächste Zeile",
 			textKeyZoneBack:   "vorige Zeile",
+			textKeyAdd:        "hinzufügen",
+			textKeyRemove:     "entfernen",
+			textKeyOpen:       "öffnen",
 		}
 	}
 	return map[kit.TextID]string{
@@ -34,5 +40,8 @@ func frameTexts(lang i18n.Lang) map[kit.TextID]string {
 		textHeaderProblem: "source not readable",
 		textKeyZone:       "next line",
 		textKeyZoneBack:   "previous line",
+		textKeyAdd:        "add",
+		textKeyRemove:     "remove",
+		textKeyOpen:       "open",
 	}
 }

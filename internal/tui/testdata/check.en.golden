@@ -21,4 +21,4 @@ Limits:   lines-code 3*, lines-test 1000, lines-markdown 300
                                                                                 
                                                                                 
                                                                                 
-m menu  t switch theme  ? help  q quit  esc back  v limit  p exception          
+a check  h history  v limit  ? help  k actions  m menu  esc back  q quit        

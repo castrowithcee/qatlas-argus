@@ -10,16 +10,11 @@ import (
 // The texts of the check view of the area Code.
 const (
 	textKeyCheck          kit.TextID = "argus.key.check"
-	textHintCheck         kit.TextID = "argus.hint.check"
 	textKeyLimit          kit.TextID = "argus.key.limit"
-	textHintLimit         kit.TextID = "argus.hint.limit"
 	textKeyException      kit.TextID = "argus.key.except"
-	textHintException     kit.TextID = "argus.hint.except"
-	textHintUnexcept      kit.TextID = "argus.hint.unexcept"
+	textKeyUnexcept       kit.TextID = "argus.hint.unexcept"
 	textKeyFreeze         kit.TextID = "argus.key.freeze"
-	textHintFreeze        kit.TextID = "argus.hint.freeze"
 	textKeyLower          kit.TextID = "argus.key.lower"
-	textHintLower         kit.TextID = "argus.hint.lower"
 	textEmptyCheck        kit.TextID = "argus.empty.check"
 	textColRule           kit.TextID = "argus.col.rule"
 	textColValue          kit.TextID = "argus.col.value"
@@ -66,17 +61,12 @@ func checkTexts(lang i18n.Lang) map[kit.TextID]string {
 
 func germanCheckTexts() map[kit.TextID]string {
 	return map[kit.TextID]string{
-		textKeyCheck:          "Prüfung der Grenzwerte zeigen",
-		textHintCheck:         "prüfen",
-		textKeyLimit:          "Grenzwert ändern",
-		textHintLimit:         "Grenzwert",
-		textKeyException:      "Ausnahme anlegen",
-		textHintException:     "Ausnahme",
-		textHintUnexcept:      "Ausnahme entfernen",
-		textKeyFreeze:         "Überschreitungen einfrieren",
-		textHintFreeze:        "einfrieren",
-		textKeyLower:          "eingefrorene Werte senken",
-		textHintLower:         "senken",
+		textKeyCheck:          "prüfen",
+		textKeyLimit:          "Grenzwert",
+		textKeyException:      "Ausnahme",
+		textKeyUnexcept:       "Ausnahme entfernen",
+		textKeyFreeze:         "einfrieren",
+		textKeyLower:          "senken",
 		textEmptyCheck:        "Keine Verstöße.",
 		textColRule:           "Regel",
 		textColValue:          "Wert",
@@ -112,17 +102,12 @@ func germanCheckTexts() map[kit.TextID]string {
 
 func englishCheckTexts() map[kit.TextID]string {
 	return map[kit.TextID]string{
-		textKeyCheck:          "show the check of the limits",
-		textHintCheck:         "check",
-		textKeyLimit:          "change a limit",
-		textHintLimit:         "limit",
-		textKeyException:      "add an exception",
-		textHintException:     "exception",
-		textHintUnexcept:      "remove exception",
-		textKeyFreeze:         "freeze current overruns",
-		textHintFreeze:        "freeze",
-		textKeyLower:          "lower the frozen values",
-		textHintLower:         "lower",
+		textKeyCheck:          "check",
+		textKeyLimit:          "limit",
+		textKeyException:      "exception",
+		textKeyUnexcept:       "remove exception",
+		textKeyFreeze:         "freeze",
+		textKeyLower:          "lower",
 		textEmptyCheck:        "No violations.",
 		textColRule:           "Rule",
 		textColValue:          "Value",

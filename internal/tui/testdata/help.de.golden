@@ -17,8 +17,8 @@ qargus
   ║   zeigt seine Laufzeit und das Ende seines Logs. x bricht ihn ab und     ║  
   ║   beendet alle seine Prozesse, esc führt nach dem Ende zurück zur Liste. ║  
   ║ • In Tests stehen die laufenden Tests aller Projekte zuerst, dann die    ║  
-  ║ Zeilen 1-17 von 40                                                       ║  
+  ║ Zeilen 1-17 von 42                                                       ║  
   ║                                                                          ║  
   ║ o Übersicht  / Suchen  ←/→ Thema  ↑/↓ Scrollen  esc/? Schließen          ║  
   ╚══════════════════════════════════════════════════════════════════════════╝  
-? Hilfe  q Beenden  n Projekt hinzufügen  d Projekt entfernen  g Test starten   
+n Projekt hinzufügen  ? Hilfe  k Aktionen  m Menü  q Beenden                    

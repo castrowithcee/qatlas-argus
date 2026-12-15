@@ -8,7 +8,6 @@ import (
 // The texts of the area Code.
 const (
 	textKeySort        kit.TextID = "argus.key.sort"
-	textHintSort       kit.TextID = "argus.hint.sort"
 	textEmptyCodeFiles kit.TextID = "argus.empty.codefiles"
 	textColFile        kit.TextID = "argus.col.file"
 	textColTest        kit.TextID = "argus.col.test"
@@ -44,9 +43,7 @@ const (
 // The texts of the history view of the area Code.
 const (
 	textKeyHistory     kit.TextID = "argus.key.history"
-	textHintHistory    kit.TextID = "argus.hint.history"
 	textKeyMark        kit.TextID = "argus.key.mark"
-	textHintMark       kit.TextID = "argus.hint.mark"
 	textEmptyHistory   kit.TextID = "argus.empty.history"
 	textColCommit      kit.TextID = "argus.col.commit"
 	textColDate        kit.TextID = "argus.col.date"
@@ -67,10 +64,8 @@ const (
 func historyTexts(lang i18n.Lang) map[kit.TextID]string {
 	if lang == i18n.German {
 		return map[kit.TextID]string{
-			textKeyHistory:     "Dateien und Verlauf wechseln",
-			textHintHistory:    "Verlauf",
-			textKeyMark:        "Vergleichsstand markieren",
-			textHintMark:       "Vergleichsstand",
+			textKeyHistory:     "Verlauf",
+			textKeyMark:        "Vergleichsstand",
 			textEmptyHistory:   "Noch keine Commits aufgezeichnet.\nZeichne mit `qargus code record <Projekt>` auf.",
 			textColCommit:      "Commit",
 			textColDate:        "Datum",
@@ -88,10 +83,8 @@ func historyTexts(lang i18n.Lang) map[kit.TextID]string {
 		}
 	}
 	return map[kit.TextID]string{
-		textKeyHistory:     "switch between files and history",
-		textHintHistory:    "history",
-		textKeyMark:        "mark the commit to compare with",
-		textHintMark:       "compare base",
+		textKeyHistory:     "history",
+		textKeyMark:        "compare base",
 		textEmptyHistory:   "No commits recorded yet.\nRecord with `qargus code record <project>`.",
 		textColCommit:      "Commit",
 		textColDate:        "Date",
@@ -125,8 +118,7 @@ func testFileTexts(lang i18n.Lang) map[kit.TextID]string {
 func codeTexts(lang i18n.Lang) map[kit.TextID]string {
 	if lang == i18n.German {
 		return map[kit.TextID]string{
-			textKeySort:        "Sortierung wechseln",
-			textHintSort:       "sortieren",
+			textKeySort:        "sortieren",
 			textEmptyCodeFiles: "Keine Dateien gefunden.",
 			textColFile:        "Datei",
 			textColLines:       "Zeilen",
@@ -153,8 +145,7 @@ func codeTexts(lang i18n.Lang) map[kit.TextID]string {
 		}
 	}
 	return map[kit.TextID]string{
-		textKeySort:        "change sort order",
-		textHintSort:       "sort",
+		textKeySort:        "sort",
 		textEmptyCodeFiles: "No files found.",
 		textColFile:        "File",
 		textColLines:       "Lines",

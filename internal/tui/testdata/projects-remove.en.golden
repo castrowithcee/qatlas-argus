@@ -21,4 +21,4 @@ Recipes:
   just  check                                                                   
   make  all  Build everything                                                   
                                                                                 
-m menu  ? help  q quit  n add project  d remove project  g start test           
+n add project  g start test  d remove project  ? help  k actions  m menu  q quit

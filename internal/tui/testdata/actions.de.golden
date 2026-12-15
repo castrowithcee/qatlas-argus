@@ -1,0 +1,24 @@
+qa╔═ Aktionen ═══════════════════════════════════════════════════════════════╗  
+> ║ / suchen…                                                                ║  
+──║                                                                          ║──
+  ║ Dieser Bildschirm                                                        ║  
+  ║ > n     hinzufügen          Fügt ein Projekt über den Pfad seines        ║  
+> ║ >                           Ordners hinzu.                               ║  
+  ║   g     Test starten        Startet ein Rezept des markierten Projekts   ║  
+  ║                             als Test.                                    ║  
+  ║   d     entfernen           Entfernt das markierte Projekt aus der       ║  
+  ║                             Liste. Seine Dateien bleiben.                ║  
+  ║   j     JUnit-Muster        Setzt das Muster der JUnit-Dateien des       ║  
+  ║                             Projekts.                                    ║  
+  ║   S     Statusbefehl        Setzt den Statusbefehl des Projekts.         ║  
+Na║   W     automatische Läufe  Setzt die automatischen Läufe des Projekts.  ║  
+Pf║                                                                          ║  
+Gi║ Überall                                                                  ║  
+Ru║   ?/F9  Hilfe               Öffnet die Hilfe mit Themen und den Tasten   ║  
+JU║                             dieses Bildschirms.                          ║  
+  ║   m     Menü                Öffnet die Liste aller Seiten.               ║  
+  ║   q     Beenden             Beendet das Programm.                        ║  
+  ║ 1-9 von 11                                                               ║  
+  ║                                                                          ║  
+  ║ enter ausführen  / Suchen  esc/k Schließen              ↑ Hoch  ↓ Runter ║  
+n ╚══════════════════════════════════════════════════════════════════════════╝  

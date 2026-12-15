@@ -55,6 +55,7 @@ type model struct {
 	tab     kit.TabID
 	zone    kit.FocusZone
 	menu    *kit.PathNav
+	actions *kit.ActionOverview
 	help    *kit.Help
 	message *kit.Message
 	mouse   *kit.MouseMap
@@ -218,7 +219,7 @@ func (m *model) takeTerminalColors() {
 }
 
 func (m *model) key(msg tea.KeyPressMsg) tea.Cmd {
-	if msg.String() == "ctrl+c" && (m.help != nil || m.projects.dialog != nil || m.menu != nil) {
+	if msg.String() == "ctrl+c" && (m.help != nil || m.projects.dialog != nil || m.menu != nil || m.actions != nil) {
 		return tea.Quit
 	}
 	if m.projects.dialog != nil {
@@ -234,6 +235,9 @@ func (m *model) key(msg tea.KeyPressMsg) tea.Cmd {
 		choice, _ := m.menu.Update(msg)
 		m.menuDone(choice)
 		return nil
+	}
+	if m.actions != nil {
+		return m.actionsKey(msg)
 	}
 	if action, ok := m.pageKeys().Match(msg, kit.InputNavigation); ok {
 		return m.run(action)
@@ -264,6 +268,8 @@ func (m *model) run(action kit.ActionID) tea.Cmd {
 		return tea.Quit
 	case actMenu:
 		m.openMenu()
+	case actActions, actActionsF4:
+		m.openActions()
 	case actNext, actPrev, actLeft, actRight:
 		m.stepKey(action)
 	case actTheme:

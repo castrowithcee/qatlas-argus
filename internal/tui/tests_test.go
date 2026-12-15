@@ -121,3 +121,13 @@ func appendFile(path, s string) error {
 	}
 	return os.WriteFile(path, append(b, s...), 0o600)
 }
+
+func TestRunsOfThisDeviceAreNotCancelledFromTests(t *testing.T) {
+	m := newTestModel(t)
+	openArea(m, areaTests)
+	inventRuns(m)
+	press(m, "x")
+	if m.projects.dialog != nil {
+		t.Fatalf("x offers to cancel a run the source of this device cannot cancel:\n%s", screen(m))
+	}
+}

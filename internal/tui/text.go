@@ -22,7 +22,6 @@ const (
 
 	textKeyTheme    kit.TextID = "argus.key.theme"
 	textKeyLanguage kit.TextID = "argus.key.language"
-	textHintStep    kit.TextID = "argus.hint.step"
 
 	textTooSmall kit.TextID = "argus.toosmall"
 )
@@ -40,7 +39,6 @@ func catalog() i18n.Catalogs[kit.TextID] {
 			textEmptyCode:     "No project marked.\nMark a project in Projects to see its code here.",
 			textKeyTheme:      "switch theme",
 			textKeyLanguage:   "switch language",
-			textHintStep:      "change area",
 			textTooSmall:      "The terminal is too small.",
 		},
 		i18n.German: {
@@ -53,7 +51,6 @@ func catalog() i18n.Catalogs[kit.TextID] {
 			textEmptyCode:     "Kein Projekt markiert.\nMarkiere in Projekte ein Projekt, um hier seinen Code zu sehen.",
 			textKeyTheme:      "Thema wechseln",
 			textKeyLanguage:   "Sprache wechseln",
-			textHintStep:      "Bereich wechseln",
 			textTooSmall:      "Das Terminal ist zu klein.",
 		},
 	}
@@ -72,6 +69,7 @@ func catalog() i18n.Catalogs[kit.TextID] {
 		maps.Copy(texts, watchTexts(lang))
 		maps.Copy(texts, hostsTexts(lang))
 		maps.Copy(texts, frameTexts(lang))
+		maps.Copy(texts, explainTexts(lang))
 	}
 	return c
 }

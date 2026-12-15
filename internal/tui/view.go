@@ -41,70 +41,6 @@ func (m *model) openHelp() {
 	m.help = h
 }
 
-// hostsHints name the keys for the marked row: a host can be removed, this device has a service.
-func (m *model) hostsHints() []kit.Hint {
-	hints := []kit.Hint{{Action: actEnter, Label: textHintUse}, {Action: actAdd, Label: textHintAddHost}}
-	if _, isHost := m.markedHost(); isHost {
-		return append(hints, kit.Hint{Action: actRemove, Label: textHintRemoveHost})
-	}
-	if m.hosts.service.ops != nil {
-		hints = append(hints, kit.Hint{Action: actService, Label: textHintService})
-	}
-	return hints
-}
-
-// footerHints name the keys of the screen; help and quit always stay.
-func (m *model) footerHints() []kit.Hint {
-	hints := []kit.Hint{
-		{Action: actLeft, Label: textHintStep, Kind: kit.HintNavigation},
-		{Action: actRight, Label: textHintStep, Kind: kit.HintNavigation},
-		{Action: actMenu, Label: kit.TextKeyMenu, Priority: 2},
-		{Action: actTheme, Label: textKeyTheme, Priority: 2},
-		{Action: actLanguage, Label: textKeyLanguage, Priority: 2},
-		{Action: actHelp, Label: kit.TextKeyHelp, Kind: kit.HintAlways},
-		{Action: actQuit, Label: kit.TextKeyQuit, Kind: kit.HintAlways},
-	}
-	switch {
-	case m.area == areaHosts:
-		hints = append(hints, m.hostsHints()...)
-	case m.area == areaTests && m.host != "":
-		hints = append(hints, kit.Hint{Action: actStart, Label: textKeyStart}, kit.Hint{Action: actCancel, Label: textKeyCancel})
-	case m.area == areaTests:
-		hints = append(hints, kit.Hint{Action: actBudget, Label: textKeyBudget})
-	case m.area != areaProjects:
-	case m.test == nil:
-		hints = append(hints, kit.Hint{Action: actAdd, Label: textHintAdd}, kit.Hint{Action: actRemove, Label: textHintRemove},
-			kit.Hint{Action: actStart, Label: textKeyStart},
-			kit.Hint{Action: actJUnit, Label: textKeyJUnit, Priority: 3},
-			kit.Hint{Action: actStatus, Label: textKeyStatus, Priority: 4},
-			kit.Hint{Action: actWatch, Label: textKeyWatch, Priority: 5})
-	case m.test.handle != nil:
-		hints = append(hints, kit.Hint{Action: actCancel, Label: textKeyCancel})
-	default:
-		hints = append(hints, kit.Hint{Action: actBack, Label: kit.TextKeyBack})
-	}
-	if m.area == areaTests {
-		if m.tests.log != nil {
-			hints = append(hints, kit.Hint{Action: actBack, Label: kit.TextKeyBack})
-		} else if len(m.tests.runs) > 0 {
-			hints = append(hints, kit.Hint{Action: actEnter, Label: textHintLog})
-		}
-	}
-	if m.area == areaCode && m.code.check.on {
-		hints = append(hints, kit.Hint{Action: actBack, Label: kit.TextKeyBack}, kit.Hint{Action: actLimit, Label: textHintLimit},
-			kit.Hint{Action: actException, Label: textHintException}, kit.Hint{Action: actRemove, Label: textHintUnexcept, Priority: 3},
-			kit.Hint{Action: actFreeze, Label: textHintFreeze, Priority: 3}, kit.Hint{Action: actLower, Label: textHintLower, Priority: 3})
-	} else if m.area == areaCode {
-		hints = append(hints, kit.Hint{Action: actCheck, Label: textHintCheck}, kit.Hint{Action: actHistory, Label: textHintHistory})
-		if m.code.hist.on {
-			hints = append(hints, kit.Hint{Action: actMark, Label: textHintMark})
-		} else {
-			hints = append(hints, kit.Hint{Action: actSort, Label: textHintSort})
-		}
-	}
-	return hints
-}
-
 func (m *model) frameSpec() kit.FrameSpec {
 	return kit.FrameSpec{
 		Width: m.width, Height: m.height, FooterRows: m.prefs.FooterRows,
@@ -139,6 +75,8 @@ func (m *model) refresh() {
 		view, targets = m.drawDialog(spec, view)
 	case m.menu != nil:
 		view, targets = m.drawMenu(spec, view)
+	case m.actions != nil:
+		view, targets = m.drawActions(spec, view)
 	}
 	m.view = m.styles.Paint(view, m.width, m.height)
 	m.mouse = kit.NewMouseMap(targets, m.prefs.MouseEnabled)
