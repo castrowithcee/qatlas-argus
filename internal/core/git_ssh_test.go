@@ -42,7 +42,7 @@ func remoteErrors(t *testing.T, set func(dir string)) map[string]string {
 	if _, err := s.SetWatch(ctx, p.Name, WatchChange{Branches: &branches, Recipe: &recipe}); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.PollRemote(ctx, p.Name, func(string, string) error { return nil }); err != nil {
+	if err := s.PollRemote(ctx, p.Name, func(string, string, string) error { return nil }); err != nil {
 		t.Fatal(err)
 	}
 	p, err := s.FindProject(ctx, p.Name)

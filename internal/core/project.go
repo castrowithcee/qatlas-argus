@@ -161,7 +161,7 @@ func findProject(ctx context.Context, q querier, name string) (Project, error) {
 
 func queryProjects(ctx context.Context, q querier) ([]Project, error) {
 	rows, err := q.QueryContext(ctx, `SELECT id, name, path, created_at, junit_pattern, remote, status_command,
-		watch_branches, watch_tags, watch_recipe, watch_interval, watch_error FROM projects ORDER BY name COLLATE NOCASE, id`)
+		watch_rules, watch_interval, watch_error FROM projects ORDER BY name COLLATE NOCASE, id`)
 	if err != nil {
 		return nil, err
 	}
@@ -170,12 +170,14 @@ func queryProjects(ctx context.Context, q querier) ([]Project, error) {
 	for rows.Next() {
 		var p Project
 		var created string
-		var branches, tags string
+		var rules string
 		if err := rows.Scan(&p.ID, &p.Name, &p.Path, &created, &p.JUnit, &p.Remote, &p.StatusCommand,
-			&branches, &tags, &p.Watch.Recipe, &p.Watch.Interval, &p.Watch.Error); err != nil {
+			&rules, &p.Watch.Interval, &p.Watch.Error); err != nil {
 			return nil, err
 		}
-		p.Watch.Branches, p.Watch.Tags = SplitPatterns(branches), SplitPatterns(tags)
+		if p.Watch.Rules, err = decodeRules(rules); err != nil {
+			return nil, err
+		}
 		p.CreatedAt, _ = time.Parse(time.RFC3339, created)
 		out = append(out, p)
 	}

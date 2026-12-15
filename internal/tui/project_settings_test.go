@@ -43,7 +43,7 @@ func storedShop(t *testing.T, m *model) (core.Project, map[string]code.Setting) 
 // watchShop sets the automatic runs of shop and notes a ref as seen, as the first query does.
 func watchShop(t *testing.T, m *model) {
 	t.Helper()
-	if _, err := m.store.SQL().Exec(`UPDATE projects SET watch_branches = 'main,release/*', watch_recipe = 'check', watch_seeded = 1,
+	if _, err := m.store.SQL().Exec(`UPDATE projects SET watch_rules = '[{"branches":"main,release/*","tags":"","recipe":"check"}]', watch_seeded = 1,
 		watch_error = 'old error' WHERE id = 'shop';
 		INSERT INTO watch_seen (project_id, ref, commit_id) VALUES ('shop', 'refs/heads/main', 'a1')`); err != nil {
 		t.Fatal(err)
@@ -72,7 +72,7 @@ func TestEverySettingIsStoredAsTyped(t *testing.T) {
 	p, _ := storedShop(t, m)
 	p.CreatedAt = time.Time{}
 	want := core.Project{ID: "shop", Name: "shop", Path: "/home/example/shop", JUnit: "out/*.xml", Remote: "upstream", StatusCommand: "report status",
-		Watch: core.Watch{Branches: []string{"main", "dev"}, Tags: []string{"v*"}, Recipe: "check", Interval: 45}}
+		Watch: core.Watch{Rules: []core.WatchRule{{Branches: []string{"main", "dev"}, Tags: []string{"v*"}, Recipe: "check"}}, Interval: 45}}
 	if !reflect.DeepEqual(p, want) {
 		t.Fatalf("stored %+v, want %+v\n%s", p, want, screen(m))
 	}
@@ -132,7 +132,7 @@ func TestOnlyAChangedStatusCommandKeepsTheNotedRefs(t *testing.T) {
 	typeText(m, " , ")
 	save(m)
 	p, _ := storedShop(t, m)
-	if p.StatusCommand != "report" || strings.Join(p.Watch.Branches, ",") != "main,release/*" || p.Watch.Error != "old error" {
+	if p.StatusCommand != "report" || strings.Join(p.Watch.Rules[0].Branches, ",") != "main,release/*" || p.Watch.Error != "old error" {
 		t.Fatalf("stored %+v", p)
 	}
 	if !refsKept(t, m) {
@@ -141,7 +141,7 @@ func TestOnlyAChangedStatusCommandKeepsTheNotedRefs(t *testing.T) {
 	retype(t, m, core.SettingWatchRecipe, "all")
 	retype(t, m, core.SettingWatchInterval, "90")
 	save(m)
-	if p, _ := storedShop(t, m); p.Watch.Recipe != "all" || p.Watch.Interval != 90 || !refsKept(t, m) {
+	if p, _ := storedShop(t, m); p.Watch.Rules[0].Recipe != "all" || p.Watch.Interval != 90 || !refsKept(t, m) {
 		t.Fatalf("saving recipe and interval: %+v, refs kept %v", p.Watch, refsKept(t, m))
 	}
 	retype(t, m, core.SettingWatchTags, "v*")
