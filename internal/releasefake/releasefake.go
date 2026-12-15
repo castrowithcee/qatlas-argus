@@ -3,6 +3,7 @@
 package releasefake
 
 import (
+	"crypto/sha256"
 	"encoding/json"
 	"fmt"
 	"log"
@@ -10,6 +11,7 @@ import (
 	"net/http/httptest"
 	"strconv"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 
@@ -63,19 +65,12 @@ func New(t testing.TB, signer ssh.Signer, program []byte, tags ...string) *Serve
 	s := &Server{blobs: map[string][]byte{}}
 	s.srv = httptest.NewServer(http.HandlerFunc(s.serve))
 	t.Cleanup(s.srv.Close)
+	sum := sha256.Sum256(program)
 	id := 0
 	for _, tag := range tags {
 		name := release.ArchiveName(tag)
-		entry := "bin/" + release.Program
-		if strings.HasSuffix(name, ".zip") {
-			entry += ".exe"
-		}
-		files := []releasetest.File{{Name: entry, Body: program}}
-		if !strings.HasSuffix(name, ".zip") {
-			files = append(files, releasetest.File{Name: release.ManEntry, Body: []byte(".TH QARGUS 1 " + tag + "\n")})
-		}
 		assets := releasetest.Release(t, signer, release.Namespace, release.SignatureAsset,
-			map[string][]byte{name: releasetest.Archive(t, name, files...)})
+			map[string][]byte{name: archive(t, name, tag, program, sum)})
 		r := rel{TagName: tag, Prerelease: strings.Contains(tag, "-")}
 		for _, n := range []string{name, "checksums.txt", release.SignatureAsset} {
 			id++
@@ -85,6 +80,36 @@ func New(t testing.TB, signer ssh.Signer, program []byte, tags ...string) *Serve
 		s.releases = append(s.releases, r)
 	}
 	return s
+}
+
+// archiveKey names the content of an archive: its tag and the checksum of its program.
+type archiveKey struct {
+	tag     string
+	program [sha256.Size]byte
+}
+
+// archives keeps the archives already packed. Compressing a test binary takes most of a second, and the tests of a
+// package serve the same few again and again.
+var archives sync.Map
+
+// archive returns the archive name of the release tag, which holds program with the checksum sum.
+func archive(t testing.TB, name, tag string, program []byte, sum [sha256.Size]byte) []byte {
+	t.Helper()
+	key := archiveKey{tag: tag, program: sum}
+	if packed, ok := archives.Load(key); ok {
+		return packed.([]byte)
+	}
+	entry := "bin/" + release.Program
+	if strings.HasSuffix(name, ".zip") {
+		entry += ".exe"
+	}
+	files := []releasetest.File{{Name: entry, Body: program}}
+	if !strings.HasSuffix(name, ".zip") {
+		files = append(files, releasetest.File{Name: release.ManEntry, Body: []byte(".TH QARGUS 1 " + tag + "\n")})
+	}
+	packed := releasetest.Archive(t, name, files...)
+	archives.Store(key, packed)
+	return packed
 }
 
 // API is the repository API base to give the self-update.
