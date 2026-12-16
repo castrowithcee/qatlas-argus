@@ -18,6 +18,12 @@ jobs:
     name: test (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
+    env:
+      TEST_SLOTS: "1"
+      TEST_JOBS: "4"
+      TEST_TIMEOUT: "15m"
+      # Factor for every deadline of the tests (internal/testwait); a whole number, as the scenario counts with it.
+      TEST_TIME_SCALE: "4"
     strategy:
       fail-fast: false
       matrix:
@@ -28,6 +34,8 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
+          # The merge commit and its parents: the repeated tests are those that differ from the base.
+          fetch-depth: 2
           persist-credentials: false
       - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
         with:
@@ -43,13 +51,11 @@ jobs:
       - name: Dependencies
         run: go mod download
       - name: Test
-        env:
-          TEST_SLOTS: "1"
-          TEST_JOBS: "4"
-          TEST_TIMEOUT: "15m"
-          # Factor for every deadline of the tests (internal/testwait); a whole number, as the scenario counts with it.
-          TEST_TIME_SCALE: "4"
         run: just test
+      - name: Repeat changed tests
+        if: ${{ github.event_name == 'pull_request' }}
+        # The first parent of the merge commit is the base this check runs on.
+        run: just test-repeat "HEAD^1"
       - name: Build
         run: go build ./...
 
