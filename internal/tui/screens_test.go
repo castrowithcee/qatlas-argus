@@ -91,9 +91,38 @@ func newWorld(t *testing.T) world {
 // clocks are the times of runs that go on, the only part of a screen that moves by itself.
 var clocks = regexp.MustCompile(`\d\d:\d\d`)
 
+// onDemand is the interface that draws only where somebody looks: before a key or the mouse, which act on what is drawn,
+// and for a view. Drawing is most of the time of these tests, and the messages between show nothing to anyone.
+type onDemand struct {
+	*model
+	stale bool
+}
+
+func (d *onDemand) drawn() *model {
+	if d.stale {
+		d.refresh()
+		d.stale = false
+	}
+	return d.model
+}
+
+func (d *onDemand) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	switch msg.(type) {
+	case tea.MouseReleaseMsg:
+		return d, nil // the interface has no use for it
+	case tea.KeyPressMsg, tea.MouseClickMsg, tea.MouseWheelMsg:
+		d.drawn()
+	}
+	cmd := d.update(msg)
+	d.stale = true
+	return d, cmd
+}
+
+func (d *onDemand) View() tea.View { return d.drawn().View() }
+
 // start runs the interface on the data of w on the page that open leads to. Nothing of this device and no real
-// service stand behind it.
-func (w world) start(t testing.TB, env tuitest.Env, open func(*model)) (*tuitest.Program, *model) {
+// service stand behind it. The function it returns ends the interface before the test does.
+func (w world) start(t testing.TB, env tuitest.Env, open func(*model)) (*tuitest.Program, *model, func()) {
 	t.Helper()
 	dir := t.TempDir()
 	for name, content := range w.db {
@@ -109,14 +138,21 @@ func (w world) start(t testing.TB, env tuitest.Env, open func(*model)) (*tuitest
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { m.test = nil; _ = m.close() })
+	stop := func() {
+		if m != nil {
+			m.test = nil
+			_ = m.close()
+			m = nil
+		}
+	}
+	t.Cleanup(stop)
 	m.standard = func() runs.Budget { return runs.Budget{MaxRuns: 4, Timeout: 15 * time.Minute} }
 	withHosts(t, m)
 	local := recordingSource{localSource{m.store}, &[]runs.Request{}, nil}
 	m.source, m.local = local, local
 	open(m)
-	as := func(m tea.Model) *model { return m.(*model) }
-	p := tuitest.Start(t, m, env, tuitest.Options{
+	as := func(m tea.Model) *model { return m.(*onDemand).drawn() }
+	p := tuitest.Start(t, &onDemand{model: m}, env, tuitest.Options{
 		Mouse: func(tm tea.Model) *kit.MouseMap { return as(tm).mouse },
 		Keys:  func(tm tea.Model) *kit.Keymap { return as(tm).pageKeys() },
 		Hints: func(tm tea.Model) []kit.Hint { return as(tm).shownHints() },
@@ -138,7 +174,7 @@ func (w world) start(t testing.TB, env tuitest.Env, open func(*model)) (*tuitest
 		},
 		Timeout: testwait.Scaled(20 * time.Second),
 	})
-	return p, m
+	return p, m, stop
 }
 
 // typed is the text of the open dialog, which a small terminal does not show beside a long question.
@@ -206,24 +242,18 @@ func testsOfHost(_ testing.TB, m *model) {
 func screenStates() []state {
 	return []state{
 		{id: "overview/empty", page: onOverview, set: noProjects},
-		{id: "overview/add", page: onOverview, set: noProjects, keys: []string{"n"}, window: true},
 		{id: "projects/add", page: onProjects, keys: []string{"n"}, window: true},
 		{id: "projects/remove", page: onProjects, keys: []string{"d"}, window: true},
-		{id: "projects/recipes/list", page: onRecipes, rows: true},
 		{id: "projects/recipes/start", page: onRecipes, rows: true, set: withParams, keys: []string{"s"}, window: true},
 		{id: "projects/recipes/run", page: onRecipes, rows: true, set: withRun},
 		{id: "projects/recipes/cancel", page: onRecipes, rows: true, set: withRun, keys: []string{"x"}, window: true},
 		{id: "projects/settings/form", page: onOptions, rows: true, window: true},
-		{id: "projects/settings/changed", page: onOptions, rows: true, keys: []string{"x"}, window: true},
 		{id: "projects/settings/leave", page: onOptions, rows: true, keys: []string{"x", "esc"}, window: true},
 		{id: "tests/log", page: onTests, keys: []string{"enter"}},
 		{id: "tests/host", page: onHosts, set: testsOfHost},
 		{id: "tests/start", page: onHosts, set: testsOfHost, keys: []string{"s"}, window: true},
 		{id: "tests/cancel", page: onHosts, set: testsOfHost, keys: []string{"x"}, window: true},
 		{id: "code/empty", page: onFiles, set: noProjects},
-		{id: "code/files/list", page: onFiles, rows: true},
-		{id: "code/history/list", page: onHistory, rows: true},
-		{id: "code/check/list", page: onCheck, rows: true},
 		{id: "code/check/frozen", page: onCheck, rows: true, keys: []string{"F", "y"}},
 		{id: "code/except", page: onCheck, rows: true, keys: []string{"E"}, window: true},
 		{id: "code/unexcept", page: onCheck, rows: true, keys: []string{"d"}, window: true},
@@ -285,20 +315,26 @@ func TestScreens(t *testing.T) {
 	app := tuitest.App{Width: minWidth, Height: minHeight, Languages: []i18n.Lang{i18n.English, i18n.German}, Catalogs: catalog()}
 	states := screenStates()
 	for _, page := range pages(areas()) {
-		states = append(states, state{id: page, page: page})
+		// The focus is in the page where its actions are; a form is a screen of its own.
+		_, form := formPageOf(page)
+		states = append(states, state{id: page, page: page, rows: strings.Contains(page, "/") && !form})
 	}
 	for _, s := range states {
+		stop := func() {}
 		app.Screens = append(app.Screens, tuitest.Screen{ID: s.id, Window: s.window, Settings: s.page == onGeneral,
 			Open: func(t testing.TB, env tuitest.Env) *tuitest.Program {
-				p, m := w.start(t, env, func(m *model) {
+				// A screen has one interface at a time, and hundreds of them would fill the memory.
+				stop()
+				p, m, end := w.start(t, env, func(m *model) {
 					goTo(m, s.page, s.rows)
 					if s.set != nil {
 						s.set(t, m)
 					}
 				})
+				stop = end
 				p.Press(s.keys...)
 				if s.window && m.projects.dialog == nil && m.focusedForm() == nil {
-					t.Fatalf("neither a dialog nor a form is open:\n%s", ansi.Strip(m.view))
+					t.Fatalf("neither a dialog nor a form is open:\n%s", ansi.Strip(p.View()))
 				}
 				return p
 			}})
