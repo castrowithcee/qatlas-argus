@@ -10,6 +10,7 @@ const (
 	textHeaderHost    kit.TextID = "argus.header.host"
 	textHeaderRunning kit.TextID = "argus.header.running"
 	textHeaderWaiting kit.TextID = "argus.header.waiting"
+	textHeaderFailed  kit.TextID = "argus.header.failed"
 	textHeaderProblem kit.TextID = "argus.header.problem"
 	textKeyZone       kit.TextID = "argus.key.zone"
 	textKeyZoneBack   kit.TextID = "argus.key.zoneback"
@@ -25,6 +26,7 @@ func frameTexts(lang i18n.Lang) map[kit.TextID]string {
 			textHeaderHost:    "Host: %s",
 			textHeaderRunning: "%d laufen",
 			textHeaderWaiting: "%d warten",
+			textHeaderFailed:  "%d fehlgeschlagen",
 			textHeaderProblem: "Quelle nicht lesbar",
 			textKeyZone:       "nächste Zeile",
 			textKeyZoneBack:   "vorige Zeile",
@@ -37,6 +39,7 @@ func frameTexts(lang i18n.Lang) map[kit.TextID]string {
 		textHeaderHost:    "host: %s",
 		textHeaderRunning: "%d running",
 		textHeaderWaiting: "%d waiting",
+		textHeaderFailed:  "%d failed",
 		textHeaderProblem: "source not readable",
 		textKeyZone:       "next line",
 		textKeyZoneBack:   "previous line",
