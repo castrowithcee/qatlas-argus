@@ -20,10 +20,9 @@ import (
 )
 
 // The area Hosts lists this device and the registered hosts. It reads the hosts in the background every
-// hostsInterval, far less often than the area Tests reads its source.
+// hostsInterval.
 const (
-	areaHosts     kit.AreaID = "hosts"
-	hostsInterval            = 10 * time.Second
+	areaHosts kit.AreaID = "hosts"
 	// hostDetailRows is the room below the list.
 	hostDetailRows = 4
 	// localItem is the ID of the row of this device; the IDs of hosts start with "host:".

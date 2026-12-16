@@ -6,12 +6,11 @@ import kit "github.com/castrowithcee/qatlas-kit/tui"
 // short the commands go first, then the actions of the page, then menu and back, and help, the overview and quit
 // stay: what does not fit is in the overview.
 func (m *model) footerHints() []kit.Hint {
-	var hints []kit.Hint
 	if f := m.focusedForm(); f != nil {
-		// the form names its own keys, save and back among them
-		hints = f.Hints()
-		return append(hints, m.fixedHints()...)
+		// the form names its own keys
+		return append(m.formHints(f), m.fixedHints()...)
 	}
+	var hints []kit.Hint
 	for _, a := range m.possible() {
 		if !m.pageSpecific(a) {
 			continue

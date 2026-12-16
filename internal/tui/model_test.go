@@ -63,18 +63,23 @@ var emptyStore = sync.OnceValues(func() (files map[string][]byte, err error) {
 	if err := s.Close(); err != nil {
 		return nil, err
 	}
+	return readFiles(dir)
+})
+
+// readFiles is the content of the files in dir by name.
+func readFiles(dir string) (map[string][]byte, error) {
 	entries, err := os.ReadDir(dir)
 	if err != nil {
 		return nil, err
 	}
-	files = map[string][]byte{}
+	files := map[string][]byte{}
 	for _, e := range entries {
 		if files[e.Name()], err = os.ReadFile(filepath.Join(dir, e.Name())); err != nil {
 			return nil, err
 		}
 	}
 	return files, nil
-})
+}
 
 // copyEmptyStore puts a new database into dir.
 func copyEmptyStore(t *testing.T, dir string) {

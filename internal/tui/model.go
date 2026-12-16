@@ -62,9 +62,11 @@ type model struct {
 	width, height int
 	area          kit.AreaID
 	// tab is the open tab of an area with tabs, else empty; zone is the line that has the focus.
-	tab     kit.TabID
-	zone    kit.FocusZone
-	menu    *kit.PathNav
+	tab  kit.TabID
+	zone kit.FocusZone
+	menu *kit.PathNav
+	// windows holds the open dialog, with the help or the action overview over it.
+	windows *kit.WindowStack
 	actions *kit.ActionOverview
 	help    *kit.Help
 	cmdline *kit.CommandLine
@@ -127,6 +129,9 @@ func (m *model) rebuildText() error {
 		return err
 	}
 	m.text, m.frame, m.form = text, kit.NewFrame(m.keys, text), nil
+	if m.windows, err = newWindows(m); err != nil {
+		return err
+	}
 	list, err := newProjectList(m)
 	if err != nil {
 		return err
@@ -190,6 +195,13 @@ func (m *model) Init() tea.Cmd {
 }
 
 func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	cmd := m.update(msg)
+	m.refresh()
+	return m, cmd
+}
+
+// update changes the state without drawing it.
+func (m *model) update(msg tea.Msg) tea.Cmd {
 	before := m.area
 	cmd := m.handle(msg)
 	if m.showsService() && m.area != before {
@@ -198,11 +210,18 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	if m.area == areaOverview {
 		cmd = tea.Batch(cmd, m.nextCheck())
 	}
-	m.refresh()
-	return m, cmd
+	return cmd
 }
 
+// handle gives input to the open dialog, where there is one, and everything else to handlePage.
 func (m *model) handle(msg tea.Msg) tea.Cmd {
+	if cmd, handled := m.windows.Update(msg, m.mouse); handled {
+		return cmd
+	}
+	return m.handlePage(msg)
+}
+
+func (m *model) handlePage(msg tea.Msg) tea.Cmd {
 	switch msg := msg.(type) {
 	case kit.InputBatch:
 		var cmds []tea.Cmd
@@ -253,10 +272,6 @@ func (m *model) key(msg tea.KeyPressMsg) tea.Cmd {
 	if msg.String() == "ctrl+c" && m.overlayOpen() {
 		return tea.Quit
 	}
-	if m.projects.dialog != nil {
-		answer, _ := m.projects.dialog.Update(msg)
-		return m.dialogAnswer(answer)
-	}
 	if m.help != nil {
 		act, _ := m.help.Update(msg)
 		m.helpDone(act)
@@ -284,7 +299,7 @@ func (m *model) key(msg tea.KeyPressMsg) tea.Cmd {
 
 // overlayOpen reports whether something is drawn over the page that takes the keys.
 func (m *model) overlayOpen() bool {
-	return m.help != nil || m.projects.dialog != nil || m.menu != nil || m.actions != nil || m.cmdline != nil
+	return m.help != nil || m.menu != nil || m.actions != nil || m.cmdline != nil
 }
 
 // run does one action.

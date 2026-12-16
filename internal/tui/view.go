@@ -22,7 +22,11 @@ func (m *model) areaOf(id kit.AreaID) area {
 	return m.areas[0]
 }
 
-func (m *model) openHelp() {
+// openHelp opens the help over the page.
+func (m *model) openHelp() { m.help = m.newHelp() }
+
+// newHelp is the help on the open page; nil where it cannot open, and the message then says why.
+func (m *model) newHelp(...string) *kit.Help {
 	h, err := kit.NewHelp(kit.HelpSpec{
 		Pages: helpPages(), Lang: uiprefs.Language(m.prefs.Language),
 		Keys: kit.HelpKeys{Left: actLeft, Right: actRight, Up: actUp, Down: actDown, PageUp: actPageUp,
@@ -30,11 +34,11 @@ func (m *model) openHelp() {
 			Outline: actOutline, Enter: actEnter, Search: actSearch},
 	}, m.keys, m.text)
 	if err != nil {
-		m.message = &kit.Message{Kind: kit.MessageError, Text: err.Error()}
-		return
+		m.fail(err)
+		return nil
 	}
 	h.OpenScreen(string(m.area))
-	m.help = h
+	return h
 }
 
 // helpDone closes the help on back and on its own key, and opens the action overview its text points to.
@@ -76,11 +80,10 @@ func (m *model) refresh() {
 	} else {
 		spec.Workspace = strings.Join([]string{"", m.text.Lookup(m.current().empty)}, "\n")
 	}
-	view, targets := m.frame.Render(m.styles, spec)
-	targets = append(targets, m.workTargets...)
+	// Without a window the stack draws the frame alone.
+	view, targets := m.windows.Draw(m.styles, m.frame, spec)
 	switch {
-	case m.projects.dialog != nil:
-		view, targets = m.drawLayer(m.projects.dialog, m.projects.dialog.Input(), spec, view)
+	case m.windows.Active():
 	case m.help != nil:
 		view, targets = m.drawLayer(m.help, m.help.Input(), spec, view)
 	case m.menu != nil:
@@ -89,6 +92,8 @@ func (m *model) refresh() {
 		view, targets = m.drawLayer(m.actions, m.actions.Input(), spec, view)
 	case m.cmdline != nil:
 		view, targets = m.drawLayer(m.cmdline, kit.InputText, spec, view)
+	default:
+		targets = append(targets, m.workTargets...)
 	}
 	m.view = m.styles.Paint(view, m.width, m.height)
 	m.mouse = kit.NewMouseMap(targets, m.prefs.MouseEnabled)

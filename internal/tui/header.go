@@ -37,7 +37,31 @@ func (m *model) headerMarks() []kit.StatusMark {
 	if m.sourceProblem() {
 		marks = append(marks, kit.StatusMark{Kind: kit.StatusWarn, Text: m.text.Lookup(textHeaderProblem), Rank: kit.MarkBeforeBack, Action: openSource})
 	}
+	for i := range marks {
+		if m.atMark(marks[i].Action) {
+			marks[i].Action = ""
+		}
+	}
 	return append(marks, m.updateMarks()...)
+}
+
+// atMark reports whether the place of a mark is open already, so a click on it would do nothing.
+func (m *model) atMark(mark kit.ActionID) bool {
+	switch mark {
+	case openSource:
+		id, _ := m.hosts.list.Selected()
+		return m.area == areaHosts && id == m.sourceItem()
+	case openTests:
+		return m.area == areaTests && m.tests.log == nil
+	case openFailed:
+		if m.area != areaOverview {
+			return false
+		}
+		m.markedDash(m.dashRows())
+		rows := m.failedRows()
+		return len(rows) == 0 || m.dash.key == rows[0].key
+	}
+	return false
 }
 
 // openMark goes to the place of a clicked mark: the row of the source in use, the list of the tests or the first
