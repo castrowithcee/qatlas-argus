@@ -12,7 +12,7 @@ func newWindows(m *model) (*kit.WindowStack, error) {
 	return kit.NewWindowStack(kit.WindowStackSpec{
 		ForceQuit: actForceQuit, OnForceQuit: func() tea.Cmd { return tea.Quit },
 		Back: actBack, Help: actHelp, NewHelp: m.newHelp,
-		Overview: overviewKeys(), OverviewCloseOutside: true,
+		Overview: overviewActions(), OverviewCloseOutside: true,
 	}, m.keys, m.text)
 }
 

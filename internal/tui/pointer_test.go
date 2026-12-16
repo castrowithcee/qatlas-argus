@@ -220,12 +220,12 @@ func TestASuggestionIsTakenByTheMouse(t *testing.T) {
 
 func TestAClickBesideAQuestionThatRemovesLeavesItOpen(t *testing.T) {
 	m, f := serviceModel(t, daemon.Status{Installed: true, Running: true, Linger: true})
-	act(m, "D")
+	act(m, "d")
 	m.Update(tea.MouseClickMsg{X: 0, Y: 0, Button: tea.MouseLeft})
 	if m.projects.dialog == nil {
 		t.Fatal("a click beside the dialog of the service closed it")
 	}
-	click(t, m, "Stop", "Restart")
+	click(t, m, "Cancel", "Remove")
 	if m.projects.dialog != nil || len(f.did) != 0 {
 		t.Fatalf("dialog %v, done %v", m.projects.dialog != nil, f.did)
 	}
@@ -303,7 +303,7 @@ func TestARowOutOfSightTakesNoClick(t *testing.T) {
 func TestAQuestionOverTheHelpTakesTheClicks(t *testing.T) {
 	m, _ := serviceModel(t, daemon.Status{Installed: true, Running: true, Linger: true, Tests: 1})
 	press(m, "?")
-	m.Update(serviceMsg{status: m.hosts.service.status, ask: actCancel})
+	m.Update(serviceMsg{status: m.hosts.service.status, ask: actServiceStop})
 	click(t, m, "Keep", "Stop")
 	if m.projects.dialog != nil || m.help == nil {
 		t.Fatalf("the question stayed or took the help with it:\n%s", screen(m))

@@ -47,6 +47,7 @@ const (
 	textCmdServiceUnread      kit.TextID = "argus.cmd.why.serviceunread"
 	textCmdServiceError       kit.TextID = "argus.cmd.why.serviceerror"
 	textCmdServiceRuns        kit.TextID = "argus.cmd.why.serviceruns"
+	textCmdServiceBusy        kit.TextID = "argus.cmd.service.busy"
 	textCmdServiceDown        kit.TextID = "argus.cmd.why.servicedown"
 	textCmdServiceNotSet      kit.TextID = "argus.cmd.why.servicenotset"
 )
@@ -100,6 +101,7 @@ func commandGerman() map[kit.TextID]string {
 		textCmdServiceUnread:      "Der Zustand des Dienstes ist noch nicht gelesen. Öffne Hosts und versuche es dann erneut.",
 		textCmdServiceError:       "Der Zustand des Dienstes ist nicht lesbar: %s",
 		textCmdServiceRuns:        "Der Dienst läuft schon.",
+		textCmdServiceBusy:        "Der letzte Schritt des Dienstes ist noch nicht fertig.",
 		textCmdServiceDown:        "Der Dienst läuft nicht.",
 		textCmdServiceNotSet:      "Der Dienst ist nicht eingerichtet. Richte ihn zuerst ein.",
 	}
@@ -146,6 +148,7 @@ func commandEnglish() map[kit.TextID]string {
 		textCmdServiceUnread:      "The state of the service is not read yet. Open Hosts and try again.",
 		textCmdServiceError:       "The state of the service cannot be read: %s",
 		textCmdServiceRuns:        "The service is already running.",
+		textCmdServiceBusy:        "The last step of the service is not done yet.",
 		textCmdServiceDown:        "The service is not running.",
 		textCmdServiceNotSet:      "The service is not set up. Set it up first.",
 	}

@@ -115,33 +115,25 @@ func TestServiceCommandsFollowTheStateOfTheService(t *testing.T) {
 		m.Update(tea.KeyPressMsg{Code: tea.KeyEscape})
 	}
 	runCommand(m, "service start")
-	if m.area != areaHosts || len(f.did) != 0 {
-		t.Fatalf("area %q, did %v before an answer", m.area, f.did)
-	}
-	act(m, "g")
-	if !slices.Equal(f.did, []string{"start"}) {
-		t.Fatalf("did %v", f.did)
+	if m.area != areaHosts || !slices.Equal(f.did, []string{"start"}) {
+		t.Fatalf("area %q, did %v", m.area, f.did)
 	}
 }
 
 func TestCommandsKeepTheQuestionsOfTheKeys(t *testing.T) {
 	m, f := serviceModel(t, daemon.Status{Installed: true, Running: true, PID: 1})
 	f.status.Tests = 2
-	for name, step := range map[string][2]string{"service restart": {"G", "restart"}, "service stop": {"x", "stop"}, "service remove": {"d", "remove"}} {
+	for name, step := range map[string]string{"service restart": "restart", "service stop": "stop", "service remove": "remove"} {
 		f.did = nil
 		m.setArea(areaTests)
 		runCommand(m, name)
-		if m.projects.hostDialog != serviceDialog || len(f.did) != 0 {
-			t.Fatalf("%q did %v before its question", name, f.did)
-		}
-		act(m, step[0])
 		wantScreen(t, m, "tests of the service: 2")
 		if len(f.did) != 0 || m.area != areaHosts {
 			t.Fatalf("%q did %v on %q before a yes", name, f.did, m.area)
 		}
 		act(m, "y")
-		if !slices.Equal(f.did, []string{step[1]}) {
-			t.Fatalf("%q did %v, want %s", name, f.did, step[1])
+		if !slices.Equal(f.did, []string{step}) {
+			t.Fatalf("%q did %v, want %s", name, f.did, step)
 		}
 	}
 }
@@ -201,7 +193,6 @@ func TestAnUnsavedFormAsksBeforeAnyCommandLeavesIt(t *testing.T) {
 		"add project": func(t *testing.T, m *model, _ *fakeService) { wantPage(t, m, onProjects); wantDialog(t, m) },
 		"service stop": func(t *testing.T, m *model, f *fakeService) {
 			wantPage(t, m, onHosts)
-			act(m, "x")
 			if !slices.Equal(f.did, []string{"stop"}) {
 				t.Errorf("did %v", f.did)
 			}

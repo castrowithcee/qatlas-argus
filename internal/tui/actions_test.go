@@ -204,6 +204,7 @@ func hostsStates() []pageState {
 	return []pageState{
 		{"hosts this device", onArea(areaHosts, nil)},
 		{"hosts service running", func(t *testing.T) *model { m, _ := serviceModel(t, running); return m }},
+		{"hosts service stopped", func(t *testing.T) *model { m, _ := serviceModel(t, daemon.Status{Installed: true}); return m }},
 		{"hosts service not installed", func(t *testing.T) *model { m, _ := serviceModel(t, daemon.Status{}); return m }},
 		{"hosts marked host", markHost(true)},
 		{"hosts marked host without service", markHost(false)},
@@ -297,6 +298,8 @@ func keyOf(a kit.Action) tea.KeyPressMsg {
 		return tea.KeyPressMsg{Code: tea.KeyEnter}
 	case "esc":
 		return tea.KeyPressMsg{Code: tea.KeyEscape}
+	case "ctrl+r":
+		return tea.KeyPressMsg{Code: 'r', Mod: tea.ModCtrl}
 	default:
 		return tea.KeyPressMsg{Code: rune(k[0]), Text: k}
 	}
@@ -331,15 +334,37 @@ func TestOverviewHoldsWhatTheKeysDoNowAndNothingElse(t *testing.T) {
 	}
 }
 
-func TestStartAndCancelAreNotOfferedOnHosts(t *testing.T) {
-	// The service dialog answers with start and cancel, so the page Hosts carries them, but they do nothing there.
-	m, _ := serviceModel(t, daemon.Status{Installed: true, Running: true, PID: 4242, Linger: true})
-	for _, a := range m.possible() {
-		if a.ID == actStart || a.ID == actCancel {
-			t.Errorf("%q is offered on Hosts", a.ID)
+func TestEnterOnTheProjectPagesIsNamedAfterWhatItDoes(t *testing.T) {
+	for _, c := range []struct {
+		name string
+		tab  kit.TabID
+		zone kit.FocusZone
+		ran  bool
+		row  kit.ItemID
+		want string
+	}{
+		{"overview, areas", tabProject, kit.ZoneTabs, true, "", "open"},
+		{"overview, sub-pages", tabProject, kit.ZoneSubtabs, true, "", "open"},
+		{"overview, page", tabProject, kit.ZoneRows, true, "", "last run"},
+		{"overview, page without a run", tabProject, kit.ZoneRows, false, "", ""},
+		{"recipes, sub-pages", tabRecipes, kit.ZoneSubtabs, true, "1", "open"},
+		{"recipes, one that ran", tabRecipes, kit.ZoneRows, true, "1", "last run"},
+		{"recipes, one that never ran", tabRecipes, kit.ZoneRows, true, "0", ""},
+	} {
+		m := shopModel(t)
+		openTab(m, "shop", c.tab, c.zone)
+		if c.ran {
+			inventLast(m)
 		}
-	}
-	if footer := lastLine(m); contains(footer, "start test") || contains(footer, "cancel test") {
-		t.Errorf("footer %q", footer)
+		m.projects.recipeList.Select(c.row)
+		m.refresh()
+		footer := lastLine(m)
+		press(m, "k")
+		for _, label := range []string{"open", "last run"} {
+			shown := c.want == label
+			if contains(footer, "enter "+label) != shown || contains(screen(m), "enter  "+label) != shown {
+				t.Errorf("%s: enter is %q %v, want %v; footer %q, overview:\n%s", c.name, label, !shown, shown, footer, screen(m))
+			}
+		}
 	}
 }

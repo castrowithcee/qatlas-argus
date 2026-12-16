@@ -48,8 +48,13 @@ const (
 	actException   kit.ActionID = "check.except"
 	actFreeze      kit.ActionID = "check.freeze"
 	actLower       kit.ActionID = "check.lower"
-	actService     kit.ActionID = "service"
-	actRestart     kit.ActionID = "service.restart"
+
+	// The steps of the service of this device. Removing has no key of its own: d removes what the marked row stands for.
+	actServiceStart   kit.ActionID = "service.start"
+	actServiceStop    kit.ActionID = "service.stop"
+	actServiceRestart kit.ActionID = "service.restart"
+	actServiceSetup   kit.ActionID = "service.setup"
+	actServiceRemove  kit.ActionID = "service.remove"
 )
 
 // keyTable is the key table of the program, with the pages of its actions.
@@ -85,7 +90,7 @@ func keyTable() []kit.Action {
 		second(act(actSuggestDown, kit.LevelCtrl, kit.TextKeyDown, "ctrl+n"), actDown),
 		act(actConfirm, kit.LevelConfirm, kit.TextKeyYes, "y"),
 		named(std[actAdd], textKeyAdd),
-		act(actStart, kit.LevelLetter, textKeyStart, "g"),
+		act(actStart, kit.LevelLetter, textKeyStart, "s"),
 		act(actCancel, kit.LevelLetter, textKeyCancel, "x"),
 		act(actCheck, kit.LevelLetter, textKeyCheck, "a"),
 		act(actHistory, kit.LevelLetter, textKeyHistory, "h"),
@@ -94,9 +99,11 @@ func keyTable() []kit.Action {
 		act(actException, kit.LevelLetter, textKeyException, "p"),
 		act(actFreeze, kit.LevelLetter, textKeyFreeze, "z"),
 		act(actLower, kit.LevelLetter, textKeyLower, "u"),
+		act(actServiceStart, kit.LevelLetter, textKeyServiceStart, "s"),
+		act(actServiceStop, kit.LevelLetter, textKeyServiceStop, "S"),
+		act(actServiceRestart, kit.LevelCtrl, textKeyServiceRestart, "ctrl+r"),
+		act(actServiceSetup, kit.LevelLetter, textKeyServiceSetup, "u"),
 		named(std[actRemove], textKeyRemove),
-		act(actService, kit.LevelLetter, textKeyService, "D"),
-		act(actRestart, kit.LevelLetter, textKeyRestart, "G"),
 		act(actOutline, kit.LevelHelp, kit.TextHelpOutline, "o"),
 	)
 	for i := range table {

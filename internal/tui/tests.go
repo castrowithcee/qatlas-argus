@@ -36,8 +36,7 @@ var (
 
 type testsTickMsg struct{}
 
-// testsTick wakes the interface every tickInterval; it reads the runs again only while an area that lists
-// them is open.
+// testsTick wakes the interface every tickInterval.
 func testsTick() tea.Cmd {
 	return tea.Tick(tickInterval, func(time.Time) tea.Msg { return testsTickMsg{} })
 }
@@ -187,17 +186,15 @@ func (m *model) markedRun() (runs.Run, bool) {
 	return runs.Run{}, false
 }
 
-// testsMsg handles the tick of the areas Overview and Tests.
+// testsMsg handles the tick: it reads what the open page and the header show again.
 func (m *model) testsMsg() tea.Cmd {
+	m.reloadDash()
 	if m.area == areaTests {
 		m.reloadTests()
 		return tea.Batch(testsTick(), m.sourceRefresh())
 	}
 	if m.host == "" {
 		m.countLocal()
-	}
-	if m.area == areaOverview {
-		m.reloadDash()
 	}
 	if m.projects.open != "" {
 		m.reloadLast()

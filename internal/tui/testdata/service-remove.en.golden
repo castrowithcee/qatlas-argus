@@ -4,21 +4,21 @@
   NAME     ADDRESS  STATE        VERSION  RUNNING  WAITING                      
   ────────────────────────────────────────────────────────                      
 > › Local           this device                 0        0                      
+                                                                                
+                                                                                
         ╔═ Service of this device ═════════════════════════════════════╗        
-        ║ ⚠ Service:  set up, running, process 4242, version 9.9.9,    ║        
-        ║   tests: 2                                                   ║        
+        ║ ⚠ Remove the service of this device?                         ║        
         ║                                                              ║        
-        ║ Setting up takes over the search path of this terminal. A    ║        
-        ║ running service uses it after a restart.                     ║        
+        ║ A running service ends and cancels its tests.                ║        
         ║                                                              ║        
-        ║ [ Restart ]  [ Stop ]  [ Set up ]  [ Remove ]                ║        
-        ║ [ enter Cancel ]                                             ║        
-        ║ G Restart  x Stop  n Set up  d Remove  esc/enter Cancel      ║        
+        ║ [ Remove ]  [ enter Cancel ]                                 ║        
+        ║ y Remove  esc/enter Cancel                                   ║        
         ╚══════════════════════════════════════════════════════════════╝        
                                                                                 
-Service:  set up, running, process 4242, version 9.9.9, tests: 2                
-Linger:   off, runs only while you are logged in. To keep it running:           
-          loginctl enable-linger                                                
-Path:     /home/example/.local/bin:/home/example/go/bin:/usr/local/sbin:        
-          /usr/local/bin:/usr/sbin:/usr/bin                                     
-enter use host  n add host  D service  ? help  k actions  m menu  q quit        
+                                                                                
+                                                                                
+Service:  set up, not running                                                   
+Linger:   on, runs without a login too                                          
+                                                                                
+                                                                                
+enter use host  s start  u set up  d remove  ? help  k actions  m menu  q quit  

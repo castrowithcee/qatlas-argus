@@ -15,16 +15,6 @@ import (
 // does, so it asks what they ask and does no more than they do. The pages and the open project come from the
 // areas and the store, never from a list of their own.
 
-// The commands that only the command line has: the steps of the service of this device. The dialog of the
-// service offers them under the actions of its answers.
-const (
-	cmdServiceInstall kit.ActionID = "cmd.service.install"
-	cmdServiceStart   kit.ActionID = "cmd.service.start"
-	cmdServiceStop    kit.ActionID = "cmd.service.stop"
-	cmdServiceRestart kit.ActionID = "cmd.service.restart"
-	cmdServiceRemove  kit.ActionID = "cmd.service.remove"
-)
-
 // projectTab marks the tab of a command that opens a project, so no project takes the effect of another command.
 const projectTab = "project:"
 
@@ -38,11 +28,11 @@ var commandRows = []struct {
 	{actCancel, textCmdCancelName, textCmdCancelDesc},
 	{actCheck, textCmdCheckName, textCmdCheckDesc},
 	{actUpdate, textCmdUpdateName, textCmdUpdateDesc},
-	{cmdServiceInstall, textCmdInstallName, textCmdInstallDesc},
-	{cmdServiceStart, textCmdSStartName, textCmdSStartDesc},
-	{cmdServiceStop, textCmdSStopName, textCmdSStopDesc},
-	{cmdServiceRestart, textCmdSRestartName, textCmdSRestartDesc},
-	{cmdServiceRemove, textCmdSRemoveName, textCmdSRemoveDesc},
+	{actServiceSetup, textCmdInstallName, textCmdInstallDesc},
+	{actServiceStart, textCmdSStartName, textCmdSStartDesc},
+	{actServiceStop, textCmdSStopName, textCmdSStopDesc},
+	{actServiceRestart, textCmdSRestartName, textCmdSRestartDesc},
+	{actServiceRemove, textCmdSRemoveName, textCmdSRemoveDesc},
 }
 
 // commandWord is text in the form command names take: lower case, printable, words separated by one blank. What
@@ -168,25 +158,27 @@ func (m *model) cancelReason() string {
 	return m.text.Lookup(textCmdCancelWhere)
 }
 
-// serviceReason says why a step of the service is not possible now; empty where it is. It reads the state the
-// dialog of the service reads, so a command offers what the dialog offers.
+// serviceReason says why a step of the service is not possible now; empty where it is. The keys
+// and the commands both ask it.
 func (m *model) serviceReason(step kit.ActionID) string {
 	v := &m.hosts.service
 	st := v.status
 	switch {
 	case v.ops == nil:
 		return m.text.Lookup(textCmdServiceUnsupported)
+	case v.acting:
+		return m.text.Lookup(textCmdServiceBusy)
+	case step == actServiceSetup:
+		return ""
 	case !v.checked:
 		return m.text.Lookup(textCmdServiceUnread)
 	case v.err != nil:
 		return m.text.Lookup(textCmdServiceError, v.err.Error())
-	case step == cmdServiceStart && st.Running:
+	case step == actServiceStart && st.Running:
 		return m.text.Lookup(textCmdServiceRuns)
-	case step == cmdServiceStart && !st.Installed:
-		return m.text.Lookup(textCmdServiceNotSet)
-	case (step == cmdServiceStop || step == cmdServiceRestart) && !st.Running:
+	case (step == actServiceStop || step == actServiceRestart) && !st.Running:
 		return m.text.Lookup(textCmdServiceDown)
-	case step == cmdServiceRemove && !st.Installed && !st.Running:
+	case (step == actServiceStart || step == actServiceRemove) && !st.Installed && !st.Running:
 		return m.text.Lookup(textCmdServiceNotSet)
 	}
 	return ""
@@ -241,27 +233,13 @@ func (m *model) actionCommand(action kit.ActionID) tea.Cmd {
 			m.reloadCode() // the key would leave the check
 			return nil
 		}
-	case cmdServiceInstall:
-		return m.serviceCommand(kit.Answer{Action: actAdd, Label: textServiceInstall})
-	case cmdServiceStart:
-		return m.serviceCommand(kit.Answer{Action: actStart, Label: textServiceStart})
-	case cmdServiceStop:
-		return m.serviceCommand(kit.Answer{Action: actCancel, Label: textServiceStop})
-	case cmdServiceRestart:
-		return m.serviceCommand(kit.Answer{Action: actRestart, Label: textServiceRestart})
-	case cmdServiceRemove:
-		return m.serviceCommand(kit.Answer{Action: actRemove, Label: textAnswerRemove})
+	case actServiceStart, actServiceStop, actServiceRestart, actServiceSetup, actServiceRemove:
+		return m.goThen(onHosts, func() { m.setArea(areaHosts) }, func() tea.Cmd {
+			m.hosts.list.Select(localItem)
+			return m.serviceKey(action)
+		})
 	}
 	return m.run(action)
-}
-
-// serviceCommand asks for a step of the service in Hosts, in the dialog its key opens, with that step alone.
-func (m *model) serviceCommand(step kit.Answer) tea.Cmd {
-	return m.goThen(onHosts, func() { m.setArea(areaHosts) }, func() tea.Cmd {
-		m.hosts.list.Select(localItem)
-		m.askService(step)
-		return nil
-	})
 }
 
 // openProjectCommand opens the page of a project.

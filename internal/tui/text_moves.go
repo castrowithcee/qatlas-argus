@@ -23,7 +23,6 @@ const (
 	textExplainSuggestDown kit.TextID = "argus.explain.suggestdown"
 	textExplainConfirm     kit.TextID = "argus.explain.confirm"
 	textExplainOutline     kit.TextID = "argus.explain.outline"
-	textExplainRestart     kit.TextID = "argus.explain.restart"
 )
 
 // moveExplains name these sentences in the key table. None of their actions is listed for a page by them alone.
@@ -44,7 +43,6 @@ var moveExplains = map[kit.ActionID]kit.TextID{
 	actSuggestDown: textExplainSuggestDown,
 	actConfirm:     textExplainConfirm,
 	actOutline:     textExplainOutline,
-	actRestart:     textExplainRestart,
 }
 
 // moveTexts are these sentences in one language.
@@ -73,7 +71,6 @@ func moveGerman() map[kit.TextID]string {
 		textExplainSuggestDown: "Markiert den Vorschlag darunter.",
 		textExplainConfirm:     "Beantwortet eine Frage mit Ja.",
 		textExplainOutline:     "Zeigt die Überschriften der Hilfeseite.",
-		textExplainRestart:     "Startet den Dienst dieses Rechners neu.",
 	}
 }
 
@@ -95,6 +92,5 @@ func moveEnglish() map[kit.TextID]string {
 		textExplainSuggestDown: "Marks the suggestion below.",
 		textExplainConfirm:     "Answers a question with yes.",
 		textExplainOutline:     "Shows the headings of the help page.",
-		textExplainRestart:     "Restarts the service of this device.",
 	}
 }

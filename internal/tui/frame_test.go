@@ -91,7 +91,8 @@ func TestKeysActOnTheirPagesOnly(t *testing.T) {
 	}{
 		{areaProjects, "a", actCheck, false}, {areaCode, "a", actCheck, true},
 		{areaProjects, "n", actAdd, true}, {areaCode, "n", actAdd, false},
-		{areaHosts, "D", actService, true}, {areaTests, "D", actService, false},
+		{areaHosts, "s", actServiceStart, true}, {areaTests, "s", actStart, true}, {areaCode, "s", actSort, true},
+		{areaHosts, "S", actServiceStop, true}, {areaTests, "S", actServiceStop, false},
 	} {
 		m.area = c.area
 		got, ok := m.pageKeys().Match(letter(c.key), kit.InputNavigation)

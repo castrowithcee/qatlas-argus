@@ -242,7 +242,7 @@ func (m *model) dialogAnswer(answer kit.ActionID) tea.Cmd {
 	if m.upd.dialog != noUpdateDialog {
 		return m.updateAnswer(answer)
 	}
-	if pv.hostDialog == serviceDialog || pv.hostDialog == serviceCancelDialog {
+	if pv.hostDialog == serviceDialog {
 		return m.serviceAnswer(answer)
 	}
 	if pv.hostDialog != noHostDialog {
