@@ -65,11 +65,10 @@ type model struct {
 	tab  kit.TabID
 	zone kit.FocusZone
 	menu *kit.PathNav
-	// windows holds the open dialog, with the help or the action overview over it.
+	// windows holds the open dialog or the command line, with the help or the action overview over it.
 	windows *kit.WindowStack
 	actions *kit.ActionOverview
 	help    *kit.Help
-	cmdline *kit.CommandLine
 	message *kit.Message
 	mouse   *kit.MouseMap
 	view    string
@@ -213,7 +212,7 @@ func (m *model) update(msg tea.Msg) tea.Cmd {
 	return cmd
 }
 
-// handle gives input to the open dialog, where there is one, and everything else to handlePage.
+// handle gives input to the open window, where there is one, and everything else to handlePage.
 func (m *model) handle(msg tea.Msg) tea.Cmd {
 	if cmd, handled := m.windows.Update(msg, m.mouse); handled {
 		return cmd
@@ -239,10 +238,6 @@ func (m *model) handlePage(msg tea.Msg) tea.Cmd {
 		m.takeTerminalColors()
 	case tea.KeyPressMsg:
 		return m.key(msg)
-	case tea.PasteMsg:
-		if m.cmdline != nil {
-			m.cmdline.Paste(msg.Content)
-		}
 	case testsTickMsg:
 		return m.testsMsg()
 	case testTickMsg, testEndedMsg:
@@ -285,9 +280,6 @@ func (m *model) key(msg tea.KeyPressMsg) tea.Cmd {
 	if m.actions != nil {
 		return m.actionsKey(msg)
 	}
-	if m.cmdline != nil {
-		return m.commandKey(msg)
-	}
 	if f := m.focusedForm(); f != nil {
 		return m.formKey(f, msg)
 	}
@@ -299,7 +291,7 @@ func (m *model) key(msg tea.KeyPressMsg) tea.Cmd {
 
 // overlayOpen reports whether something is drawn over the page that takes the keys.
 func (m *model) overlayOpen() bool {
-	return m.help != nil || m.menu != nil || m.actions != nil || m.cmdline != nil
+	return m.help != nil || m.menu != nil || m.actions != nil
 }
 
 // run does one action.

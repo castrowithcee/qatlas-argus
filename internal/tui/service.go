@@ -117,17 +117,19 @@ func (m *model) askService(step kit.ActionID) {
 		Keys: kit.DialogKeys{Enter: actEnter}}
 	label := map[kit.ActionID]kit.TextID{actServiceStop: textServiceStop, actServiceRestart: textServiceRestart,
 		actServiceSetup: textServiceInstall, actServiceRemove: textAnswerRemove}[step]
-	no := textAnswerCancel
+	id, no := dialogRemoveService, textAnswerCancel
 	switch tests := m.hosts.service.status.Tests; {
 	case step == actServiceSetup:
+		id = dialogSetupService
 		spec.Question, spec.Consequence, spec.Danger = text(textServiceSetupQuestion), text(textServiceConsequence), ""
 	case tests > 0:
+		id = dialogCancelService
 		spec.Question, spec.Consequence, no = text(textServiceCancelQuestion, tests), text(textServiceCancelConsequence), textAnswerKeep
 	default:
 		spec.Question, spec.Consequence = text(textServiceRemoveQuestion), text(textServiceRemoveConsequence)
 	}
 	spec.Answers = []kit.Answer{{Action: actConfirm, Label: label}, {Action: actBack, Label: no}}
-	m.openDialog(spec, string(step))
+	m.openDialog(id, spec, string(step))
 	m.projects.hostDialog = serviceDialog
 }
 

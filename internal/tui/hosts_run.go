@@ -25,7 +25,7 @@ func (m *model) openHostStart() {
 	if m.projects.dialog != nil || m.host == "" {
 		return
 	}
-	m.openDialog(kit.DialogSpec{
+	m.openDialog(dialogStartOnHost, kit.DialogSpec{
 		Title: textStartTitle, Question: m.text.Lookup(textHostStartQuestion, m.host), Input: &kit.DialogInput{},
 		Answers: []kit.Answer{{Action: actEnter, Label: textAnswerStart}, {Action: actBack, Label: textAnswerCancel}},
 		Default: actEnter, Keys: kit.DialogKeys{Enter: actEnter, Up: actUp, Down: actDown},
@@ -40,7 +40,7 @@ func (m *model) openHostCancel() {
 	if _, onHost := m.onHost(); !onHost || !ok || m.projects.dialog != nil || (r.State != runs.Running && r.State != runs.Queued) {
 		return
 	}
-	m.openDialog(kit.DialogSpec{
+	m.openDialog(dialogCancelOnHost, kit.DialogSpec{
 		Title: textCancelTitle, Question: m.text.Lookup(textCancelQuestion, r.Recipe),
 		Consequence: m.text.Lookup(textCancelConsequence),
 		Answers:     []kit.Answer{{Action: actConfirm, Label: textAnswerStop}, {Action: actBack, Label: textAnswerKeep}},

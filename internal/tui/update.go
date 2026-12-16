@@ -229,7 +229,7 @@ func (m *model) askUpdate(c selfupdate.Consequences) {
 	if m.testRunning() {
 		cons = append(cons, t.Lookup(textUpdateTest))
 	}
-	m.openDialog(kit.DialogSpec{
+	m.openDialog(dialogAskUpdate, kit.DialogSpec{
 		Title: textUpdateTitle, Question: t.Lookup(textUpdateAsk, m.upd.updater.Version(), c.Version),
 		Consequence: strings.Join(cons, " "),
 		Answers:     []kit.Answer{{Action: actConfirm, Label: textAnswerUpdate}, {Action: actBack, Label: textAnswerCancel}},
@@ -292,7 +292,7 @@ func (m *model) doneUpdate() {
 	if m.testRunning() {
 		cons = append(cons, t.Lookup(textUpdateTest))
 	}
-	m.openDialog(kit.DialogSpec{
+	m.openDialog(dialogUpdateDone, kit.DialogSpec{
 		Title: textUpdateTitle, Question: t.Lookup(textUpdateDone, u.doneVersion), Consequence: strings.Join(cons, " "),
 		Answers: []kit.Answer{{Action: actConfirm, Label: textAnswerQuit}, {Action: actBack, Label: textAnswerClose}},
 		Default: actBack, CloseOutside: actBack, Keys: kit.DialogKeys{Enter: actEnter},

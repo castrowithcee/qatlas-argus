@@ -1,17 +1,18 @@
 ---
 title: Der Rahmen
-keywords: [Rahmen, Reiter, Unterseiten, Menü, Aktionen, Befehle, Header, Fußzeile, Hosts]
+keywords: [Rahmen, Reiter, Menü, Aktionen, Header, Fußzeile, Maus]
 ---
 # Der Rahmen
 
-Jede Seite von qargus steht im selben Rahmen: oben der Header, darunter die Zeile der Bereiche, dann der Arbeitsbereich und die Fußzeile.
+Jede Seite steht zwischen denselben Zeilen: dem Header, den Bereichen, einer zweiten Zeile mit Reitern, wo der Bereich welche hat, und der Fußzeile.
 
-- Die Bereiche Übersicht, Projekte, Tests, Code, Hosts und Einstellungen sind immer da, in dieser Reihenfolge, auch ohne eingetragenen Host. Gehe mit {left} und {right} durch sie oder klicke einen an.
-- Ein Bereich kann Unterseiten haben, die als zweite Zeile von Reitern unter den Bereichen stehen. Der Fokus liegt auf der Zeile der Bereiche, auf der Zeile der Unterseiten oder im Arbeitsbereich. {next} und {prev} bewegen ihn von einem zum nächsten, ebenso {down} und {enter}, wo die Zeile den Fokus hat. In einer Zeile gehst du mit {left} und {right} durch ihre Reiter. Im Arbeitsbereich eines Bereichs mit Unterseiten gehst du damit ebenfalls durch die Unterseiten, und der Fokus wechselt auf ihre Zeile. In einem Formular ändern sie stattdessen das Feld. Ein Klick auf einen Reiter öffnet ihn. Projekte hat nur Unterseiten, solange ein Projekt geöffnet ist. {back} oder ein Klick auf Projekte führt zur Liste zurück.
-- {menu} öffnet die Liste aller Seiten. Wähle eine mit {up}, {down} und {enter} oder mit einem Klick. {back} schließt die Liste.
-- {keys} öffnet die Übersicht der Aktionen, ebenso die Funktionstaste F4. Sie nennt jede Aktion, die auf dieser Seite im jetzigen Zustand möglich ist, mit Taste, Name und einem Satz, dazu die Aktionen, die überall gelten. Was jetzt nicht möglich ist, steht nicht da. {enter} oder ein Klick auf eine Zeile tut, was ihre Taste tut. {search} filtert die Zeilen. {back}, {keys} oder ein Klick neben die Übersicht schließt sie.
-- {command} öffnet die Befehlszeile. Tippe, um einen Befehl über seinen Namen zu finden, und führe ihn mit {enter} oder einem Klick aus. {back} schließt die Zeile. Jede Seite hat einen Befehl, jedes Projekt auch, geschrieben als das Wort projekt und sein Name. Die wichtigsten Aktionen haben ebenfalls einen: test starten, test abbrechen, neues projekt, code prüfen, update und die Schritte des Dienstes dieses Rechners (dienst einrichten, starten, stoppen, neu starten und entfernen). Ein Befehl tut, was die Taste seiner Aktion tut, und fragt nach, was diese Taste nachfragt. Wo er jetzt nicht wirken kann, bleibt die Zeile offen und nennt den Grund. In einem Textfeld tippt {command} ein Zeichen.
-- In den Listen unter Projekte, Tests, Code und Hosts markiert ein Klick eine Zeile, und ein Klick auf die markierte Zeile tut, was {enter} tut. Das Mausrad bewegt die Markierung dort, auf der Übersicht, in der Liste aller Seiten und in der Übersicht der Aktionen. Auf der ersten Seite eines Projekts rollt es den Text, und in einem Formular geht es von Feld zu Feld. Es wirkt nur, solange der Zeiger auf dem Inhalt steht. Auch Dialoge und diese Hilfe lassen sich anklicken und mit dem Mausrad blättern. Abschalten lässt sich die Maus unter Einstellungen.
-- Der Header zeigt links das Produkt. Rechts zeigt er nur, was gerade zählt: den verwendeten Host, wie viele Tests laufen und warten, wie viele Rezepte auf diesem Rechner zuletzt fehlgeschlagen sind, eine Warnung, wenn die Quelle nicht lesbar ist, ein neueres Release (Update und seine Version) oder Neustart nötig, sobald eins installiert ist, und Zurück, wo {back} einen Schritt zurückführt. Ohne Anlass zeigt er nur das Produkt. Ein Klick auf einen Zustand öffnet seine Stelle: Der verwendete Host und die Warnung führen zur Zeile der Quelle unter Hosts, die laufenden und wartenden Tests zu Tests und die fehlgeschlagenen zur ersten Zeile unter Zuletzt fehlgeschlagen auf der Übersicht. Ohne Maus erreichst du diese Stellen über die Bereiche.
-- Die Fußzeile nennt die Aktionen dieser Seite, die jetzt möglich sind, und die festen Tasten: {help}, {keys}, {menu}, {command}, {back}, wo es zurückführt, und {quit}. Wo die Zeile zu kurz ist, fällt {command} zuerst weg, dann die Aktionen der Seite. Was nicht passt, steht in der Übersicht.
-- {update} sucht nach einem neueren Release und fragt nach, bevor es installiert. Ein Klick auf die Marke Update im Header tut dasselbe. Die Frage nennt die installierte und die neue Version, was die Installation für andere qargus-Prozesse bedeutet, dass ein eingerichteter Dienst seine Tests zu Ende bringt und dann neu startet, und dass das Beenden einen Test dieser Oberfläche abbricht. Beim Installieren bleibt die Oberfläche bedienbar. Danach sagt sie, dass qargus neu zu starten ist, nennt das Ergebnis für den Dienst und bietet Beenden an. Ist die Einstellung Auf Updates prüfen unter Einstellungen aus, sendet qargus nichts, und die Aktion sagt das. Ein Entwicklungsstand prüft nie.
+- {next} und {prev} bewegen den Fokus von Zeile zu Zeile, ebenso {down} und {up}. In einer Zeile gehen {left} und {right} durch die Reiter.
+- {menu} listet alle Seiten. Wähle eine mit {enter} oder einem Klick.
+- {keys} listet die Aktionen, die gerade möglich sind, jede mit Taste und einem Satz. {search} filtert sie, {enter} führt eine aus.
+- Die Fußzeile nennt die wichtigsten davon. Was nicht hineinpasst, steht in dieser Liste.
+
+**Header:** Rechts zeigt er nur, was gerade zählt: den verwendeten Host, laufende und wartende Tests, zuletzt fehlgeschlagene Rezepte, eine nicht lesbare Quelle und ein neueres Release. Ein Klick auf einen Zustand öffnet seine Stelle.
+
+**Maus:** Ein Klick markiert eine Zeile, ein Klick auf die markierte Zeile wirkt wie {enter}. Das Mausrad bewegt die Markierung oder rollt den Text unter dem Zeiger. In den Einstellungen schaltest du die Maus aus.
+
+`qargus --help` listet die Befehle.

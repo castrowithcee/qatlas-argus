@@ -1,20 +1,25 @@
 ---
 title: Über qargus
-keywords: [Bereiche, Projekte, Rezepte, Tests, Code, JUnit, Statusbefehl, Grenzwerte]
+keywords: [Bereiche, Start, Menü, Tasten]
 ---
-# Bereiche
+# qargus
 
-qargus macht eine Codebasis und ihre Tests sichtbar. Es öffnet die Übersicht, die über alle Projekte zeigt, was Aufmerksamkeit braucht. Der Bereich Projekte listet deine Projekte, Tests zeigt das Budget dieses Rechners, die laufenden und wartenden Tests und frühere Läufe, Code zeigt ihre Dateien.
+qargus macht eine Codebasis und ihre Tests sichtbar und führt die Tests auf diesem Rechner oder einem Host aus.
 
-- Öffne einen Bereich im Menü ({menu}) oder gehe mit {left} und {right} durch die Bereiche.
-- Füge in Projekte mit {new} ein Projekt hinzu und entferne eins mit {delete}. Gehe mit {up} und {down} durch die Liste. Beim Entfernen bleiben die Dateien des Projekts erhalten. {enter} oder ein Klick öffnet das markierte Projekt.
-- Ein geöffnetes Projekt hat drei Seiten: Übersicht, Rezepte und Einstellungen. Mit {left} und {right} gehst du durch sie, mit {down} oder {enter} auf die Seite und mit {up} an ihrem Anfang zurück zur Zeile der Seiten. {back} führt zurück zur Liste, dort ist das Projekt weiter markiert.
-- Die Übersicht eines Projekts zeigt Pfad, Git-Stand und Runner, den letzten Lauf und warum die letzte Abfrage für automatische Läufe fehlschlug. {enter} oder ein Klick auf den letzten Lauf öffnet ihn in Tests.
-- Rezepte listet die Rezepte aus justfile und Makefile mit ihrem letzten Lauf und dessen Argumenten. Daneben steht, wie viele Fehlschläge nach einem bestandenen Teillauf noch offen sind. {test.start} startet das markierte als Test. Nach Argumenten fragt es nur, wenn das Rezept welche nimmt. Setze ein Argument mit Leerzeichen in Anführungszeichen. {enter} öffnet den letzten Lauf des markierten Rezepts in Tests. Ein Klick markiert ein Rezept, ein zweiter öffnet seinen letzten Lauf.
-- Ein gestarteter Test steht an der Stelle der Rezepte seines Projekts, mit seiner Laufzeit und dem Ende seines Logs. {test.cancel} bricht ihn ab und beendet alle seine Prozesse, {back} führt nach dem Ende zurück zu den Rezepten. Solange er läuft, führt {back} zur Liste und der Test läuft weiter. Die Oberfläche startet immer nur einen Test zugleich, und Beenden bricht ihn ab.
-- Die Einstellungen eines Projekts sind ein Formular: das Muster seiner JUnit-Dateien, das Remote, dessen Commits getestet werden, der Statusbefehl, die automatischen Läufe und der Grenzwert jeder Regel der Codeprüfung mit dem Standard daneben. Ein leerer Grenzwert oder der Wert des Standards heißt Standard, off schaltet die Regel ab. Speichere mit {save}. Wird ein Wert abgelehnt, wird nichts gespeichert. `qargus project show` und `qargus code limits show` zeigen dieselben Werte.
-- In Tests stehen die laufenden Tests aller Projekte zuerst, dann die wartenden mit ihrem Platz in der Warteschlange, dann frühere Läufe mit Zustand, Dauer und Exitcode. {enter} öffnet das Log des markierten Laufs, es lädt nach, solange der Lauf geht, und {back} führt zurück zur Liste.
-- In Code listet der Reiter Dateien die Dateien, {sort} ändert ihre Reihenfolge. Bei Dateien mit Funktionen nennt das Detail die längsten Funktionen der markierten Datei mit Zeilen und Komplexität, der Kopf die längste Funktion des Projekts. Code hat drei Reiter: Dateien, Verlauf und Prüfung. Mit {left} und {right} gehst du durch sie, mit {down} oder {enter} in die Liste und mit {up} an ihrem Anfang oder {back} zurück zur Zeile der Reiter. Verlauf listet die aufgezeichneten Commits, dort setzt {mark} den Commit, mit dem verglichen wird. Prüfung zeigt die Prüfung der Grenzwerte: die Dateien und Funktionen (als Datei:Funktion) über ihrer Grenze mit Regel, Wert, Grenze und Herkunft der Grenze, dazu die Ausnahmen, die keine Datei oder Funktion mehr treffen. Eine Grenze änderst du in den Einstellungen des Projekts. {check.except} legt eine Ausnahme für eine Datei und Regel an, der Grund ist Pflicht, und {delete} entfernt eine. {check.freeze} friert alle heutigen Überschreitungen ein, solange die Liste leer ist, {check.lower} senkt die eingefrorenen Werte auf den heutigen Stand und entfernt behobene. Die Fußzeile nennt nur, was gerade etwas bewirkt. Die Grenzwerte gehören in qargus zum Projekt, in das Projekt wird nichts geschrieben.
-- Design, Sprache, Startseite, Maus, Symbole, die Zeilen der Fußzeile und das Budget dieses Rechners stehen im Bereich Einstellungen. Sie gelten für dieses Gerät.
-- Ein neueres Release zeigt der Header. {update} oder ein Klick darauf installiert es nach einer Rückfrage, siehe Der Rahmen.
-- Beende mit {quit}.
+- **Übersicht** zeigt über alle Projekte, was Aufmerksamkeit braucht: laufende Tests, Fehlschläge, Code über seinen Grenzwerten und die Hosts.
+- **Projekte** listet deine Projekte. Ein geöffnetes Projekt hat seine Rezepte und seine Einstellungen.
+- **Tests** listet laufende, wartende und frühere Tests mit ihren Logs.
+- **Code** zeigt die Dateien eines Projekts, seine aufgezeichneten Commits und die Prüfung seiner Grenzwerte.
+- **Hosts** zeigt diesen Rechner mit seinem Dienst und die eingetragenen Hosts.
+- **Einstellungen** enthält Design, Sprache und das Testbudget dieses Geräts.
+
+Mit {left} und {right} gehst du durch die Bereiche, oder du klickst einen an. {down} und {enter} führen in eine Seite, {back} führt einen Schritt zurück.
+
+- {menu} listet alle Seiten.
+- {command} öffnet die Befehlszeile. Sie öffnet jede Seite und jedes Projekt und führt die wichtigsten Aktionen aus.
+- {keys} zeigt, was du auf der aktuellen Seite tun kannst.
+- {help} erklärt diese Seite. In einem Textfeld, einem Formular und einem Dialog öffnet {help.f9} dieselbe Hilfe.
+
+Beginne in Projekte: Füge mit {new} ein Projekt hinzu, öffne es und starte eins seiner Rezepte.
+
+`qargus help about` erklärt die Befehle für Skripte und Agenten.

@@ -1,0 +1,18 @@
+---
+title: Automatische Läufe
+keywords: [beobachten, Abfrage, Branch, Tag, Remote, automatisch]
+---
+# Automatische Läufe
+
+Der Dienst dieses Geräts kann für jeden neuen Commit ein Rezept starten. Die Regeln stehen in den Einstellungen des Projekts.
+
+- Eine Regel hat Muster für Branches und für Tags, durch Kommas getrennt wie `main,release/*`, und das Rezept, das dafür startet.
+- Passen mehrere Regeln, startet nur die erste ihr Rezept. Platz ändert die Reihenfolge.
+- Die leeren Felder mit der Aufschrift neue Regel legen eine an. Speichere, um Platz für die nächste zu bekommen. Leere alle Felder einer Regel, um sie zu entfernen.
+- Der Abstand ist die Pause zwischen zwei Abfragen des Remotes, mindestens 30 Sekunden.
+
+Der erste Stand nach dem Einschalten wird nur vermerkt, ebenso der Stand nach der Änderung eines Musters: Dafür startet kein Test. In Tests ist ein solcher Lauf mit Abfrage gekennzeichnet.
+
+Der Dienst fragt nie nach einer Passphrase und nutzt deinen SSH-Agenten nicht. Ein Remote über SSH braucht einen Schlüssel ohne Passphrase, am besten einen Deploy-Key dieses Repositorys. Wähle sonst ein Remote mit HTTPS-Adresse.
+
+`qargus project set --help` nennt die Einzelheiten.

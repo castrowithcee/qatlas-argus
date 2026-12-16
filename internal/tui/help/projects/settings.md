@@ -1,0 +1,22 @@
+---
+title: Settings of a project
+order: 4
+keywords: [JUnit, remote, status command, limits, save]
+screens: [projects/settings, form/projects/settings]
+---
+# Settings of a project
+
+A form with what qargus knows about this project. Nothing is written into the project, and nothing applies before you save.
+
+- **JUnit files:** the pattern of the reports the tests write, relative to the project. qargus reads the failed tests from them.
+- **Remote:** the Git remote whose commits are tested.
+- **Status command:** a command that reports the result of a test at its commit.
+- **Automatic runs:** which branches and tags start a recipe; see the page Automatic runs.
+- **Limits:** the limit of each rule of the code check. Empty or the default value means the default, off switches the rule off.
+
+Go into the form with {down} or {enter}. {next} and {prev} move between the fields.
+
+- {save} saves. If one value is refused, nothing is saved and the field says why.
+- {back} leaves the form. With changes it asks first.
+
+`qargus project set --help` and `qargus help status-command` have the details.

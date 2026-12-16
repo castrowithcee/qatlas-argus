@@ -3,21 +3,21 @@
 ──║ Overview                                                                 ║──
   ║                                                                          ║e 
   ║ Overview                                                                 ║  
-  ║ qargus opens on the Overview unless you choose another start page in     ║  
-  ║ Settings. It shows over all projects of this device what needs           ║  
-  ║ attention. qargus overview prints the same.                              ║──
-> ║                                                                          ║  
+  ║ The Overview shows over all projects of this device what needs           ║  
+  ║ attention. It is the first page unless you choose another in Settings.   ║  
+  ║                                                                          ║──
+> ║ Move through the rows with ↑ and ↓. enter or a click opens the place of  ║  
+  ║ a row and marks it there: a run in Tests, a project in Projects, its     ║  
+  ║ check in Code, a host in Hosts.                                          ║  
+  ║                                                                          ║  
   ║ • Running: the running tests with their time, then the waiting ones with ║  
   ║   their place in the queue.                                              ║  
-  ║ • Failed last: the recipes whose last finished run failed, with the      ║  
-  ║   arguments of that run, how many tests failed where that was read, and  ║  
-  ║   how long ago. A failure goes away once the same recipe has passed with ║  
-  ║   the same arguments or without any, which usually runs everything. A    ║  
-  ║   pass with other arguments leaves it, because it tested only a part. A  ║  
-  ║   run that was cancelled or lost says nothing, so the one before it      ║  
-  ║   counts. Runs recorded before qargus kept the arguments say "arguments  ║  
-  ║   unknown"; they count as runs with the same arguments, but never as     ║  
-  ║ lines 1-17 of 39                                                         ║  
+  ║ • Failed last: the recipes whose last finished run failed. A failure     ║  
+  ║   goes away once the recipe has passed with the same arguments or        ║  
+  ║   without any. A pass with other arguments leaves it, as it tested only  ║  
+  ║   a part, and a cancelled or lost run counts for nothing.                ║  
+  ║ • Automatic runs: the projects whose remote could not be queried last.   ║  
+  ║ lines 1-17 of 31                                                         ║  
   ║                                                                          ║  
   ║ o overview  / search  ←/→ topic  ↑/↓ scroll  esc/? close                 ║  
   ╚══════════════════════════════════════════════════════════════════════════╝  

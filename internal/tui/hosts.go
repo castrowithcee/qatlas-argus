@@ -307,7 +307,7 @@ func (m *model) hostsWorkspace(room kit.Rect) string {
 }
 
 func (m *model) openHostAdd() {
-	m.openDialog(kit.DialogSpec{
+	m.openDialog(dialogAddHost, kit.DialogSpec{
 		Title: textHostAddTitle, Question: m.text.Lookup(textHostAddQuestion), Input: &kit.DialogInput{},
 		Answers: []kit.Answer{{Action: actEnter, Label: textAnswerAdd}, {Action: actBack, Label: textAnswerCancel}},
 		Default: actEnter, Keys: kit.DialogKeys{Enter: actEnter, Up: actUp, Down: actDown},
@@ -320,7 +320,7 @@ func (m *model) openHostRemove() {
 	if !ok {
 		return
 	}
-	m.openDialog(kit.DialogSpec{
+	m.openDialog(dialogRemoveHost, kit.DialogSpec{
 		Title: textHostRemoveTitle, Question: m.text.Lookup(textHostRemoveQuestion, h.Name),
 		Consequence: m.text.Lookup(textHostRemoveConsequence),
 		Answers:     []kit.Answer{{Action: actConfirm, Label: textAnswerRemove}, {Action: actBack, Label: textAnswerCancel}},

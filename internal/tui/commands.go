@@ -197,20 +197,11 @@ func (m *model) openCommands() {
 		m.fail(err)
 		return
 	}
-	m.cmdline = line
+	m.windows.OpenCommandLine(line, m.runCommand).Screen(commandsScreen)
 }
 
-// commandKey gives a key to the open command line and runs the command it chose.
-func (m *model) commandKey(msg tea.KeyPressMsg) tea.Cmd {
-	return m.commandDone(m.cmdline.Update(msg))
-}
-
-// commandDone closes the line and does what the chosen command names. The zero command is the back key.
-func (m *model) commandDone(c kit.Command, done bool) tea.Cmd {
-	if !done {
-		return nil
-	}
-	m.cmdline = nil
+// runCommand does what the chosen command names.
+func (m *model) runCommand(c kit.Command) tea.Cmd {
 	switch id, isProject := strings.CutPrefix(string(c.Tab), projectTab); {
 	case isProject:
 		return m.openProjectCommand(id)
