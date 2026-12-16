@@ -14,6 +14,6 @@ Gehe mit {up} und {down} durch die Zeilen. {enter} oder ein Klick öffnet die St
 - **Code über Grenzwert:** die Projekte mit Dateien oder Funktionen über einem Grenzwert und Projekte, deren Ordner fehlt. Der Code wird im Hintergrund gelesen, jede Minute, solange diese Seite offen ist.
 - **Hosts:** der Dienst dieses Geräts und jeder eingetragene Host mit seinem Zustand.
 
-Ohne Projekt ist die Seite leer. Füge das erste mit {new} oder der Schaltfläche hinzu.
+Ohne Projekt sagt die Seite, was ein Projekt ist. Füge das erste mit {new} oder der Schaltfläche hinzu. Die Hosts stehen wie sonst darunter.
 
 `qargus overview` gibt dasselbe aus.

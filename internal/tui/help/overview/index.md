@@ -16,6 +16,6 @@ Move through the rows with {up} and {down}. {enter} or a click opens the place o
 - **Code over its limits:** the projects with files or functions over a limit, and projects whose folder is gone. The code is read in the background, every minute while this page is open.
 - **Hosts:** the service of this device and every registered host with its state.
 
-Without a project the page is empty. Add the first one with {new} or the button.
+Without a project the page says what a project is. Add the first one with {new} or the button. The hosts stand below as ever.
 
 `qargus overview` prints the same.
