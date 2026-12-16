@@ -21,6 +21,7 @@ import (
 	"github.com/castrowithcee/qatlas-argus/internal/core"
 	"github.com/castrowithcee/qatlas-argus/internal/core/code"
 	"github.com/castrowithcee/qatlas-argus/internal/core/runs"
+	"github.com/castrowithcee/qatlas-argus/internal/testgit"
 	"github.com/castrowithcee/qatlas-argus/internal/testwait"
 	"github.com/castrowithcee/qatlas-argus/internal/upgrade"
 )
@@ -43,11 +44,8 @@ func newWorld(t *testing.T) world {
 	for name, text := range inventedFiles {
 		files[name] = text
 	}
-	for name, text := range files {
-		if err := writeFile(filepath.Join(shop, name), text); err != nil {
-			t.Fatal(err)
-		}
-	}
+	testgit.Init(t, shop)
+	testgit.Commit(t, shop, "first", files)
 	dir := t.TempDir()
 	s, err := core.OpenStoreAt(dir)
 	if err != nil {
@@ -64,6 +62,16 @@ func newWorld(t *testing.T) world {
 			('2b3c4d5e6f7a', ?1, 'test', 'make', '2026-01-02T04:04:05Z', '2026-01-02T04:05:05Z', 'failed', '/x', '[]')`, p.ID); err != nil {
 		t.Fatal(err)
 	}
+	for _, message := range []string{"second", "third"} {
+		if _, err := code.Record(ctx, s, p); err != nil {
+			t.Fatal(err)
+		}
+		testgit.Commit(t, shop, message, map[string]string{"tool.py": "# " + message + "\nx = 1\n"})
+	}
+	// The commits are in the database now, and without a repository a start runs no git.
+	if err := os.RemoveAll(filepath.Join(shop, ".git")); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := code.SetLimit(ctx, s, p, "lines-code", "3"); err != nil {
 		t.Fatal(err)
 	}
@@ -73,17 +81,11 @@ func newWorld(t *testing.T) world {
 	if err := s.Close(); err != nil {
 		t.Fatal(err)
 	}
-	entries, err := os.ReadDir(dir)
+	db, err := readFiles(dir)
 	if err != nil {
 		t.Fatal(err)
 	}
-	w := world{db: map[string][]byte{}}
-	for _, e := range entries {
-		if w.db[e.Name()], err = os.ReadFile(filepath.Join(dir, e.Name())); err != nil {
-			t.Fatal(err)
-		}
-	}
-	return w
+	return world{db}
 }
 
 // clocks are the times of runs that go on, the only part of a screen that moves by itself.
@@ -218,11 +220,14 @@ func screenStates() []state {
 		{id: "tests/host", page: onHosts, set: testsOfHost},
 		{id: "tests/start", page: onHosts, set: testsOfHost, keys: []string{"s"}, window: true},
 		{id: "tests/cancel", page: onHosts, set: testsOfHost, keys: []string{"x"}, window: true},
-		{id: "code/history", page: onCode, keys: []string{"h"}},
-		{id: "code/check", page: onCode, keys: []string{"a"}},
-		{id: "code/except", page: onCode, keys: []string{"a", "p"}, window: true},
-		{id: "code/unexcept", page: onCode, keys: []string{"a", "d"}, window: true},
-		{id: "code/freeze", page: onCode, keys: []string{"a", "z"}, window: true},
+		{id: "code/empty", page: onFiles, set: noProjects},
+		{id: "code/files/list", page: onFiles, rows: true},
+		{id: "code/history/list", page: onHistory, rows: true},
+		{id: "code/check/list", page: onCheck, rows: true},
+		{id: "code/check/frozen", page: onCheck, rows: true, keys: []string{"F", "y"}},
+		{id: "code/except", page: onCheck, rows: true, keys: []string{"E"}, window: true},
+		{id: "code/unexcept", page: onCheck, rows: true, keys: []string{"d"}, window: true},
+		{id: "code/freeze", page: onCheck, rows: true, keys: []string{"F"}, window: true},
 		{id: "hosts/host", page: onHosts, keys: []string{"down"}},
 		{id: "hosts/add", page: onHosts, keys: []string{"n"}, window: true},
 		{id: "hosts/remove", page: onHosts, keys: []string{"down", "d"}, window: true},
@@ -241,7 +246,8 @@ func noProjects(t testing.TB, m *model) {
 		t.Fatal(err)
 	}
 	m.reloadProjects()
-	m.setArea(areaOverview)
+	m.reloadDash()
+	m.reloadCode()
 	m.hosts.hosts = nil
 }
 
