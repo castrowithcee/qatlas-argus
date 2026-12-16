@@ -119,7 +119,15 @@ jobs:
           echo "no user manager" >&2; exit 1
       # The sections settings and release-update start from these releases.
       - name: Earlier releases
-        run: git fetch -q --depth 1 origin refs/tags/v0.2.0:refs/tags/v0.2.0 refs/tags/v0.3.0:refs/tags/v0.3.0
+        # The sections build them without network, and their modules may differ from those of this version.
+        shell: bash
+        run: |
+          git fetch -q --depth 1 origin refs/tags/v0.2.0:refs/tags/v0.2.0 refs/tags/v0.3.0:refs/tags/v0.3.0
+          for tag in v0.2.0 v0.3.0; do
+            mkdir -p "$RUNNER_TEMP/$tag"
+            for file in go.mod go.sum; do git show "$tag:$file" >"$RUNNER_TEMP/$tag/$file"; done
+            (cd "$RUNNER_TEMP/$tag" && go mod download)
+          done
       - name: Scenario
         env:
           SECTIONS: ${{ needs.plan.outputs.sections }}
