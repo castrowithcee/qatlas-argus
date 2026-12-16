@@ -41,7 +41,6 @@ const (
 	textCmdTestShown   kit.TextID = "argus.cmd.why.testshown"
 	textCmdCancelWhere kit.TextID = "argus.cmd.why.cancelwhere"
 	textCmdCancelMark  kit.TextID = "argus.cmd.why.cancelmark"
-	textCmdCheckWhere  kit.TextID = "argus.cmd.why.checkwhere"
 
 	textCmdServiceUnsupported kit.TextID = "argus.cmd.why.serviceunsupported"
 	textCmdServiceUnread      kit.TextID = "argus.cmd.why.serviceunread"
@@ -95,7 +94,6 @@ func commandGerman() map[kit.TextID]string {
 		textCmdTestShown:   "Der Test dieses Projekts steht an Stelle der Rezepte. Schließe ihn zuerst.",
 		textCmdCancelWhere: "Ein Test lässt sich dort abbrechen, wo er läuft: bei den Rezepten seines Projekts oder markiert in Tests auf einem Host.",
 		textCmdCancelMark:  "Markiere zuerst einen laufenden oder wartenden Test des Hosts.",
-		textCmdCheckWhere:  "Der Code wird in Code geprüft. Markiere zuerst in Projekte ein Projekt und öffne dann Code.",
 
 		textCmdServiceUnsupported: "Der Dienst wird auf diesem System noch nicht unterstützt.",
 		textCmdServiceUnread:      "Der Zustand des Dienstes ist noch nicht gelesen. Öffne Hosts und versuche es dann erneut.",
@@ -142,7 +140,6 @@ func commandEnglish() map[kit.TextID]string {
 		textCmdTestShown:   "The test of this project stands in place of the recipes. Close it first.",
 		textCmdCancelWhere: "A test cancels where it runs: in the recipes of its project, or marked in Tests on a host.",
 		textCmdCancelMark:  "Mark a running or waiting test of the host first.",
-		textCmdCheckWhere:  "The code is checked in Code. Mark a project in Projects first, then open Code.",
 
 		textCmdServiceUnsupported: "The service is not supported on this system yet.",
 		textCmdServiceUnread:      "The state of the service is not read yet. Open Hosts and try again.",

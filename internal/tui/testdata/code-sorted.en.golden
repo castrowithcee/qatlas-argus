@@ -1,5 +1,6 @@
-◆ qargus                                                                        
->  ▣ Overview   ▦ Projects   ◈ Tests  [▤ Code]  ◎ Hosts   ⚙ Settings            
+◆ qargus                                                              [esc] back
+   ▣ Overview   ▦ Projects   ◈ Tests  [▤ Code]  ◎ Hosts   ⚙ Settings            
+  (Files)  History   Check                                                      
 ────────────────────────────────────────────────────────────────────────────────
 Project:  shop                                                                  
 Total:    4 files, 20 lines, 7 code, 8 comment, 3 blank, comment share 53.3%    
@@ -10,7 +11,6 @@ Function: main.go:main (3 lines, complexity 1)
   ──────────────────────────────────────────────────────                        
 > main.go                11     4      6      1    60.0%                        
   main_test.go  x         4     2      1      1    33.3%                        
-  tool.py                 2     1      1      0    50.0%                        
                                                                                 
 File:     main.go (go)                                                          
 Lines:    11 (code 4, comment 6, blank 1)                                       
@@ -21,4 +21,4 @@ Longest functions:
   main: lines 9-11 (3), complexity 1                                            
                                                                                 
                                                                                 
-a check  h history  s sort  ? help  k actions  m menu  : commands  q quit       
+s sort  ? help  k actions  m menu  : commands  esc back  q quit                 

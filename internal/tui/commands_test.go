@@ -45,7 +45,11 @@ func pageCommands(t *testing.T, m *model) []command {
 		title := strings.ToLower(m.text.Lookup(a.Title))
 		want = append(want, command{name: title, page: pageName(a.ID, a.firstTab())})
 		for _, tab := range a.Tabs {
-			want = append(want, command{name: title + " " + strings.ToLower(m.text.Lookup(tab.Title)), page: pageName(a.ID, tab.ID)})
+			name := title + " " + strings.ToLower(m.text.Lookup(tab.Title))
+			if tab.ID == tabCheck {
+				name = m.text.Lookup(textCmdCheckName) // the one command that leads to the check
+			}
+			want = append(want, command{name: name, page: pageName(a.ID, tab.ID)})
 		}
 		for _, tab := range a.entry {
 			want = append(want, command{name: title + " " + strings.ToLower(m.text.Lookup(tab.Title)), page: pageName(a.ID, tab.ID), entry: true})
@@ -88,7 +92,6 @@ func TestACommandThatCannotActNamesItsReason(t *testing.T) {
 	for name, reason := range map[string]string{
 		"start test":       "Open a project in Projects, go to",
 		"cancel test":      "A test cancels where it runs",
-		"check code":       "The code is checked in Code",
 		"service start":    "The service is not supported on",
 		"projects recipes": "Open a project in Projects",
 	} {
@@ -159,9 +162,18 @@ func TestCheckCodeChecksAgainWhereTheCheckIsOpen(t *testing.T) {
 	m := codeModel(t, inventedFiles)
 	for range 2 {
 		runCommand(m, "check code")
-		if !m.code.check.on {
-			t.Fatalf("the check is closed:\n%s", screen(m))
+		if m.page() != onCheck {
+			t.Fatalf("the check is not open:\n%s", screen(m))
 		}
+	}
+	var leads int
+	for _, c := range m.commands() {
+		if c.Action == cmdCheck || c.Tab == tabCheck {
+			leads++
+		}
+	}
+	if leads != 1 {
+		t.Fatalf("%d commands lead to the check", leads)
 	}
 }
 

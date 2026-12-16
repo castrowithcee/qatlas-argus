@@ -6,12 +6,16 @@ import (
 	kit "github.com/castrowithcee/qatlas-kit/tui"
 )
 
-// The area Projects with the pages of an open project, and the area Settings with its tabs.
+// The tabs of the areas: the pages of an open project in Projects, and those of Code and Settings.
 const (
 	areaProjects kit.AreaID = "projects"
 	tabProject   kit.TabID  = "overview"
 	tabRecipes   kit.TabID  = "recipes"
 	tabOptions   kit.TabID  = "settings"
+	areaCode     kit.AreaID = "code"
+	tabFiles     kit.TabID  = "files"
+	tabHistory   kit.TabID  = "history"
+	tabCheck     kit.TabID  = "check"
 	areaSettings kit.AreaID = "settings"
 	tabGeneral   kit.TabID  = "general"
 	tabBudget    kit.TabID  = "budget"
@@ -38,7 +42,8 @@ func areas() []area {
 			{ID: tabProject, Title: textAreaOverview}, {ID: tabRecipes, Title: textTabRecipes}, {ID: tabOptions, Title: textAreaSettings}},
 			empty: textEmptyProjects, work: (*model).projectsWorkspace},
 		{Area: kit.Area{ID: areaTests, Title: textAreaTests}, empty: textEmptyTests, work: (*model).testsWorkspace},
-		{Area: kit.Area{ID: areaCode, Title: textAreaCode}, empty: textEmptyCode, work: (*model).codeWorkspace},
+		{Area: kit.Area{ID: areaCode, Title: textAreaCode, Tabs: []kit.Tab{
+			{ID: tabFiles, Title: textTabFiles}, {ID: tabHistory, Title: textTabHistory}, {ID: tabCheck, Title: textTabCheck}}}, work: (*model).codeWorkspace},
 		{Area: kit.Area{ID: areaHosts, Title: textAreaHosts}, empty: textEmptyHosts, work: (*model).hostsWorkspace},
 		{Area: kit.Area{ID: areaSettings, Title: textAreaSettings, Tabs: []kit.Tab{
 			{ID: tabGeneral, Title: textTabGeneral}, {ID: tabBudget, Title: textTabBudget}}}, work: (*model).formWorkspace},

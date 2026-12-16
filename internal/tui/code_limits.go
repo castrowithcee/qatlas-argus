@@ -12,28 +12,16 @@ import (
 	"github.com/castrowithcee/qatlas-argus/internal/core/code"
 )
 
-// The dialogs of the check view; they come after the dialogs of a test run.
+// The dialogs of the tab Check; they come after the dialogs of a test run.
 const (
 	exceptDialog   = cancelDialog + 1
 	unexceptDialog = exceptDialog + 1
 	freezeDialog   = unexceptDialog + 1
 )
 
-// toggleCheck switches between the files and the check; the check leaves the history.
-func (m *model) toggleCheck() {
-	c := m.code.check
-	c.on = !c.on
-	m.code.hist.on = false
-	if c.on {
-		m.reloadCode()
-	}
-}
-
-// checkAction runs a key of the check view.
+// checkAction runs a key of the tab Check.
 func (m *model) checkAction(action kit.ActionID) {
 	switch action {
-	case actBack:
-		m.code.check.on = false
 	case actException:
 		m.openException()
 	case actRemove:
@@ -43,7 +31,7 @@ func (m *model) checkAction(action kit.ActionID) {
 	case actLower:
 		m.lowerFrozen()
 	default:
-		m.code.check.list.Act(action)
+		m.codeMove(m.code.check.list, action)
 	}
 }
 
@@ -109,7 +97,7 @@ func (m *model) lowerFrozen() {
 	m.message = &kit.Message{Kind: kit.MessageResult, Text: m.text.Lookup(textLowered, n.Lowered, n.Removed)}
 }
 
-// limitAnswer acts on the answer to a dialog of the check view; a refusal stays in the dialog.
+// limitAnswer acts on the answer to a dialog of the tab Check; a refusal stays in the dialog.
 func (m *model) limitAnswer(answer kit.ActionID) tea.Cmd {
 	pv := m.projects
 	switch answer {

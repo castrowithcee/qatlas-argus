@@ -11,15 +11,17 @@ import (
 	"github.com/castrowithcee/qatlas-argus/internal/core/code"
 )
 
-// detailNotices is how many notices the check view names.
+// checkHeadRows are the rows above the list.
+const checkHeadRows = 3
+
+// detailNotices is how many notices the tab Check names.
 const detailNotices = 3
 
 // limitsPerLine is how many rules a line of the limits in force names.
 const limitsPerLine = 3
 
-// checkView is the third view of the area Code: the violations of the limits of the project.
+// checkView is the state of the tab Check: the violations of the limits of the project.
 type checkView struct {
-	on     bool
 	list   *kit.List
 	limits code.Limits
 	result code.Result
@@ -135,12 +137,12 @@ func (v *checkView) reasonOf(path, rule string) string {
 	return ""
 }
 
-// checkWorkspace is the content of the area in the check view.
+// checkWorkspace is the content of the area on the tab Check.
 func (m *model) checkWorkspace(room kit.Rect) string {
 	v := m.code.check
 	if v.err != "" {
 		return m.checkHead() + "\n\n" + kit.Escape(m.text.Lookup(textCodeError, v.err))
 	}
-	listRows := max(room.Height-codeHeadRows-codeDetailRows-2, 3)
+	listRows := max(room.Height-checkHeadRows-codeDetailRows-2, 3)
 	return m.drawList(v.list, room, m.checkHead()+"\n\n", listRows) + "\n\n" + m.checkDetail()
 }

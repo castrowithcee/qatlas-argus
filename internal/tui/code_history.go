@@ -9,13 +9,16 @@ import (
 	"github.com/castrowithcee/qatlas-argus/internal/core/code"
 )
 
-// detailChanges is how many changed files the comparison names.
-const detailChanges = 4
+const (
+	// detailChanges is how many changed files the comparison names.
+	detailChanges = 4
+	// historyHeadRows and historyDetailRows are the rows above the list and below it.
+	historyHeadRows   = 3
+	historyDetailRows = 2 + detailChanges
+)
 
-// historyView is the second view of the area Code: the recorded commits and the comparison of two of them.
+// historyView is the state of the tab History: the recorded commits and the comparison of two of them.
 type historyView struct {
-	// on shows the history instead of the files.
-	on      bool
 	list    *kit.List
 	commits []code.Commit
 	// base is the commit that was marked as the older side; empty compares with the next older commit.
@@ -82,11 +85,11 @@ func (m *model) markedCommit() (cur code.Commit, older *code.Commit, ok bool) {
 	return h.commits[i], older, true
 }
 
-// historyAction runs a key of the history view.
+// historyAction runs a key of the tab History.
 func (m *model) historyAction(action kit.ActionID) {
 	h := m.code.hist
 	if action != actMark {
-		h.list.Act(action)
+		m.codeMove(h.list, action)
 		return
 	}
 	if cur, _, ok := m.markedCommit(); ok {
@@ -153,13 +156,13 @@ func (m *model) historyDetail() string {
 	return escapeLines(lines)
 }
 
-// historyWorkspace is the content of the history view: head, list and the comparison.
+// historyWorkspace is the content of the tab History: head, list and the comparison.
 func (m *model) historyWorkspace(room kit.Rect) string {
 	h := m.code.hist
 	if h.err != "" && len(h.commits) == 0 {
 		return m.historyHead() + "\n\n" + kit.Escape(m.text.Lookup(textCodeError, h.err))
 	}
-	listRows := max(room.Height-codeHeadRows-codeDetailRows-2, 3)
+	listRows := max(room.Height-historyHeadRows-historyDetailRows-2, 3)
 	return m.drawList(h.list, room, m.historyHead()+"\n\n", listRows) + "\n\n" + m.historyDetail()
 }
 

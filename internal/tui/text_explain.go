@@ -24,9 +24,7 @@ const (
 	textExplainCancel         kit.TextID = "argus.explain.cancel"
 	textExplainCancelHost     kit.TextID = "argus.explain.cancelhost"
 	textExplainSort           kit.TextID = "argus.explain.sort"
-	textExplainHistory        kit.TextID = "argus.explain.history"
 	textExplainMark           kit.TextID = "argus.explain.mark"
-	textExplainCheck          kit.TextID = "argus.explain.check"
 	textExplainException      kit.TextID = "argus.explain.except"
 	textExplainFreeze         kit.TextID = "argus.explain.freeze"
 	textExplainLower          kit.TextID = "argus.explain.lower"
@@ -64,9 +62,7 @@ func explainGerman() map[kit.TextID]string {
 		textExplainCancel:         "Bricht den laufenden Test und alle seine Prozesse ab.",
 		textExplainCancelHost:     "Bricht den markierten Test des Hosts ab.",
 		textExplainSort:           "Ändert die Reihenfolge der Dateien.",
-		textExplainHistory:        "Wechselt zwischen den Dateien und den aufgezeichneten Commits.",
 		textExplainMark:           "Markiert den Commit, mit dem verglichen wird.",
-		textExplainCheck:          "Wechselt zwischen den Dateien und der Prüfung der Grenzwerte.",
 		textExplainException:      "Legt eine Ausnahme für eine Datei und Regel an.",
 		textExplainFreeze:         "Friert die heutigen Überschreitungen ein.",
 		textExplainLower:          "Senkt die eingefrorenen Werte auf den heutigen Stand.",
@@ -97,9 +93,7 @@ func explainEnglish() map[kit.TextID]string {
 		textExplainCancel:         "Stops the running test and all of its processes.",
 		textExplainCancelHost:     "Stops the marked test of the host.",
 		textExplainSort:           "Changes the order of the files.",
-		textExplainHistory:        "Switches between the files and the recorded commits.",
 		textExplainMark:           "Marks the commit to compare with.",
-		textExplainCheck:          "Switches between the files and the check of the limits.",
 		textExplainException:      "Adds an exception for one file and rule.",
 		textExplainFreeze:         "Freezes the current overruns.",
 		textExplainLower:          "Lowers the frozen values to the current ones.",

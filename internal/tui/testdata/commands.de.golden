@@ -1,19 +1,19 @@
 ◆ qargus╔═ Befehle ════════════════════════════════════════════════════╗        
 >  ▣ Übe║ : Befehl suchen oder ausführen…                              ║en      
 ────────║                                                              ║────────
-  NAME  ║ > go übersicht                 Öffnet den Bereich Übersic…   ║        
-  ──────║   go projekte                  Öffnet den Bereich Projekt…   ║        
-> blog  ║   go projekte übersicht        Öffnet Übersicht des offen…   ║        
-  old   ║   go projekte rezepte          Öffnet Rezepte des offenen…   ║        
-  shop  ║   go projekte einstellungen    Öffnet Einstellungen des o…   ║        
-        ║   go tests                     Öffnet den Bereich Tests.     ║        
-        ║   go code                      Öffnet den Bereich Code.      ║        
-        ║   go hosts                     Öffnet den Bereich Hosts.     ║        
-        ║   go einstellungen             Öffnet den Bereich Einstel…   ║        
-        ║   go einstellungen allgemein   Öffnet Allgemein in Einste…   ║        
-        ║   go einstellungen testbudget  Öffnet Testbudget in Einst…   ║        
-        ║   do neues projekt             Fügt ein Projekt über den … n ║        
-        ║ 1-12 von 24                                                  ║        
+  NAME  ║ > go übersicht                Öffnet den Bereich Übersicht.  ║        
+  ──────║   go projekte                 Öffnet den Bereich Projekte.   ║        
+> blog  ║   go projekte übersicht       Öffnet Übersicht des offenen…  ║        
+  old   ║   go projekte rezepte         Öffnet Rezepte des offenen P…  ║        
+  shop  ║   go projekte einstellungen   Öffnet Einstellungen des off…  ║        
+        ║   go tests                    Öffnet den Bereich Tests.      ║        
+        ║   go code                     Öffnet den Bereich Code.       ║        
+        ║   go code dateien             Öffnet Dateien in Code.        ║        
+        ║   go code verlauf             Öffnet Verlauf in Code.        ║        
+        ║   go hosts                    Öffnet den Bereich Hosts.      ║        
+        ║   go einstellungen            Öffnet den Bereich Einstellu…  ║        
+        ║   go einstellungen allgemein  Öffnet Allgemein in Einstell…  ║        
+        ║ 1-12 von 26                                                  ║        
         ║                                                              ║        
         ║ enter Öffnen oder bestätigen  esc Zurück                     ║        
 Name:   ╚══════════════════════════════════════════════════════════════╝        
