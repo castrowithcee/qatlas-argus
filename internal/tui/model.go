@@ -110,9 +110,8 @@ func newModel(dir string, profile kit.ColorProfile, charset kit.CharsetMode) (*m
 	}
 	m.restyle()
 	m.reloadHosts()
+	m.reloadDash()
 	switch m.area {
-	case areaOverview:
-		m.openDash()
 	case areaCode:
 		m.reloadCode()
 	case areaTests:
@@ -322,7 +321,7 @@ func (m *model) run(action kit.ActionID) tea.Cmd {
 	case actEnter, actAdd, actRemove, actUp, actDown, actPageUp, actPageDown, actFirst, actLast:
 		return m.projectsAction(action)
 	}
-	return nil
+	return m.openMark(action)
 }
 
 // setArea opens an area on its first tab; the projects are read again, as their directories change without qargus.

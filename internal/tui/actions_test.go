@@ -339,3 +339,38 @@ func TestOverviewHoldsWhatTheKeysDoNowAndNothingElse(t *testing.T) {
 		})
 	}
 }
+
+func TestEnterOnTheProjectPagesIsNamedAfterWhatItDoes(t *testing.T) {
+	for _, c := range []struct {
+		name string
+		tab  kit.TabID
+		zone kit.FocusZone
+		ran  bool
+		row  kit.ItemID
+		want string
+	}{
+		{"overview, areas", tabProject, kit.ZoneTabs, true, "", "open"},
+		{"overview, sub-pages", tabProject, kit.ZoneSubtabs, true, "", "open"},
+		{"overview, page", tabProject, kit.ZoneRows, true, "", "last run"},
+		{"overview, page without a run", tabProject, kit.ZoneRows, false, "", ""},
+		{"recipes, sub-pages", tabRecipes, kit.ZoneSubtabs, true, "1", "open"},
+		{"recipes, one that ran", tabRecipes, kit.ZoneRows, true, "1", "last run"},
+		{"recipes, one that never ran", tabRecipes, kit.ZoneRows, true, "0", ""},
+	} {
+		m := shopModel(t)
+		openTab(m, "shop", c.tab, c.zone)
+		if c.ran {
+			inventLast(m)
+		}
+		m.projects.recipeList.Select(c.row)
+		m.refresh()
+		footer := lastLine(m)
+		press(m, "k")
+		for _, label := range []string{"open", "last run"} {
+			shown := c.want == label
+			if contains(footer, "enter "+label) != shown || contains(screen(m), "enter  "+label) != shown {
+				t.Errorf("%s: enter is %q %v, want %v; footer %q, overview:\n%s", c.name, label, !shown, shown, footer, screen(m))
+			}
+		}
+	}
+}

@@ -17,7 +17,7 @@ func (m *model) footerHints() []kit.Hint {
 			continue
 		}
 		label := a.Help
-		if l := m.textOf(a.ID).label; l != "" {
+		if l := m.pageTextOf(a.ID).label; l != "" {
 			label = l
 		}
 		priority := 1
