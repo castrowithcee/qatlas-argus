@@ -207,10 +207,15 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	return m, cmd
 }
 
+// handle gives input to the open dialog, where there is one, and everything else to handlePage.
 func (m *model) handle(msg tea.Msg) tea.Cmd {
 	if cmd, handled := m.windows.Update(msg, m.mouse); handled {
 		return cmd
 	}
+	return m.handlePage(msg)
+}
+
+func (m *model) handlePage(msg tea.Msg) tea.Cmd {
 	switch msg := msg.(type) {
 	case kit.InputBatch:
 		var cmds []tea.Cmd
