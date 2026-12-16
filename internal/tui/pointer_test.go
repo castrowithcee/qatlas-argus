@@ -66,7 +66,7 @@ func listCases() []listCase {
 		{"history", func(t *testing.T) *model { return historyModel(t, "second") }, "second"},
 		{"check", func(t *testing.T) *model {
 			m := codeModel(t, inventedFiles)
-			press(m, "a")
+			openCode(m, tabCheck)
 			setLimit(t, m, "lines-code", "1")
 			return m
 		}, "tool.py"},

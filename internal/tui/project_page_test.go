@@ -233,7 +233,7 @@ func TestCodeAndTheOverviewFollowTheOpenedProject(t *testing.T) {
 	m.setArea(areaProjects)
 	openTab(m, shop.ID, tabProject, kit.ZoneRows)
 	m.openCheck(blog.ID)
-	if m.code.project != "blog" || m.projects.open != "" || !m.code.check.on {
+	if m.code.project != "blog" || m.projects.open != "" || m.page() != onCheck {
 		t.Fatalf("the check of %q, open %q", m.code.project, m.projects.open)
 	}
 }

@@ -177,11 +177,17 @@ func testsStates() []pageState {
 func codeStates() []pageState {
 	return []pageState{
 		{"code without project", onArea(areaCode, nil)},
+		{"code on the sub-tabs", func(t *testing.T) *model {
+			m := codeModel(t, inventedFiles)
+			m.zone = kit.ZoneSubtabs
+			m.refresh()
+			return m
+		}},
 		{"code files", func(t *testing.T) *model { return codeModel(t, inventedFiles) }},
 		{"code history", func(t *testing.T) *model { return historyModel(t, "second") }},
 		{"code check", func(t *testing.T) *model {
 			m := codeModel(t, inventedFiles)
-			press(m, "a")
+			openCode(m, tabCheck)
 			return m
 		}},
 	}
@@ -256,7 +262,7 @@ func outcome(m *model, cmd tea.Cmd) string {
 		msg = m.message.Text
 	}
 	return fmt.Sprint(cmd != nil, m.area, m.tab, m.host, m.projects.dialog != nil, m.test != nil, m.tests.log != nil,
-		m.code.check.on, m.code.hist.on, m.code.sortBy, m.code.hist.base, m.menu != nil, m.help != nil, m.actions != nil, m.cmdline != nil,
+		m.code.sortBy, m.code.hist.base, m.menu != nil, m.help != nil, m.actions != nil, m.cmdline != nil,
 		m.prefs.Theme, m.prefs.Language, m.zone, m.projects.open, formState(m), msg)
 }
 

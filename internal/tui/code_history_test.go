@@ -13,7 +13,7 @@ import (
 	"github.com/castrowithcee/qatlas-argus/internal/testgit"
 )
 
-// historyModel is a model on the history view of the invented project "shop" with three recorded commits.
+// historyModel is a model on the tab History of the invented project "shop" with three recorded commits.
 func historyModel(t *testing.T, subject string) *model {
 	t.Helper()
 	m := newTestModel(t)
@@ -41,8 +41,7 @@ func historyModel(t *testing.T, subject string) *model {
 			t.Fatal(err)
 		}
 	}
-	openArea(m, areaCode)
-	press(m, "h")
+	openCode(m, tabHistory)
 	return m
 }
 

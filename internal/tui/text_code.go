@@ -7,6 +7,9 @@ import (
 
 // The texts of the area Code.
 const (
+	textTabFiles       kit.TextID = "argus.tab.files"
+	textTabHistory     kit.TextID = "argus.tab.history"
+	textTabCheck       kit.TextID = "argus.tab.check"
 	textKeySort        kit.TextID = "argus.key.sort"
 	textEmptyCodeFiles kit.TextID = "argus.empty.codefiles"
 	textColFile        kit.TextID = "argus.col.file"
@@ -40,9 +43,8 @@ const (
 	textSortRatio      kit.TextID = "argus.sort.ratio"
 )
 
-// The texts of the history view of the area Code.
+// The texts of the tab History of the area Code.
 const (
-	textKeyHistory     kit.TextID = "argus.key.history"
 	textKeyMark        kit.TextID = "argus.key.mark"
 	textEmptyHistory   kit.TextID = "argus.empty.history"
 	textColCommit      kit.TextID = "argus.col.commit"
@@ -60,18 +62,17 @@ const (
 	textStatusChanged  kit.TextID = "argus.status.changed"
 )
 
-// historyTexts are the texts of the history view in one language.
+// historyTexts are the texts of the tab History in one language.
 func historyTexts(lang i18n.Lang) map[kit.TextID]string {
 	if lang == i18n.German {
 		return map[kit.TextID]string{
-			textKeyHistory:     "Verlauf",
 			textKeyMark:        "Vergleichsstand",
 			textEmptyHistory:   "Noch keine Commits aufgezeichnet.\nZeichne mit `qargus code record <Projekt>` auf.",
 			textColCommit:      "Commit",
 			textColDate:        "Datum",
 			textColSubject:     "Betreff",
 			textHistoryCount:   "Verlauf:   %d Commits aufgezeichnet",
-			textHistoryBase:    "Vergleich: mit %s ({history} zeigt die Dateien)",
+			textHistoryBase:    "Vergleich: mit %s",
 			textHistoryAuto:    "dem vorherigen Commit",
 			textHistoryNothing: "Commit %s: kein älterer Commit zum Vergleichen.",
 			textHistoryCompare: "Vergleich: %s bis %s, %d Dateien geändert",
@@ -83,14 +84,13 @@ func historyTexts(lang i18n.Lang) map[kit.TextID]string {
 		}
 	}
 	return map[kit.TextID]string{
-		textKeyHistory:     "history",
 		textKeyMark:        "compare base",
 		textEmptyHistory:   "No commits recorded yet.\nRecord with `qargus code record <project>`.",
 		textColCommit:      "Commit",
 		textColDate:        "Date",
 		textColSubject:     "Subject",
 		textHistoryCount:   "History:  %d commits recorded",
-		textHistoryBase:    "Compare:  with %s ({history} shows the files)",
+		textHistoryBase:    "Compare:  with %s",
 		textHistoryAuto:    "the previous commit",
 		textHistoryNothing: "Commit %s: no older commit to compare with.",
 		textHistoryCompare: "Compare:  %s to %s, %d files changed",
@@ -112,6 +112,14 @@ func testFileTexts(lang i18n.Lang) map[kit.TextID]string {
 		return map[kit.TextID]string{textColTest: "Test", textCodeTestFile: "Testdatei"}
 	}
 	return map[kit.TextID]string{textColTest: "Test", textCodeTestFile: "test file"}
+}
+
+// codeTabTexts are the titles of the tabs of the area Code.
+func codeTabTexts(lang i18n.Lang) map[kit.TextID]string {
+	if lang == i18n.German {
+		return map[kit.TextID]string{textTabFiles: "Dateien", textTabHistory: "Verlauf", textTabCheck: "Prüfung"}
+	}
+	return map[kit.TextID]string{textTabFiles: "Files", textTabHistory: "History", textTabCheck: "Check"}
 }
 
 // codeTexts are the texts of the area Code in one language.

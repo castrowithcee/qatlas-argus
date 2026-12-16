@@ -15,8 +15,8 @@ import (
 // explains are the sentences of the actions where the kit has none or says something else.
 var explains = map[kit.ActionID]kit.TextID{
 	actMenu:  textExplainMenu,
-	actStart: textExplainStart, actCancel: textExplainCancel, actSort: textExplainSort, actHistory: textExplainHistory,
-	actMark: textExplainMark, actCheck: textExplainCheck,
+	actStart: textExplainStart, actCancel: textExplainCancel, actSort: textExplainSort,
+	actMark:      textExplainMark,
 	actException: textExplainException, actFreeze: textExplainFreeze, actLower: textExplainLower,
 	actServiceStart: textExplainServiceStart, actServiceStop: textExplainServiceStop,
 	actServiceRestart: textExplainServiceRestart, actServiceSetup: textExplainServiceSetup,
@@ -30,10 +30,11 @@ type pageText struct{ label, explain kit.TextID }
 // page counts as an action of that page, as the key of enter does, which has no page of its own.
 var pageTexts = map[kit.ActionID]map[string]pageText{
 	actAdd:    {onOverview: {textHintAdd, textExplainAddProject}, onProjects: {textHintAdd, textExplainAddProject}, onHosts: {textHintAddHost, textExplainAddHost}},
-	actRemove: {onProjects: {textHintRemove, textExplainRemoveProject}, onHosts: {textHintRemoveHost, textExplainRemoveHost}, onCode: {textKeyUnexcept, textExplainUnexcept}},
+	actRemove: {onProjects: {textHintRemove, textExplainRemoveProject}, onHosts: {textHintRemoveHost, textExplainRemoveHost}, onCheck: {textKeyUnexcept, textExplainUnexcept}},
 	actEnter: {onOverview: {"", textExplainOpenRow}, onTests: {textHintLog, textExplainLog}, onHosts: {textHintUse, textExplainUse},
 		onProjects: {textHintProject, textExplainProject}, onProject: {textHintLastRun, textExplainProjectRun},
 		onRecipes: {textHintLastRun, textExplainRecipeRun},
+		onFiles:   {"", textExplainList}, onHistory: {"", textExplainList}, onCheck: {"", textExplainList},
 		onOptions: {"", textExplainForm}, onGeneral: {"", textExplainForm}, onBudget: {"", textExplainForm}},
 	actStart:  {onTests: {"", textExplainStartHost}},
 	actCancel: {onTests: {"", textExplainCancelHost}},
@@ -113,7 +114,7 @@ func (m *model) canBack() bool {
 	case areaTests:
 		return m.tests.log != nil
 	case areaCode:
-		return m.code.check.on
+		return m.zone == kit.ZoneRows
 	case areaSettings:
 		// esc asks before it drops changes, and leaves the form for the line above otherwise
 		return m.formDirty() || m.zone == kit.ZoneRows
@@ -173,21 +174,29 @@ func (m *model) canInTests(id kit.ActionID) bool {
 	return false
 }
 
+// canInCode: enter steps down to the list of the tab, where it does nothing more.
 func (m *model) canInCode(id kit.ActionID) bool {
-	c := m.code
-	if c.project == "" {
+	if id == actEnter {
+		return m.zone != kit.ZoneRows
+	}
+	if m.code.project == "" {
 		return false
 	}
+	frozen, violations := len(m.code.check.limits.Frozen), len(m.code.check.result.Violations)
 	switch id {
-	case actCheck, actHistory:
-		return true
 	case actSort:
-		return !c.check.on && !c.hist.on
+		return m.tab == tabFiles
 	case actMark:
 		_, _, ok := m.markedCommit()
-		return c.hist.on && !c.check.on && ok
-	case actException, actFreeze, actLower, actRemove:
-		return c.check.on
+		return m.tab == tabHistory && ok
+	case actException:
+		return m.tab == tabCheck
+	case actRemove:
+		return m.tab == tabCheck && len(m.code.check.limits.Exceptions) > 0
+	case actFreeze:
+		return m.tab == tabCheck && frozen == 0 && violations > 0
+	case actLower:
+		return m.tab == tabCheck && frozen > 0
 	}
 	return false
 }

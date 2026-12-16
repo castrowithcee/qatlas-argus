@@ -315,7 +315,7 @@ func (m *model) run(action kit.ActionID) tea.Cmd {
 		m.openCommands()
 	case actUpdate:
 		return m.updateAction()
-	case actStart, actCancel, actSort, actHistory, actMark, actCheck, actException, actFreeze, actLower:
+	case actStart, actCancel, actSort, actMark, actException, actFreeze, actLower:
 		return m.areaKey(action)
 	case actServiceStart, actServiceStop, actServiceRestart, actServiceSetup:
 		return m.serviceKey(action)
@@ -373,10 +373,10 @@ func (m *model) projectsAction(action kit.ActionID) tea.Cmd {
 // areaKey hands a key of one area to that area; each ignores it elsewhere.
 func (m *model) areaKey(action kit.ActionID) tea.Cmd {
 	switch action {
-	case actSort, actHistory, actMark, actCheck, actException, actFreeze, actLower:
+	case actSort, actMark, actException, actFreeze, actLower:
 		m.codeAction(action)
 	case actBack:
-		if m.area == areaCode && m.code.check.on {
+		if m.area == areaCode {
 			m.codeAction(action)
 		} else {
 			return m.testAction(action)

@@ -63,6 +63,9 @@ func (m *model) rowsClick(res kit.MouseResult) tea.Cmd {
 		m.projectsClick(res)
 		return nil
 	}
+	if m.hasTabs() {
+		m.zone = kit.ZoneRows
+	}
 	if l := m.openList(); l != nil {
 		if id, _ := l.Click(res); id != "" {
 			return m.run(actEnter)
@@ -127,9 +130,9 @@ func (m *model) openList() *kit.List {
 		return m.tests.list
 	case m.area == areaHosts:
 		return m.hosts.list
-	case m.area == areaCode && m.code.check.on:
+	case m.area == areaCode && m.tab == tabCheck:
 		return m.code.check.list
-	case m.area == areaCode && m.code.hist.on:
+	case m.area == areaCode && m.tab == tabHistory:
 		return m.code.hist.list
 	case m.area == areaCode:
 		return m.code.list
