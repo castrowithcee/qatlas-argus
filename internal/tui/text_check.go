@@ -35,6 +35,7 @@ const (
 	textExceptTitle       kit.TextID = "argus.except.title"
 	textExceptQuestion    kit.TextID = "argus.except.question"
 	textExceptUsage       kit.TextID = "argus.except.usage"
+	textExceptRules       kit.TextID = "argus.except.rules"
 	textUnexceptTitle     kit.TextID = "argus.unexcept.title"
 	textUnexceptQuestion  kit.TextID = "argus.unexcept.question"
 	textUnexceptUsage     kit.TextID = "argus.unexcept.usage"
@@ -82,10 +83,11 @@ func germanCheckTexts() map[kit.TextID]string {
 		textCheckMore:         "Hinweis:  und %d weitere",
 		textLowered:           "Eingefroren: %d gesenkt, %d entfernt.",
 		textExceptTitle:       "Ausnahme anlegen",
-		textExceptQuestion:    "Datei, Regel, Wert oder off und der Grund, etwa: src/big.go lines-code 800 erzeugte Tabelle. Bei func-Regeln lautet die Datei <Datei>:<Funktion>. Regeln: %s.",
+		textExceptQuestion:    "Datei, Regel, Wert oder off und der Grund, etwa: src/big.go lines-code 800 erzeugte Tabelle.",
 		textExceptUsage:       "Gib Datei, Regel, Wert und Grund an, etwa: src/big.go lines-code 800 erzeugte Tabelle",
+		textExceptRules:       "Bei func-Regeln lautet die Datei <Datei>:<Funktion>. Regeln: %s.",
 		textUnexceptTitle:     "Ausnahme entfernen",
-		textUnexceptQuestion:  "Datei und optional die Regel, etwa: src/big.go lines-code. Ohne Regel entfallen alle Ausnahmen der Datei. Bei func-Regeln lautet die Datei <Datei>:<Funktion>. Regeln: %s.",
+		textUnexceptQuestion:  "Datei und optional die Regel, etwa: src/big.go lines-code. Ohne Regel entfallen alle Ausnahmen der Datei.",
 		textUnexceptUsage:     "Gib die Datei an, optional mit Regel, etwa: src/big.go lines-code",
 		textFreezeTitle:       "Überschreitungen einfrieren",
 		textFreezeQuestion:    "Alle heutigen Verstöße mit ihrem heutigen Wert einfrieren?",
@@ -120,10 +122,11 @@ func englishCheckTexts() map[kit.TextID]string {
 		textCheckMore:         "Notice:   and %d more",
 		textLowered:           "Frozen: %d lowered, %d removed.",
 		textExceptTitle:       "Add an exception",
-		textExceptQuestion:    "File, rule, value or off, and the reason, such as: src/big.go lines-code 800 generated table. For func rules the file is <file>:<function>. Rules: %s.",
+		textExceptQuestion:    "File, rule, value or off, and the reason, such as: src/big.go lines-code 800 generated table.",
 		textExceptUsage:       "Give the file, rule, value and reason, such as: src/big.go lines-code 800 generated table",
+		textExceptRules:       "For func rules the file is <file>:<function>. Rules: %s.",
 		textUnexceptTitle:     "Remove an exception",
-		textUnexceptQuestion:  "File and optionally the rule, such as: src/big.go lines-code. Without a rule all exceptions of the file go. For func rules the file is <file>:<function>. Rules: %s.",
+		textUnexceptQuestion:  "File and optionally the rule, such as: src/big.go lines-code. Without a rule all exceptions of the file go.",
 		textUnexceptUsage:     "Give the file, optionally with a rule, such as: src/big.go lines-code",
 		textFreezeTitle:       "Freeze overruns",
 		textFreezeQuestion:    "Freeze all violations of today with their value of today?",

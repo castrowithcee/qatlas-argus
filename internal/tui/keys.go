@@ -101,8 +101,10 @@ func keyTable() []kit.Action {
 	)
 	for i := range table {
 		table[i].Pages = actionPages[table[i].ID]
-		if e, ok := explains[table[i].ID]; ok {
-			table[i].Explain = e
+		for _, sentences := range []map[kit.ActionID]kit.TextID{explains, moveExplains} {
+			if e, ok := sentences[table[i].ID]; ok {
+				table[i].Explain = e
+			}
 		}
 	}
 	return table

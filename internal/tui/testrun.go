@@ -39,7 +39,7 @@ type testTickMsg struct{}
 type testEndedMsg struct{}
 
 func testTick() tea.Cmd {
-	return tea.Tick(time.Second, func(time.Time) tea.Msg { return testTickMsg{} })
+	return tea.Tick(tickInterval, func(time.Time) tea.Msg { return testTickMsg{} })
 }
 
 // shownTest is the test the open page shows in the place of the recipes.

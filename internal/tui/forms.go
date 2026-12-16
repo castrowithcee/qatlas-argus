@@ -2,6 +2,7 @@ package tui
 
 import (
 	"errors"
+	"slices"
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
@@ -154,8 +155,23 @@ func (m *model) formWorkspace(room kit.Rect) string {
 	f.SetFocused(m.zone == kit.ZoneRows)
 	m.form.room = room
 	view, targets := m.formView(f, room)
+	if !m.formDirty() {
+		targets = slices.DeleteFunc(targets, func(t kit.Target) bool { return t.Action == actSave })
+	}
 	m.workTargets = kit.OffsetTargets(targets, room.X, room.Y)
 	return view
+}
+
+// formHints are the keys the form names. Save is among them only while there is something to save.
+func (m *model) formHints(f *kit.Form) []kit.Hint {
+	hints := f.Hints()
+	if m.formDirty() {
+		return hints
+	}
+	button, _ := f.FocusedButton()
+	return slices.DeleteFunc(hints, func(h kit.Hint) bool {
+		return h.Action == actSave || h.Action == actEnter && button == actSave
+	})
 }
 
 // formKey gives a key to the form. What it leaves goes on as the key of the page: up above the first field
@@ -163,19 +179,44 @@ func (m *model) formWorkspace(room kit.Rect) string {
 func (m *model) formKey(f *kit.Form, msg tea.KeyPressMsg) tea.Cmd {
 	m.dropNote()
 	act, handled := f.Update(msg)
-	switch {
-	case act == actSave && handled:
-		return m.saveForm()
-	case act == actBack:
-		return m.formBack()
-	case handled:
-		return nil
+	if done, cmd := m.formDone(act, handled); done {
+		return cmd
 	}
 	action, ok := m.pageKeys().Match(msg, f.Input())
-	switch {
-	case !ok:
+	if !ok {
 		return nil
-	case action == actUp:
+	}
+	return m.leftByForm(action)
+}
+
+// formAct is formKey for a click on a key of the footer or the header. An open list of values would swallow the keys
+// of the page, so these go past the form.
+func (m *model) formAct(f *kit.Form, action kit.ActionID) tea.Cmd {
+	m.dropNote()
+	if action != actBack && !slices.ContainsFunc(f.Hints(), func(h kit.Hint) bool { return h.Action == action }) {
+		return m.run(action)
+	}
+	act, handled := f.Act(action)
+	if done, cmd := m.formDone(act, handled); done {
+		return cmd
+	}
+	return m.leftByForm(action)
+}
+
+// formDone acts on what a form answered, and reports whether the key or click was one of the form.
+func (m *model) formDone(act kit.ActionID, handled bool) (bool, tea.Cmd) {
+	switch {
+	case act == actSave && handled:
+		return true, m.saveForm()
+	case act == actBack:
+		return true, m.formBack()
+	}
+	return handled, nil
+}
+
+// leftByForm runs an action the form has no use for where it stands.
+func (m *model) leftByForm(action kit.ActionID) tea.Cmd {
+	if action == actUp {
 		m.zone = kit.ZoneSubtabs
 		return nil
 	}

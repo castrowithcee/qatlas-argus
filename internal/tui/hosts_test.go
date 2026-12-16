@@ -78,7 +78,7 @@ func (h *fakeHandle) Wait() (runs.Run, error) { return h.run, nil }
 
 // withHosts gives the model two registered hosts, one that answers and one that does not, and a fake source for
 // the first. It returns the fake and runs every command the model returns, so no test waits for a clock.
-func withHosts(t *testing.T, m *model) *fakeHost {
+func withHosts(t testing.TB, m *model) *fakeHost {
 	t.Helper()
 	for _, h := range [][2]string{{"build1", "127.0.0.1:7001"}, {"build2", "127.0.0.1:7002"}} {
 		if _, err := m.store.AddHost(context.Background(), h[0], h[1]); err != nil {

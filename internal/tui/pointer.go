@@ -9,7 +9,7 @@ import (
 	kit "github.com/castrowithcee/qatlas-kit/tui"
 )
 
-// pointer gives a click or a notch of the wheel to what lies on top of the screen: a dialog, the help, the menu,
+// pointer gives a click or a notch of the wheel to what lies on top of the page: the help, the menu,
 // the action overview or the command line, else the open page. What lies behind never takes one.
 func (m *model) pointer(msg tea.MouseMsg) tea.Cmd {
 	res := m.mouse.Handle(msg)
@@ -17,9 +17,6 @@ func (m *model) pointer(msg tea.MouseMsg) tea.Cmd {
 	case !res.Handled:
 	case res.WheelSteps != 0:
 		m.wheel(res)
-	case m.projects.dialog != nil:
-		answer, _ := m.projects.dialog.Click(res)
-		return m.dialogAnswer(answer)
 	case m.help != nil:
 		act, _ := m.help.Click(res)
 		m.helpDone(act)
@@ -46,6 +43,9 @@ func (m *model) click(res kit.MouseResult) tea.Cmd {
 	case res.Zone == kit.ZoneRows && m.area != areaOverview:
 		return m.rowsClick(res)
 	case res.Action != "":
+		if f := m.focusedForm(); f != nil {
+			return m.formAct(f, res.Action)
+		}
 		return m.run(res.Action)
 	case res.Tab != "":
 		m.setPage(res.Area, res.Tab)
@@ -75,8 +75,6 @@ func (m *model) rowsClick(res kit.MouseResult) tea.Cmd {
 // pointer is over them.
 func (m *model) wheel(res kit.MouseResult) {
 	switch {
-	case m.projects.dialog != nil:
-		m.projects.dialog.Wheel(res.WheelSteps)
 	case m.help != nil:
 		m.help.Wheel(res.WheelSteps)
 	case m.cmdline != nil:

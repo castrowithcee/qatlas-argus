@@ -36,6 +36,8 @@ func TestMain(m *testing.M) {
 		}
 		os.Exit(0)
 	}
+	// A started interface waits for its first ticks, so the tests keep them short.
+	tickInterval, hostsInterval = time.Millisecond, time.Millisecond
 	os.Exit(m.Run())
 }
 
@@ -145,7 +147,7 @@ func within(t *testing.T, what string, out <-chan tea.Msg) tea.Msg {
 }
 
 // offlineUpdater is an updater whose release server is a closed port: tests that only draw never ask it.
-func offlineUpdater(t *testing.T, version string) *upgrade.Updater {
+func offlineUpdater(t testing.TB, version string) *upgrade.Updater {
 	t.Helper()
 	u, err := upgrade.New(upgrade.Config{Version: version, API: func() string { return "http://127.0.0.1:1/repos/example/qargus" },
 		Keys:       func() []ssh.PublicKey { return nil },

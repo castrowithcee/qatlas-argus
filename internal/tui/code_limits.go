@@ -49,7 +49,8 @@ func (m *model) checkAction(action kit.ActionID) {
 
 func (m *model) openLimitDialog(kind int, title, question kit.TextID, answer kit.TextID, value string, suggest func(string) []kit.Suggestion) {
 	m.openDialog(kit.DialogSpec{
-		Title: title, Question: m.text.Lookup(question, strings.Join(code.RuleNames, ", ")),
+		Title: title, Question: m.text.Lookup(question),
+		Details: []kit.DialogLine{{Text: m.text.Lookup(textExceptRules, strings.Join(code.RuleNames, ", "))}},
 		Input:   &kit.DialogInput{Value: value, Suggest: suggest},
 		Answers: []kit.Answer{{Action: actEnter, Label: answer}, {Action: actBack, Label: textAnswerCancel}},
 		Default: actEnter,

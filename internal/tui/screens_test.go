@@ -1,0 +1,330 @@
+package tui
+
+import (
+	"context"
+	"os"
+	"path/filepath"
+	"regexp"
+	"strings"
+	"testing"
+	"time"
+
+	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/x/ansi"
+
+	"github.com/castrowithcee/qatlas-kit/i18n"
+	"github.com/castrowithcee/qatlas-kit/selfupdate"
+	kit "github.com/castrowithcee/qatlas-kit/tui"
+	"github.com/castrowithcee/qatlas-kit/tuitest"
+	"github.com/castrowithcee/qatlas-kit/uiprefs"
+
+	"github.com/castrowithcee/qatlas-argus/internal/core"
+	"github.com/castrowithcee/qatlas-argus/internal/core/code"
+	"github.com/castrowithcee/qatlas-argus/internal/core/runs"
+	"github.com/castrowithcee/qatlas-argus/internal/testwait"
+	"github.com/castrowithcee/qatlas-argus/internal/upgrade"
+)
+
+// world is invented data that every screen starts from: a database to copy and the folder of the project shop, which
+// the interface only reads.
+type world struct{ db map[string][]byte }
+
+func newWorld(t *testing.T) world {
+	t.Helper()
+	// The dialog that adds a project offers the folders of the home.
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	shop := filepath.Join(home, "shop")
+	if err := os.Mkdir(shop, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	files := map[string]string{"Makefile": "all:\n\ntest:\n"}
+	for name, text := range inventedFiles {
+		files[name] = text
+	}
+	for name, text := range files {
+		if err := writeFile(filepath.Join(shop, name), text); err != nil {
+			t.Fatal(err)
+		}
+	}
+	dir := t.TempDir()
+	s, err := core.OpenStoreAt(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	p, err := s.AddProject(ctx, shop, "shop")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.SQL().Exec(`INSERT INTO projects (id, name, path, created_at) VALUES ('old', 'old', '/home/example/old', '2026-01-02T03:04:05Z');
+		INSERT INTO runs (id, project_id, recipe, runner, started_at, ended_at, state, log_path, args) VALUES
+			('1a2b3c4d5e6f', ?1, 'all', 'make', '2026-01-02T03:04:05Z', '2026-01-02T03:05:05Z', 'passed', '/x', '[]'),
+			('2b3c4d5e6f7a', ?1, 'test', 'make', '2026-01-02T04:04:05Z', '2026-01-02T04:05:05Z', 'failed', '/x', '[]')`, p.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := code.SetLimit(ctx, s, p, "lines-code", "3"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := code.AddException(ctx, s, p, "gone.go", "lines-code", "off", "removed file"); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Close(); err != nil {
+		t.Fatal(err)
+	}
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	w := world{db: map[string][]byte{}}
+	for _, e := range entries {
+		if w.db[e.Name()], err = os.ReadFile(filepath.Join(dir, e.Name())); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return w
+}
+
+// clocks are the times of runs that go on, the only part of a screen that moves by itself.
+var clocks = regexp.MustCompile(`\d\d:\d\d`)
+
+// start runs the interface on the data of w on the page that open leads to. Nothing of this device and no real
+// service stand behind it.
+func (w world) start(t testing.TB, env tuitest.Env, open func(*model)) (*tuitest.Program, *model) {
+	t.Helper()
+	dir := t.TempDir()
+	for name, content := range w.db {
+		if err := os.WriteFile(filepath.Join(dir, name), content, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	prefs := `{"language":"` + map[i18n.Lang]string{i18n.English: uiprefs.LanguageEnglish, i18n.German: uiprefs.LanguageGerman}[env.Language] + `"}`
+	if err := writeFile(uiprefs.Path(dir), prefs); err != nil {
+		t.Fatal(err)
+	}
+	m, err := newModel(dir, env.ColorProfile(), kit.CharsetUnicode)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { m.test = nil; _ = m.close() })
+	m.standard = func() runs.Budget { return runs.Budget{MaxRuns: 4, Timeout: 15 * time.Minute} }
+	withHosts(t, m)
+	local := recordingSource{localSource{m.store}, &[]runs.Request{}, nil}
+	m.source, m.local = local, local
+	open(m)
+	as := func(m tea.Model) *model { return m.(*model) }
+	p := tuitest.Start(t, m, env, tuitest.Options{
+		Mouse: func(tm tea.Model) *kit.MouseMap { return as(tm).mouse },
+		Keys:  func(tm tea.Model) *kit.Keymap { return as(tm).pageKeys() },
+		Hints: func(tm tea.Model) []kit.Hint { return as(tm).shownHints() },
+		Input: func(tm tea.Model) kit.InputFocus { return as(tm).shownInput() },
+		Overview: func(tm tea.Model) *kit.ActionOverview {
+			if o, ok := as(tm).windows.Top().(*kit.ActionOverview); ok {
+				return o
+			}
+			return as(tm).actions
+		},
+		Look:  func(tm tea.Model) string { return as(tm).prefs.Theme + " " + as(tm).prefs.Language },
+		State: func(tm tea.Model) string { return clocks.ReplaceAllString(as(tm).view, "00:00") + as(tm).typed() },
+		Ticks: func(msg tea.Msg) bool {
+			switch msg.(type) {
+			case testsTickMsg, hostsTickMsg, testTickMsg:
+				return true
+			}
+			return false
+		},
+		Timeout: testwait.Scaled(20 * time.Second),
+	})
+	return p, m
+}
+
+// typed is the text of the open dialog, which a small terminal does not show beside a long question.
+func (m *model) typed() string {
+	if m.projects.dialog == nil {
+		return ""
+	}
+	return m.projects.dialog.Value()
+}
+
+// shownHints and shownInput are the hints and the input focus of the dialog on top, else of the page.
+func (m *model) shownHints() []kit.Hint {
+	if d, ok := m.windows.Top().(*kit.Dialog); ok {
+		return d.Hints()
+	}
+	return m.footerHints()
+}
+
+func (m *model) shownInput() kit.InputFocus {
+	if d, ok := m.windows.Top().(*kit.Dialog); ok {
+		return d.Input()
+	}
+	return m.input()
+}
+
+// goTo opens a page by its name and puts the focus into its work area where rows is set.
+func goTo(m *model, page string, rows bool) {
+	for _, o := range m.projects.overview {
+		if o.Name == "shop" {
+			m.projects.list.Select(kit.ItemID(o.ID))
+		}
+	}
+	area, tab, _ := strings.Cut(page, "/")
+	m.setArea(kit.AreaID(area))
+	if area == onProjects && tab != "" {
+		id, _ := m.projects.list.Selected()
+		m.openProject(string(id))
+	}
+	if tab != "" {
+		m.setPage(kit.AreaID(area), kit.TabID(tab))
+	}
+	if rows {
+		m.zone = kit.ZoneRows
+	}
+}
+
+// state is a screen beside the plain pages: a page in another state, a form or a dialog.
+type state struct {
+	id, page string
+	// rows puts the focus into the work area first, and keys are pressed then.
+	rows bool
+	keys []string
+	// set changes the model before the keys.
+	set func(t testing.TB, m *model)
+	// window marks a dialog or a form.
+	window bool
+}
+
+func testsOfHost(_ testing.TB, m *model) {
+	m.hosts.list.Select("host:build1")
+	m.useHost()
+}
+
+// screenStates are the screens that no page shows by itself.
+func screenStates() []state {
+	return []state{
+		{id: "overview/empty", page: onOverview, set: noProjects},
+		{id: "overview/add", page: onOverview, set: noProjects, keys: []string{"n"}, window: true},
+		{id: "projects/add", page: onProjects, keys: []string{"n"}, window: true},
+		{id: "projects/remove", page: onProjects, keys: []string{"d"}, window: true},
+		{id: "projects/recipes/list", page: onRecipes, rows: true},
+		{id: "projects/recipes/start", page: onRecipes, rows: true, set: withParams, keys: []string{"g"}, window: true},
+		{id: "projects/recipes/run", page: onRecipes, rows: true, set: withRun},
+		{id: "projects/recipes/cancel", page: onRecipes, rows: true, set: withRun, keys: []string{"x"}, window: true},
+		{id: "projects/settings/form", page: onOptions, rows: true, window: true},
+		{id: "projects/settings/changed", page: onOptions, rows: true, keys: []string{"x"}, window: true},
+		{id: "projects/settings/leave", page: onOptions, rows: true, keys: []string{"x", "esc"}, window: true},
+		{id: "tests/log", page: onTests, keys: []string{"enter"}},
+		{id: "tests/host", page: onHosts, set: testsOfHost},
+		{id: "tests/start", page: onHosts, set: testsOfHost, keys: []string{"g"}, window: true},
+		{id: "tests/cancel", page: onHosts, set: testsOfHost, keys: []string{"x"}, window: true},
+		{id: "code/history", page: onCode, keys: []string{"h"}},
+		{id: "code/check", page: onCode, keys: []string{"a"}},
+		{id: "code/except", page: onCode, keys: []string{"a", "p"}, window: true},
+		{id: "code/unexcept", page: onCode, keys: []string{"a", "d"}, window: true},
+		{id: "code/freeze", page: onCode, keys: []string{"a", "z"}, window: true},
+		{id: "hosts/host", page: onHosts, keys: []string{"down"}},
+		{id: "hosts/add", page: onHosts, keys: []string{"n"}, window: true},
+		{id: "hosts/remove", page: onHosts, keys: []string{"down", "d"}, window: true},
+		{id: "hosts/service", page: onHosts, keys: []string{"D"}, window: true},
+		{id: "hosts/service/cancel", page: onHosts, set: serviceTests, keys: []string{"D", "x"}, window: true},
+		{id: "settings/general/form", page: onGeneral, rows: true, window: true},
+		{id: "settings/budget/form", page: onBudget, rows: true, window: true},
+		{id: "update/ask", page: onOverview, set: askForUpdate, window: true},
+		{id: "update/done", page: onOverview, set: updateIsDone, window: true},
+	}
+}
+
+func noProjects(t testing.TB, m *model) {
+	if _, err := m.store.SQL().Exec(`DELETE FROM runs; DELETE FROM projects`); err != nil {
+		t.Fatal(err)
+	}
+	m.reloadProjects()
+	m.setArea(areaOverview)
+	m.hosts.hosts = nil
+}
+
+func withParams(_ testing.TB, m *model) {
+	m.projects.recipes[m.projects.open] = core.Recipes{Recipes: []core.Recipe{{Source: "make", Name: "test", Params: "target=all +files"}}}
+	m.fillRecipes()
+}
+
+func withRun(_ testing.TB, m *model) {
+	done := make(chan struct{})
+	m.test = &testView{handle: &fakeHandle{done: done}, elapsed: 72 * time.Second, lines: []string{"compiling shop", "ok"},
+		run: runs.Run{ID: "c0ffee000001", ProjectID: m.projects.open, Project: "shop", Recipe: "test", Runner: "make", State: runs.Running, Log: "/x"}}
+}
+
+func serviceTests(_ testing.TB, m *model) {
+	m.hosts.service.ops.(*fakeService).status.Tests = 2
+	m.hosts.service.status.Tests = 2
+}
+
+func askForUpdate(t testing.TB, m *model) {
+	// A development build never looks for a release by itself.
+	m.upd.updater = offlineUpdater(t, "dev")
+	m.askUpdate(selfupdate.Consequences{Version: "v0.1.1", OtherProcesses: 2})
+}
+
+func updateIsDone(_ testing.TB, m *model) {
+	m.upd.done, m.upd.doneVersion = &upgrade.Outcome{}, "v0.1.1"
+	m.doneUpdate()
+}
+
+// TestScreens checks every page, dialog and form with tuitest. The pages follow from areas, so a new one is checked
+// without an entry here.
+func TestScreens(t *testing.T) {
+	w := newWorld(t)
+	app := tuitest.App{Width: minWidth, Height: minHeight, Languages: []i18n.Lang{i18n.English, i18n.German}, Catalogs: catalog()}
+	states := screenStates()
+	for _, page := range pages(areas()) {
+		states = append(states, state{id: page, page: page})
+	}
+	for _, s := range states {
+		app.Screens = append(app.Screens, tuitest.Screen{ID: s.id, Window: s.window, Settings: s.page == onGeneral,
+			Open: func(t testing.TB, env tuitest.Env) *tuitest.Program {
+				p, m := w.start(t, env, func(m *model) {
+					goTo(m, s.page, s.rows)
+					if s.set != nil {
+						s.set(t, m)
+					}
+				})
+				p.Press(s.keys...)
+				if s.window && m.projects.dialog == nil && m.focusedForm() == nil {
+					t.Fatalf("neither a dialog nor a form is open:\n%s", ansi.Strip(m.view))
+				}
+				return p
+			}})
+	}
+	tuitest.Check(t, app)
+}
+
+func TestAFormNamesSaveOnlyWithChanges(t *testing.T) {
+	offers := func(m *model) (hint, target bool) {
+		for _, h := range m.footerHints() {
+			hint = hint || h.Action == actSave
+		}
+		for y := range m.height {
+			for x := range m.width {
+				target = target || m.mouse.Handle(tea.MouseClickMsg{X: x, Y: y, Button: tea.MouseLeft}).Action == actSave
+			}
+		}
+		return hint, target
+	}
+	for _, page := range []string{onGeneral, onBudget, onOptions} {
+		m := shopModel(t)
+		goTo(m, page, true)
+		m.refresh()
+		if hint, target := offers(m); hint || target {
+			t.Errorf("%s without changes: hint %v, click target %v", page, hint, target)
+		}
+		key := tea.KeyPressMsg{Code: tea.KeyRight}
+		if page != onGeneral {
+			key = tea.KeyPressMsg{Code: '1', Text: "1"}
+		}
+		m.Update(key)
+		if hint, target := offers(m); !hint || !target {
+			t.Errorf("%s with changes: hint %v, click target %v", page, hint, target)
+		}
+	}
+}

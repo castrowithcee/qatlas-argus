@@ -18,11 +18,15 @@ func (m *model) overviewLists() (screen []kit.ActionOverviewRow, everywhere []ki
 	return screen, everywhere
 }
 
+func overviewKeys() kit.ActionOverviewKeys {
+	return kit.ActionOverviewKeys{Up: actUp, Down: actDown, PageUp: actPageUp, PageDown: actPageDown, First: actFirst,
+		Last: actLast, Enter: actEnter, Search: actSearch, Back: actBack, Overview: actActions}
+}
+
 // openActions opens the overview of the actions. It is built anew each time, so it shows the state now.
 func (m *model) openActions() {
 	spec := kit.ActionOverviewSpec{
-		Keys: kit.ActionOverviewKeys{Up: actUp, Down: actDown, PageUp: actPageUp, PageDown: actPageDown, First: actFirst,
-			Last: actLast, Enter: actEnter, Search: actSearch, Back: actBack, Overview: actActions},
+		Keys:         overviewKeys(),
 		CloseOutside: true,
 	}
 	spec.Screen, spec.Everywhere = m.overviewLists()

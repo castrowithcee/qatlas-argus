@@ -52,7 +52,7 @@ func TestGoldenUpdate(t *testing.T) {
 		m.askUpdate(selfupdate.Consequences{Version: "v0.1.1", OtherProcesses: 2})
 		m.refresh()
 		checkGolden(t, "update-ask."+lang.code+".golden", m)
-		m.projects.dialog, m.upd.dialog = nil, noUpdateDialog
+		m.Update(tea.KeyPressMsg{Code: tea.KeyEscape})
 		m.upd.done, m.upd.doneVersion = &upgrade.Outcome{Service: daemon.UpdateRestarts}, "v0.1.1"
 		m.doneUpdate()
 		m.refresh()

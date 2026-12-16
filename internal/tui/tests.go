@@ -27,12 +27,19 @@ const (
 	logLines = 200
 )
 
+// tickInterval is the pause between two ticks of the interface and hostsInterval that between two reads of the hosts,
+// far longer as it asks other machines. Tests shorten both before they start.
+var (
+	tickInterval  = time.Second
+	hostsInterval = 10 * time.Second
+)
+
 type testsTickMsg struct{}
 
-// testsTick wakes the interface once a second; it reads the runs again only while an area that lists
+// testsTick wakes the interface every tickInterval; it reads the runs again only while an area that lists
 // them is open.
 func testsTick() tea.Cmd {
-	return tea.Tick(time.Second, func(time.Time) tea.Msg { return testsTickMsg{} })
+	return tea.Tick(tickInterval, func(time.Time) tea.Msg { return testsTickMsg{} })
 }
 
 // testsView is the state of the area Tests.
