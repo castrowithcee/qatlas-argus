@@ -56,7 +56,7 @@ func TestGoldenTestRun(t *testing.T) {
 		}
 		shape(m)
 		openTab(m, "shop", tabRecipes, kit.ZoneRows)
-		press(m, "g")
+		press(m, "s")
 		typeText(m, "all 'a b'")
 		checkGolden(t, "test-start."+lang.code+".golden", m)
 		m.Update(tea.KeyPressMsg{Code: tea.KeyEscape})
@@ -150,9 +150,9 @@ func TestTheMarkedRecipeStartsWithoutItsNameTyped(t *testing.T) {
 		openTab(m, "shop", tabRecipes, kit.ZoneRows)
 		pressKey(m, tea.KeyDown)
 		if way == "key" {
-			press(m, "g")
+			press(m, "s")
 		} else {
-			click(t, m, "g start test", "start test")
+			click(t, m, "s start test", "start test")
 		}
 		if len(*asked) != 1 || m.projects.dialog != nil || (*asked)[0].Recipe != "check" || (*asked)[0].Project != "shop" || len((*asked)[0].Args) != 0 {
 			t.Fatalf("%s: asked %+v, dialog %v", way, *asked, m.projects.dialog != nil)
@@ -168,7 +168,7 @@ func TestARecipeWithParametersAsksForThem(t *testing.T) {
 	invent(t, m)
 	asked := recordStarts(t, m, nil)
 	openTab(m, "shop", tabRecipes, kit.ZoneRows)
-	press(m, "g")
+	press(m, "s")
 	if m.projects.dialog == nil || !contains(screen(m), "target=all +files") {
 		t.Fatalf("no question for the arguments:\n%s", screen(m))
 	}
@@ -190,7 +190,7 @@ func TestARefusedStartLeavesTheRecipes(t *testing.T) {
 	recordStarts(t, m, errors.New("no \x1b[2Jway"))
 	openTab(m, "shop", tabRecipes, kit.ZoneRows)
 	pressKey(m, tea.KeyDown)
-	press(m, "g")
+	press(m, "s")
 	if m.test != nil || !contains(screen(m), "way") || strings.Contains(m.view, "\x1b[2J") || !contains(screen(m), "RUNNER") {
 		t.Fatalf("test %v:\n%s", m.test != nil, screen(m))
 	}
@@ -203,7 +203,7 @@ func TestARecipeHiddenByJustDoesNotStartTheOther(t *testing.T) {
 	m.projects.recipes["shop"] = core.Recipes{Recipes: []core.Recipe{{Source: "just", Name: "check"}, {Source: "make", Name: "check"}}}
 	openTab(m, "shop", tabRecipes, kit.ZoneRows)
 	pressKey(m, tea.KeyDown)
-	press(m, "g")
+	press(m, "s")
 	if len(*asked) != 0 || !contains(screen(m), "starts the one of just") {
 		t.Fatalf("asked %+v:\n%s", *asked, screen(m))
 	}
@@ -227,7 +227,7 @@ func TestARunningTestLeavesTheOtherProjectsInReach(t *testing.T) {
 	m.projects.recipes["old"] = core.Recipes{Recipes: []core.Recipe{{Source: "make", Name: "all"}}}
 	openTab(m, "old", tabRecipes, kit.ZoneRows)
 	handle := m.test.handle
-	press(m, "g")
+	press(m, "s")
 	if m.test.handle != handle || !contains(screen(m), "The test check of shop is still running") {
 		t.Fatalf("a second test started or nothing says why not:\n%s", screen(m))
 	}
@@ -297,7 +297,7 @@ func TestStartAndCancelFromProject(t *testing.T) {
 	for _, key := range []rune{tea.KeyEnter, tea.KeyRight, tea.KeyDown} {
 		pressKey(m, key)
 	}
-	press(m, "g")
+	press(m, "s")
 	if m.test == nil || m.test.handle == nil {
 		t.Fatalf("no test started:\n%s", screen(m))
 	}
@@ -340,7 +340,7 @@ func TestQuittingEndsARunningTest(t *testing.T) {
 	p := addDir(t, m, "garden", map[string]string{"Makefile": "slow:\n\t@sleep 60\n"})
 	m.reloadProjects()
 	openTab(m, p.ID, tabRecipes, kit.ZoneRows)
-	press(m, "g")
+	press(m, "s")
 	if m.test == nil {
 		t.Fatalf("no test started:\n%s", screen(m))
 	}

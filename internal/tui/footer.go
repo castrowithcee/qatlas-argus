@@ -20,7 +20,11 @@ func (m *model) footerHints() []kit.Hint {
 		if l := m.pageTextOf(a.ID).label; l != "" {
 			label = l
 		}
-		hints = append(hints, kit.Hint{Action: a.ID, Label: label, Priority: 1})
+		priority := 1
+		if a.ID == actAdd && m.area == areaHosts && m.onLocalRow() {
+			priority = 2 // the steps of the service stay longer on its row
+		}
+		hints = append(hints, kit.Hint{Action: a.ID, Label: label, Priority: priority})
 	}
 	return append(hints, m.fixedHints()...)
 }

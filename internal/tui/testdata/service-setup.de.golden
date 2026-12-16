@@ -4,21 +4,21 @@
   NAME     ADRESSE  ZUSTAND         VERSION  LAUFEND  WARTEND                   
   ───────────────────────────────────────────────────────────                   
 > › Lokal           dieser Rechner                 0        0                   
+                                                                                
         ╔═ Dienst dieses Rechners ═════════════════════════════════════╗        
-        ║ ⚠ Dienst:   eingerichtet, läuft, Prozess 4242, Version       ║        
-        ║   9.9.9, Tests: 2                                            ║        
+        ║ ⚠ Den Dienst dieses Rechners einrichten?                     ║        
         ║                                                              ║        
         ║ Einrichten übernimmt den Suchpfad dieses Terminals. Ein      ║        
         ║ laufender Dienst nutzt ihn nach einem Neustart.              ║        
         ║                                                              ║        
-        ║ [ Neu starten ]  [ Stoppen ]  [ Einrichten ]  [ Entfernen ]  ║        
-        ║ [ enter Abbrechen ]                                          ║        
-        ║ G Neu s…  x Stoppen  n Einric…  d Entfer…  esc/enter Abbrec… ║        
+        ║ [ Einrichten ]  [ enter Abbrechen ]                          ║        
+        ║ y Einrichten  esc/enter Abbrechen                            ║        
         ╚══════════════════════════════════════════════════════════════╝        
+                                                                                
                                                                                 
 Dienst:   eingerichtet, läuft, Prozess 4242, Version 9.9.9, Tests: 2            
 Linger:   aus, läuft nur während einer Anmeldung. Dauerhaft mit:                
           loginctl enable-linger                                                
 Suchpfad: /home/example/.local/bin:/home/example/go/bin:/usr/local/sbin:        
           /usr/local/bin:/usr/sbin:/usr/bin                                     
-enter Host verwenden  n Host eintragen  ? Hilfe  k Aktionen  m Menü  q Beenden  
+enter Host verwenden  S stoppen  ? Hilfe  k Aktionen  m Menü  q Beenden         

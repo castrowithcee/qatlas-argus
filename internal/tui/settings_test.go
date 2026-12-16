@@ -415,8 +415,9 @@ func TestSettingsKeysOfTheFormAreFreeOnOtherPages(t *testing.T) {
 	}
 }
 
-// oldKeys once set the theme, the language, the budget, the settings of a project and the limit of a rule.
-var oldKeys = []string{"t", "l", "w", "j", "S", "W", "v"}
+// oldKeys once set the theme, the language, the budget, the settings of a project and the limit of a rule, started a
+// test and opened the dialog of the service.
+var oldKeys = []string{"t", "l", "w", "j", "W", "v", "g", "G", "D"}
 
 func TestTheOldKeysDoNothing(t *testing.T) {
 	for _, a := range keyTable() {

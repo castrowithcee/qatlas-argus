@@ -21,4 +21,4 @@ Linger:   aus, läuft nur während einer Anmeldung. Dauerhaft mit:
           loginctl enable-linger                                                
 Suchpfad: /home/example/.local/bin:/home/example/go/bin:/usr/local/sbin:        
           /usr/local/bin:/usr/sbin:/usr/bin                                     
-enter Host verwenden  n Host eintragen  ? Hilfe  k Aktionen  m Menü  q Beenden  
+enter Host verwenden  S stoppen  ? Hilfe  k Aktionen  m Menü  q Beenden         

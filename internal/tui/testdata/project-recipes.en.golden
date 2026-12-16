@@ -21,4 +21,4 @@
 Arguments:   target=all +files                                                  
 Description: Build the shop                                                     
                                                                                 
-g start test  ? help  k actions  m menu  : commands  esc back  q quit           
+s start test  ? help  k actions  m menu  : commands  esc back  q quit           

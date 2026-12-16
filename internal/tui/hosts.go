@@ -38,7 +38,6 @@ const (
 	hostStartDialog
 	hostCancelDialog
 	serviceDialog
-	serviceCancelDialog
 )
 
 type hostsTickMsg struct{}
@@ -236,6 +235,12 @@ func (m *model) markedHost() (core.Host, bool) {
 	return core.Host{}, false
 }
 
+// onLocalRow reports whether the list marks the row of this device.
+func (m *model) onLocalRow() bool {
+	_, isHost := m.markedHost()
+	return !isHost
+}
+
 // useHost makes the marked row the source of the area Tests and opens that area.
 func (m *model) useHost() tea.Cmd {
 	h, isHost := m.markedHost()
@@ -273,6 +278,9 @@ func (m *model) hostsAction(action kit.ActionID) tea.Cmd {
 	case actAdd:
 		m.openHostAdd()
 	case actRemove:
+		if m.onLocalRow() {
+			return m.serviceKey(actServiceRemove)
+		}
 		m.openHostRemove()
 	default:
 		m.hosts.list.Act(action)

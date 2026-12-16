@@ -9,6 +9,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	kit "github.com/castrowithcee/qatlas-kit/tui"
 	"github.com/castrowithcee/qatlas-kit/uiprefs"
 
 	"github.com/castrowithcee/qatlas-argus/internal/daemon"
@@ -18,10 +19,12 @@ import (
 type fakeService struct {
 	status daemon.Status
 	err    error
+	// unread is the failure of reading the state.
+	unread error
 	did    []string
 }
 
-func (f *fakeService) Status(context.Context) (daemon.Status, error) { return f.status, nil }
+func (f *fakeService) Status(context.Context) (daemon.Status, error) { return f.status, f.unread }
 func (f *fakeService) do(what string) error                          { f.did = append(f.did, what); return f.err }
 func (f *fakeService) Install(context.Context) error                 { return f.do("install") }
 func (f *fakeService) Start(context.Context) error                   { return f.do("start") }
@@ -41,7 +44,7 @@ func serviceModel(t *testing.T, st daemon.Status) (*model, *fakeService) {
 
 // act presses the key and runs the commands it starts.
 func act(m *model, key string) {
-	_, cmd := m.Update(tea.KeyPressMsg{Code: rune(key[0]), Text: key})
+	_, cmd := m.Update(keyOf(kit.Action{DefaultKeys: []string{key}}))
 	settle(m, cmd)
 }
 
@@ -82,54 +85,96 @@ func TestALongPathLeavesTheHostsInSight(t *testing.T) {
 	wantScreen(t, m, "Path:     /first:/last")
 }
 
-func TestServiceActionsFollowTheState(t *testing.T) {
-	m, f := serviceModel(t, daemon.Status{})
-	act(m, "D")
-	act(m, "g") // not offered: there is nothing to start
-	act(m, "n")
-	f.status.Installed = true
-	settle(m, m.readService())
-	act(m, "D")
-	act(m, "g")
-	f.status.Running = true
-	settle(m, m.readService())
-	act(m, "D")
-	act(m, "G")
-	act(m, "D")
-	act(m, "x")
-	act(m, "D")
-	act(m, "d")
-	if want := []string{"install", "start", "restart", "stop", "remove"}; !slices.Equal(f.did, want) {
-		t.Fatalf("did %v, want %v", f.did, want)
+// serviceKeys are the keys of the steps, with what the overview says about each.
+var serviceKeys = []struct{ key, did, hint, explain string }{
+	{"s", "start", "s start", "Starts the service"},
+	{"S", "stop", "S stop", "Stops the service"},
+	{"ctrl+r", "restart", "ctrl+r restart", "Restarts the service"},
+	{"u", "install", "u set up", "Sets up the service"},
+	{"d", "remove", "d remove", "Removes the service"},
+}
+
+func TestEachStateOfTheServiceOffersItsStepsAndNoOther(t *testing.T) {
+	for _, c := range []struct {
+		name   string
+		status daemon.Status
+		unread error
+		want   []string
+	}{
+		{"not set up", daemon.Status{}, nil, []string{"install"}},
+		{"by hand", daemon.Status{ByHand: true}, nil, []string{"install"}},
+		{"stopped", daemon.Status{Installed: true}, nil, []string{"start", "install", "remove"}},
+		{"running", daemon.Status{Installed: true, Running: true, PID: 1}, nil, []string{"stop", "restart", "install", "remove"}},
+		{"running, not set up", daemon.Status{Running: true, PID: 1}, nil, []string{"stop", "restart", "install", "remove"}},
+		{"unreadable", daemon.Status{}, errors.New("no bus"), []string{"install"}},
+	} {
+		for _, k := range serviceKeys {
+			m, f := serviceModel(t, c.status)
+			f.unread = c.unread
+			settle(m, m.readService())
+			m.Update(tea.WindowSizeMsg{Width: 200, Height: 40})
+			wants := slices.Contains(c.want, k.did)
+			if got := contains(lastLine(m), k.hint); got != wants {
+				t.Errorf("%s: %q in the footer %v, want %v: %s", c.name, k.hint, got, wants, lastLine(m))
+			}
+			press(m, "k")
+			if got := contains(screen(m), k.explain); got != wants {
+				t.Errorf("%s: %q in the overview %v, want %v:\n%s", c.name, k.explain, got, wants, screen(m))
+			}
+			press(m, "k")
+			act(m, k.key)
+			if asks := m.projects.dialog != nil; asks != (wants && (k.did == "install" || k.did == "remove")) {
+				t.Errorf("%s: %q asks %v", c.name, k.key, asks)
+			} else if asks {
+				if len(f.did) != 0 {
+					t.Errorf("%s: %q did %v before a yes", c.name, k.key, f.did)
+				}
+				act(m, "y")
+			}
+			if wants && !slices.Equal(f.did, []string{k.did}) || !wants && len(f.did) != 0 || m.projects.dialog != nil {
+				t.Errorf("%s: %q did %v, possible %v", c.name, k.key, f.did, wants)
+			}
+		}
 	}
 }
 
-func TestServiceAsksBeforeItCancelsTests(t *testing.T) {
+func TestServiceAsksOnceBeforeItCancelsTests(t *testing.T) {
 	m, f := serviceModel(t, daemon.Status{Installed: true, Running: true, PID: 1})
 	f.status.Tests = 2 // since the last read
-	for key, did := range map[string]string{"G": "restart", "x": "stop", "d": "remove"} {
+	for key, did := range map[string]string{"ctrl+r": "restart", "S": "stop", "d": "remove"} {
 		f.did = nil
-		act(m, "D")
 		act(m, key)
 		wantScreen(t, m, "tests of the service: 2")
 		m.Update(tea.KeyPressMsg{Code: tea.KeyEscape})
 		if len(f.did) != 0 {
 			t.Fatalf("did %v without a yes", f.did)
 		}
-		act(m, "D")
 		act(m, key)
 		act(m, "y")
-		if !slices.Equal(f.did, []string{did}) {
-			t.Fatalf("did %v, want %s", f.did, did)
+		if !slices.Equal(f.did, []string{did}) || m.projects.dialog != nil {
+			t.Fatalf("did %v, want %s; another question %v", f.did, did, m.projects.dialog != nil)
 		}
+	}
+}
+
+func TestAStepUnderWayHoldsTheNextOne(t *testing.T) {
+	m, f := serviceModel(t, daemon.Status{Installed: true})
+	_, first := m.Update(keyOf(kit.Action{DefaultKeys: []string{"s"}}))
+	settle(m, m.readService()) // a read that ends meanwhile does not free the keys
+	act(m, "s")
+	if len(f.did) != 0 {
+		t.Fatalf("did %v while a step is under way", f.did)
+	}
+	settle(m, first)
+	if !slices.Equal(f.did, []string{"start"}) || m.hosts.service.acting {
+		t.Fatalf("did %v, under way %v", f.did, m.hosts.service.acting)
 	}
 }
 
 func TestServiceFailureShowsAsMessage(t *testing.T) {
 	m, f := serviceModel(t, daemon.Status{Installed: true})
 	f.err = errors.New("a service started by hand runs")
-	act(m, "D")
-	act(m, "g")
+	act(m, "s")
 	wantScreen(t, m, "a service started by hand runs")
 }
 
@@ -137,17 +182,29 @@ func TestNoServiceActionsWhereItIsNotSupportedOrOnAHost(t *testing.T) {
 	m := newTestModel(t)
 	openArea(m, areaHosts)
 	wantScreen(t, m, "not supported on this system yet")
-	act(m, "D")
-	if m.projects.dialog != nil || strings.Contains(screen(m), "D service") {
-		t.Fatalf("actions are offered without a service:\n%s", screen(m))
+	for _, k := range serviceKeys {
+		act(m, k.key)
+		if m.projects.dialog != nil || contains(lastLine(m), k.hint) {
+			t.Fatalf("%q acts without a service:\n%s", k.key, screen(m))
+		}
 	}
-	m = newTestModel(t)
-	withHosts(t, m)
-	openArea(m, areaHosts)
-	press(m, "down")
-	act(m, "D")
-	if m.projects.dialog != nil {
-		t.Fatal("a registered host offers the service of this device")
+	for _, st := range []daemon.Status{{Installed: true}, {Installed: true, Running: true, PID: 1}} {
+		m = newTestModel(t)
+		withHosts(t, m)
+		f := &fakeService{status: st}
+		m.hosts.service.ops = f
+		openArea(m, areaHosts)
+		press(m, "down")
+		for _, k := range serviceKeys {
+			act(m, k.key)
+			if k.key == "d" {
+				wantScreen(t, m, "Remove the host \"build1\"")
+				m.Update(tea.KeyPressMsg{Code: tea.KeyEscape})
+			}
+			if m.projects.dialog != nil || len(f.did) != 0 {
+				t.Fatalf("%q on a registered host did %v:\n%s", k.key, f.did, screen(m))
+			}
+		}
 	}
 }
 
@@ -167,9 +224,16 @@ func TestGoldenService(t *testing.T) {
 		checkGolden(t, "service-restarting."+lang.code+".golden", m)
 		m.hosts.service.ops.(*fakeService).status.Restarting = false
 		settle(m, m.readService())
-		act(m, "D")
-		checkGolden(t, "service-actions."+lang.code+".golden", m)
-		act(m, "x")
+		act(m, "S")
 		checkGolden(t, "service-cancel."+lang.code+".golden", m)
+		m.Update(tea.KeyPressMsg{Code: tea.KeyEscape})
+		act(m, "u")
+		checkGolden(t, "service-setup."+lang.code+".golden", m)
+		m.Update(tea.KeyPressMsg{Code: tea.KeyEscape})
+		m.hosts.service.ops.(*fakeService).status = daemon.Status{Installed: true, Linger: true}
+		settle(m, m.readService())
+		checkGolden(t, "service-stopped."+lang.code+".golden", m)
+		act(m, "d")
+		checkGolden(t, "service-remove."+lang.code+".golden", m)
 	}
 }
