@@ -18,6 +18,7 @@ const (
 	textExplainProject       kit.TextID = "argus.explain.project"
 	textExplainProjectRun    kit.TextID = "argus.explain.projectrun"
 	textExplainRecipeRun     kit.TextID = "argus.explain.reciperun"
+	textExplainStepDown      kit.TextID = "argus.explain.stepdown"
 	textExplainStart         kit.TextID = "argus.explain.start"
 	textExplainStartHost     kit.TextID = "argus.explain.starthost"
 	textExplainCancel        kit.TextID = "argus.explain.cancel"
@@ -52,8 +53,9 @@ func explainGerman() map[kit.TextID]string {
 		textExplainUse:           "Nimmt die markierte Zeile als Quelle der Tests.",
 		textExplainStart:         "Startet das markierte Rezept als Test.",
 		textExplainProject:       "Öffnet das markierte Projekt mit Übersicht, Rezepten und Einstellungen.",
-		textExplainProjectRun:    "Geht auf die Seite und öffnet den letzten Lauf des Projekts.",
-		textExplainRecipeRun:     "Geht zu den Rezepten und öffnet den letzten Lauf des markierten.",
+		textExplainProjectRun:    "Öffnet den letzten Lauf des Projekts.",
+		textExplainRecipeRun:     "Öffnet den letzten Lauf des markierten Rezepts.",
+		textExplainStepDown:      "Bewegt den Fokus eine Zeile nach unten.",
 		textExplainStartHost:     "Startet einen Test eines Projekts auf dem verwendeten Host.",
 		textExplainCancel:        "Bricht den laufenden Test und alle seine Prozesse ab.",
 		textExplainCancelHost:    "Bricht den markierten Test des Hosts ab.",
@@ -80,8 +82,9 @@ func explainEnglish() map[kit.TextID]string {
 		textExplainUse:           "Takes the marked row as the source of the tests.",
 		textExplainStart:         "Starts the marked recipe as a test.",
 		textExplainProject:       "Opens the marked project with its overview, recipes and settings.",
-		textExplainProjectRun:    "Moves down to the page and opens the last run of the project.",
-		textExplainRecipeRun:     "Moves down to the recipes and opens the last run of the marked one.",
+		textExplainProjectRun:    "Opens the last run of the project.",
+		textExplainRecipeRun:     "Opens the last run of the marked recipe.",
+		textExplainStepDown:      "Moves the focus one line down.",
 		textExplainStartHost:     "Starts a test of a project on the host in use.",
 		textExplainCancel:        "Stops the running test and all of its processes.",
 		textExplainCancelHost:    "Stops the marked test of the host.",
