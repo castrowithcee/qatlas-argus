@@ -42,19 +42,18 @@ func TestTheHelpOpensOnEveryScreen(t *testing.T) {
 	w := newWorld(t)
 	seen := map[string]bool{}
 	for _, s := range screens() {
-		p := w.open(t, tuitest.Env{Width: 100, Height: 30, Language: i18n.English}, s)
-		m := p.Model().(*model)
+		p, m, stop := w.open(t, tuitest.Env{Width: 100, Height: 30, Language: i18n.English}, s)
 		key := "?"
 		if m.shownInput() != kit.InputNavigation {
 			p.Press("x")
 			key = "f9"
 		}
 		for _, key := range slices.Compact([]string{key, "f9"}) {
-			before, typed := m.view, m.typed()
+			before, typed := p.View(), m.typed()
 			p.Press(key)
 			h := m.openedHelp()
 			if h == nil {
-				t.Errorf("%s: %s opened no help:\n%s", s.id, key, ansi.Strip(m.view))
+				t.Errorf("%s: %s opened no help:\n%s", s.id, key, ansi.Strip(p.View()))
 				continue
 			}
 			topic, page, ok := set.Screen(s.help())
@@ -62,10 +61,11 @@ func TestTheHelpOpensOnEveryScreen(t *testing.T) {
 				t.Errorf("%s: %s opened %s/%s, want the page of %q", s.id, key, gotTopic, got, s.help())
 			}
 			p.Press("esc")
-			if m.openedHelp() != nil || m.view != before || m.typed() != typed {
-				t.Errorf("%s: closing the help left another screen:\n%s", s.id, ansi.Strip(m.view))
+			if m.openedHelp() != nil || p.View() != before || m.typed() != typed {
+				t.Errorf("%s: closing the help left another screen:\n%s", s.id, ansi.Strip(p.View()))
 			}
 		}
+		stop()
 		seen[s.help()] = true
 	}
 	for _, id := range neverShown(seen) {

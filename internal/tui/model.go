@@ -194,6 +194,13 @@ func (m *model) Init() tea.Cmd {
 }
 
 func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	cmd := m.update(msg)
+	m.refresh()
+	return m, cmd
+}
+
+// update changes the state without drawing it.
+func (m *model) update(msg tea.Msg) tea.Cmd {
 	before := m.area
 	cmd := m.handle(msg)
 	if m.showsService() && m.area != before {
@@ -202,8 +209,7 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	if m.area == areaOverview {
 		cmd = tea.Batch(cmd, m.nextCheck())
 	}
-	m.refresh()
-	return m, cmd
+	return cmd
 }
 
 // handle gives input to the open window, where there is one, and everything else to handlePage.
