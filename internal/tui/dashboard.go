@@ -63,7 +63,7 @@ func (v *dashView) stop() {
 	defer v.busy.Unlock()
 }
 
-// reloadDash reads what the database answers at once. shortcut: the read blocks the interface as the one of the
+// reloadDash reads what the database answers at once, on every page, as the header counts the failures. shortcut: the read blocks the interface as the one of the
 // area Tests does; move both into a command when it hurts.
 func (m *model) reloadDash() {
 	v := m.dash

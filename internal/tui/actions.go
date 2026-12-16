@@ -38,6 +38,16 @@ var pageTexts = map[kit.ActionID]map[string]pageText{
 	actCancel: {onTests: {"", textExplainCancelHost}},
 }
 
+// pageTextOf is the text of an action on the open page in its current state: enter opens a last run only from
+// inside the page of a project, and from the lines above it leads down to the page.
+func (m *model) pageTextOf(id kit.ActionID) pageText {
+	page := m.page()
+	if id == actEnter && m.zone != kit.ZoneRows && (page == onProject || page == onRecipes) {
+		return pageText{explain: textExplainStepDown}
+	}
+	return pageTexts[id][page]
+}
+
 // onPage reports whether the key of a is free on the open page.
 func (m *model) onPage(a kit.Action) bool {
 	return len(a.Pages) == 0 || slices.Contains(a.Pages, m.page())
@@ -45,7 +55,7 @@ func (m *model) onPage(a kit.Action) bool {
 
 // explain is the sentence of a on the open page.
 func (m *model) explain(a kit.Action) kit.TextID {
-	if t := pageTexts[a.ID][m.page()].explain; t != "" {
+	if t := m.pageTextOf(a.ID).explain; t != "" {
 		return t
 	}
 	return a.Explain
@@ -53,7 +63,7 @@ func (m *model) explain(a kit.Action) kit.TextID {
 
 // pageSpecific reports whether a is an action of the open page, not one that acts everywhere.
 func (m *model) pageSpecific(a kit.Action) bool {
-	return len(a.Pages) > 0 || pageTexts[a.ID][m.page()] != pageText{}
+	return len(a.Pages) > 0 || m.pageTextOf(a.ID) != pageText{}
 }
 
 // possible are the actions of the open page that do something in its current state and have a sentence, in

@@ -13,9 +13,28 @@ func (m *model) overviewLists() (screen []kit.ActionOverviewRow, everywhere []ki
 			everywhere = append(everywhere, a.ID)
 			continue
 		}
-		screen = append(screen, kit.ActionOverviewRow{Action: a.ID, Explain: pageTexts[a.ID][m.page()].explain})
+		screen = append(screen, kit.ActionOverviewRow{Action: a.ID, Explain: m.pageTextOf(a.ID).explain})
 	}
 	return screen, everywhere
+}
+
+// overviewKeys are the keys of the open page for the overview, which names an action as the key table does. Where
+// enter opens a last run, it has that name there too.
+func (m *model) overviewKeys() (*kit.Keymap, error) {
+	if m.pageTextOf(actEnter).label != textHintLastRun {
+		return m.pageKeys(), nil
+	}
+	table := keyTable()
+	for i := range table {
+		if table[i].ID == actEnter {
+			table[i].Help = textHintLastRun
+		}
+	}
+	keys, err := kit.NewKeymap(table, m.charset)
+	if err != nil {
+		return nil, err
+	}
+	return keys.Page(m.page()), nil
 }
 
 // openActions opens the overview of the actions. It is built anew each time, so it shows the state now.
@@ -26,7 +45,12 @@ func (m *model) openActions() {
 		CloseOutside: true,
 	}
 	spec.Screen, spec.Everywhere = m.overviewLists()
-	o, err := kit.NewActionOverview(spec, m.pageKeys(), m.text)
+	keys, err := m.overviewKeys()
+	if err != nil {
+		m.fail(err)
+		return
+	}
+	o, err := kit.NewActionOverview(spec, keys, m.text)
 	if err != nil {
 		m.fail(err)
 		return
