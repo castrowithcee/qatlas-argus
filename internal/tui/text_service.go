@@ -7,8 +7,11 @@ import (
 
 // The texts of the service of this device in the area Hosts.
 const (
-	textKeyService               kit.TextID = "argus.key.service"
-	textKeyRestart               kit.TextID = "argus.key.restart"
+	textKeyServiceStart          kit.TextID = "argus.key.service.start"
+	textKeyServiceStop           kit.TextID = "argus.key.service.stop"
+	textKeyServiceRestart        kit.TextID = "argus.key.service.restart"
+	textKeyServiceSetup          kit.TextID = "argus.key.service.setup"
+	textKeyServiceRemove         kit.TextID = "argus.key.service.remove"
 	textServiceTitle             kit.TextID = "argus.service.title"
 	textServiceState             kit.TextID = "argus.service.state"
 	textServiceUnsupported       kit.TextID = "argus.service.unsupported"
@@ -27,9 +30,11 @@ const (
 	textServicePathMore          kit.TextID = "argus.service.path.more"
 	textServiceConsequence       kit.TextID = "argus.service.consequence"
 	textServiceInstall           kit.TextID = "argus.service.install"
-	textServiceStart             kit.TextID = "argus.service.start"
 	textServiceStop              kit.TextID = "argus.service.stop"
 	textServiceRestart           kit.TextID = "argus.service.restart"
+	textServiceSetupQuestion     kit.TextID = "argus.service.setup.question"
+	textServiceRemoveQuestion    kit.TextID = "argus.service.remove.question"
+	textServiceRemoveConsequence kit.TextID = "argus.service.remove.consequence"
 	textServiceCancelQuestion    kit.TextID = "argus.service.cancel.question"
 	textServiceCancelConsequence kit.TextID = "argus.service.cancel.consequence"
 )
@@ -37,37 +42,53 @@ const (
 // serviceTexts are the texts of the service in one language.
 func serviceTexts(lang i18n.Lang) map[kit.TextID]string {
 	if lang == i18n.German {
-		return map[kit.TextID]string{
-			textKeyService:               "Dienst",
-			textKeyRestart:               "Dienst neu starten",
-			textServiceTitle:             "Dienst dieses Rechners",
-			textServiceState:             "Dienst:   %s",
-			textServiceUnsupported:       "auf diesem System noch nicht unterstützt",
-			textServiceInstalled:         "eingerichtet",
-			textServiceNotInstalled:      "nicht eingerichtet",
-			textServiceRunning:           "läuft",
-			textServiceStopped:           "läuft nicht",
-			textServiceByHand:            "von Hand mit qargus serve gestartet",
-			textServiceProcess:           "Prozess %s",
-			textServiceVersion:           "Version %s",
-			textServiceTests:             "Tests: %s",
-			textServiceRestarting:        "          Nach einem Update: startet neu, sobald seine Tests fertig sind",
-			textServiceLingerOn:          "Linger:   an, läuft auch ohne Anmeldung",
-			textServiceLingerOff:         "Linger:   aus, läuft nur während einer Anmeldung. Dauerhaft mit:\n          %s",
-			textServicePath:              "Suchpfad: %s",
-			textServicePathMore:          "… ganz mit qargus service status",
-			textServiceConsequence:       "Einrichten übernimmt den Suchpfad dieses Terminals. Ein laufender Dienst nutzt ihn nach einem Neustart.",
-			textServiceInstall:           "Einrichten",
-			textServiceStart:             "Starten",
-			textServiceStop:              "Stoppen",
-			textServiceRestart:           "Neu starten",
-			textServiceCancelQuestion:    "Das bricht laufende und wartende Tests des Dienstes ab: %d. Fortfahren?",
-			textServiceCancelConsequence: "Nur Tests des Dienstes enden. Tests aus einem Terminal laufen weiter.",
-		}
+		return serviceGerman()
 	}
+	return serviceEnglish()
+}
+
+func serviceGerman() map[kit.TextID]string {
 	return map[kit.TextID]string{
-		textKeyService:               "service",
-		textKeyRestart:               "restart service",
+		textKeyServiceStart:          "starten",
+		textKeyServiceStop:           "stoppen",
+		textKeyServiceRestart:        "neu starten",
+		textKeyServiceSetup:          "einrichten",
+		textKeyServiceRemove:         "entfernen",
+		textServiceTitle:             "Dienst dieses Rechners",
+		textServiceState:             "Dienst:   %s",
+		textServiceUnsupported:       "auf diesem System noch nicht unterstützt",
+		textServiceInstalled:         "eingerichtet",
+		textServiceNotInstalled:      "nicht eingerichtet",
+		textServiceRunning:           "läuft",
+		textServiceStopped:           "läuft nicht",
+		textServiceByHand:            "von Hand mit qargus serve gestartet",
+		textServiceProcess:           "Prozess %s",
+		textServiceVersion:           "Version %s",
+		textServiceTests:             "Tests: %s",
+		textServiceRestarting:        "          Nach einem Update: startet neu, sobald seine Tests fertig sind",
+		textServiceLingerOn:          "Linger:   an, läuft auch ohne Anmeldung",
+		textServiceLingerOff:         "Linger:   aus, läuft nur während einer Anmeldung. Dauerhaft mit:\n          %s",
+		textServicePath:              "Suchpfad: %s",
+		textServicePathMore:          "… ganz mit qargus service status",
+		textServiceConsequence:       "Einrichten übernimmt den Suchpfad dieses Terminals. Ein laufender Dienst nutzt ihn nach einem Neustart.",
+		textServiceInstall:           "Einrichten",
+		textServiceStop:              "Stoppen",
+		textServiceRestart:           "Neu starten",
+		textServiceSetupQuestion:     "Den Dienst dieses Rechners einrichten?",
+		textServiceRemoveQuestion:    "Den Dienst dieses Rechners entfernen?",
+		textServiceRemoveConsequence: "Ein laufender Dienst endet und bricht seine Tests ab.",
+		textServiceCancelQuestion:    "Das bricht laufende und wartende Tests des Dienstes ab: %d. Fortfahren?",
+		textServiceCancelConsequence: "Nur Tests des Dienstes enden. Tests aus einem Terminal laufen weiter.",
+	}
+}
+
+func serviceEnglish() map[kit.TextID]string {
+	return map[kit.TextID]string{
+		textKeyServiceStart:          "start",
+		textKeyServiceStop:           "stop",
+		textKeyServiceRestart:        "restart",
+		textKeyServiceSetup:          "set up",
+		textKeyServiceRemove:         "remove",
 		textServiceTitle:             "Service of this device",
 		textServiceState:             "Service:  %s",
 		textServiceUnsupported:       "not supported on this system yet",
@@ -86,9 +107,11 @@ func serviceTexts(lang i18n.Lang) map[kit.TextID]string {
 		textServicePathMore:          "… in full with qargus service status",
 		textServiceConsequence:       "Setting up takes over the search path of this terminal. A running service uses it after a restart.",
 		textServiceInstall:           "Set up",
-		textServiceStart:             "Start",
 		textServiceStop:              "Stop",
 		textServiceRestart:           "Restart",
+		textServiceSetupQuestion:     "Set up the service of this device?",
+		textServiceRemoveQuestion:    "Remove the service of this device?",
+		textServiceRemoveConsequence: "A running service ends and cancels its tests.",
 		textServiceCancelQuestion:    "This cancels running and waiting tests of the service: %d. Continue?",
 		textServiceCancelConsequence: "Only tests of the service end. Tests from a terminal go on.",
 	}

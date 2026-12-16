@@ -182,7 +182,7 @@ func TestStartingAndCancellingOnAHost(t *testing.T) {
 	press(m, "down")
 	_, cmd := m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
 	settle(m, cmd)
-	press(m, "g")
+	press(m, "s")
 	typeText(m, "shop")
 	enter(m)
 	if m.projects.dialog == nil {

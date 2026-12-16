@@ -13,7 +13,7 @@ func (m *model) overviewLists() (screen []kit.ActionOverviewRow, everywhere []ki
 			everywhere = append(everywhere, a.ID)
 			continue
 		}
-		screen = append(screen, kit.ActionOverviewRow{Action: a.ID, Explain: pageTexts[a.ID][m.page()].explain})
+		screen = append(screen, kit.ActionOverviewRow{Action: a.ID, Explain: m.textOf(a.ID).explain})
 	}
 	return screen, everywhere
 }

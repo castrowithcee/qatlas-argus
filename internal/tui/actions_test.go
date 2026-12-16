@@ -204,6 +204,7 @@ func hostsStates() []pageState {
 	return []pageState{
 		{"hosts this device", onArea(areaHosts, nil)},
 		{"hosts service running", func(t *testing.T) *model { m, _ := serviceModel(t, running); return m }},
+		{"hosts service stopped", func(t *testing.T) *model { m, _ := serviceModel(t, daemon.Status{Installed: true}); return m }},
 		{"hosts service not installed", func(t *testing.T) *model { m, _ := serviceModel(t, daemon.Status{}); return m }},
 		{"hosts marked host", markHost(true)},
 		{"hosts marked host without service", markHost(false)},
@@ -297,6 +298,8 @@ func keyOf(a kit.Action) tea.KeyPressMsg {
 		return tea.KeyPressMsg{Code: tea.KeyEnter}
 	case "esc":
 		return tea.KeyPressMsg{Code: tea.KeyEscape}
+	case "ctrl+r":
+		return tea.KeyPressMsg{Code: 'r', Mod: tea.ModCtrl}
 	default:
 		return tea.KeyPressMsg{Code: rune(k[0]), Text: k}
 	}
@@ -328,18 +331,5 @@ func TestOverviewHoldsWhatTheKeysDoNowAndNothingElse(t *testing.T) {
 				}
 			}
 		})
-	}
-}
-
-func TestStartAndCancelAreNotOfferedOnHosts(t *testing.T) {
-	// The service dialog answers with start and cancel, so the page Hosts carries them, but they do nothing there.
-	m, _ := serviceModel(t, daemon.Status{Installed: true, Running: true, PID: 4242, Linger: true})
-	for _, a := range m.possible() {
-		if a.ID == actStart || a.ID == actCancel {
-			t.Errorf("%q is offered on Hosts", a.ID)
-		}
-	}
-	if footer := lastLine(m); contains(footer, "start test") || contains(footer, "cancel test") {
-		t.Errorf("footer %q", footer)
 	}
 }

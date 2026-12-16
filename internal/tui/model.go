@@ -315,8 +315,10 @@ func (m *model) run(action kit.ActionID) tea.Cmd {
 		m.openCommands()
 	case actUpdate:
 		return m.updateAction()
-	case actStart, actCancel, actSort, actHistory, actMark, actCheck, actException, actFreeze, actLower, actService:
+	case actStart, actCancel, actSort, actHistory, actMark, actCheck, actException, actFreeze, actLower:
 		return m.areaKey(action)
+	case actServiceStart, actServiceStop, actServiceRestart, actServiceSetup:
+		return m.serviceKey(action)
 	case actEnter, actAdd, actRemove, actUp, actDown, actPageUp, actPageDown, actFirst, actLast:
 		return m.projectsAction(action)
 	}
@@ -379,8 +381,6 @@ func (m *model) areaKey(action kit.ActionID) tea.Cmd {
 		} else {
 			return m.testAction(action)
 		}
-	case actService:
-		m.openService()
 	default:
 		return m.testAction(action)
 	}

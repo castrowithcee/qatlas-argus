@@ -18,7 +18,8 @@ var explains = map[kit.ActionID]kit.TextID{
 	actStart: textExplainStart, actCancel: textExplainCancel, actSort: textExplainSort, actHistory: textExplainHistory,
 	actMark: textExplainMark, actCheck: textExplainCheck,
 	actException: textExplainException, actFreeze: textExplainFreeze, actLower: textExplainLower,
-	actService: textExplainService,
+	actServiceStart: textExplainServiceStart, actServiceStop: textExplainServiceStop,
+	actServiceRestart: textExplainServiceRestart, actServiceSetup: textExplainServiceSetup,
 }
 
 // pageText is what an action says on one page where its short name or sentence in the table is too general.
@@ -38,6 +39,14 @@ var pageTexts = map[kit.ActionID]map[string]pageText{
 	actCancel: {onTests: {"", textExplainCancelHost}},
 }
 
+// textOf is what a says on the open page. In Hosts the row of this device stands for its service.
+func (m *model) textOf(id kit.ActionID) pageText {
+	if id == actRemove && m.area == areaHosts && m.onLocalRow() {
+		return pageText{textKeyServiceRemove, textExplainServiceRemove}
+	}
+	return pageTexts[id][m.page()]
+}
+
 // onPage reports whether the key of a is free on the open page.
 func (m *model) onPage(a kit.Action) bool {
 	return len(a.Pages) == 0 || slices.Contains(a.Pages, m.page())
@@ -45,7 +54,7 @@ func (m *model) onPage(a kit.Action) bool {
 
 // explain is the sentence of a on the open page.
 func (m *model) explain(a kit.Action) kit.TextID {
-	if t := pageTexts[a.ID][m.page()].explain; t != "" {
+	if t := m.textOf(a.ID).explain; t != "" {
 		return t
 	}
 	return a.Explain
@@ -53,7 +62,7 @@ func (m *model) explain(a kit.Action) kit.TextID {
 
 // pageSpecific reports whether a is an action of the open page, not one that acts everywhere.
 func (m *model) pageSpecific(a kit.Action) bool {
-	return len(a.Pages) > 0 || pageTexts[a.ID][m.page()] != pageText{}
+	return len(a.Pages) > 0 || m.textOf(a.ID) != pageText{}
 }
 
 // possible are the actions of the open page that do something in its current state and have a sentence, in
@@ -188,14 +197,10 @@ func (m *model) canInHosts(id kit.ActionID) bool {
 	case actEnter, actAdd:
 		return true
 	case actRemove:
-		_, isHost := m.markedHost()
-		return isHost
-	case actService:
-		v := m.hosts.service
-		_, isHost := m.markedHost()
-		return !isHost && v.ops != nil && v.checked
+		return !m.onLocalRow() || m.serviceReason(actServiceRemove) == ""
+	case actServiceStart, actServiceStop, actServiceRestart, actServiceSetup:
+		return m.onLocalRow() && m.serviceReason(id) == ""
 	}
-	// start and cancel carry the page only for the answers of the dialog of the service
 	return false
 }
 

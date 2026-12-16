@@ -26,16 +26,17 @@ type userService interface {
 type serviceView struct {
 	ops     userService
 	checked bool
-	// busy is set while a read or an action is under way; only one runs at a time.
-	busy   bool
-	status daemon.Status
-	err    error
+	// busy is set while a read is under way, acting while an action is; only one of each runs at a time.
+	busy, acting bool
+	status       daemon.Status
+	err          error
 }
 
-// serviceMsg ends a read or an action. ask is the action that waits for a yes, as it would cancel tests.
+// serviceMsg ends a read or an action. acted tells them apart. ask is the action that waits for a yes.
 type serviceMsg struct {
 	status daemon.Status
 	err    error
+	acted  bool
 	ask    kit.ActionID
 	// failed is the failure of the action; err is that of the read after it.
 	failed error
@@ -44,23 +45,28 @@ type serviceMsg struct {
 // readService reads the state of the service in the background.
 func (m *model) readService() tea.Cmd { return m.serviceAct("", false) }
 
-// serviceAct does the action in the background and reads the state after it. Unless sure, an action that would
-// cancel tests of the service only comes back with the question.
+// serviceAct does the action in the background and reads the state after it. Unless sure, an action that needs a
+// yes only comes back with the question: removing always, stopping and restarting where they would cancel tests.
 func (m *model) serviceAct(action kit.ActionID, sure bool) tea.Cmd {
 	v := &m.hosts.service
-	if v.ops == nil || v.busy {
+	if v.ops == nil || v.acting || v.busy && action == "" {
 		return nil
 	}
-	v.busy = true
+	if action == "" {
+		v.busy = true
+	} else {
+		v.acting = true
+	}
 	ops := v.ops
-	do := map[kit.ActionID]func(context.Context) error{actAdd: ops.Install, actStart: ops.Start, actCancel: ops.Stop,
-		actRestart: ops.Restart, actRemove: ops.Remove}[action]
-	asks := !sure && (action == actCancel || action == actRestart || action == actRemove)
+	do := map[kit.ActionID]func(context.Context) error{actServiceSetup: ops.Install, actServiceStart: ops.Start,
+		actServiceStop: ops.Stop, actServiceRestart: ops.Restart, actServiceRemove: ops.Remove}[action]
+	asks := !sure && (action == actServiceStop || action == actServiceRestart || action == actServiceRemove)
 	return func() tea.Msg {
 		ctx := context.Background()
-		var msg serviceMsg
+		msg := serviceMsg{acted: action != ""}
 		if asks {
-			if msg.status, msg.err = ops.Status(ctx); msg.err != nil || msg.status.Tests > 0 {
+			msg.status, msg.err = ops.Status(ctx)
+			if msg.err != nil || msg.status.Tests > 0 || action == actServiceRemove {
 				msg.ask = action
 				return msg
 			}
@@ -76,78 +82,66 @@ func (m *model) serviceAct(action kit.ActionID, sure bool) tea.Cmd {
 // serviceDone shows what a read or an action found.
 func (m *model) serviceDone(msg serviceMsg) {
 	v := &m.hosts.service
-	v.busy, v.checked, v.status, v.err = false, true, msg.status, msg.err
+	if msg.acted {
+		v.acting = false
+	} else {
+		v.busy = false
+	}
+	v.checked, v.status, v.err = true, msg.status, msg.err
 	switch {
 	case msg.failed != nil:
 		m.fail(msg.failed)
 	case msg.ask != "" && msg.err != nil:
 		m.fail(msg.err)
 	case msg.ask != "" && m.projects.dialog == nil:
-		m.openServiceCancel(msg.ask)
+		m.askService(msg.ask)
 	}
 }
 
-// openService offers the actions that fit the state of the service.
-func (m *model) openService() {
-	v := &m.hosts.service
-	if _, isHost := m.markedHost(); m.area != areaHosts || isHost || m.projects.dialog != nil || v.ops == nil || !v.checked {
-		return
+// serviceKey does a step of the service from its row, where the state allows it. Setting up asks first.
+func (m *model) serviceKey(step kit.ActionID) tea.Cmd {
+	if m.area != areaHosts || !m.onLocalRow() || m.projects.dialog != nil || m.serviceReason(step) != "" {
+		return nil
 	}
-	var answers []kit.Answer
-	st := v.status
-	switch {
-	case st.Running:
-		answers = []kit.Answer{{Action: actRestart, Label: textServiceRestart}, {Action: actCancel, Label: textServiceStop}}
-	case st.Installed:
-		answers = []kit.Answer{{Action: actStart, Label: textServiceStart}}
+	if step == actServiceSetup {
+		m.askService(step)
+		return nil
 	}
-	answers = append(answers, kit.Answer{Action: actAdd, Label: textServiceInstall})
-	if st.Installed || st.Running {
-		answers = append(answers, kit.Answer{Action: actRemove, Label: textAnswerRemove})
-	}
-	m.askService(answers...)
+	return m.serviceAct(step, false)
 }
 
-// askService asks which of the answers the service of this device takes.
-func (m *model) askService(answers ...kit.Answer) {
-	m.openDialog(kit.DialogSpec{
-		Title: textServiceTitle, Question: m.serviceLines()[0], Consequence: m.text.Lookup(textServiceConsequence),
-		Answers: append(answers, kit.Answer{Action: actBack, Label: textAnswerCancel}),
-		Default: actBack, Keys: kit.DialogKeys{Enter: actEnter},
-	}, "")
+// askService asks before a step of the service: one question, which names the tests the step would cancel.
+func (m *model) askService(step kit.ActionID) {
+	text := m.text.Lookup
+	spec := kit.DialogSpec{Title: textServiceTitle, Default: actBack, Danger: actConfirm, CloseOutside: actBack,
+		Keys: kit.DialogKeys{Enter: actEnter}}
+	label := map[kit.ActionID]kit.TextID{actServiceStop: textServiceStop, actServiceRestart: textServiceRestart,
+		actServiceSetup: textServiceInstall, actServiceRemove: textAnswerRemove}[step]
+	no := textAnswerCancel
+	switch tests := m.hosts.service.status.Tests; {
+	case step == actServiceSetup:
+		spec.Question, spec.Consequence, spec.Danger = text(textServiceSetupQuestion), text(textServiceConsequence), ""
+	case tests > 0:
+		spec.Question, spec.Consequence, no = text(textServiceCancelQuestion, tests), text(textServiceCancelConsequence), textAnswerKeep
+	default:
+		spec.Question, spec.Consequence = text(textServiceRemoveQuestion), text(textServiceRemoveConsequence)
+	}
+	spec.Answers = []kit.Answer{{Action: actConfirm, Label: label}, {Action: actBack, Label: no}}
+	m.openDialog(spec, string(step))
 	m.projects.hostDialog = serviceDialog
 }
 
-// openServiceCancel asks before action cancels the tests of the service.
-func (m *model) openServiceCancel(action kit.ActionID) {
-	label := map[kit.ActionID]kit.TextID{actCancel: textServiceStop, actRestart: textServiceRestart, actRemove: textAnswerRemove}[action]
-	m.openDialog(kit.DialogSpec{
-		Title: textServiceTitle, Question: m.text.Lookup(textServiceCancelQuestion, m.hosts.service.status.Tests),
-		Consequence: m.text.Lookup(textServiceCancelConsequence),
-		Answers:     []kit.Answer{{Action: actConfirm, Label: label}, {Action: actBack, Label: textAnswerKeep}},
-		Default:     actBack, Danger: actConfirm, CloseOutside: actBack, Keys: kit.DialogKeys{Enter: actEnter},
-	}, string(action))
-	m.projects.hostDialog = serviceCancelDialog
-}
-
-// serviceAnswer acts on an answer to a dialog of the service.
+// serviceAnswer acts on the answer to the question of a step of the service.
 func (m *model) serviceAnswer(answer kit.ActionID) tea.Cmd {
 	pv := m.projects
-	confirmed := pv.hostDialog == serviceCancelDialog
-	if answer == "" || confirmed && answer != actConfirm && answer != actBack {
+	if answer != actConfirm && answer != actBack {
 		return nil
-	}
-	action := answer
-	if confirmed {
-		action = kit.ActionID(pv.removing)
 	}
 	pv.dialog, pv.hostDialog = nil, noHostDialog
 	if answer == actBack {
 		return nil
 	}
-	// A read under way must not swallow the action: its end is shown, and the action counts as the one under way.
-	m.hosts.service.busy = false
-	return m.serviceAct(action, confirmed)
+	return m.serviceAct(kit.ActionID(pv.removing), true)
 }
 
 // serviceLines is the state of the service of this device: what the command line shows, in words.

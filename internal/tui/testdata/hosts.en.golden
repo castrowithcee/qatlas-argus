@@ -21,4 +21,4 @@ Service:  set up, running, process 4242, version 9.9.9
 Linger:   on, runs without a login too                                          
                                                                                 
                                                                                 
-enter use host  n add host  D service  ? help  k actions  m menu  q quit        
+enter use host  S stop  ctrl+r restart  ? help  k actions  m menu  q quit       
