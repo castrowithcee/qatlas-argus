@@ -206,7 +206,7 @@ func (m *model) openAdd() {
 		}
 		return out
 	}
-	m.openDialog(kit.DialogSpec{
+	m.openDialog(dialogAddProject, kit.DialogSpec{
 		Title: textAddTitle, Question: m.text.Lookup(textAddQuestion), Input: &kit.DialogInput{Suggest: suggest},
 		Answers: []kit.Answer{{Action: actEnter, Label: textAnswerAdd}, {Action: actBack, Label: textAnswerCancel}},
 		Default: actEnter,
@@ -224,7 +224,7 @@ func (m *model) openRemove() {
 		m.message = &kit.Message{Kind: kit.MessageWarning, Text: m.text.Lookup(textTestBusy, m.test.run.Recipe, o.Name)}
 		return
 	}
-	m.openDialog(kit.DialogSpec{
+	m.openDialog(dialogRemoveProject, kit.DialogSpec{
 		Title: textRemoveTitle, Question: m.text.Lookup(textRemoveQuestion, o.Name),
 		Consequence: m.text.Lookup(textRemoveConsequence),
 		Answers:     []kit.Answer{{Action: actConfirm, Label: textAnswerRemove}, {Action: actBack, Label: textAnswerCancel}},

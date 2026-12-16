@@ -263,7 +263,7 @@ func TestTheCommandUpdateAsksLikeTheKeyAndNamesWhyItCannot(t *testing.T) {
 	press(r.m, ":")
 	typeLine(r.m, "update")
 	r.m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
-	if r.m.cmdline == nil || !contains(screen(r.m), "Checking for updates is switched off") {
+	if r.m.commandLine() == nil || !contains(screen(r.m), "Checking for updates is switched off") {
 		t.Fatalf("the line did not name the reason:\n%s", screen(r.m))
 	}
 }

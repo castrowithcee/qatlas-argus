@@ -87,7 +87,7 @@ func (m *model) openStart() tea.Cmd {
 		}
 		return cmd
 	}
-	m.openDialog(kit.DialogSpec{
+	m.openDialog(dialogStartTest, kit.DialogSpec{
 		Title: textStartTitle, Question: m.text.Lookup(textStartArgs, rec.Name, rec.Params), Input: &kit.DialogInput{},
 		Answers: []kit.Answer{{Action: actEnter, Label: textAnswerStart}, {Action: actBack, Label: textAnswerCancel}},
 		Default: actEnter, Keys: kit.DialogKeys{Enter: actEnter, Up: actUp, Down: actDown},
@@ -141,7 +141,7 @@ func (m *model) openCancel() {
 	if t := m.shownTest(); t == nil || t.handle == nil {
 		return
 	}
-	m.openDialog(kit.DialogSpec{
+	m.openDialog(dialogCancelTest, kit.DialogSpec{
 		Title: textCancelTitle, Question: m.text.Lookup(textCancelQuestion, m.test.run.Recipe),
 		Consequence: m.text.Lookup(textCancelConsequence),
 		Answers:     []kit.Answer{{Action: actConfirm, Label: textAnswerStop}, {Action: actBack, Label: textAnswerKeep}},

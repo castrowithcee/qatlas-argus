@@ -1,0 +1,20 @@
+---
+title: Einstellungen eines Projekts
+keywords: [JUnit, Remote, Statusbefehl, Grenzwerte, speichern]
+---
+# Einstellungen eines Projekts
+
+Ein Formular mit dem, was qargus über dieses Projekt weiß. In das Projekt wird nichts geschrieben, und vor dem Speichern gilt nichts.
+
+- **JUnit-Dateien:** das Muster der Berichte, die die Tests schreiben, relativ zum Projekt. Daraus liest qargus die fehlgeschlagenen Tests.
+- **Remote:** das Git-Remote, dessen Commits getestet werden.
+- **Statusbefehl:** ein Befehl, der das Ergebnis eines Tests an seinem Commit meldet.
+- **Automatische Läufe:** welche Branches und Tags ein Rezept starten, siehe die Seite Automatische Läufe.
+- **Grenzwerte:** der Grenzwert jeder Regel der Codeprüfung. Leer oder der Wert des Standards heißt Standard, off schaltet die Regel ab.
+
+Gehe mit {down} oder {enter} in das Formular. {next} und {prev} wechseln das Feld.
+
+- {save} speichert. Wird ein Wert abgelehnt, wird nichts gespeichert, und das Feld nennt den Grund.
+- {back} verlässt das Formular. Bei Änderungen fragt es vorher.
+
+`qargus project set --help` und `qargus help status-command` nennen die Einzelheiten.

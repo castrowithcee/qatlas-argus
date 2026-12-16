@@ -141,25 +141,31 @@ func (w world) start(t testing.TB, env tuitest.Env, open func(*model)) (*tuitest
 	return p, m
 }
 
-// typed is the text of the open dialog, which a small terminal does not show beside a long question.
+// typed is the text of the open dialog or command line, which a small terminal may not show.
 func (m *model) typed() string {
-	if m.projects.dialog == nil {
-		return ""
+	switch w := m.windows.Top().(type) {
+	case *kit.Dialog:
+		return w.Value()
+	case *kit.CommandLine:
+		return w.Query()
 	}
-	return m.projects.dialog.Value()
+	return ""
 }
 
-// shownHints and shownInput are the hints and the input focus of the dialog on top, else of the page.
+// shownHints and shownInput are the hints and the input focus of the window on top, else of the page.
 func (m *model) shownHints() []kit.Hint {
-	if d, ok := m.windows.Top().(*kit.Dialog); ok {
-		return d.Hints()
+	if w, ok := m.windows.Top().(interface{ Hints() []kit.Hint }); ok {
+		return w.Hints()
 	}
 	return m.footerHints()
 }
 
 func (m *model) shownInput() kit.InputFocus {
-	if d, ok := m.windows.Top().(*kit.Dialog); ok {
-		return d.Input()
+	switch w := m.windows.Top().(type) {
+	case *kit.Dialog:
+		return w.Input()
+	case *kit.CommandLine:
+		return kit.InputText
 	}
 	return m.input()
 }
@@ -195,6 +201,25 @@ type state struct {
 	set func(t testing.TB, m *model)
 	// window marks a dialog or a form.
 	window bool
+	// screen is the screen ID the help opens with; empty is the page.
+	screen string
+}
+
+// help is the ID of the help page the screen has to open.
+func (s state) help() string {
+	if s.screen == "" {
+		return s.page
+	}
+	return s.screen
+}
+
+// screens are all screens of the tests: the pages, which follow from areas, and the others.
+func screens() []state {
+	states := screenStates()
+	for _, page := range pages(areas()) {
+		states = append(states, state{id: page, page: page})
+	}
+	return states
 }
 
 func testsOfHost(_ testing.TB, m *model) {
@@ -205,39 +230,40 @@ func testsOfHost(_ testing.TB, m *model) {
 // screenStates are the screens that no page shows by itself.
 func screenStates() []state {
 	return []state{
-		{id: "overview/empty", page: onOverview, set: noProjects},
-		{id: "overview/add", page: onOverview, set: noProjects, keys: []string{"n"}, window: true},
-		{id: "projects/add", page: onProjects, keys: []string{"n"}, window: true},
-		{id: "projects/remove", page: onProjects, keys: []string{"d"}, window: true},
+		{id: "overview/empty", page: onOverview, set: noProjects, screen: onOverview + "/empty"},
+		{id: "overview/add", page: onOverview, set: noProjects, keys: []string{"n"}, window: true, screen: dialogAddProject.screen()},
+		{id: "commands", page: onOverview, keys: []string{":"}, window: true, screen: commandsScreen},
+		{id: "projects/add", page: onProjects, keys: []string{"n"}, window: true, screen: dialogAddProject.screen()},
+		{id: "projects/remove", page: onProjects, keys: []string{"d"}, window: true, screen: dialogRemoveProject.screen()},
 		{id: "projects/recipes/list", page: onRecipes, rows: true},
-		{id: "projects/recipes/start", page: onRecipes, rows: true, set: withParams, keys: []string{"s"}, window: true},
-		{id: "projects/recipes/run", page: onRecipes, rows: true, set: withRun},
-		{id: "projects/recipes/cancel", page: onRecipes, rows: true, set: withRun, keys: []string{"x"}, window: true},
-		{id: "projects/settings/form", page: onOptions, rows: true, window: true},
-		{id: "projects/settings/changed", page: onOptions, rows: true, keys: []string{"x"}, window: true},
-		{id: "projects/settings/leave", page: onOptions, rows: true, keys: []string{"x", "esc"}, window: true},
-		{id: "tests/log", page: onTests, keys: []string{"enter"}},
-		{id: "tests/host", page: onHosts, set: testsOfHost},
-		{id: "tests/start", page: onHosts, set: testsOfHost, keys: []string{"s"}, window: true},
-		{id: "tests/cancel", page: onHosts, set: testsOfHost, keys: []string{"x"}, window: true},
+		{id: "projects/recipes/start", page: onRecipes, rows: true, set: withParams, keys: []string{"s"}, window: true, screen: dialogStartTest.screen()},
+		{id: "projects/recipes/run", page: onRecipes, rows: true, set: withRun, screen: onRecipes + "/run"},
+		{id: "projects/recipes/cancel", page: onRecipes, rows: true, set: withRun, keys: []string{"x"}, window: true, screen: dialogCancelTest.screen()},
+		{id: "projects/settings/form", page: onOptions, rows: true, window: true, screen: formScreen(onOptions)},
+		{id: "projects/settings/changed", page: onOptions, rows: true, keys: []string{"x"}, window: true, screen: formScreen(onOptions)},
+		{id: "projects/settings/leave", page: onOptions, rows: true, keys: []string{"x", "esc"}, window: true, screen: dialogLeaveForm.screen()},
+		{id: "tests/log", page: onTests, keys: []string{"enter"}, screen: onTests + "/log"},
+		{id: "tests/host", page: onHosts, set: testsOfHost, screen: onTests + "/host"},
+		{id: "tests/start", page: onHosts, set: testsOfHost, keys: []string{"s"}, window: true, screen: dialogStartOnHost.screen()},
+		{id: "tests/cancel", page: onHosts, set: testsOfHost, keys: []string{"x"}, window: true, screen: dialogCancelOnHost.screen()},
 		{id: "code/empty", page: onFiles, set: noProjects},
 		{id: "code/files/list", page: onFiles, rows: true},
 		{id: "code/history/list", page: onHistory, rows: true},
 		{id: "code/check/list", page: onCheck, rows: true},
 		{id: "code/check/frozen", page: onCheck, rows: true, keys: []string{"F", "y"}},
-		{id: "code/except", page: onCheck, rows: true, keys: []string{"E"}, window: true},
-		{id: "code/unexcept", page: onCheck, rows: true, keys: []string{"d"}, window: true},
-		{id: "code/freeze", page: onCheck, rows: true, keys: []string{"F"}, window: true},
+		{id: "code/except", page: onCheck, rows: true, keys: []string{"E"}, window: true, screen: dialogExcept.screen()},
+		{id: "code/unexcept", page: onCheck, rows: true, keys: []string{"d"}, window: true, screen: dialogUnexcept.screen()},
+		{id: "code/freeze", page: onCheck, rows: true, keys: []string{"F"}, window: true, screen: dialogFreeze.screen()},
 		{id: "hosts/host", page: onHosts, keys: []string{"down"}},
-		{id: "hosts/add", page: onHosts, keys: []string{"n"}, window: true},
-		{id: "hosts/remove", page: onHosts, keys: []string{"down", "d"}, window: true},
-		{id: "hosts/service/setup", page: onHosts, keys: []string{"u"}, window: true},
-		{id: "hosts/service/remove", page: onHosts, keys: []string{"d"}, window: true},
-		{id: "hosts/service/cancel", page: onHosts, set: serviceTests, keys: []string{"S"}, window: true},
-		{id: "settings/general/form", page: onGeneral, rows: true, window: true},
-		{id: "settings/budget/form", page: onBudget, rows: true, window: true},
-		{id: "update/ask", page: onOverview, set: askForUpdate, window: true},
-		{id: "update/done", page: onOverview, set: updateIsDone, window: true},
+		{id: "hosts/add", page: onHosts, keys: []string{"n"}, window: true, screen: dialogAddHost.screen()},
+		{id: "hosts/remove", page: onHosts, keys: []string{"down", "d"}, window: true, screen: dialogRemoveHost.screen()},
+		{id: "hosts/service/setup", page: onHosts, keys: []string{"u"}, window: true, screen: dialogSetupService.screen()},
+		{id: "hosts/service/remove", page: onHosts, keys: []string{"d"}, window: true, screen: dialogRemoveService.screen()},
+		{id: "hosts/service/cancel", page: onHosts, set: serviceTests, keys: []string{"S"}, window: true, screen: dialogCancelService.screen()},
+		{id: "settings/general/form", page: onGeneral, rows: true, window: true, screen: formScreen(onGeneral)},
+		{id: "settings/budget/form", page: onBudget, rows: true, window: true, screen: formScreen(onBudget)},
+		{id: "update/ask", page: onOverview, set: askForUpdate, window: true, screen: dialogAskUpdate.screen()},
+		{id: "update/done", page: onOverview, set: updateIsDone, window: true, screen: dialogUpdateDone.screen()},
 	}
 }
 
@@ -278,30 +304,29 @@ func updateIsDone(_ testing.TB, m *model) {
 	m.doneUpdate()
 }
 
-// TestScreens checks every page, dialog and form with tuitest. The pages follow from areas, so a new one is checked
-// without an entry here.
+// open starts the interface and leads it to the screen s.
+func (w world) open(t testing.TB, env tuitest.Env, s state) *tuitest.Program {
+	t.Helper()
+	p, m := w.start(t, env, func(m *model) {
+		goTo(m, s.page, s.rows)
+		if s.set != nil {
+			s.set(t, m)
+		}
+	})
+	p.Press(s.keys...)
+	if s.window && !m.windows.Active() && m.focusedForm() == nil {
+		t.Fatalf("neither a window nor a form is open:\n%s", ansi.Strip(m.view))
+	}
+	return p
+}
+
+// TestScreens checks every page, dialog and form with tuitest.
 func TestScreens(t *testing.T) {
 	w := newWorld(t)
 	app := tuitest.App{Width: minWidth, Height: minHeight, Languages: []i18n.Lang{i18n.English, i18n.German}, Catalogs: catalog()}
-	states := screenStates()
-	for _, page := range pages(areas()) {
-		states = append(states, state{id: page, page: page})
-	}
-	for _, s := range states {
+	for _, s := range screens() {
 		app.Screens = append(app.Screens, tuitest.Screen{ID: s.id, Window: s.window, Settings: s.page == onGeneral,
-			Open: func(t testing.TB, env tuitest.Env) *tuitest.Program {
-				p, m := w.start(t, env, func(m *model) {
-					goTo(m, s.page, s.rows)
-					if s.set != nil {
-						s.set(t, m)
-					}
-				})
-				p.Press(s.keys...)
-				if s.window && m.projects.dialog == nil && m.focusedForm() == nil {
-					t.Fatalf("neither a dialog nor a form is open:\n%s", ansi.Strip(m.view))
-				}
-				return p
-			}})
+			Open: func(t testing.TB, env tuitest.Env) *tuitest.Program { return w.open(t, env, s) }})
 	}
 	tuitest.Check(t, app)
 }

@@ -35,13 +35,13 @@ func (m *model) checkAction(action kit.ActionID) {
 	}
 }
 
-func (m *model) openLimitDialog(kind int, title, question kit.TextID, answer kit.TextID, value string, suggest func(string) []kit.Suggestion) {
+func (m *model) openLimitDialog(id dialogID, kind int, title, question kit.TextID, answer kit.TextID, value string, suggest func(string) []kit.Suggestion) {
 	// Suggestions name the rules themselves, and a small terminal has no room for both.
 	var rules []kit.DialogLine
 	if suggest == nil {
 		rules = []kit.DialogLine{{Text: m.text.Lookup(textExceptRules, strings.Join(code.RuleNames, ", "))}}
 	}
-	m.openDialog(kit.DialogSpec{
+	m.openDialog(id, kit.DialogSpec{
 		Title: title, Question: m.text.Lookup(question), Details: rules,
 		Input:   &kit.DialogInput{Value: value, Suggest: suggest},
 		Answers: []kit.Answer{{Action: actEnter, Label: answer}, {Action: actBack, Label: textAnswerCancel}},
@@ -58,7 +58,7 @@ func (m *model) openException() {
 	if v, ok := m.markedViolation(); ok {
 		prefill = v.Path + " " + v.Rule + " "
 	}
-	m.openLimitDialog(exceptDialog, textExceptTitle, textExceptQuestion, textAnswerAdd, prefill, nil)
+	m.openLimitDialog(dialogExcept, exceptDialog, textExceptTitle, textExceptQuestion, textAnswerAdd, prefill, nil)
 }
 
 // openUnexcept asks for the exception to remove, with the existing ones as suggestions.
@@ -72,12 +72,12 @@ func (m *model) openUnexcept() {
 		}
 		return out
 	}
-	m.openLimitDialog(unexceptDialog, textUnexceptTitle, textUnexceptQuestion, textAnswerRemove, "", suggest)
+	m.openLimitDialog(dialogUnexcept, unexceptDialog, textUnexceptTitle, textUnexceptQuestion, textAnswerRemove, "", suggest)
 }
 
 // openFreeze asks before it freezes, as only lowering changes the list afterwards.
 func (m *model) openFreeze() {
-	m.openDialog(kit.DialogSpec{
+	m.openDialog(dialogFreeze, kit.DialogSpec{
 		Title: textFreezeTitle, Question: m.text.Lookup(textFreezeQuestion), Consequence: m.text.Lookup(textFreezeConsequence),
 		Answers: []kit.Answer{{Action: actConfirm, Label: textAnswerFreeze}, {Action: actBack, Label: textAnswerCancel}},
 		Default: actBack, CloseOutside: actBack,

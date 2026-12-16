@@ -232,7 +232,8 @@ func TestAClickBesideAQuestionThatRemovesLeavesItOpen(t *testing.T) {
 }
 
 func TestTheHelpTurnsAndClosesByTheMouse(t *testing.T) {
-	m := newTestModel(t)
+	m := newStartModel(t)
+	m.refresh()
 	press(m, "?")
 	top := m.view
 	wheel(m, 40, 12, 1)
@@ -244,12 +245,12 @@ func TestTheHelpTurnsAndClosesByTheMouse(t *testing.T) {
 		t.Fatalf("the wheel did not scroll back:\n%s", screen(m))
 	}
 	m.Update(tea.MouseClickMsg{X: 1, Y: 1, Button: tea.MouseLeft})
-	if m.help == nil || m.page() != onProjects {
+	if m.help == nil || m.page() != onOverview {
 		t.Fatalf("a click beside the help reached %s", standing(m))
 	}
 	topic, _ := m.help.Page()
 	click(t, m, "o overview", "search")
-	click(t, m, "The frame", "      The frame")
+	click(t, m, "Recipes", "      Recipes")
 	if now, _ := m.help.Page(); now == topic {
 		t.Fatalf("the page %q stayed:\n%s", now, screen(m))
 	}

@@ -3,21 +3,21 @@
 ──║ Übersicht                                                                ║──
   ║                                                                          ║  
   ║ Übersicht                                                                ║  
-  ║ qargus öffnet die Übersicht, solange du in den Einstellungen keine       ║  
-  ║ andere Startseite wählst. Sie zeigt über alle Projekte dieses Rechners,  ║  
-  ║ was Aufmerksamkeit braucht. qargus overview gibt dasselbe aus.           ║──
+  ║ Die Übersicht zeigt über alle Projekte dieses Geräts, was Aufmerksamkeit ║  
+  ║ braucht. Sie ist die erste Seite, solange du in den Einstellungen keine  ║  
+  ║ andere wählst.                                                           ║──
 > ║                                                                          ║  
-  ║ • Läuft: die laufenden Tests mit ihrer Laufzeit, dann die wartenden mit  ║  
+  ║ Gehe mit ↑ und ↓ durch die Zeilen. enter oder ein Klick öffnet die       ║  
+  ║ Stelle einer Zeile und markiert sie dort: einen Lauf in Tests, ein       ║  
+  ║ Projekt in Projekte, seine Prüfung in Code, einen Host in Hosts.         ║  
+  ║                                                                          ║  
+  ║ • Läuft: die laufenden Tests mit ihrer Zeit, dann die wartenden mit      ║  
   ║   ihrem Platz in der Warteschlange.                                      ║  
   ║ • Zuletzt fehlgeschlagen: die Rezepte, deren letzter beendeter Lauf      ║  
-  ║   fehlschlug, mit den Argumenten dieses Laufs, der Zahl der              ║  
-  ║   fehlgeschlagenen Tests, soweit sie gelesen wurde, und wie lange das    ║  
-  ║   her ist. Ein Fehlschlag verschwindet, sobald dasselbe Rezept mit       ║  
-  ║   denselben Argumenten oder ganz ohne Argumente bestand, denn ohne       ║  
-  ║   Argumente läuft meist alles. Ein bestandener Lauf mit anderen          ║  
-  ║   Argumenten lässt ihn stehen, weil er nur einen Teil geprüft hat. Ein   ║  
-  ║   abgebrochener oder verlorener Lauf sagt nichts aus, dann zählt der     ║  
-  ║ Zeilen 1-17 von 43                                                       ║  
+  ║   fehlschlug. Ein Fehlschlag verschwindet, sobald das Rezept mit         ║  
+  ║   denselben Argumenten oder ohne Argumente bestanden hat. Ein            ║  
+  ║   bestandener Lauf mit anderen Argumenten lässt ihn stehen, weil er nur  ║  
+  ║ Zeilen 1-17 von 34                                                       ║  
   ║                                                                          ║  
   ║ o Übersicht  / Suchen  ←/→ Thema  ↑/↓ Scrollen  esc/? Schließen          ║  
   ╚══════════════════════════════════════════════════════════════════════════╝  

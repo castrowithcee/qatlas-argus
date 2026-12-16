@@ -79,8 +79,8 @@ func TestEveryPageAndProjectHasACommandThatLeadsThere(t *testing.T) {
 				runCommand(m, m.text.Lookup(textCmdProject)+" shop")
 			}
 			runCommand(m, c.name)
-			if m.cmdline != nil || m.page() != c.page || c.project != "" && m.projects.open != c.project {
-				t.Errorf("%s %q: page %q, open %q, line open %v, want %q %q", lang, c.name, m.page(), m.projects.open, m.cmdline != nil, c.page, c.project)
+			if m.commandLine() != nil || m.page() != c.page || c.project != "" && m.projects.open != c.project {
+				t.Errorf("%s %q: page %q, open %q, line open %v, want %q %q", lang, c.name, m.page(), m.projects.open, m.commandLine() != nil, c.page, c.project)
 			}
 		}
 	}
@@ -98,8 +98,8 @@ func TestACommandThatCannotActNamesItsReason(t *testing.T) {
 		press(m, ":")
 		typeLine(m, name)
 		m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
-		if m.cmdline == nil || !contains(screen(m), reason) {
-			t.Errorf("%q: line open %v, no %q on:\n%s", name, m.cmdline != nil, reason, screen(m))
+		if m.commandLine() == nil || !contains(screen(m), reason) {
+			t.Errorf("%q: line open %v, no %q on:\n%s", name, m.commandLine() != nil, reason, screen(m))
 		}
 		m.Update(tea.KeyPressMsg{Code: tea.KeyEscape})
 	}
@@ -252,12 +252,12 @@ func TestAClickOnAMatchRunsItAlsoWhereTheLineIsInTheWorkspace(t *testing.T) {
 		press(m, ":")
 		typeLine(m, "tests")
 		click(t, m, "go tests", "")
-		if m.cmdline != nil || m.area != areaTests {
-			t.Errorf("%v: line open %v, area %q:\n%s", size, m.cmdline != nil, m.area, screen(m))
+		if m.commandLine() != nil || m.area != areaTests {
+			t.Errorf("%v: line open %v, area %q:\n%s", size, m.commandLine() != nil, m.area, screen(m))
 		}
 		press(m, ":")
 		click(t, m, "esc", "")
-		if m.cmdline != nil {
+		if m.commandLine() != nil {
 			t.Errorf("%v: the key line does not take the click:\n%s", size, screen(m))
 		}
 	}
@@ -268,8 +268,8 @@ func TestPasteWheelAndCtrlCBelongToTheLine(t *testing.T) {
 	m.setArea(areaTests)
 	press(m, ":")
 	m.Update(tea.PasteMsg{Content: "tests"})
-	if m.cmdline.Query() != "tests" {
-		t.Fatalf("query %q", m.cmdline.Query())
+	if m.commandLine().Query() != "tests" {
+		t.Fatalf("query %q", m.commandLine().Query())
 	}
 	pressKey(m, tea.KeyBackspace)
 	pressKey(m, tea.KeyBackspace)
@@ -297,7 +297,7 @@ func TestAColonIsTextInAFieldThatTakesText(t *testing.T) {
 	openTab(m, "shop", tabOptions, kit.ZoneRows)
 	m.currentForm().Focus(core.SettingJUnit)
 	press(m, ":")
-	if m.cmdline != nil || !strings.Contains(m.form.form.Values()[core.SettingJUnit].Text, ":") {
+	if m.commandLine() != nil || !strings.Contains(m.form.form.Values()[core.SettingJUnit].Text, ":") {
 		t.Fatalf("the colon opened the line or was lost:\n%s", screen(m))
 	}
 }
@@ -322,7 +322,7 @@ func TestAProjectNamedLikeACommandHidesNoneAndEveryProjectIsReachable(t *testing
 	m := newTestModel(t)
 	names := oddProjects(t, m)
 	press(m, ":")
-	if m.cmdline == nil {
+	if m.commandLine() == nil {
 		t.Fatalf("the line did not open:\n%s", screen(m))
 	}
 	m.Update(tea.KeyPressMsg{Code: tea.KeyEscape})
@@ -367,4 +367,10 @@ func TestGoldenCommands(t *testing.T) {
 		typeLine(m, "pro")
 		checkGolden(t, "commands-filtered."+lang.code+".golden", m)
 	}
+}
+
+// commandLine is the open command line, nil without one.
+func (m *model) commandLine() *kit.CommandLine {
+	line, _ := m.windows.Top().(*kit.CommandLine)
+	return line
 }

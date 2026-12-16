@@ -6,7 +6,6 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	kit "github.com/castrowithcee/qatlas-kit/tui"
-	"github.com/castrowithcee/qatlas-kit/uiprefs"
 )
 
 // current is the open area.
@@ -20,36 +19,6 @@ func (m *model) areaOf(id kit.AreaID) area {
 		}
 	}
 	return m.areas[0]
-}
-
-// openHelp opens the help over the page.
-func (m *model) openHelp() { m.help = m.newHelp() }
-
-// newHelp is the help on the open page; nil where it cannot open, and the message then says why.
-func (m *model) newHelp(...string) *kit.Help {
-	h, err := kit.NewHelp(kit.HelpSpec{
-		Pages: helpPages(), Lang: uiprefs.Language(m.prefs.Language),
-		Keys: kit.HelpKeys{Left: actLeft, Right: actRight, Up: actUp, Down: actDown, PageUp: actPageUp,
-			PageDown: actPageDown, First: actFirst, Last: actLast, Back: actBack, Help: actHelp,
-			Outline: actOutline, Enter: actEnter, Search: actSearch},
-	}, m.keys, m.text)
-	if err != nil {
-		m.fail(err)
-		return nil
-	}
-	h.OpenScreen(string(m.area))
-	return h
-}
-
-// helpDone closes the help on back and on its own key, and opens the action overview its text points to.
-func (m *model) helpDone(act kit.ActionID) {
-	switch act {
-	case actActions:
-		m.help = nil
-		m.openActions()
-	case actBack, actHelp:
-		m.help = nil
-	}
 }
 
 func (m *model) frameSpec() kit.FrameSpec {
@@ -90,8 +59,6 @@ func (m *model) refresh() {
 		view, targets = m.drawLayer(m.menu, kit.InputNavigation, spec, view)
 	case m.actions != nil:
 		view, targets = m.drawLayer(m.actions, m.actions.Input(), spec, view)
-	case m.cmdline != nil:
-		view, targets = m.drawLayer(m.cmdline, kit.InputText, spec, view)
 	default:
 		targets = append(targets, m.workTargets...)
 	}

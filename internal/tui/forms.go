@@ -311,7 +311,7 @@ func (m *model) leave(then func() tea.Cmd) tea.Cmd {
 		return then()
 	}
 	m.leaving = then
-	m.openDialog(kit.DialogSpec{
+	m.openDialog(dialogLeaveForm, kit.DialogSpec{
 		Title: textLeaveTitle, Question: m.text.Lookup(textLeaveQuestion), Consequence: m.text.Lookup(textLeaveCons),
 		Answers: []kit.Answer{{Action: actConfirm, Label: textAnswerDiscard}, {Action: actBack, Label: textAnswerEdit}},
 		Default: actBack, Danger: actConfirm, CloseOutside: actBack,

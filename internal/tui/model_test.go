@@ -115,7 +115,7 @@ func TestFramePassesChecks(t *testing.T) {
 func TestHelpOpensAndCloses(t *testing.T) {
 	m := newTestModel(t)
 	press(m, "?")
-	if m.help == nil || !strings.Contains(ansi.Strip(m.view), "Areas") {
+	if m.help == nil || !strings.Contains(ansi.Strip(m.view), "The list of your projects") {
 		t.Fatalf("the help did not open:\n%s", m.view)
 	}
 	m.Update(tea.KeyPressMsg{Code: tea.KeyEscape})
