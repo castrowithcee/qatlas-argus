@@ -68,7 +68,9 @@ func newWorld(t *testing.T) world {
 		}
 		testgit.Commit(t, shop, message, map[string]string{"tool.py": "# " + message + "\nx = 1\n"})
 	}
-	// The commits are in the database now, and without a repository a start runs no git.
+	// The commits are in the database now. Without a repository and without git in the path a start runs no process,
+	// which takes long on Windows.
+	t.Setenv("PATH", "")
 	if err := os.RemoveAll(filepath.Join(shop, ".git")); err != nil {
 		t.Fatal(err)
 	}
@@ -147,6 +149,10 @@ func (w world) start(t testing.TB, env tuitest.Env, open func(*model)) (*tuitest
 	}
 	t.Cleanup(stop)
 	m.standard = func() runs.Budget { return runs.Budget{MaxRuns: 4, Timeout: 15 * time.Minute} }
+	// Nothing here has to survive a power cut, and waiting for the disk takes most of the time on Windows.
+	if _, err := m.store.SQL().Exec("PRAGMA synchronous=OFF"); err != nil {
+		t.Fatal(err)
+	}
 	withHosts(t, m)
 	local := recordingSource{localSource{m.store}, &[]runs.Request{}, nil}
 	m.source, m.local = local, local
