@@ -36,7 +36,8 @@ func (m *model) setPage(id kit.AreaID, tab kit.TabID) {
 	if m.holdUnsaved(to, func() { m.setPage(id, tab) }) {
 		return
 	}
-	if id != m.area {
+	from := m.area
+	if id != from {
 		m.setArea(id)
 	}
 	if slices.ContainsFunc(m.current().Tabs, func(t kit.Tab) bool { return t.ID == tab }) {
@@ -49,6 +50,9 @@ func (m *model) setPage(id kit.AreaID, tab kit.TabID) {
 		}
 		m.dropResult()
 		m.tab = tab
+		if from == areaCode && tab == tabCheck {
+			m.reloadCode() // the files change without qargus
+		}
 	}
 }
 

@@ -1,5 +1,6 @@
 ◆ qargus                                                              [esc] back
->  ▣ Overview   ▦ Projects   ◈ Tests  [▤ Code]  ◎ Hosts   ⚙ Settings            
+   ▣ Overview   ▦ Projects   ◈ Tests  [▤ Code]  ◎ Hosts   ⚙ Settings            
+   Files   History  (Check)                                                     
 ────────────────────────────────────────────────────────────────────────────────
 Project:  shop                                                                  
 Check:    1 violations, 1 notices                                               
@@ -20,5 +21,4 @@ Notice:   the exception for gone.go (lines-code) matches no file or function any
                                                                                 
                                                                                 
                                                                                 
-                                                                                
-a check  h history  p exception  ? help  k actions  m menu  esc back  q quit    
+E exception  F freeze  ? help  k actions  m menu  esc back  q quit              

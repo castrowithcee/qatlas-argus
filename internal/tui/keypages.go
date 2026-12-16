@@ -10,12 +10,15 @@ const (
 	onProjects = string(areaProjects)
 	onSettings = string(areaSettings)
 	onTests    = string(areaTests)
-	onCode     = string(areaCode)
 	onHosts    = string(areaHosts)
 	// The pages of an open project.
 	onProject = onProjects + "/" + string(tabProject)
 	onRecipes = onProjects + "/" + string(tabRecipes)
 	onOptions = onProjects + "/" + string(tabOptions)
+	// The pages of the area Code, one per tab.
+	onFiles   = string(areaCode) + "/" + string(tabFiles)
+	onHistory = string(areaCode) + "/" + string(tabHistory)
+	onCheck   = string(areaCode) + "/" + string(tabCheck)
 	// The pages of the area Settings, one per tab.
 	onGeneral = onSettings + "/" + string(tabGeneral)
 	onBudget  = onSettings + "/" + string(tabBudget)
@@ -24,17 +27,15 @@ const (
 // actionPages are the pages of the actions that do not act on every page.
 var actionPages = map[kit.ActionID][]string{
 	actAdd:            {onOverview, onProjects, onHosts},
-	actRemove:         {onProjects, onHosts, onCode},
+	actRemove:         {onProjects, onHosts, onCheck},
 	actStart:          {onRecipes, onTests},
 	actCancel:         {onRecipes, onTests},
 	actSave:           {onGeneral, onBudget, onOptions},
-	actSort:           {onCode},
-	actHistory:        {onCode},
-	actMark:           {onCode},
-	actCheck:          {onCode},
-	actException:      {onCode},
-	actFreeze:         {onCode},
-	actLower:          {onCode},
+	actSort:           {onFiles},
+	actMark:           {onHistory},
+	actException:      {onCheck},
+	actFreeze:         {onCheck},
+	actLower:          {onCheck},
 	actServiceStart:   {onHosts},
 	actServiceStop:    {onHosts},
 	actServiceRestart: {onHosts},

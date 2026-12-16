@@ -1,19 +1,19 @@
 ◆ qargus╔═ Commands ═══════════════════════════════════════════════════╗        
 >  ▣ Ove║ : search or run a command…                                   ║        
 ────────║                                                              ║────────
-  NAME  ║ > go overview              Opens the area Overview.          ║        
-  ──────║   go projects              Opens the area Projects.          ║        
-> blog  ║   go projects overview     Opens Overview of the open pro…   ║        
-  old   ║   go projects recipes      Opens Recipes of the open proj…   ║        
-  shop  ║   go projects settings     Opens Settings of the open pro…   ║        
-        ║   go tests                 Opens the area Tests.             ║        
-        ║   go code                  Opens the area Code.              ║        
-        ║   go hosts                 Opens the area Hosts.             ║        
-        ║   go settings              Opens the area Settings.          ║        
-        ║   go settings general      Opens General in Settings.        ║        
-        ║   go settings test budget  Opens Test budget in Settings.    ║        
-        ║   do add project           Adds a project by the path of … n ║        
-        ║ 1-12 of 24                                                   ║        
+  NAME  ║ > go overview           Opens the area Overview.             ║        
+  ──────║   go projects           Opens the area Projects.             ║        
+> blog  ║   go projects overview  Opens Overview of the open project.  ║        
+  old   ║   go projects recipes   Opens Recipes of the open project.   ║        
+  shop  ║   go projects settings  Opens Settings of the open project.  ║        
+        ║   go tests              Opens the area Tests.                ║        
+        ║   go code               Opens the area Code.                 ║        
+        ║   go code files         Opens Files in Code.                 ║        
+        ║   go code history       Opens History in Code.               ║        
+        ║   go hosts              Opens the area Hosts.                ║        
+        ║   go settings           Opens the area Settings.             ║        
+        ║   go settings general   Opens General in Settings.           ║        
+        ║ 1-12 of 26                                                   ║        
         ║                                                              ║        
         ║ enter open or confirm  esc back                              ║        
 Name:   ╚══════════════════════════════════════════════════════════════╝        

@@ -1,5 +1,6 @@
 ◆ qargus                                                            [esc] Zurück
->  ▣ Übersicht   ▦ Projekte   ◈ Tests  [▤ Code]  ◎ Hosts   ⚙ Einstellungen      
+   ▣ Übersicht   ▦ Projekte   ◈ Tests  [▤ Code]  ◎ Hosts   ⚙ Einstellungen      
+   Dateien   Verlauf  (Prüfung)                                                 
 ────────────────────────────────────────────────────────────────────────────────
 Projekt:   shop                                                                 
 Prüfung:  1 Verstöße, 0 Hinweise                                                
@@ -20,5 +21,4 @@ Grenzen:  lines-code 3*, lines-test 1000, lines-markdown 300
                                                                                 
                                                                                 
                                                                                 
-                                                                                
-a prüfen  h Verlauf  ? Hilfe  k Aktionen  m Menü  esc Zurück  q Beenden         
+E Ausnahme  F einfrieren  ? Hilfe  k Aktionen  m Menü  esc Zurück  q Beenden    

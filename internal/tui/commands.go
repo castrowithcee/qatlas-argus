@@ -15,6 +15,9 @@ import (
 // does, so it asks what they ask and does no more than they do. The pages and the open project come from the
 // areas and the store, never from a list of their own.
 
+// cmdCheck checks the code on its tab. It stands for the command of that tab, so no second one leads there.
+const cmdCheck kit.ActionID = "cmd.check"
+
 // projectTab marks the tab of a command that opens a project, so no project takes the effect of another command.
 const projectTab = "project:"
 
@@ -26,7 +29,7 @@ var commandRows = []struct {
 	{actAdd, textCmdAddName, textCmdAddDesc},
 	{actStart, textCmdStartName, textCmdStartDesc},
 	{actCancel, textCmdCancelName, textCmdCancelDesc},
-	{actCheck, textCmdCheckName, textCmdCheckDesc},
+	{cmdCheck, textCmdCheckName, textCmdCheckDesc},
 	{actUpdate, textCmdUpdateName, textCmdUpdateDesc},
 	{actServiceSetup, textCmdInstallName, textCmdInstallDesc},
 	{actServiceStart, textCmdSStartName, textCmdSStartDesc},
@@ -55,6 +58,9 @@ func (m *model) commands() []kit.Command {
 		cmds = append(cmds, kit.Command{Name: commandWord(title), Kind: kit.CommandGo, Description: textCmdArea,
 			DescriptionArgs: []any{title}, Area: a.ID, Available: kit.Always})
 		for _, t := range a.Tabs {
+			if t.ID == tabCheck {
+				continue // cmdCheck leads there
+			}
 			tab := m.text.Lookup(t.Title)
 			cmds = append(cmds, kit.Command{Name: commandWord(title + " " + tab), Kind: kit.CommandGo, Description: textCmdTab,
 				DescriptionArgs: []any{tab, title}, Area: a.ID, Tab: t.ID, Available: kit.Always})
@@ -104,20 +110,18 @@ func (m *model) projectOpen(kit.Context) (bool, string) {
 	return false, m.text.Lookup(textCmdOpenProject)
 }
 
-// commandAvailable says where a command of an action acts and why it does not elsewhere. Adding a project and the
-// service act from every page and go to their own page; the others act where their key does.
+// commandAvailable says where a command of an action acts and why it does not elsewhere. Adding a project, checking the
+// code and the service act from every page and go to their own page; the others act where their key does.
 func (m *model) commandAvailable(id kit.ActionID) func(kit.Context) (bool, string) {
 	return func(kit.Context) (bool, string) {
 		var reason string
 		switch id {
-		case actAdd:
+		case actAdd, cmdCheck:
 			return true, ""
 		case actStart:
 			reason = m.startReason()
 		case actCancel:
 			reason = m.cancelReason()
-		case actCheck:
-			reason = m.text.Lookup(textCmdCheckWhere)
 		case actUpdate:
 			return m.can(id), m.updateReason()
 		default:
@@ -228,11 +232,13 @@ func (m *model) actionCommand(action kit.ActionID) tea.Cmd {
 			return m.run(actAdd)
 		}
 		return m.goThen(onProjects, func() { m.setArea(areaProjects) }, func() tea.Cmd { return m.run(actAdd) })
-	case actCheck:
-		if m.code.check.on {
-			m.reloadCode() // the key would leave the check
-			return nil
+	case cmdCheck:
+		if m.page() == onCheck {
+			m.reloadCode()
+		} else {
+			m.setPage(areaCode, tabCheck)
 		}
+		return nil
 	case actServiceStart, actServiceStop, actServiceRestart, actServiceSetup, actServiceRemove:
 		return m.goThen(onHosts, func() { m.setArea(areaHosts) }, func() tea.Cmd {
 			m.hosts.list.Select(localItem)

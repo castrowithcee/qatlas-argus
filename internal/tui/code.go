@@ -14,7 +14,6 @@ import (
 
 // The area Code shows the files of the project that is marked in the area Projects.
 const (
-	areaCode kit.AreaID = "code"
 	// codeHeadRows and codeDetailRows are the rows above the list and below it.
 	codeHeadRows   = 4
 	codeDetailRows = 9
@@ -101,27 +100,27 @@ func share(ratio float64, ok bool) string {
 
 // codeAction runs a key of the area Code.
 func (m *model) codeAction(action kit.ActionID) {
-	if m.area != areaCode || m.code.project == "" {
+	if m.area != areaCode {
+		return
+	}
+	own := []kit.ActionID{actSort, actMark, actException, actRemove, actFreeze, actLower}
+	if slices.Contains(own, action) && !m.can(action) {
 		return
 	}
 	switch {
-	case action == actCheck:
-		m.toggleCheck()
+	case action == actBack:
+		if m.zone == kit.ZoneRows {
+			m.zone = kit.ZoneSubtabs
+		}
 		return
-	case action == actHistory:
-		m.code.hist.on = !m.code.hist.on
-		m.code.check.on = false
-		return
-	case m.code.check.on:
+	case m.tab == tabCheck:
 		m.checkAction(action)
 		return
-	case m.code.hist.on:
+	case m.tab == tabHistory:
 		m.historyAction(action)
 		return
-	case action == actMark:
-		return
 	case action != actSort:
-		m.code.list.Act(action)
+		m.codeMove(m.code.list, action)
 		return
 	}
 	marked, had := m.markedFile()
@@ -131,6 +130,13 @@ func (m *model) codeAction(action kit.ActionID) {
 		if had && f.Path == marked.Path {
 			m.code.list.Select(kit.ItemID(strconv.Itoa(i)))
 		}
+	}
+}
+
+// codeMove moves in the list of a tab; up at its top leads back to the line of the tabs.
+func (m *model) codeMove(l *kit.List, action kit.ActionID) {
+	if _, stays := l.Act(action); action == actUp && !stays {
+		m.zone = kit.ZoneSubtabs
 	}
 }
 
@@ -221,7 +227,7 @@ func escapeLines(lines []string) string {
 	return strings.Join(lines, "\n")
 }
 
-// codeWorkspace is the content of the area: head, list and the detail of the marked file.
+// codeWorkspace is the content of the open tab; on Files the head, the list and the detail of the marked file.
 func (m *model) codeWorkspace(room kit.Rect) string {
 	v := m.code
 	if v.project == "" {
@@ -230,10 +236,10 @@ func (m *model) codeWorkspace(room kit.Rect) string {
 	if v.err != "" {
 		return m.codeHead() + "\n\n" + kit.Escape(m.text.Lookup(textCodeError, v.err))
 	}
-	if v.check.on {
+	switch m.tab {
+	case tabCheck:
 		return m.checkWorkspace(room)
-	}
-	if v.hist.on {
+	case tabHistory:
 		return m.historyWorkspace(room)
 	}
 	listRows := max(room.Height-codeHeadRows-codeDetailRows-2, 3)

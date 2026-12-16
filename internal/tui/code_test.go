@@ -8,6 +8,7 @@ import (
 
 	"github.com/charmbracelet/x/ansi"
 
+	kit "github.com/castrowithcee/qatlas-kit/tui"
 	"github.com/castrowithcee/qatlas-kit/uiprefs"
 )
 
@@ -26,8 +27,15 @@ func codeModel(t *testing.T, files map[string]string) *model {
 		t.Fatal(err)
 	}
 	m.reloadProjects()
-	openArea(m, areaCode)
+	openCode(m, tabFiles)
 	return m
+}
+
+// openCode opens a tab of the area Code with the focus in its list.
+func openCode(m *model, tab kit.TabID) {
+	m.setPage(areaCode, tab)
+	m.zone = kit.ZoneRows
+	m.refresh()
 }
 
 var inventedFiles = map[string]string{
@@ -56,9 +64,11 @@ func TestGoldenCode(t *testing.T) {
 func TestCodeWithoutProjectIsEmpty(t *testing.T) {
 	m := newTestModel(t)
 	t.Cleanup(func() { _ = m.close() })
-	openArea(m, areaCode)
-	if !strings.Contains(m.view, "No project marked.") {
-		t.Fatalf("the empty view is missing:\n%s", m.view)
+	for _, tab := range []kit.TabID{tabFiles, tabHistory, tabCheck} {
+		openCode(m, tab)
+		if !strings.Contains(m.view, "No project marked.") {
+			t.Errorf("the hint is missing on %q:\n%s", tab, m.view)
+		}
 	}
 }
 
@@ -111,7 +121,7 @@ func TestCodeShowsFunctionsOfTheProjectAndTheFile(t *testing.T) {
 
 func TestCheckViewListsFunctionViolations(t *testing.T) {
 	m := codeModel(t, map[string]string{"a.go": "package a\n\nfunc Long() {\n" + strings.Repeat("\t_ = 1\n", 70) + "}\n"})
-	press(m, "a")
+	openCode(m, tabCheck)
 	if view := ansi.Strip(m.view); !strings.Contains(view, "a.go:Long") || !strings.Contains(view, "func-lines") {
 		t.Fatalf("the function violation is missing:\n%s", view)
 	}

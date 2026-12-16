@@ -7,9 +7,8 @@ import (
 	"github.com/castrowithcee/qatlas-argus/internal/core/code"
 )
 
-// The texts of the check view of the area Code.
+// The texts of the tab Check of the area Code.
 const (
-	textKeyCheck          kit.TextID = "argus.key.check"
 	textKeyException      kit.TextID = "argus.key.except"
 	textKeyUnexcept       kit.TextID = "argus.hint.unexcept"
 	textKeyFreeze         kit.TextID = "argus.key.freeze"
@@ -48,7 +47,7 @@ const (
 var originTexts = map[code.Origin]kit.TextID{code.OriginDefault: textOriginDefault, code.OriginProject: textOriginProject,
 	code.OriginException: textOriginException, code.OriginFrozen: textOriginFrozen}
 
-// checkTexts are the texts of the check view in one language.
+// checkTexts are the texts of the tab Check in one language.
 func checkTexts(lang i18n.Lang) map[kit.TextID]string {
 	if lang == i18n.German {
 		return germanCheckTexts()
@@ -58,7 +57,6 @@ func checkTexts(lang i18n.Lang) map[kit.TextID]string {
 
 func germanCheckTexts() map[kit.TextID]string {
 	return map[kit.TextID]string{
-		textKeyCheck:          "prüfen",
 		textKeyException:      "Ausnahme",
 		textKeyUnexcept:       "Ausnahme entfernen",
 		textKeyFreeze:         "einfrieren",
@@ -96,7 +94,6 @@ func germanCheckTexts() map[kit.TextID]string {
 
 func englishCheckTexts() map[kit.TextID]string {
 	return map[kit.TextID]string{
-		textKeyCheck:          "check",
 		textKeyException:      "exception",
 		textKeyUnexcept:       "remove exception",
 		textKeyFreeze:         "freeze",

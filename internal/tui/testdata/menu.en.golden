@@ -1,14 +1,16 @@
 ◆ qargus                                                ● 1 running  ● 1 waiting
 >  ▣ Overview  [▦ Projects]  ◈ Tests   ▤ Code   ◎ Hosts   ⚙ Settings            
 ────────────────────────────────────────────────────────────────────────────────
-  No projects yet. Press n to add one.                                          
-        ╔═ All areas ══════════════════════════════════════════════════╗        
+  No pro╔═ All areas ══════════════════════════════════════════════════╗        
         ║       PLACE                                                  ║        
         ║       ───────────                                            ║        
         ║     Overview                                                 ║        
         ║ >   Projects                                                 ║        
         ║     Tests                                                    ║        
-        ║     Code                                                     ║        
+        ║   ▾ Code                                                     ║        
+        ║       Files                                                  ║        
+        ║       History                                                ║        
+        ║       Check                                                  ║        
         ║     Hosts                                                    ║        
         ║   ▾ Settings                                                 ║        
         ║       General                                                ║        
@@ -17,8 +19,6 @@
         ║                                                              ║        
         ║ enter choose  esc back                          ↑ up  ↓ down ║        
         ╚══════════════════════════════════════════════════════════════╝        
-                                                                                
-                                                                                
                                                                                 
                                                                                 
 n add project  ? help  k actions  m menu  : commands  q quit                    

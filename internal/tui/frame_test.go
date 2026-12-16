@@ -14,6 +14,7 @@ import (
 
 // openArea opens an area the way a person does, by stepping along the tab line.
 func openArea(m *model, id kit.AreaID) {
+	m.zone = kit.ZoneTabs // elsewhere the arrows step the tabs of an area
 	for range m.areas {
 		if m.area == id {
 			return
@@ -89,12 +90,12 @@ func TestKeysActOnTheirPagesOnly(t *testing.T) {
 		action kit.ActionID
 		acts   bool
 	}{
-		{areaProjects, "a", actCheck, false}, {areaCode, "a", actCheck, true},
+		{areaProjects, "E", actException, false}, {areaCode, "E", actException, false},
 		{areaProjects, "n", actAdd, true}, {areaCode, "n", actAdd, false},
 		{areaHosts, "s", actServiceStart, true}, {areaTests, "s", actStart, true}, {areaCode, "s", actSort, true},
 		{areaHosts, "S", actServiceStop, true}, {areaTests, "S", actServiceStop, false},
 	} {
-		m.area = c.area
+		m.area, m.tab = c.area, m.areaOf(c.area).firstTab()
 		got, ok := m.pageKeys().Match(letter(c.key), kit.InputNavigation)
 		if ok != c.acts || ok && got != c.action {
 			t.Errorf("%q on %s: action %q, matched %v, want matched %v", c.key, c.area, got, ok, c.acts)
@@ -126,7 +127,7 @@ func TestMenuListsAllPagesAndChoosesOne(t *testing.T) {
 		t.Fatalf("esc: menu %v, area %q", m.menu != nil, m.area)
 	}
 	press(m, "m")
-	for range 3 {
+	for range 6 { // Tests, Code with its three tabs, Hosts
 		m.Update(tea.KeyPressMsg{Code: tea.KeyDown})
 	}
 	m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})

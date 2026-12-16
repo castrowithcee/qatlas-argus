@@ -145,8 +145,8 @@ func (m *model) openCheck(project string) {
 			return
 		}
 	}
-	m.code.check.on = true
-	m.setArea(areaCode)
+	m.setPage(areaCode, tabCheck)
+	m.zone = kit.ZoneRows
 }
 
 // openProjectRow shows the page of the project in the area Projects, or the list when it was removed since.

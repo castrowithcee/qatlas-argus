@@ -149,7 +149,7 @@ func markedIn(m *model) string {
 		id, _ := m.hosts.list.Selected()
 		return string(id)
 	case areaCode:
-		return fmt.Sprintf("%s check %v", m.code.project, m.code.check.on)
+		return fmt.Sprintf("%s check %v", m.code.project, m.tab == tabCheck)
 	}
 	return ""
 }

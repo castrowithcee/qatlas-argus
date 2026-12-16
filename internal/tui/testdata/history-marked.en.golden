@@ -1,9 +1,10 @@
-◆ qargus                                                                        
->  ▣ Overview   ▦ Projects   ◈ Tests  [▤ Code]  ◎ Hosts   ⚙ Settings            
+◆ qargus                                                              [esc] back
+   ▣ Overview   ▦ Projects   ◈ Tests  [▤ Code]  ◎ Hosts   ⚙ Settings            
+   Files  (History)  Check                                                      
 ────────────────────────────────────────────────────────────────────────────────
 Project:  shop                                                                  
 History:  3 commits recorded                                                    
-Compare:  with c380169f (h shows the files)                                     
+Compare:  with c380169f                                                         
                                                                                 
   COMMIT    DATE        LINES  CODE  COMM.  COMM. %  SUBJECT                    
   ──────────────────────────────────────────────────────────                    
@@ -11,14 +12,13 @@ Compare:  with c380169f (h shows the files)
   a61283b7  2026-01-02      7     3      2    40.0%  second                     
   c380169f  2026-01-02      2     1      0     0.0%  first                      
                                                                                 
+                                                                                
+                                                                                
+                                                                                
 Compare:  c380169f to 519fd8c1, 3 files changed                                 
 Total:    lines +6, code +2, comment +2, blank +1                               
   changed main.go: lines +3, code +1, comm. +1                                  
   changed notes.txt: lines +1, code +0, comm. +0                                
   new tool.py: lines +2, code +1, comm. +1                                      
                                                                                 
-                                                                                
-                                                                                
-                                                                                
-                                                                                
-a check  h history  b compare base  ? help  k actions  m menu  q quit           
+b compare base  ? help  k actions  m menu  : commands  esc back  q quit         

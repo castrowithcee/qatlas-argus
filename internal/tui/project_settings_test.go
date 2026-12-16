@@ -250,7 +250,7 @@ func TestLeavingChangedSettingsOfAProjectAsksOnEveryWay(t *testing.T) {
 		}, onProjects},
 		"another area":            {kit.ZoneTabs, func(t *testing.T, m *model) tea.Cmd { return upd(m, tea.KeyPressMsg{Code: tea.KeyRight}) }, onTests},
 		"the overview":            {kit.ZoneRows, func(t *testing.T, m *model) tea.Cmd { click(t, m, "Overview", "Hosts"); return nil }, onOverview},
-		"a jump to the code":      {kit.ZoneSubtabs, func(t *testing.T, m *model) tea.Cmd { m.setArea(areaCode); m.refresh(); return nil }, onCode},
+		"a jump to the code":      {kit.ZoneSubtabs, func(t *testing.T, m *model) tea.Cmd { m.setArea(areaCode); m.refresh(); return nil }, onFiles},
 		"quit":                    {kit.ZoneSubtabs, func(t *testing.T, m *model) tea.Cmd { return upd(m, tea.KeyPressMsg{Code: 'q', Text: "q"}) }, onOptions},
 		"force quit, in the form": {kit.ZoneRows, func(t *testing.T, m *model) tea.Cmd { return upd(m, tea.KeyPressMsg{Code: 'c', Mod: tea.ModCtrl}) }, onOptions},
 	}
