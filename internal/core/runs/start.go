@@ -102,6 +102,7 @@ type Handle struct {
 	log  *os.File
 	// budget is the budget in force when the run got its place.
 	budget Budget
+	ports  []int // given with its place
 
 	dir  string
 	argv []string
@@ -197,7 +198,9 @@ func (h *Handle) tryGrant(ctx context.Context) (bool, error) {
 	var position int
 	now := time.Now().UTC()
 	err := h.s.Write(ctx, func(tx core.Tx) (err error) {
-		b, position, err = grant(ctx, tx, h.run.ID, now)
+		if b, position, err = grant(ctx, tx, h.run.ID, now); err == nil && position == 0 {
+			h.ports, err = allocatePorts(ctx, tx, h.run.ID)
+		}
 		return err
 	})
 	if err != nil {
@@ -275,6 +278,7 @@ func (h *Handle) launch(ctx context.Context) error {
 	}
 	h.cmd = exec.Command(argv[0], argv[1:]...)
 	h.cmd.Dir, h.cmd.Stdout, h.cmd.Stderr = h.dir, h.log, h.log
+	h.cmd.Env = runEnv(h.ports)
 	var err error
 	if h.tree, err = startTree(h.cmd, lim); err != nil {
 		_, _ = fmt.Fprintf(h.log, "qargus: %s could not start: %v\n", strings.Join(argv, " "), err)

@@ -14,3 +14,4 @@
 ^(internal/core/(migrations/|store|project_watch|watch_poll|runs/(args|failed|runs)\.go)|e2e/sections/(release-update|update)) release-update
 ^(internal/tui/(prefs|settings|forms|model|areas|dashboard|text_dashboard)|internal/core/transitions|e2e/sections/(settings|update)) settings
 ^(internal/core/(overview|runs)/|internal/cli/(overview|host)|e2e/sections/overview) overview
+^(internal/core/(project|runs/)|internal/cli/project|internal/helptopics/|e2e/sections/(ports|queue)) ports

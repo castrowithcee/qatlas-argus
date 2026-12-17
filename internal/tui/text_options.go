@@ -40,6 +40,9 @@ const (
 	textRuleNumber        kit.TextID = "argus.options.rulenumber"
 	textRuleNew           kit.TextID = "argus.options.rulenew"
 	textWatchSeconds      kit.TextID = "argus.options.seconds"
+	textFieldPorts        kit.TextID = "argus.options.ports"
+	textHintPorts         kit.TextID = "argus.options.portshint"
+	textPortsNumber       kit.TextID = "argus.options.portsnumber"
 )
 
 // optionTexts are the texts of the settings of a project in one language.
@@ -68,6 +71,9 @@ func optionTexts(lang i18n.Lang) map[kit.TextID]string {
 			textRuleNumber:        "Regel %d",
 			textRuleNew:           "neue Regel",
 			textWatchSeconds:      "Der Abstand ist eine ganze Zahl von Sekunden.",
+			textFieldPorts:        "Ports je Lauf",
+			textHintPorts:         "0 bis 10 freie Ports auf 127.0.0.1, als QARGUS_PORT_1 und folgende im Rezept.",
+			textPortsNumber:       "Die Zahl der Ports ist eine ganze Zahl von 0 bis 10.",
 		}
 	}
 	return map[kit.TextID]string{
@@ -93,6 +99,9 @@ func optionTexts(lang i18n.Lang) map[kit.TextID]string {
 		textRuleNumber:        "rule %d",
 		textRuleNew:           "new rule",
 		textWatchSeconds:      "The interval is a whole number of seconds.",
+		textFieldPorts:        "Ports per run",
+		textHintPorts:         "0 to 10 free ports on 127.0.0.1, given to the recipe as QARGUS_PORT_1 and on.",
+		textPortsNumber:       "The number of ports is a whole number from 0 to 10.",
 	}
 }
 

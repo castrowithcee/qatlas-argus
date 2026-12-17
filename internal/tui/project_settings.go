@@ -34,6 +34,7 @@ var projectFields = []struct {
 	{core.SettingJUnit, sectionTests, textFieldJUnit, textHintJUnit, ""},
 	{core.SettingRemote, sectionTests, textFieldRemote, textHintRemote, core.DefaultRemote},
 	{core.SettingStatusCommand, sectionTests, textFieldStatus, textHintStatus, ""},
+	{core.SettingPorts, sectionTests, textFieldPorts, textHintPorts, "0"},
 	{core.SettingWatchInterval, sectionWatch, textFieldInterval, textHintInterval, strconv.Itoa(core.DefaultWatchInterval)},
 }
 
@@ -53,6 +54,11 @@ func projectText(p core.Project, setting string) string {
 		return p.Remote
 	case core.SettingStatusCommand:
 		return p.StatusCommand
+	case core.SettingPorts:
+		if p.Ports == 0 {
+			return ""
+		}
+		return strconv.Itoa(p.Ports)
 	}
 	return strconv.Itoa(p.Watch.Interval)
 }
@@ -129,6 +135,16 @@ func (m *model) projectChange(now, was map[kit.FieldID]kit.FormValue) (c core.Pr
 	}
 	c = core.ProjectChange{JUnit: changed(core.SettingJUnit), Remote: changed(core.SettingRemote),
 		StatusCommand: changed(core.SettingStatusCommand)}
+	if v := changed(core.SettingPorts); v != nil {
+		n, err := 0, error(nil)
+		if *v != "" {
+			n, err = strconv.Atoi(*v)
+		}
+		if err != nil {
+			return c, nil, &core.SettingError{Setting: core.SettingPorts, Err: errors.New(m.text.Lookup(textPortsNumber))}
+		}
+		c.Ports = &n
+	}
 	rules, slots := typedRules(now)
 	if before, _ := typedRules(was); !reflect.DeepEqual(rules, before) {
 		c.Watch.Rules = &rules

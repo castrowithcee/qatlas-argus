@@ -38,6 +38,7 @@ func refuse(setting string, err error) error {
 // ProjectChange names settings to change together; a nil field stays as it is.
 type ProjectChange struct {
 	JUnit, Remote, StatusCommand *string
+	Ports                        *int
 	Watch                        WatchChange
 }
 
@@ -72,6 +73,11 @@ func (p *Project) change(ctx context.Context, tx Tx, c ProjectChange) error {
 			continue
 		}
 		if err := set.write(ctx, tx, *set.value); err != nil {
+			return err
+		}
+	}
+	if c.Ports != nil {
+		if err := p.setPorts(ctx, tx, *c.Ports); err != nil {
 			return err
 		}
 	}

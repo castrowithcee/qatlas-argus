@@ -14,6 +14,10 @@ func All() []helptopics.Topic {
 		Short: "Report the state of a run on a commit to a code platform",
 		Text:  statusCommand,
 	}, {
+		Name:  "ports",
+		Short: "Free ports for each run",
+		Text:  Ports,
+	}, {
 		Name:  "runner",
 		Short: "Start runs from a GitHub self-hosted runner",
 		Text:  Runner,

@@ -65,13 +65,14 @@ func TestEverySettingIsStoredAsTyped(t *testing.T) {
 	m := optionsModel(t)
 	for id, text := range map[kit.FieldID]string{core.SettingJUnit: "out/*.xml", core.SettingRemote: "upstream",
 		core.SettingStatusCommand: "report status", core.SettingWatchBranches: "main, dev", core.SettingWatchTags: "v*",
-		core.SettingWatchRecipe: "check", core.SettingWatchInterval: "45"} {
+		core.SettingWatchRecipe: "check", core.SettingWatchInterval: "45",
+		core.SettingPorts: "3"} {
 		retype(t, m, id, text)
 	}
 	save(m)
 	p, _ := storedShop(t, m)
 	p.CreatedAt = time.Time{}
-	want := core.Project{ID: "shop", Name: "shop", Path: "/home/example/shop", JUnit: "out/*.xml", Remote: "upstream", StatusCommand: "report status",
+	want := core.Project{ID: "shop", Name: "shop", Path: "/home/example/shop", JUnit: "out/*.xml", Remote: "upstream", StatusCommand: "report status", Ports: 3,
 		Watch: core.Watch{Rules: []core.WatchRule{{Branches: []string{"main", "dev"}, Tags: []string{"v*"}, Recipe: "check"}}, Interval: 45}}
 	if !reflect.DeepEqual(p, want) {
 		t.Fatalf("stored %+v, want %+v\n%s", p, want, screen(m))
@@ -191,6 +192,7 @@ func TestARefusedSettingStaysAtItsFieldAndNothingIsStored(t *testing.T) {
 		core.SettingWatchTags:     {"a..b", "tag pattern"},
 		core.SettingWatchRecipe:   {"", "Automatic runs need a recipe"},
 		core.SettingWatchInterval: {"5", "at least 30"},
+		core.SettingPorts:         {"11", "0 to 10"},
 		"lines-code":              {"many", "lines-code"},
 		"func-complexity":         {"-1", "func-complexity"},
 	} {
@@ -302,5 +304,14 @@ func TestAClickOnTheOpenSettingsKeepsTheChanges(t *testing.T) {
 	click(t, m, "Settings", "Recipes")
 	if !m.formDirty() || m.projects.dialog != nil || m.page() != onOptions {
 		t.Fatalf("dirty %v, page %q", m.formDirty(), m.page())
+	}
+}
+
+func TestPortsThatAreNoNumberAreRefused(t *testing.T) {
+	m := optionsModel(t)
+	retype(t, m, core.SettingPorts, "some")
+	save(m)
+	if p, _ := storedShop(t, m); p.Ports != 0 || !contains(screen(m), "whole number from 0 to 10") {
+		t.Fatalf("stored %d:\n%s", p.Ports, screen(m))
 	}
 }
