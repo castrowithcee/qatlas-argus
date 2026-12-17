@@ -10,7 +10,7 @@ import (
 )
 
 const showEnv = "show:\n\t@echo \"run=$$QARGUS_RUN slug=$$QARGUS_RUN_SLUG project=$$QARGUS_PROJECT recipe=$$QARGUS_RECIPE " +
-	"commit=[$$QARGUS_COMMIT] tmp=$$QARGUS_TMP tmpdir=$$TMPDIR temp=$$TEMP\"; test -d \"$$QARGUS_TMP\" && echo exists\n"
+	"commit=[$$QARGUS_COMMIT] tmp=$$QARGUS_TMP\"; test -d \"$$QARGUS_TMP\" && echo exists\n"
 
 // envOf reads the variables the recipe printed.
 func envOf(t *testing.T, out string) map[string]string {
@@ -29,9 +29,6 @@ func envOf(t *testing.T, out string) map[string]string {
 func TestRecipeSeesTheVariablesOfItsRun(t *testing.T) {
 	t.Setenv("QARGUS_COMMIT", "stale")
 	t.Setenv("QARGUS_TMP", "stale")
-	tmpdir, temp := t.TempDir(), t.TempDir()
-	t.Setenv("TMPDIR", tmpdir)
-	t.Setenv("TEMP", temp)
 	s := openStore(t)
 	project(t, s, "make", "Makefile", showEnv)
 	r, out := runToEnd(t, s, "show")
@@ -41,9 +38,6 @@ func TestRecipeSeesTheVariablesOfItsRun(t *testing.T) {
 	}
 	if !regexp.MustCompile(`^[a-z][a-z0-9-]{0,30}$`).MatchString(got["slug"]) || got["tmp"] != tmpDir(s, r.ID) {
 		t.Fatalf("env %v", got)
-	}
-	if got["tmpdir"] != tmpdir || got["temp"] != temp {
-		t.Fatalf("inherited variables changed: %v", got)
 	}
 	if _, err := os.Stat(got["tmp"]); !os.IsNotExist(err) {
 		t.Fatalf("the temporary directory is left: %v", err)
@@ -71,12 +65,19 @@ func TestRecipeEnvKeepsInheritedVariablesAndReplacesItsOwn(t *testing.T) {
 	}
 }
 
-func TestRecipeEnvHasTheCommitAndKeepsTMP(t *testing.T) {
-	t.Setenv("TMP", "keep")
-	h := &Handle{s: openStore(t), run: Run{ID: "abc", Project: "shop", Recipe: "show", Commit: "0123abcd"}}
+// The system's temporary directories are compared in the environment itself: the MSYS shell on Windows
+// rewrites their paths for the recipe.
+func TestRecipeEnvHasTheCommitAndKeepsTheSystemTempDirs(t *testing.T) {
+	s, dir := openStore(t), t.TempDir()
+	for _, name := range []string{"TMPDIR", "TEMP", "TMP"} {
+		t.Setenv(name, dir)
+	}
+	h := &Handle{s: s, run: Run{ID: "abc", Project: "shop", Recipe: "show", Commit: "0123abcd"}}
 	env := "\n" + strings.Join(h.recipeEnv(), "\n") + "\n"
-	if !strings.Contains(env, "\nQARGUS_COMMIT=0123abcd\n") || !strings.Contains(env, "\nTMP=keep\n") {
-		t.Fatalf("env %q", env)
+	for _, want := range []string{"QARGUS_COMMIT=0123abcd", "TMPDIR=" + dir, "TEMP=" + dir, "TMP=" + dir} {
+		if !strings.Contains(env, "\n"+want+"\n") {
+			t.Fatalf("no %s in %q", want, env)
+		}
 	}
 }
 
