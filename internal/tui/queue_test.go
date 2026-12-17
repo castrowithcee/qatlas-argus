@@ -62,3 +62,16 @@ func TestGoldenQueue(t *testing.T) {
 		checkGolden(t, "test-superseded."+lang.code+".golden", m)
 	}
 }
+
+func TestCleanupNoticeHasATextInEveryLanguage(t *testing.T) {
+	for _, pref := range []string{uiprefs.LanguageEnglish, uiprefs.LanguageGerman} {
+		m := newTestModel(t)
+		m.prefs.Language = pref
+		if err := m.rebuildText(); err != nil {
+			t.Fatal(err)
+		}
+		if got := m.noticeText(runs.NoticeCleanupFailed); got == runs.NoticeCleanupFailed {
+			t.Fatalf("%s: no text for %q", pref, got)
+		}
+	}
+}

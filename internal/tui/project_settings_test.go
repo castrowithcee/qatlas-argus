@@ -194,6 +194,7 @@ func TestARefusedSettingStaysAtItsFieldAndNothingIsStored(t *testing.T) {
 		core.SettingWatchRecipe:   {"", "Automatic runs need a recipe"},
 		core.SettingWatchInterval: {"5", "at least 30"},
 		core.SettingPorts:         {"11", "0 to 10"},
+		core.SettingCleanupRecipe: {"check", "has no recipe"},
 		"lines-code":              {"many", "lines-code"},
 		"func-complexity":         {"-1", "func-complexity"},
 	} {

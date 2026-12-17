@@ -9,6 +9,7 @@ testrun:
 queue:
 recipe-env:
 ports:
+cleanup:
 history: testrun
 results:
 overview:
