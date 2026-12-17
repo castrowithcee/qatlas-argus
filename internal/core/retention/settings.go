@@ -17,10 +17,11 @@ import (
 const (
 	SettingLogs    = "logs"
 	SettingHistory = "history"
+	SettingCache   = "cache"
 )
 
 // Settings lists the names of the settings in the order they are shown.
-var Settings = []string{SettingLogs, SettingHistory}
+var Settings = []string{SettingLogs, SettingHistory, SettingCache}
 
 // ValueDefault as the value of a setting puts it back to its default.
 const ValueDefault = "default"
@@ -29,6 +30,7 @@ const ValueDefault = "default"
 const (
 	DefaultLogDays     = 14
 	DefaultHistoryDays = 90
+	DefaultCacheDays   = 30
 	maxDays            = 36500
 )
 
@@ -39,6 +41,7 @@ const lastRun = "last_run"
 type Info struct {
 	LogDays     int
 	HistoryDays int
+	CacheDays   int
 	Custom      []string
 }
 
@@ -48,9 +51,12 @@ func (i Info) LogPeriod() time.Duration { return time.Duration(i.LogDays) * 24 *
 // HistoryPeriod is how long a run with its results is kept.
 func (i Info) HistoryPeriod() time.Duration { return time.Duration(i.HistoryDays) * 24 * time.Hour }
 
+// CachePeriod is how long a cache of a project stays after the last run that used it.
+func (i Info) CachePeriod() time.Duration { return time.Duration(i.CacheDays) * 24 * time.Hour }
+
 // Read returns the periods in force.
 func Read(ctx context.Context, s *core.Store) (Info, error) {
-	info := Info{LogDays: DefaultLogDays, HistoryDays: DefaultHistoryDays}
+	info := Info{LogDays: DefaultLogDays, HistoryDays: DefaultHistoryDays, CacheDays: DefaultCacheDays}
 	rows, err := s.SQL().QueryContext(ctx, `SELECT name, value FROM retention`)
 	if err != nil {
 		return info, err
@@ -67,6 +73,8 @@ func Read(ctx context.Context, s *core.Store) (Info, error) {
 			info.LogDays = v
 		case SettingHistory:
 			info.HistoryDays = v
+		case SettingCache:
+			info.CacheDays = v
 		default:
 			continue
 		}

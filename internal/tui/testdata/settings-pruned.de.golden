@@ -12,13 +12,13 @@ und Ref bleibt immer. Mit default stellst du den Standard wieder her.
           ╭────────────────────────────────────────────────────────────────────╮
   Verlauf │ 90                                                    Standard: 90 │
           ╰────────────────────────────────────────────────────────────────────╯
-                                                                                
-                                                                                
-                                                                                
+          ╭────────────────────────────────────────────────────────────────────╮
+  Cache   │ 30                                                    Standard: 30 │
+          ╰────────────────────────────────────────────────────────────────────╯
                                                                                 
                                                                                 
                                                                                 
 [ F2 Speichern ]  [ esc Verwerfen ]                                             
-Aufgeräumt. Gelöscht: 3 Logs, 2 Läufe, 0 Spiegel, 0 Checkouts, 0 Temp-Ordner.   
-Frei geworden: 5.0 MB. 1 gesperrt, beim nächsten Mal erneut.                    
+Aufgeräumt. Gelöscht: 3 Logs, 2 Läufe, 0 Spiegel, 0 Checkouts, 0 Temp-Ordner, 0 
+Caches. Frei geworden: 5.0 MB. 1 gesperrt, beim nächsten Mal erneut.            
 F4 Aktionen                            tab Nächstes Feld  shift+tab Voriges Feld

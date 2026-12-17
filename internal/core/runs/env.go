@@ -12,7 +12,7 @@ import (
 
 // recipeVars are the names of the variables a recipe gets from its run; the same names of the environment of
 // the process are replaced, so nothing from outside passes for them.
-var recipeVars = []string{"QARGUS_RUN", "QARGUS_RUN_SLUG", "QARGUS_PROJECT", "QARGUS_RECIPE", "QARGUS_COMMIT", "QARGUS_TMP"}
+var recipeVars = []string{"QARGUS_RUN", "QARGUS_RUN_SLUG", "QARGUS_PROJECT", "QARGUS_RECIPE", "QARGUS_COMMIT", "QARGUS_TMP", "QARGUS_CACHE"}
 
 // tmpDir is the temporary directory of a run, which the run owns and removes when it ends.
 func tmpDir(s *core.Store, id string) string { return filepath.Join(s.Dir(), "tmp", id) }
@@ -33,7 +33,7 @@ func (h *Handle) recipeEnv() []string { return runEnv(h.s, h.run, h.ports) }
 // runEnv is recipeEnv for the run r that has the ports; the cleanup of a lost run builds it without a handle.
 func runEnv(s *core.Store, r Run, ports []int) []string {
 	add := []string{"QARGUS_RUN=" + r.ID, "QARGUS_RUN_SLUG=" + runSlug(r.ID), "QARGUS_PROJECT=" + r.Project,
-		"QARGUS_RECIPE=" + r.Recipe, "QARGUS_TMP=" + tmpDir(s, r.ID)}
+		"QARGUS_RECIPE=" + r.Recipe, "QARGUS_TMP=" + tmpDir(s, r.ID), "QARGUS_CACHE=" + s.CacheDir(r.ProjectID)}
 	if r.Commit != "" {
 		add = append(add, "QARGUS_COMMIT="+r.Commit)
 	}

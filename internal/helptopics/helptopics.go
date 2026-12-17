@@ -45,6 +45,12 @@ including TMPDIR, TEMP and TMP.
 - QARGUS_COMMIT: the full commit id, only with qargus test run --commit
 - QARGUS_TMP: a temporary directory of this run, readable only by you; qargus creates it before the recipe
   starts and removes it when the run ends, whatever the state
+- QARGUS_CACHE: a cache directory of the project, readable only by you, that stays between runs; qargus
+  creates it at the first run. Concurrent runs of one project share it, so use it for caches of tools that
+  allow concurrent access, such as the Go build cache or the npm cache, never as a working directory like
+  node_modules. qargus deletes it when no run of the project has used it for 30 days (change this with
+  qargus retention set --cache <days>) and when the project is removed; qargus retention prune --cache
+  <project> empties it now
 - QARGUS_PORT_1 to QARGUS_PORT_<n>: free ports on 127.0.0.1, when the project asks for them (see
   qargus help ports)
 
@@ -52,7 +58,8 @@ Two runs of one project at the same time get different values, so a recipe can k
 Use the variables with a default, so the recipe works without qargus too:
 
     COMPOSE_PROJECT_NAME=${QARGUS_RUN_SLUG:-myproject}
-    scratch=${QARGUS_TMP:-/tmp}`
+    scratch=${QARGUS_TMP:-/tmp}
+    GOCACHE=${QARGUS_CACHE:-$HOME/.cache}/go`
 
 const statusCommand = `A project can have a status command: a program that qargus calls with the state of every run on a
 commit, so a code platform can show the result next to the commit, as it does for a CI.

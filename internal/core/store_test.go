@@ -440,3 +440,44 @@ func TestRetentionMigrationTakesOverAnOlderDatabase(t *testing.T) {
 		t.Fatalf("budget + retention rows = %d, %v", n, err)
 	}
 }
+
+// TestCacheMigrationTakesOverAnOlderDatabase opens a database in the state before the table of cache use, with
+// a retention setting, and expects the current schema to keep the setting and add the table.
+func TestCacheMigrationTakesOverAnOlderDatabase(t *testing.T) {
+	dir := useTempDir(t)
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	all, err := fs.ReadDir(migrationFiles, "migrations")
+	if err != nil {
+		t.Fatal(err)
+	}
+	older := fstest.MapFS{}
+	for _, e := range all {
+		if e.Name() >= "0018" {
+			continue
+		}
+		b, err := migrationFiles.ReadFile("migrations/" + e.Name())
+		if err != nil {
+			t.Fatal(err)
+		}
+		older[e.Name()] = &fstest.MapFile{Data: b}
+	}
+	old, err := sqlite.Open(filepath.Join(dir, dbFile), sqlite.Options{Migrations: older, Label: "qargus"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := old.SQL().Exec(`INSERT INTO retention (name, value) VALUES ('logs', 3)`); err != nil {
+		t.Fatal(err)
+	}
+	old.Close()
+	s, err := OpenStore()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	var n int
+	if err := s.SQL().QueryRow(`SELECT (SELECT count(*) FROM retention) + (SELECT count(*) FROM cache_use)`).Scan(&n); err != nil || n != 1 {
+		t.Fatalf("retention + cache_use rows = %d, %v", n, err)
+	}
+}

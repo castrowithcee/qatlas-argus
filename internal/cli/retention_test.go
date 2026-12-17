@@ -3,6 +3,7 @@ package cli
 import (
 	"context"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -14,7 +15,7 @@ import (
 func TestRetentionShowAndSet(t *testing.T) {
 	setup(t)
 	code, out, errOut := run(t, "--output", "json", "retention", "show")
-	if code != 0 || !strings.Contains(out, `"log_days":14`) || !strings.Contains(out, `"history_days":90`) || !strings.Contains(out, `"changed":""`) {
+	if code != 0 || !strings.Contains(out, `"log_days":14`) || !strings.Contains(out, `"history_days":90`) || !strings.Contains(out, `"cache_days":30`) || !strings.Contains(out, `"changed":""`) {
 		t.Fatalf("show: code %d, out %q, err %q", code, out, errOut)
 	}
 	if code, out, _ = run(t, "--output", "json", "retention", "set", "--logs", "3"); code != 0 || !strings.Contains(out, `"log_days":3`) || !strings.Contains(out, `"changed":"logs"`) {
@@ -99,5 +100,32 @@ func TestATestRunCleansUpAtMostOnceADay(t *testing.T) {
 	run(t, "test", "run", "shop", "green")
 	if got := lastRun(); got != first-3600 {
 		t.Fatalf("the second run cleaned up again: %d, want %d", got, first-3600)
+	}
+}
+
+func TestPruneCacheEmptiesOnlyTheCacheOfTheProject(t *testing.T) {
+	makeProject(t)
+	run(t, "test", "run", "shop", "green")
+	s, err := core.OpenStore()
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, err := s.FindProject(context.Background(), "shop")
+	if err != nil {
+		t.Fatal(err)
+	}
+	file := filepath.Join(s.CacheDir(p.ID), "f")
+	if err := os.WriteFile(file, []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	_ = s.Close()
+	if code, out, errOut := run(t, "--output", "json", "retention", "prune", "--cache", "shop"); code != 0 || !strings.Contains(out, `"caches":1`) || !strings.Contains(out, `"logs":0`) {
+		t.Fatalf("prune --cache: code %d, out %q, err %q", code, out, errOut)
+	}
+	if _, err := os.Stat(file); !os.IsNotExist(err) {
+		t.Fatalf("the cache was not emptied: %v", err)
+	}
+	if code, _, _ := run(t, "retention", "prune", "--cache", "nothing"); code == 0 {
+		t.Fatal("an unknown project was accepted")
 	}
 }
