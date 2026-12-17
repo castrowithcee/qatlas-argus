@@ -7,6 +7,7 @@ fixtures:
 update:
 testrun:
 queue:
+recipe-env:
 ports:
 history: testrun
 results:

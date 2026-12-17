@@ -14,6 +14,10 @@ func All() []helptopics.Topic {
 		Short: "Report the state of a run on a commit to a code platform",
 		Text:  statusCommand,
 	}, {
+		Name:  "recipe-environment",
+		Short: "Variables a recipe gets from its run, for names and files of its own",
+		Text:  recipeEnvironment,
+	}, {
 		Name:  "ports",
 		Short: "Free ports for each run",
 		Text:  Ports,
@@ -30,6 +34,25 @@ More help:
 - qargus --help: all commands and help topics
 - qargus <command> --help: one command
 - qargus help <topic>: one help topic`
+
+const recipeEnvironment = `qargus starts every recipe with the environment of qargus plus these variables, which are data,
+never code. A variable of qargus with one of these names is replaced; all others stay as they are,
+including TMPDIR, TEMP and TMP.
+- QARGUS_RUN: the id of the run
+- QARGUS_RUN_SLUG: a short name of the run for names of resources: a-z, 0-9 and -, starting with a letter
+- QARGUS_PROJECT: the name of the project
+- QARGUS_RECIPE: the recipe that runs
+- QARGUS_COMMIT: the full commit id, only with qargus test run --commit
+- QARGUS_TMP: a temporary directory of this run, readable only by you; qargus creates it before the recipe
+  starts and removes it when the run ends, whatever the state
+- QARGUS_PORT_1 to QARGUS_PORT_<n>: free ports on 127.0.0.1, when the project asks for them (see
+  qargus help ports)
+
+Two runs of one project at the same time get different values, so a recipe can keep its resources apart.
+Use the variables with a default, so the recipe works without qargus too:
+
+    COMPOSE_PROJECT_NAME=${QARGUS_RUN_SLUG:-myproject}
+    scratch=${QARGUS_TMP:-/tmp}`
 
 const statusCommand = `A project can have a status command: a program that qargus calls with the state of every run on a
 commit, so a code platform can show the result next to the commit, as it does for a CI.

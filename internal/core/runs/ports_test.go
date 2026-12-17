@@ -69,8 +69,8 @@ func TestRunGetsAsManyPortsAsTheProjectAsks(t *testing.T) {
 			t.Fatalf("%d ports: got %v, err %v", n, ports, err)
 		}
 	}
-	env := runEnv([]int{4001, 4002})
-	if !slices.Contains(env, "QARGUS_PORT_1=4001") || !slices.Contains(env, "QARGUS_PORT_2=4002") {
+	h := &Handle{s: s, run: Run{ID: "abc"}, ports: []int{4001, 4002}}
+	if env := h.recipeEnv(); !slices.Contains(env, "QARGUS_PORT_1=4001") || !slices.Contains(env, "QARGUS_PORT_2=4002") {
 		t.Fatalf("env %q", env)
 	}
 }

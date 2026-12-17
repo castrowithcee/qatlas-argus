@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"math/rand/v2"
 	"net"
-	"os"
 	"strconv"
 	"strings"
 
@@ -21,6 +20,15 @@ var portLow, portHigh = 20000, 29999
 
 // portEnvPrefix starts the names of the variables a run gets its ports in: QARGUS_PORT_1, QARGUS_PORT_2, ...
 const portEnvPrefix = "QARGUS_PORT_"
+
+// portVars are the variables of the ports of a run.
+func portVars(ports []int) []string {
+	vars := make([]string, len(ports))
+	for i, p := range ports {
+		vars[i] = portEnvPrefix + strconv.Itoa(i+1) + "=" + strconv.Itoa(p)
+	}
+	return vars
+}
 
 // allocatePorts picks the ports the project of the run takes, free of those of queued and running runs and
 // free to bind on 127.0.0.1, and stores them with the run. It runs in the write transaction that grants the run
@@ -89,19 +97,4 @@ func bindable(port int) bool {
 	}
 	_ = l.Close()
 	return true
-}
-
-// runEnv is the environment of a recipe: that of qargus, with the port variables of an outer run dropped, plus
-// the ports of this run.
-func runEnv(ports []int) []string {
-	var env []string
-	for _, e := range os.Environ() {
-		if !strings.HasPrefix(e, portEnvPrefix) {
-			env = append(env, e)
-		}
-	}
-	for i, p := range ports {
-		env = append(env, portEnvPrefix+strconv.Itoa(i+1)+"="+strconv.Itoa(p))
-	}
-	return env
 }

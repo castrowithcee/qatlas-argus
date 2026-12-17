@@ -6,7 +6,6 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
-	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -277,10 +276,12 @@ func (h *Handle) launch(ctx context.Context) error {
 		notice = NoticeLimitsUnavailable
 	}
 	h.cmd = exec.Command(argv[0], argv[1:]...)
-	h.cmd.Dir, h.cmd.Stdout, h.cmd.Stderr = h.dir, h.log, h.log
-	h.cmd.Env = runEnv(h.ports)
-	var err error
-	if h.tree, err = startTree(h.cmd, lim); err != nil {
+	h.cmd.Dir, h.cmd.Stdout, h.cmd.Stderr, h.cmd.Env = h.dir, h.log, h.log, h.recipeEnv()
+	err := h.makeTmp()
+	if err == nil {
+		h.tree, err = startTree(h.cmd, lim)
+	}
+	if err != nil {
 		_, _ = fmt.Fprintf(h.log, "qargus: %s could not start: %v\n", strings.Join(argv, " "), err)
 		_, rerr := h.record(Failed, nil, nil)
 		h.release()
@@ -337,8 +338,10 @@ func (h *Handle) open() error {
 	return err
 }
 
-// release closes the log and gives up the lock and removes the checkout of the run; the run is recorded by then.
+// release closes the log and gives up the lock and removes the checkout and the temporary directory of the run;
+// the run is recorded by then.
 func (h *Handle) release() {
+	_ = removeTmp(h.s, h.run.ID)
 	if h.run.Commit != "" {
 		_ = h.s.RemoveCheckout(context.Background(), h.run.ProjectID, h.dir)
 	}
@@ -474,26 +477,6 @@ func (h *Handle) pollCancel() {
 		if err == nil && asked == 1 {
 			h.Cancel()
 			return
-		}
-	}
-}
-
-// Follow writes the log to w as it grows and returns once the run has ended and the whole log is written.
-func (h *Handle) Follow(w io.Writer) error {
-	f, err := os.Open(h.run.Log)
-	if err != nil {
-		return err
-	}
-	defer f.Close()
-	for {
-		if _, err := io.Copy(w, f); err != nil {
-			return err
-		}
-		select {
-		case <-h.done:
-			_, err := io.Copy(w, f)
-			return err
-		case <-time.After(pollEvery):
 		}
 	}
 }
