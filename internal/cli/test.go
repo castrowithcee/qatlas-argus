@@ -58,6 +58,8 @@ func newTestRun(program *cobracli.Program, exit *int) *cobra.Command {
 			"shell of qargus, and are recorded and shown with the run. Ctrl+C cancels the run and ends all of its\n" +
 			"processes, as `qargus test cancel` does.\n" +
 			"qargus exits with the exit code of the recipe, and with 130 when the run was cancelled.\n\n" +
+			"The recipe gets variables of its run, such as QARGUS_RUN_SLUG and QARGUS_TMP (see `qargus help\n" +
+			"recipe-environment`).\n\n" +
 			"--commit <id> tests that commit instead of the project directory: the full ID (40 or 64 hex characters)\n" +
 			"of a commit that a branch or tag of the remote of the project holds (see `qargus project set --remote`).\n" +
 			"qargus fetches only branches and tags into a mirror of its own, checks the commit out into a directory of\n" +
