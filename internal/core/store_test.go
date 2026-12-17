@@ -399,3 +399,44 @@ func TestOlderDatabaseIsMigratedDirectly(t *testing.T) {
 		t.Fatalf("projects + commits = %d, %v", n, err)
 	}
 }
+
+// TestRetentionMigrationTakesOverAnOlderDatabase opens a database in the state before the retention table, with
+// a run, and expects the current schema to keep the run and add the table.
+func TestRetentionMigrationTakesOverAnOlderDatabase(t *testing.T) {
+	dir := useTempDir(t)
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	all, err := fs.ReadDir(migrationFiles, "migrations")
+	if err != nil {
+		t.Fatal(err)
+	}
+	older := fstest.MapFS{}
+	for _, e := range all {
+		if e.Name() >= "0017" {
+			continue
+		}
+		b, err := migrationFiles.ReadFile("migrations/" + e.Name())
+		if err != nil {
+			t.Fatal(err)
+		}
+		older[e.Name()] = &fstest.MapFile{Data: b}
+	}
+	old, err := sqlite.Open(filepath.Join(dir, dbFile), sqlite.Options{Migrations: older, Label: "qargus"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := old.SQL().Exec(`INSERT INTO budget (name, value) VALUES ('runs', 3)`); err != nil {
+		t.Fatal(err)
+	}
+	old.Close()
+	s, err := OpenStore()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	var n int
+	if err := s.SQL().QueryRow(`SELECT (SELECT count(*) FROM budget) + (SELECT count(*) FROM retention)`).Scan(&n); err != nil || n != 1 {
+		t.Fatalf("budget + retention rows = %d, %v", n, err)
+	}
+}

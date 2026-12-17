@@ -62,18 +62,22 @@ func (s *Store) Checkout(ctx context.Context, p Project, remote, commit, dir str
 // RemoveCheckout removes the directory of a checkout of a project and the mirror's record of it. It repeats the
 // removal where Windows holds a file for a moment. A missing directory is not an error.
 func (s *Store) RemoveCheckout(ctx context.Context, projectID, dir string) error {
-	err := s.removeDir(dir)
+	return errors.Join(s.removeDir(dir), s.pruneMirror(ctx, projectID))
+}
+
+// pruneMirror drops the records of removed checkouts from the mirror of the project, if it has one.
+func (s *Store) pruneMirror(ctx context.Context, projectID string) error {
 	p := Project{ID: projectID}
-	if _, serr := os.Stat(s.MirrorDir(p)); serr != nil {
+	if _, err := os.Stat(s.MirrorDir(p)); err != nil {
+		return nil
+	}
+	unlock, err := s.lockMirror(p)
+	if err != nil {
 		return err
 	}
-	unlock, lerr := s.lockMirror(p)
-	if lerr != nil {
-		return errors.Join(err, lerr)
-	}
 	defer unlock()
-	_, perr := Git(ctx, s.MirrorDir(p), "worktree", "prune")
-	return errors.Join(err, perr)
+	_, err = Git(ctx, s.MirrorDir(p), "worktree", "prune")
+	return err
 }
 
 func (s *Store) removeDir(dir string) error {
