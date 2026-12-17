@@ -12,6 +12,7 @@ const (
 	textNoLimit          kit.TextID = "argus.budget.nolimit"
 	textNoticeLimits     kit.TextID = "argus.notice.limits"
 	textNoticeCleanup    kit.TextID = "argus.notice.cleanup"
+	textNoticeStatus     kit.TextID = "argus.notice.status"
 	textTestsWaiting     kit.TextID = "argus.tests.waiting"
 	textStateQueued      kit.TextID = "argus.state.queued"
 	textTestReason       kit.TextID = "argus.test.reason"
@@ -34,6 +35,7 @@ func queueTexts(lang i18n.Lang) map[kit.TextID]string {
 			textReasonSuperseded: "durch einen neueren Commit ersetzt",
 			textNoticeCleanup:    "Das Aufräumrezept des Projekts ist gescheitert oder hat seine Zeitgrenze erreicht.",
 			textNoticeLimits:     "Die Grenzen für CPU und Speicher greifen bei diesem Test nicht.",
+			textNoticeStatus:     "Der Statusbefehl des Projekts ist gescheitert oder hat seine Zeitgrenze erreicht.",
 			textTestsWaiting:     "Wartend: %d",
 		}
 	}
@@ -48,6 +50,7 @@ func queueTexts(lang i18n.Lang) map[kit.TextID]string {
 		textReasonSuperseded: "replaced by a newer commit",
 		textNoticeCleanup:    "The cleanup recipe of the project failed or ran into its time limit.",
 		textNoticeLimits:     "The limits of CPU and memory do not apply to this test.",
+		textNoticeStatus:     "The status command of the project failed or ran into its time limit.",
 		textTestsWaiting:     "Waiting: %d",
 	}
 }
