@@ -165,7 +165,7 @@ func findProject(ctx context.Context, q querier, name string) (Project, error) {
 
 func queryProjects(ctx context.Context, q querier) ([]Project, error) {
 	rows, err := q.QueryContext(ctx, `SELECT id, name, path, created_at, junit_pattern, remote, status_command,
-		status_queued, watch_rules, watch_interval, watch_error, port_count FROM projects ORDER BY name COLLATE NOCASE, id`)
+		status_queued, watch_rules, watch_interval, watch_error, port_count, watch_cancel_running FROM projects ORDER BY name COLLATE NOCASE, id`)
 	if err != nil {
 		return nil, err
 	}
@@ -176,7 +176,7 @@ func queryProjects(ctx context.Context, q querier) ([]Project, error) {
 		var created string
 		var rules string
 		if err := rows.Scan(&p.ID, &p.Name, &p.Path, &created, &p.JUnit, &p.Remote, &p.StatusCommand,
-			&p.StatusQueued, &rules, &p.Watch.Interval, &p.Watch.Error, &p.Ports); err != nil {
+			&p.StatusQueued, &rules, &p.Watch.Interval, &p.Watch.Error, &p.Ports, &p.Watch.CancelRunning); err != nil {
 			return nil, err
 		}
 		if p.Watch.Rules, err = decodeRules(rules); err != nil {

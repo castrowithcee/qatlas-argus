@@ -69,11 +69,12 @@ func TestEverySettingIsStoredAsTyped(t *testing.T) {
 		core.SettingPorts: "3"} {
 		retype(t, m, id, text)
 	}
+	choose(t, m, core.SettingWatchCancelRunning, choiceOn)
 	save(m)
 	p, _ := storedShop(t, m)
 	p.CreatedAt = time.Time{}
 	want := core.Project{ID: "shop", Name: "shop", Path: "/home/example/shop", JUnit: "out/*.xml", Remote: "upstream", StatusCommand: "report status", Ports: 3,
-		Watch: core.Watch{Rules: []core.WatchRule{{Branches: []string{"main", "dev"}, Tags: []string{"v*"}, Recipe: "check"}}, Interval: 45}}
+		Watch: core.Watch{Rules: []core.WatchRule{{Branches: []string{"main", "dev"}, Tags: []string{"v*"}, Recipe: "check"}}, Interval: 45, CancelRunning: true}}
 	if !reflect.DeepEqual(p, want) {
 		t.Fatalf("stored %+v, want %+v\n%s", p, want, screen(m))
 	}

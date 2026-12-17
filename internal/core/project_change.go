@@ -7,14 +7,15 @@ import (
 
 // The settings of a project as a SettingError names them, the names `project show` gives them.
 const (
-	SettingJUnit         = "junit"
-	SettingRemote        = "remote"
-	SettingStatusCommand = "status_command"
-	SettingStatusQueued  = "status_queued"
-	SettingWatchBranches = "watch_branches"
-	SettingWatchTags     = "watch_tags"
-	SettingWatchRecipe   = "watch_recipe"
-	SettingWatchInterval = "watch_interval"
+	SettingJUnit              = "junit"
+	SettingRemote             = "remote"
+	SettingStatusCommand      = "status_command"
+	SettingStatusQueued       = "status_queued"
+	SettingWatchBranches      = "watch_branches"
+	SettingWatchTags          = "watch_tags"
+	SettingWatchRecipe        = "watch_recipe"
+	SettingWatchInterval      = "watch_interval"
+	SettingWatchCancelRunning = "watch_cancel_running"
 )
 
 // SettingError is the refusal of one setting; its text is that of Err.
