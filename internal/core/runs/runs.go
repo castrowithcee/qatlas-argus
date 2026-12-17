@@ -218,6 +218,7 @@ func MarkLost(ctx context.Context, s *core.Store) error {
 	}
 	// The checkout of a lost run is the only trace of it besides the row; a run without one has no directory.
 	for _, id := range lost {
+		_ = removeTmp(s, id)
 		if _, serr := os.Stat(s.WorkDir(id)); serr == nil {
 			_ = s.RemoveCheckout(ctx, projects[id], s.WorkDir(id))
 		}
