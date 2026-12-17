@@ -65,7 +65,8 @@ func projectFields(p core.Project, format output.Format) []output.Field {
 		output.Field{Name: "remote", Value: p.RemoteName()},
 		output.Field{Name: "status_command", Value: p.StatusCommand},
 		output.Field{Name: "status_queued", Value: p.StatusQueued},
-		output.Field{Name: "ports", Value: int64(p.Ports)})
+		output.Field{Name: "ports", Value: int64(p.Ports)},
+		output.Field{Name: "cleanup_recipe", Value: p.CleanupRecipe})
 	return append(fields, showWatch(p, format)...)
 }
 

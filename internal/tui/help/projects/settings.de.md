@@ -9,6 +9,7 @@ Ein Formular mit dem, was qargus über dieses Projekt weiß. In das Projekt wird
 - **JUnit-Dateien:** das Muster der Berichte, die die Tests schreiben, relativ zum Projekt. Daraus liest qargus die fehlgeschlagenen Tests.
 - **Remote:** das Git-Remote, dessen Commits getestet werden.
 - **Statusbefehl:** ein Befehl, der das Ergebnis eines Tests an seinem Commit meldet.
+- **Aufräumrezept:** ein Rezept, das nach jedem Test in jedem Endzustand mit derselben Umgebung läuft.
 - **Automatische Läufe:** welche Branches und Tags ein Rezept starten, siehe die Seite Automatische Läufe.
 - **Grenzwerte:** der Grenzwert jeder Regel der Codeprüfung. Leer oder der Wert des Standards heißt Standard, off schaltet die Regel ab.
 

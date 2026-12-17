@@ -35,6 +35,7 @@ var projectFields = []struct {
 	{core.SettingRemote, sectionTests, textFieldRemote, textHintRemote, core.DefaultRemote},
 	{core.SettingStatusCommand, sectionTests, textFieldStatus, textHintStatus, ""},
 	{core.SettingPorts, sectionTests, textFieldPorts, textHintPorts, "0"},
+	{core.SettingCleanupRecipe, sectionTests, textFieldCleanup, textHintCleanup, ""},
 	{core.SettingWatchInterval, sectionWatch, textFieldInterval, textHintInterval, strconv.Itoa(core.DefaultWatchInterval)},
 }
 
@@ -54,6 +55,8 @@ func projectText(p core.Project, setting string) string {
 		return p.Remote
 	case core.SettingStatusCommand:
 		return p.StatusCommand
+	case core.SettingCleanupRecipe:
+		return p.CleanupRecipe
 	case core.SettingPorts:
 		if p.Ports == 0 {
 			return ""
@@ -144,7 +147,7 @@ func (m *model) projectChange(now, was map[kit.FieldID]kit.FormValue) (c core.Pr
 		return nil
 	}
 	c = core.ProjectChange{JUnit: changed(core.SettingJUnit), Remote: changed(core.SettingRemote),
-		StatusCommand: changed(core.SettingStatusCommand)}
+		StatusCommand: changed(core.SettingStatusCommand), CleanupRecipe: changed(core.SettingCleanupRecipe)}
 	if id := kit.FieldID(core.SettingStatusQueued); now[id].Choice != was[id].Choice {
 		on := now[id].Choice == choiceOn
 		c.StatusQueued = &on

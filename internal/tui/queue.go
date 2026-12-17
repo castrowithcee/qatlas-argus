@@ -69,7 +69,8 @@ func (m *model) budgetHead() []string {
 	}
 }
 
-var noticeTexts = map[string]kit.TextID{runs.NoticeLimitsUnavailable: textNoticeLimits}
+var noticeTexts = map[string]kit.TextID{runs.NoticeLimitsUnavailable: textNoticeLimits,
+	runs.NoticeCleanupFailed: textNoticeCleanup}
 
 // noticeText names a notice of a run in the language in force; a code the catalog does not know stands for itself.
 func (m *model) noticeText(code string) string {

@@ -23,14 +23,7 @@ func (h *Handle) CancelWith(reason string) {
 
 func (h *Handle) stop() {
 	defer close(h.stopped)
-	_ = h.tree.terminate()
-	end := time.Now().Add(grace)
-	for h.tree.alive() && time.Now().Before(end) {
-		time.Sleep(20 * time.Millisecond)
-	}
-	if h.tree.alive() {
-		_ = h.tree.kill()
-	}
+	endTree(h.tree)
 }
 
 // pollCancel cancels the run once another process asks for it.

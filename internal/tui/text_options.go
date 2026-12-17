@@ -47,6 +47,8 @@ const (
 	textFieldPorts         kit.TextID = "argus.options.ports"
 	textHintPorts          kit.TextID = "argus.options.portshint"
 	textPortsNumber        kit.TextID = "argus.options.portsnumber"
+	textFieldCleanup       kit.TextID = "argus.options.cleanup"
+	textHintCleanup        kit.TextID = "argus.options.cleanuphint"
 )
 
 // optionTexts are the texts of the settings of a project in one language.
@@ -147,14 +149,18 @@ func limitTexts(lang i18n.Lang) map[kit.TextID]string {
 func portTexts(lang i18n.Lang) map[kit.TextID]string {
 	if lang == i18n.German {
 		return map[kit.TextID]string{
-			textFieldPorts:  "Ports je Lauf",
-			textHintPorts:   "0 bis 10 freie Ports auf 127.0.0.1, als QARGUS_PORT_1 und folgende im Rezept.",
-			textPortsNumber: "Die Zahl der Ports ist eine ganze Zahl von 0 bis 10.",
+			textFieldCleanup: "Aufräumrezept",
+			textHintCleanup:  "Startet nach jedem Lauf, in jedem Endzustand.",
+			textFieldPorts:   "Ports je Lauf",
+			textHintPorts:    "0 bis 10 freie Ports auf 127.0.0.1, als QARGUS_PORT_1 und folgende im Rezept.",
+			textPortsNumber:  "Die Zahl der Ports ist eine ganze Zahl von 0 bis 10.",
 		}
 	}
 	return map[kit.TextID]string{
-		textFieldPorts:  "Ports per run",
-		textHintPorts:   "0 to 10 free ports on 127.0.0.1, given to the recipe as QARGUS_PORT_1 and on.",
-		textPortsNumber: "The number of ports is a whole number from 0 to 10.",
+		textFieldCleanup: "Cleanup recipe",
+		textHintCleanup:  "Runs after every run, whatever its end.",
+		textFieldPorts:   "Ports per run",
+		textHintPorts:    "0 to 10 free ports on 127.0.0.1, given to the recipe as QARGUS_PORT_1 and on.",
+		textPortsNumber:  "The number of ports is a whole number from 0 to 10.",
 	}
 }

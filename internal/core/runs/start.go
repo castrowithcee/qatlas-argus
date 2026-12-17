@@ -142,6 +142,7 @@ func startWith(ctx context.Context, s *core.Store, r Run, prepare func(*Run) (st
 	if err := MarkLost(ctx, s); err != nil {
 		return nil, err
 	}
+	CleanupLost(ctx, s, r.ProjectID)
 	id, err := newID()
 	if err != nil {
 		return nil, err
@@ -404,7 +405,10 @@ func (h *Handle) watch() {
 	if code >= 0 {
 		exit = &code
 	}
-	h.final, h.err = h.record(state, exit, h.collect(h.cmd.Dir))
+	res := h.collect(h.cmd.Dir)
+	// The cleanup runs in the place of the run, so its ports and its place stay taken until it has ended.
+	h.cleanup()
+	h.final, h.err = h.record(state, exit, res)
 	h.release()
 	close(h.done)
 }
