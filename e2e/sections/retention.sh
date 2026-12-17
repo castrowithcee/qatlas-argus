@@ -1,7 +1,8 @@
 # retention: `qargus retention prune` deletes the log of an old run and then the run itself, and keeps the latest run
 # of a recipe with its log. The runs cannot age in a test, so the clean-up counts from a time far ahead, which
 # QARGUS_CLEAN_NOW sets for this one command. The section has a data directory of its own, so the clean-up leaves
-# the runs of the other sections alone.
+# the runs of the other sections alone. It also checks the cache of a project: two runs see the same one, and
+# `retention prune --cache` leaves it empty.
 section_retention() {
 	dir=$work/retention-demo
 	mkdir -p "$dir"
@@ -36,5 +37,15 @@ section_retention() {
 	case $out in *"$retention_new"*) ;; *) fail "the latest run is gone: $out" ;; esac
 	out=$("$qargus" test log "$retention_new") || fail "the latest run lost its log"
 	[ "$out" = "retention demo ok" ] || fail "log of the latest run: $out"
+
+	# Cache: a file one run leaves in QARGUS_CACHE is there in the next run; once the cache is emptied it is not.
+	printf 'put:\n\t@echo cached > "$$QARGUS_CACHE/f"\nget:\n\t@cat "$$QARGUS_CACHE/f" 2>/dev/null || echo empty\n' >>"$dir/Makefile"
+	"$qargus" test run retention-demo put >/dev/null 2>&1 || fail "run that fills the cache"
+	out=$("$qargus" test run retention-demo get 2>/dev/null) || fail "run that reads the cache"
+	case $out in *cached*) ;; *) fail "the second run does not see the cache: $out" ;; esac
+	out=$("$qargus" --output json retention prune --cache retention-demo) || fail "retention prune --cache"
+	case $out in *'"caches":1,'*) ;; *) fail "emptying the cache: $out" ;; esac
+	out=$("$qargus" test run retention-demo get 2>/dev/null) || fail "run after the cache was emptied"
+	case $out in *empty*) ;; *) fail "the cache is not empty after it was emptied: $out" ;; esac
 	unset QARGUS_DATA_DIR
 }

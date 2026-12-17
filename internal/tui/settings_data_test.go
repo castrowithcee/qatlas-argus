@@ -17,7 +17,7 @@ import (
 func TestDataFormShowsTheDefaultsAndSavesWhatChanged(t *testing.T) {
 	m := newTestModel(t)
 	openSettings(m, tabData, kit.ZoneRows)
-	for _, want := range []string{"default: 14", "default: 90"} {
+	for _, want := range []string{"default: 14", "default: 90", "default: 30"} {
 		if !strings.Contains(screen(m), want) {
 			t.Fatalf("no %q:\n%s", want, screen(m))
 		}

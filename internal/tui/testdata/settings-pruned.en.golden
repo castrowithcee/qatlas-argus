@@ -12,13 +12,13 @@ ref always stays. Enter default to go back to the default.
           ╭────────────────────────────────────────────────────────────────────╮
   History │ 90                                                     default: 90 │
           ╰────────────────────────────────────────────────────────────────────╯
-                                                                                
-                                                                                
-                                                                                
+          ╭────────────────────────────────────────────────────────────────────╮
+  Cache   │ 30                                                     default: 30 │
+          ╰────────────────────────────────────────────────────────────────────╯
                                                                                 
                                                                                 
                                                                                 
 [ F2 save ]  [ esc discard ]                                                    
-Cleaned up. Deleted: 3 logs, 2 runs, 0 mirrors, 0 checkouts, 0 temp directories.
-Freed: 5.0 MB. 1 locked, tried again next time.                                 
+Cleaned up. Deleted: 3 logs, 2 runs, 0 mirrors, 0 checkouts, 0 temp directories,
+0 caches. Freed: 5.0 MB. 1 locked, tried again next time.                       
 F4 actions                              tab next field  shift+tab previous field

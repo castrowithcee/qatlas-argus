@@ -368,7 +368,7 @@ func TestInvalidSettingsChangeNothing(t *testing.T) {
 	if _, err := Set(ctx, f.s, map[string]string{SettingHistory: "30"}); err != nil {
 		t.Fatal(err)
 	}
-	for _, bad := range []map[string]string{{"logs": "0"}, {"logs": "x"}, {"logs": "99999"}, {"cache": "3"}, {"logs": "5", "history": "-1"}} {
+	for _, bad := range []map[string]string{{"logs": "0"}, {"logs": "x"}, {"logs": "99999"}, {"nothing": "3"}, {"cache": "0"}, {"logs": "5", "history": "-1"}} {
 		if _, err := Set(ctx, f.s, bad); err == nil {
 			t.Fatalf("accepted %v", bad)
 		}

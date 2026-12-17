@@ -25,12 +25,14 @@ func newRetentionCommand(program *cobracli.Program) *cobra.Command {
 		Short: "Show and change how long qargus keeps its data, and clean up now",
 		Long: "qargus keeps its own data within limits. Logs of test runs older than their period and runs with their\n" +
 			"results older than theirs are deleted, as are the mirrors of projects that are no longer registered and the\n" +
-			"checkouts and temporary directories of runs that are gone. The latest run of each project, recipe and ref\n" +
-			"always stays, with its log, and so does every run that waits or runs. Only the data directory of qargus is\n" +
-			"touched; code metrics history, Docker images and everything outside it stay.\n\n" +
+			"checkouts and temporary directories of runs that are gone. The cache of a project (see `qargus help\n" +
+			"recipe-environment`) goes when no run has used it for its period, and with the project. The latest run of\n" +
+			"each project, recipe and ref always stays, with its log, and so does every run that waits or runs and the\n" +
+			"cache of its project. Only the data directory of qargus is touched; code metrics history, Docker images and\n" +
+			"everything outside it stay.\n\n" +
 			"The service cleans up when it starts and then hourly, at most once a day. Without a service, `qargus test\n" +
 			"run` cleans up after it has ended, at most once a day. `qargus retention prune` cleans up at once.\n" +
-			"Without a setting, logs are kept for 14 days and the history for 90 days.",
+			"Without a setting, logs are kept for 14 days, the history for 90 days and a cache for 30 days.",
 	}
 	cmd.AddCommand(newRetentionShow(program), newRetentionSet(program), newRetentionPrune(program))
 	return cmd
@@ -39,6 +41,7 @@ func newRetentionCommand(program *cobracli.Program) *cobra.Command {
 func encodeRetention(c *cobra.Command, program *cobracli.Program, i retention.Info) error {
 	return output.Encode(c.OutOrStdout(), program.Format(), output.Object{Fields: []output.Field{
 		{Name: "log_days", Value: int64(i.LogDays)}, {Name: "history_days", Value: int64(i.HistoryDays)},
+		{Name: "cache_days", Value: int64(i.CacheDays)},
 		{Name: "changed", Value: strings.Join(i.Custom, ",")},
 	}})
 }
@@ -47,8 +50,8 @@ func newRetentionShow(program *cobracli.Program) *cobra.Command {
 	return &cobra.Command{
 		Use:   "show",
 		Short: "Show the periods in force",
-		Long: "Show for how many days logs and the history of runs are kept. The field changed names the settings that\n" +
-			"were changed from their default.",
+		Long: "Show for how many days logs, the history of runs and the cache of a project are kept. The field changed\n" +
+			"names the settings that were changed from their default.",
 		Args: cobra.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
 			return withStore(func(s *core.Store) error {
@@ -65,7 +68,7 @@ func newRetentionShow(program *cobracli.Program) *cobra.Command {
 func newRetentionSet(program *cobracli.Program) *cobra.Command {
 	flags := map[string]*string{}
 	cmd := &cobra.Command{
-		Use:   "set [--logs <days>] [--history <days>]",
+		Use:   "set [--logs <days>] [--history <days>] [--cache <days>]",
 		Short: "Change the periods",
 		Long: "Change the given periods, in whole days from 1, and show the periods in force. Each value may be\n" +
 			"`default` to put the setting back. All changes are made together, or none if a value is invalid. The next\n" +
@@ -93,6 +96,7 @@ func newRetentionSet(program *cobracli.Program) *cobra.Command {
 	for _, f := range [][2]string{
 		{retention.SettingLogs, "days a log is kept"},
 		{retention.SettingHistory, "days a run with its results is kept"},
+		{retention.SettingCache, "days a cache of a project is kept after the last run that used it"},
 	} {
 		flags[f[0]] = cmd.Flags().String(f[0], "", f[1]+", or default")
 	}
@@ -100,15 +104,31 @@ func newRetentionSet(program *cobracli.Program) *cobra.Command {
 }
 
 func newRetentionPrune(program *cobracli.Program) *cobra.Command {
-	return &cobra.Command{
-		Use:   "prune",
+	var cache string
+	cmd := &cobra.Command{
+		Use:   "prune [--cache <project>]",
 		Short: "Clean up the data of qargus now",
 		Long: "Delete at once what is past its period (see `qargus retention show`) and show, for each kind, how much\n" +
-			"was deleted and how much space was freed: logs, runs with their results, mirrors, checkouts and temporary\n" +
-			"directories. A file that is still locked, as Windows does for a file in use, is skipped and tried again\n" +
-			"next time; the field skipped counts them.",
+			"was deleted and how much space was freed: logs, runs with their results, mirrors, checkouts, temporary\n" +
+			"directories and caches. A file that is still locked, as Windows does for a file in use, is skipped and\n" +
+			"tried again next time; the field skipped counts them.\n\n" +
+			"With --cache <project>, nothing else is cleaned up: only the cache of that project is emptied at once, and\n" +
+			"the field caches is 1 if there was something in it. This is refused while a run of the project waits or\n" +
+			"runs.",
 		Args: cobra.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
+			if c.Flags().Changed("cache") {
+				return withStore(func(s *core.Store) error {
+					res, err := retention.ClearCache(c.Context(), s, cache)
+					if err != nil && res.Deleted == nil {
+						return failure(err)
+					}
+					if encErr := encodePrune(c, program, res); encErr != nil {
+						return encErr
+					}
+					return err
+				})
+			}
 			now := time.Now()
 			if v := os.Getenv(cleanNowEnv); v != "" {
 				t, err := time.Parse(time.RFC3339, v)
@@ -126,6 +146,8 @@ func newRetentionPrune(program *cobracli.Program) *cobra.Command {
 			})
 		},
 	}
+	cmd.Flags().StringVar(&cache, "cache", "", "empty only the cache of this project")
+	return cmd
 }
 
 func encodePrune(c *cobra.Command, program *cobracli.Program, res retention.Result) error {

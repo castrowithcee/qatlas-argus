@@ -277,7 +277,7 @@ func (h *Handle) launch(ctx context.Context) error {
 	}
 	h.cmd = exec.Command(argv[0], argv[1:]...)
 	h.cmd.Dir, h.cmd.Stdout, h.cmd.Stderr, h.cmd.Env = h.dir, h.log, h.log, h.recipeEnv()
-	err := h.makeTmp()
+	err := h.makeRunDirs()
 	if err == nil {
 		h.tree, err = startTree(h.cmd, lim)
 	}

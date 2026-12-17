@@ -21,12 +21,16 @@ var dataFields = []struct {
 }{
 	{retention.SettingLogs, textFieldLogDays, textHintLogDays},
 	{retention.SettingHistory, textFieldHistoryDays, textHintHistoryDays},
+	{retention.SettingCache, textFieldCacheDays, textHintCacheDays},
 }
 
 // dataText is the value of a setting as it is typed and as the core takes it.
 func dataText(i retention.Info, setting string) string {
-	if setting == retention.SettingLogs {
+	switch setting {
+	case retention.SettingLogs:
 		return strconv.Itoa(i.LogDays)
+	case retention.SettingCache:
+		return strconv.Itoa(i.CacheDays)
 	}
 	return strconv.Itoa(i.HistoryDays)
 }
@@ -38,7 +42,7 @@ func (m *model) dataSpec() (kit.FormSpec, error) {
 	if err != nil {
 		return kit.FormSpec{}, err
 	}
-	std := retention.Info{LogDays: retention.DefaultLogDays, HistoryDays: retention.DefaultHistoryDays}
+	std := retention.Info{LogDays: retention.DefaultLogDays, HistoryDays: retention.DefaultHistoryDays, CacheDays: retention.DefaultCacheDays}
 	var fields []kit.FormField
 	for _, f := range dataFields {
 		fields = append(fields, kit.FormField{ID: kit.FieldID(f.setting), Kind: kit.FieldText, Label: f.label, Hint: f.hint,
@@ -94,7 +98,7 @@ func (m *model) cleaned(msg cleanedMsg) {
 	m.cleaning = false
 	d := msg.res.Deleted
 	text := m.text.Lookup(textCleaned, d[retention.KindLogs], d[retention.KindRuns], d[retention.KindMirrors],
-		d[retention.KindCheckouts], d[retention.KindTemp], retention.FormatBytes(msg.res.Bytes))
+		d[retention.KindCheckouts], d[retention.KindTemp], d[retention.KindCaches], retention.FormatBytes(msg.res.Bytes))
 	if msg.res.Skipped > 0 {
 		text += " " + m.text.Lookup(textCleanedSkipped, msg.res.Skipped)
 	}

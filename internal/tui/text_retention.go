@@ -13,6 +13,8 @@ const (
 	textFieldHistoryDays kit.TextID = "argus.dataform.history"
 	textHintLogDays      kit.TextID = "argus.dataform.logshint"
 	textHintHistoryDays  kit.TextID = "argus.dataform.historyhint"
+	textFieldCacheDays   kit.TextID = "argus.dataform.cache"
+	textHintCacheDays    kit.TextID = "argus.dataform.cachehint"
 	textDataSaved        kit.TextID = "argus.dataform.saved"
 	textKeyPrune         kit.TextID = "argus.key.prune"
 	textExplainPrune     kit.TextID = "argus.explain.prune"
@@ -31,11 +33,13 @@ func dataTexts(lang i18n.Lang) map[kit.TextID]string {
 			textFieldHistoryDays: "Verlauf",
 			textHintLogDays:      "Tage, bis ein Log gelöscht wird.",
 			textHintHistoryDays:  "Tage, bis ein Lauf mit seinen Ergebnissen gelöscht wird.",
+			textFieldCacheDays:   "Cache",
+			textHintCacheDays:    "Tage ohne Lauf, bis der Cache eines Projekts gelöscht wird.",
 			textDataSaved:        "Die Fristen sind gespeichert.",
 			textKeyPrune:         "bereinigen",
 			textExplainPrune:     "Räumt die Daten dieses Rechners jetzt auf und zeigt, was gelöscht wurde.",
 			textLogGone:          "Das Log wurde nach seiner Frist gelöscht.",
-			textCleaned:          "Aufgeräumt. Gelöscht: %d Logs, %d Läufe, %d Spiegel, %d Checkouts, %d Temp-Ordner. Frei geworden: %s.",
+			textCleaned:          "Aufgeräumt. Gelöscht: %d Logs, %d Läufe, %d Spiegel, %d Checkouts, %d Temp-Ordner, %d Caches. Frei geworden: %s.",
 			textCleanedSkipped:   "%d gesperrt, beim nächsten Mal erneut.",
 		}
 	}
@@ -46,11 +50,13 @@ func dataTexts(lang i18n.Lang) map[kit.TextID]string {
 		textFieldHistoryDays: "History",
 		textHintLogDays:      "Days until a log is deleted.",
 		textHintHistoryDays:  "Days until a run with its results is deleted.",
+		textFieldCacheDays:   "Cache",
+		textHintCacheDays:    "Days without a run until the cache of a project is deleted.",
 		textDataSaved:        "The periods are saved.",
 		textKeyPrune:         "prune",
 		textExplainPrune:     "Cleans up the data of this machine now and shows what was deleted.",
 		textLogGone:          "The log was deleted after its retention period.",
-		textCleaned:          "Cleaned up. Deleted: %d logs, %d runs, %d mirrors, %d checkouts, %d temp directories. Freed: %s.",
+		textCleaned:          "Cleaned up. Deleted: %d logs, %d runs, %d mirrors, %d checkouts, %d temp directories, %d caches. Freed: %s.",
 		textCleanedSkipped:   "%d locked, tried again next time.",
 	}
 }
