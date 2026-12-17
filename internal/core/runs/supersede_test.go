@@ -2,6 +2,7 @@ package runs
 
 import (
 	"context"
+	"slices"
 	"testing"
 	"time"
 
@@ -179,5 +180,17 @@ func TestWatchCancelRunningIsStored(t *testing.T) {
 	}
 	if got, _ := r.s.FindProject(context.Background(), "shop"); !got.Watch.CancelRunning {
 		t.Fatalf("stored %+v", got.Watch)
+	}
+}
+
+// TestListShowsTheReason gives a list the column reason only where a run of it has one.
+func TestListShowsTheReason(t *testing.T) {
+	plain := Run{ID: "a", State: Passed}
+	if got := List([]Run{plain}, time.Now(), false); slices.Contains(got.Columns, "reason") {
+		t.Fatalf("columns without a reason: %v", got.Columns)
+	}
+	got := List([]Run{plain, {ID: "b", State: Cancelled, Reason: ReasonSuperseded}}, time.Now(), false)
+	if !slices.Contains(got.Columns, "reason") || got.Rows[1]["reason"] != ReasonSuperseded {
+		t.Fatalf("columns %v, rows %v", got.Columns, got.Rows)
 	}
 }

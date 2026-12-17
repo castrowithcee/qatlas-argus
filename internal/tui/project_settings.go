@@ -83,6 +83,9 @@ func (m *model) projectSpec() (kit.FormSpec, error) {
 		}
 		add(f.setting, f.section, f.label, f.hint, projectText(p, f.setting), status)
 	}
+	fields = append(fields, kit.FormField{ID: core.SettingWatchCancelRunning, Section: sectionWatch, Kind: kit.FieldChoice,
+		Label: textFieldCancelRunning, Hint: textHintCancelRunning, Value: kit.FormValue{Choice: onOff(p.Watch.CancelRunning)},
+		Choices: []kit.Choice{labelled(string(choiceOn), kit.TextValueOn), labelled(string(choiceOff), kit.TextValueOff)}})
 	for i, r := range code.Rules {
 		value := ""
 		if s := limits.Settings[i]; s.Origin == code.OriginProject {
@@ -142,6 +145,10 @@ func (m *model) projectChange(now, was map[kit.FieldID]kit.FormValue) (c core.Pr
 			return c, nil, &core.SettingError{Setting: core.SettingWatchInterval, Err: errors.New(m.text.Lookup(textWatchSeconds))}
 		}
 		c.Watch.Interval = &seconds
+	}
+	if now[core.SettingWatchCancelRunning].Choice != was[core.SettingWatchCancelRunning].Choice {
+		on := now[core.SettingWatchCancelRunning].Choice == choiceOn
+		c.Watch.CancelRunning = &on
 	}
 	return c, slots, nil
 }

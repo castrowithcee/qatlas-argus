@@ -40,6 +40,26 @@ func TestProjectWatchIsSetShownAndSwitchedOff(t *testing.T) {
 	}
 }
 
+func TestProjectWatchCancelRunning(t *testing.T) {
+	dir := setup(t)
+	run(t, "project", "add", dir)
+	_, out, _ := run(t, "--output", "json", "project", "show", "shop")
+	if decodeRun(t, out)["watch_cancel_running"] != false {
+		t.Fatalf("show before: %q", out)
+	}
+	code, out, errOut := run(t, "--output", "json", "project", "set", "shop", "--watch-cancel-running")
+	if code != 0 || decodeRun(t, out)["watch_cancel_running"] != true {
+		t.Fatalf("set: code %d, out %q, err %q", code, out, errOut)
+	}
+	_, out, _ = run(t, "--output", "json", "project", "show", "shop")
+	if decodeRun(t, out)["watch_cancel_running"] != true {
+		t.Fatalf("show: %q", out)
+	}
+	if _, out, _ = run(t, "--output", "json", "project", "set", "shop", "--watch-cancel-running=false"); decodeRun(t, out)["watch_cancel_running"] != false {
+		t.Fatalf("off: %q", out)
+	}
+}
+
 func refuseWatch(t *testing.T) {
 	t.Helper()
 	for _, args := range [][]string{{"--watch-interval", "29"}, {"--watch-interval", "0"}, {"--watch-branches", "a b"}} {
