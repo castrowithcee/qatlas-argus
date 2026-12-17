@@ -55,6 +55,14 @@ func Serve(ctx context.Context, version string, report io.Writer, restart <-chan
 		}
 	}()
 	defer func() { <-cleaned }()
+	// The clean-up of old data waits too. A restart returns from the server while ctx goes on, so it has its own end.
+	keepCtx, stopKeeping := context.WithCancel(ctx)
+	kept := make(chan struct{})
+	go func() {
+		defer close(kept)
+		keepWithinLimits(keepCtx, s, retentionEvery)
+	}()
+	defer func() { stopKeeping(); <-kept }()
 	path, err := protocol.SocketPath()
 	if err != nil {
 		return err

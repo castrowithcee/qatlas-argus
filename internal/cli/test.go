@@ -16,6 +16,7 @@ import (
 
 	"github.com/castrowithcee/qatlas-argus/internal/core"
 	"github.com/castrowithcee/qatlas-argus/internal/core/results"
+	"github.com/castrowithcee/qatlas-argus/internal/core/retention"
 	"github.com/castrowithcee/qatlas-argus/internal/core/runs"
 )
 
@@ -93,7 +94,12 @@ func newTestRun(program *cobracli.Program, exit *int) *cobra.Command {
 				}
 				*exit = runExit(r)
 				res, rerr := runs.Result(c.Context(), s, r.ID)
-				return errors.Join(followErr, rerr, encodeRun(c, program, r, res))
+				err = errors.Join(followErr, rerr, encodeRun(c, program, r, res))
+				// A service cannot be told apart from one for another data directory, so this asks after
+				// every run; the daily limit keeps it from cleaning twice. The run is recorded and shown by now,
+				// and a failure of the clean-up is not one of the run.
+				_, _, _ = retention.RunDaily(c.Context(), s, time.Now())
+				return err
 			})
 		},
 	}

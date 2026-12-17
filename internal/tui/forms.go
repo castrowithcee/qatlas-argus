@@ -30,6 +30,8 @@ func formPageOf(page string) (formPage, bool) {
 		return formPage{(*model).generalSpec, (*model).saveGeneral}, true
 	case onBudget:
 		return formPage{(*model).budgetSpec, (*model).saveBudget}, true
+	case onData:
+		return formPage{(*model).dataSpec, (*model).saveData}, true
 	case onOptions:
 		return formPage{(*model).projectSpec, (*model).saveProject}, true
 	}

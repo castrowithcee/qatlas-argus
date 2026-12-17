@@ -1,8 +1,7 @@
 ◆ qargus                                                ● 1 running  ● 1 waiting
 >  ▣ Overview  [▦ Projects]  ◈ Tests   ▤ Code   ◎ Hosts   ⚙ Settings            
-────────────────────────────────────────────────────────────────────────────────
-  No pro╔═ All areas ══════════════════════════════════════════════════╗        
-        ║       PLACE                                                  ║        
+────────╔═ All areas ══════════════════════════════════════════════════╗────────
+  No pro║       PLACE                                                  ║        
         ║       ───────────                                            ║        
         ║     Overview                                                 ║        
         ║ >   Projects                                                 ║        
@@ -15,6 +14,7 @@
         ║   ▾ Settings                                                 ║        
         ║       General                                                ║        
         ║       Test budget                                            ║        
+        ║       Data                                                   ║        
         ║                                                              ║        
         ║                                                              ║        
         ║ enter choose  esc back                          ↑ up  ↓ down ║        

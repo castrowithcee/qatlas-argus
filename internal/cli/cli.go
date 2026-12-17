@@ -47,7 +47,7 @@ func RunWith(args []string, stdout, stderr io.Writer, interactive func() error) 
 	var runExit int
 	root.AddCommand(newProjectCommand(program), newHostCommand(program), newTestCommand(program, &runExit),
 		newCodeCommand(program), newOverviewCommand(program), newServeCommand(program), newServiceCommand(program), newVersionCommand(program), newManpageCommand(program),
-		newUpdateCommand(program))
+		newUpdateCommand(program), newRetentionCommand(program))
 	if code := program.Execute(args, stdout, stderr); code != 0 {
 		return code
 	}

@@ -2,6 +2,7 @@ package tui
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"strconv"
 	"strings"
@@ -170,8 +171,12 @@ func (m *model) readLog() {
 	if r, err := m.source.Get(context.Background(), l.run.ID); err == nil {
 		l.run = r
 	}
-	if lines, err := m.source.Tail(context.Background(), l.run, logLines); err == nil {
+	lines, err := m.source.Tail(context.Background(), l.run, logLines)
+	switch {
+	case err == nil:
 		l.lines = lines
+	case errors.Is(err, runs.ErrLogGone):
+		l.lines = []string{m.text.Lookup(textLogGone)}
 	}
 }
 

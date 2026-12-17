@@ -2,8 +2,10 @@ package runs
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"time"
 
@@ -20,6 +22,19 @@ type Filter struct {
 	Recipe  string
 	// Limit is the most runs returned; zero or less means DefaultLimit.
 	Limit int
+}
+
+// ErrLogGone is wrapped by the read of the log of an ended run whose log file is gone: the clean-up removes a log
+// after its period. It wraps core.ErrNotFound.
+var ErrLogGone = fmt.Errorf("%w: the log was deleted after its retention period, see `qargus retention show`", core.ErrNotFound)
+
+// LogError names why the log of r could not be read: a missing file of an ended run is ErrLogGone, any other
+// error stays as it is. A run that waits has no log yet.
+func LogError(r Run, err error) error {
+	if errors.Is(err, fs.ErrNotExist) && r.State != Queued && r.State != Running {
+		return fmt.Errorf("run %s: %w", r.ID, ErrLogGone)
+	}
+	return err
 }
 
 // Active returns the running runs of all projects, the oldest first.
@@ -79,7 +94,7 @@ func Follow(ctx context.Context, s *core.Store, id string, from int64, w io.Writ
 	}
 	f, err := os.Open(r.Log)
 	if err != nil {
-		return fmt.Errorf("the log of run %s: %w", id, err)
+		return LogError(r, fmt.Errorf("the log of run %s: %w", id, err))
 	}
 	defer f.Close()
 	if _, err := f.Seek(from, io.SeekStart); err != nil {
@@ -109,7 +124,7 @@ func Follow(ctx context.Context, s *core.Store, id string, from int64, w io.Writ
 func Print(r Run, w io.Writer) error {
 	f, err := os.Open(r.Log)
 	if err != nil {
-		return fmt.Errorf("the log of run %s: %w", r.ID, err)
+		return LogError(r, fmt.Errorf("the log of run %s: %w", r.ID, err))
 	}
 	defer f.Close()
 	_, err = io.Copy(w, f)
@@ -128,7 +143,7 @@ func WriteLog(ctx context.Context, s *core.Store, id string, tail int, follow bo
 	case tail > 0:
 		lines, off, err := TailAt(r.Log, tail)
 		if err != nil {
-			return err
+			return LogError(r, err)
 		}
 		for _, l := range lines {
 			if _, err := fmt.Fprintln(w, l); err != nil {

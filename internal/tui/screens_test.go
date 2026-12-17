@@ -300,6 +300,7 @@ func screenStates() []state {
 		{id: "hosts/service/cancel", page: onHosts, set: serviceTests, keys: []string{"S"}, window: true, screen: dialogCancelService.screen()},
 		{id: "settings/general/form", page: onGeneral, rows: true, window: true, screen: formScreen(onGeneral)},
 		{id: "settings/budget/form", page: onBudget, rows: true, window: true, screen: formScreen(onBudget)},
+		{id: "settings/data/form", page: onData, rows: true, window: true, screen: formScreen(onData)},
 		{id: "update/ask", page: onOverview, set: askForUpdate, window: true, screen: dialogAskUpdate.screen()},
 		{id: "update/done", page: onOverview, set: updateIsDone, window: true, screen: dialogUpdateDone.screen()},
 	}
