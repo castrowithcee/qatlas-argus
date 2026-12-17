@@ -12,6 +12,7 @@ const (
 	textFieldJUnit        kit.TextID = "argus.options.junit"
 	textFieldRemote       kit.TextID = "argus.options.remote"
 	textFieldStatus       kit.TextID = "argus.options.status"
+	textFieldStatusQueued kit.TextID = "argus.options.statusqueued"
 	textFieldBranches     kit.TextID = "argus.options.branches"
 	textFieldTags         kit.TextID = "argus.options.tags"
 	textFieldWatchRecipe  kit.TextID = "argus.options.recipe"
@@ -19,6 +20,7 @@ const (
 	textHintJUnit         kit.TextID = "argus.options.junithint"
 	textHintRemote        kit.TextID = "argus.options.remotehint"
 	textHintStatus        kit.TextID = "argus.options.statushint"
+	textHintStatusQueued  kit.TextID = "argus.options.statusqueuedhint"
 	textHintBranches      kit.TextID = "argus.options.brancheshint"
 	textHintTags          kit.TextID = "argus.options.tagshint"
 	textHintWatchRecipe   kit.TextID = "argus.options.recipehint"
@@ -53,6 +55,7 @@ func optionTexts(lang i18n.Lang) map[kit.TextID]string {
 			textFieldJUnit:        "JUnit-Dateien",
 			textFieldRemote:       "Remote",
 			textFieldStatus:       "Statusbefehl",
+			textFieldStatusQueued: "Wartende Läufe melden",
 			textFieldBranches:     "Branches",
 			textFieldTags:         "Tags",
 			textFieldWatchRecipe:  "Rezept",
@@ -60,6 +63,7 @@ func optionTexts(lang i18n.Lang) map[kit.TextID]string {
 			textHintJUnit:         "Muster relativ zum Projekt, etwa reports/*.xml.",
 			textHintRemote:        "Das Git-Remote, dessen Commits getestet werden.",
 			textHintStatus:        "Programm ohne Argumente, das jeden Lauf auf einem Commit meldet.",
+			textHintStatusQueued:  "Meldet auch einen wartenden Lauf, als queued.",
 			textHintBranches:      "Muster mit Komma getrennt, etwa main,release/*. Neue Commits starten das Rezept.",
 			textHintTags:          "Muster mit Komma getrennt, etwa v*. Neue Tags starten das Rezept.",
 			textHintWatchRecipe:   "Das Rezept, das für einen neuen Commit startet.",
@@ -71,9 +75,6 @@ func optionTexts(lang i18n.Lang) map[kit.TextID]string {
 			textRuleNumber:        "Regel %d",
 			textRuleNew:           "neue Regel",
 			textWatchSeconds:      "Der Abstand ist eine ganze Zahl von Sekunden.",
-			textFieldPorts:        "Ports je Lauf",
-			textHintPorts:         "0 bis 10 freie Ports auf 127.0.0.1, als QARGUS_PORT_1 und folgende im Rezept.",
-			textPortsNumber:       "Die Zahl der Ports ist eine ganze Zahl von 0 bis 10.",
 		}
 	}
 	return map[kit.TextID]string{
@@ -81,6 +82,7 @@ func optionTexts(lang i18n.Lang) map[kit.TextID]string {
 		textFieldJUnit:        "JUnit files",
 		textFieldRemote:       "Remote",
 		textFieldStatus:       "Status command",
+		textFieldStatusQueued: "Report queued runs",
 		textFieldBranches:     "Branches",
 		textFieldTags:         "Tags",
 		textFieldWatchRecipe:  "Recipe",
@@ -88,6 +90,7 @@ func optionTexts(lang i18n.Lang) map[kit.TextID]string {
 		textHintJUnit:         "Pattern relative to the project, such as reports/*.xml.",
 		textHintRemote:        "The Git remote whose commits are tested.",
 		textHintStatus:        "Program without arguments that reports every run on a commit.",
+		textHintStatusQueued:  "Also reports a run that waits, as queued.",
 		textHintBranches:      "Patterns separated by commas, such as main,release/*. New commits start the recipe.",
 		textHintTags:          "Patterns separated by commas, such as v*. New tags start the recipe.",
 		textHintWatchRecipe:   "The recipe that starts for a new commit.",
@@ -99,9 +102,6 @@ func optionTexts(lang i18n.Lang) map[kit.TextID]string {
 		textRuleNumber:        "rule %d",
 		textRuleNew:           "new rule",
 		textWatchSeconds:      "The interval is a whole number of seconds.",
-		textFieldPorts:        "Ports per run",
-		textHintPorts:         "0 to 10 free ports on 127.0.0.1, given to the recipe as QARGUS_PORT_1 and on.",
-		textPortsNumber:       "The number of ports is a whole number from 0 to 10.",
 	}
 }
 
@@ -134,5 +134,21 @@ func limitTexts(lang i18n.Lang) map[kit.TextID]string {
 		textRuleCommentBlock:  "Lines per comment block",
 		textRuleFuncLines:     "Lines per function",
 		textRuleFuncComplex:   "Complexity per function",
+	}
+}
+
+// portTexts are the texts of the ports of a run in the settings of a project in one language.
+func portTexts(lang i18n.Lang) map[kit.TextID]string {
+	if lang == i18n.German {
+		return map[kit.TextID]string{
+			textFieldPorts:  "Ports je Lauf",
+			textHintPorts:   "0 bis 10 freie Ports auf 127.0.0.1, als QARGUS_PORT_1 und folgende im Rezept.",
+			textPortsNumber: "Die Zahl der Ports ist eine ganze Zahl von 0 bis 10.",
+		}
+	}
+	return map[kit.TextID]string{
+		textFieldPorts:  "Ports per run",
+		textHintPorts:   "0 to 10 free ports on 127.0.0.1, given to the recipe as QARGUS_PORT_1 and on.",
+		textPortsNumber: "The number of ports is a whole number from 0 to 10.",
 	}
 }

@@ -42,8 +42,8 @@ func TestSetPortsValidatesAndClears(t *testing.T) {
 	}
 }
 
-// TestDatabaseOfMigration0012TakesPorts opens a database in the state before the ports.
-func TestDatabaseOfMigration0012TakesPorts(t *testing.T) {
+// TestDatabaseOfMigration0013TakesPorts opens a database in the state before the ports.
+func TestDatabaseOfMigration0013TakesPorts(t *testing.T) {
 	dir := useTempDir(t)
 	old := fstest.MapFS{}
 	entries, err := fs.ReadDir(migrationFiles, "migrations")
@@ -51,7 +51,7 @@ func TestDatabaseOfMigration0012TakesPorts(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, e := range entries {
-		if e.Name() >= "0013" {
+		if e.Name() >= "0014" {
 			continue
 		}
 		b, err := migrationFiles.ReadFile("migrations/" + e.Name())

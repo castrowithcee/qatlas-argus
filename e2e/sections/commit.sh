@@ -59,5 +59,15 @@ commit_status() {
 	[ "$(grep -c . "$QARGUS_E2E_STATUS_FILE")" -eq 2 ] || fail "expected two calls: $(cat "$QARGUS_E2E_STATUS_FILE")"
 	grep -q "QARGUS_STATE=running" "$QARGUS_E2E_STATUS_FILE" || fail "no call with running: $(cat "$QARGUS_E2E_STATUS_FILE")"
 	grep "QARGUS_STATE=passed" "$QARGUS_E2E_STATUS_FILE" | grep -q "QARGUS_COMMIT=$sha" || fail "no call with passed and the commit: $(cat "$QARGUS_E2E_STATUS_FILE")"
+
+	# With --status-queued the run is also reported as queued, before running; without it nothing changes.
+	"$qargus" project set commit-demo --status-queued >/dev/null || fail "project set --status-queued"
+	case $("$qargus" --output json project show commit-demo) in *'"status_queued":true'*) ;; *) fail "project show does not show status_queued" ;; esac
+	rm -f "$QARGUS_E2E_STATUS_FILE"
+	"$qargus" test run commit-demo show --commit "$sha" >/dev/null 2>&1 || fail "test run --commit with --status-queued"
+	[ "$(grep -c . "$QARGUS_E2E_STATUS_FILE")" -eq 3 ] || fail "expected three calls: $(cat "$QARGUS_E2E_STATUS_FILE")"
+	[ "$(sed -n '1s/.*QARGUS_STATE=\([a-z]*\).*/\1/p;2s/.*QARGUS_STATE=\([a-z]*\).*/\1/p' "$QARGUS_E2E_STATUS_FILE" | tr '\n' ' ')" = "queued running " ] ||
+		fail "the first calls are not queued, running: $(cat "$QARGUS_E2E_STATUS_FILE")"
+	"$qargus" project set commit-demo --status-queued=false >/dev/null || fail "project set --status-queued=false"
 	unset QARGUS_E2E_STATUS_FILE
 }

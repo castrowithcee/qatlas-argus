@@ -15,9 +15,10 @@ import (
 func newProjectSet(program *cobracli.Program) *cobra.Command {
 	var junit, remote, statusCommand string
 	var ports int
+	var statusQueued bool
 	var watch watchFlags
 	cmd := &cobra.Command{
-		Use:   "set <name> [--junit <pattern>] [--remote <name>] [--status-command <program>] [--ports <n>] [--watch-rule <rule>]... [--watch-branches <patterns>] [--watch-tags <patterns>] [--watch-recipe <recipe>] [--watch-interval <seconds>]",
+		Use:   "set <name> [--junit <pattern>] [--remote <name>] [--status-command <program>] [--status-queued[=false]] [--ports <n>] [--watch-rule <rule>]... [--watch-branches <patterns>] [--watch-tags <patterns>] [--watch-recipe <recipe>] [--watch-interval <seconds>]",
 		Short: "Set the JUnit pattern, the remote, the status command, the ports of a run or the automatic runs of a project",
 		Long: "--junit sets the pattern of the JUnit XML files a test run of the project writes, so qargus can count the\n" +
 			"tests that passed, failed or were skipped. The pattern is relative to the project directory and uses / as\n" +
@@ -30,6 +31,9 @@ func newProjectSet(program *cobracli.Program) *cobra.Command {
 			"--status-command sets the program qargus calls with the state of every run on a commit, for instance to\n" +
 			"report it to a code platform. Give a program name or a path without arguments; it never runs through a\n" +
 			"shell. An empty value (--status-command \"\") removes it. See `qargus help status-command`.\n\n" +
+			"--status-queued makes qargus call the status command also when a run on a commit is queued, with the\n" +
+			"state queued (--status-queued=false turns it off again). It is off by default, as a script written for\n" +
+			"the earlier states may not know queued.\n\n" +
 			"--ports sets how many TCP ports on 127.0.0.1 each run of the project gets, 0 to " + fmt.Sprint(core.MaxPorts) + ". They reach the\n" +
 			"recipe as QARGUS_PORT_1 and on. 0 (the default) gives none. See `qargus help ports`.\n\n" + watchHelp,
 		Args: cobra.ExactArgs(1),
@@ -48,6 +52,10 @@ func newProjectSet(program *cobracli.Program) *cobra.Command {
 					func(p core.Project) []output.Field {
 						return []output.Field{{Name: "status_command", Value: p.StatusCommand}}
 					}},
+				{f.Changed("status-queued"), func(s *core.Store) (core.Project, error) { return s.SetStatusQueued(ctx, name, statusQueued) },
+					func(p core.Project) []output.Field {
+						return []output.Field{{Name: "status_queued", Value: p.StatusQueued}}
+					}},
 				{f.Changed("ports"), func(s *core.Store) (core.Project, error) { return s.SetPorts(ctx, name, ports) },
 					func(p core.Project) []output.Field { return []output.Field{{Name: "ports", Value: int64(p.Ports)}} }},
 				{watched, func(s *core.Store) (core.Project, error) { return s.SetWatch(ctx, name, wc) },
@@ -59,6 +67,7 @@ func newProjectSet(program *cobracli.Program) *cobra.Command {
 	cmd.Flags().StringVar(&junit, "junit", "", "pattern of the JUnit XML files, relative to the project (empty clears it)")
 	cmd.Flags().StringVar(&remote, "remote", "", "Git remote that commits are tested from (empty restores origin)")
 	cmd.Flags().StringVar(&statusCommand, "status-command", "", "program called with the state of every run on a commit (empty removes it)")
+	cmd.Flags().BoolVar(&statusQueued, "status-queued", false, "also call the status command with the state queued (off by default)")
 	cmd.Flags().IntVar(&ports, "ports", 0, "number of TCP ports on 127.0.0.1 each run gets as QARGUS_PORT_1 and on (0 gives none)")
 	watch.register(cmd)
 	return cmd
@@ -73,7 +82,7 @@ type setStep struct {
 
 func runSetSteps(c *cobra.Command, program *cobracli.Program, name string, steps []setStep) error {
 	if !slices.ContainsFunc(steps, func(st setStep) bool { return st.given }) {
-		return failure(fmt.Errorf("%w: nothing to set; give --junit, --remote, --status-command, --ports or a --watch option", core.ErrInvalid))
+		return failure(fmt.Errorf("%w: nothing to set; give --junit, --remote, --status-command, --status-queued, --ports or a --watch option", core.ErrInvalid))
 	}
 	return withStore(func(s *core.Store) error {
 		fields := []output.Field{{Name: "name", Value: name}}

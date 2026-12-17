@@ -38,6 +38,17 @@ func (p *Project) setStatusCommand(ctx context.Context, tx Tx, cmd string) error
 	return err
 }
 
+// SetStatusQueued sets whether the status command also gets the state queued, when a run on a commit is queued.
+func (s *Store) SetStatusQueued(ctx context.Context, name string, on bool) (Project, error) {
+	return s.changeNamed(ctx, name, func(tx Tx, p *Project) error { return p.setStatusQueued(ctx, tx, on) })
+}
+
+func (p *Project) setStatusQueued(ctx context.Context, tx Tx, on bool) error {
+	p.StatusQueued = on
+	_, err := tx.ExecContext(ctx, `UPDATE projects SET status_queued = ? WHERE id = ?`, on, p.ID)
+	return err
+}
+
 // RemoteURL is the URL of the remote of the project, read as EnsureCommit reads it and without any credentials
 // in it; empty when the project has no such remote.
 func (s *Store) RemoteURL(ctx context.Context, p Project) string {

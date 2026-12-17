@@ -307,6 +307,24 @@ func TestAClickOnTheOpenSettingsKeepsTheChanges(t *testing.T) {
 	}
 }
 
+func TestStatusQueuedIsShownAndSaved(t *testing.T) {
+	m := optionsModel(t)
+	id := kit.FieldID(core.SettingStatusQueued)
+	if got := m.currentForm().Values()[id].Choice; got != choiceOff {
+		t.Fatalf("shown %q, want off", got)
+	}
+	if err := m.currentForm().SetValue(id, kit.FormValue{Choice: choiceOn}); err != nil {
+		t.Fatal(err)
+	}
+	save(m)
+	if p, _ := storedShop(t, m); !p.StatusQueued {
+		t.Fatalf("not stored:\n%s", screen(m))
+	}
+	if got := m.currentForm().Values()[id].Choice; got != choiceOn {
+		t.Fatalf("shown %q after saving, want on", got)
+	}
+}
+
 func TestPortsThatAreNoNumberAreRefused(t *testing.T) {
 	m := optionsModel(t)
 	retype(t, m, core.SettingPorts, "some")
