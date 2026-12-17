@@ -42,6 +42,9 @@ const (
 	textRuleNumber        kit.TextID = "argus.options.rulenumber"
 	textRuleNew           kit.TextID = "argus.options.rulenew"
 	textWatchSeconds      kit.TextID = "argus.options.seconds"
+	textFieldPorts        kit.TextID = "argus.options.ports"
+	textHintPorts         kit.TextID = "argus.options.portshint"
+	textPortsNumber       kit.TextID = "argus.options.portsnumber"
 )
 
 // optionTexts are the texts of the settings of a project in one language.
@@ -131,5 +134,21 @@ func limitTexts(lang i18n.Lang) map[kit.TextID]string {
 		textRuleCommentBlock:  "Lines per comment block",
 		textRuleFuncLines:     "Lines per function",
 		textRuleFuncComplex:   "Complexity per function",
+	}
+}
+
+// portTexts are the texts of the ports of a run in the settings of a project in one language.
+func portTexts(lang i18n.Lang) map[kit.TextID]string {
+	if lang == i18n.German {
+		return map[kit.TextID]string{
+			textFieldPorts:  "Ports je Lauf",
+			textHintPorts:   "0 bis 10 freie Ports auf 127.0.0.1, als QARGUS_PORT_1 und folgende im Rezept.",
+			textPortsNumber: "Die Zahl der Ports ist eine ganze Zahl von 0 bis 10.",
+		}
+	}
+	return map[kit.TextID]string{
+		textFieldPorts:  "Ports per run",
+		textHintPorts:   "0 to 10 free ports on 127.0.0.1, given to the recipe as QARGUS_PORT_1 and on.",
+		textPortsNumber: "The number of ports is a whole number from 0 to 10.",
 	}
 }

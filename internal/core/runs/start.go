@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -100,6 +99,7 @@ type Handle struct {
 	log  *os.File
 	// budget is the budget in force when the run got its place.
 	budget Budget
+	ports  []int // given with its place
 
 	dir  string
 	argv []string
@@ -188,7 +188,9 @@ func (h *Handle) tryGrant(ctx context.Context) (bool, error) {
 	var position int
 	now := time.Now().UTC()
 	err := h.s.Write(ctx, func(tx core.Tx) (err error) {
-		b, position, err = grant(ctx, tx, h.run.ID, now)
+		if b, position, err = grant(ctx, tx, h.run.ID, now); err == nil && position == 0 {
+			h.ports, err = allocatePorts(ctx, tx, h.run.ID)
+		}
 		return err
 	})
 	if err != nil {
@@ -466,26 +468,6 @@ func (h *Handle) pollCancel() {
 		if err == nil && asked == 1 {
 			h.Cancel()
 			return
-		}
-	}
-}
-
-// Follow writes the log to w as it grows and returns once the run has ended and the whole log is written.
-func (h *Handle) Follow(w io.Writer) error {
-	f, err := os.Open(h.run.Log)
-	if err != nil {
-		return err
-	}
-	defer f.Close()
-	for {
-		if _, err := io.Copy(w, f); err != nil {
-			return err
-		}
-		select {
-		case <-h.done:
-			_, err := io.Copy(w, f)
-			return err
-		case <-time.After(pollEvery):
 		}
 	}
 }

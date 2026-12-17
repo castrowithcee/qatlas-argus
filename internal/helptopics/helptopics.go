@@ -18,6 +18,10 @@ func All() []helptopics.Topic {
 		Short: "Variables a recipe gets from its run, for names and files of its own",
 		Text:  recipeEnvironment,
 	}, {
+		Name:  "ports",
+		Short: "Free ports for each run",
+		Text:  Ports,
+	}, {
 		Name:  "runner",
 		Short: "Start runs from a GitHub self-hosted runner",
 		Text:  Runner,
@@ -41,6 +45,8 @@ including TMPDIR, TEMP and TMP.
 - QARGUS_COMMIT: the full commit id, only with qargus test run --commit
 - QARGUS_TMP: a temporary directory of this run, readable only by you; qargus creates it before the recipe
   starts and removes it when the run ends, whatever the state
+- QARGUS_PORT_1 to QARGUS_PORT_<n>: free ports on 127.0.0.1, when the project asks for them (see
+  qargus help ports)
 
 Two runs of one project at the same time get different values, so a recipe can keep its resources apart.
 Use the variables with a default, so the recipe works without qargus too:

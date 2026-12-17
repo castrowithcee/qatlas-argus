@@ -4,6 +4,7 @@ import (
 	"io"
 	"os"
 	"strings"
+	"time"
 )
 
 // tailBytes bounds what Tail reads from the end of a log.
@@ -46,4 +47,24 @@ func TailAt(path string, n int) ([]string, int64, error) {
 		lines[i] = l[strings.LastIndex(l, "\r")+1:]
 	}
 	return lines[max(len(lines)-n, 0):], size, nil
+}
+
+// Follow writes the log to w as it grows and returns once the run has ended and the whole log is written.
+func (h *Handle) Follow(w io.Writer) error {
+	f, err := os.Open(h.run.Log)
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	for {
+		if _, err := io.Copy(w, f); err != nil {
+			return err
+		}
+		select {
+		case <-h.done:
+			_, err := io.Copy(w, f)
+			return err
+		case <-time.After(pollEvery):
+		}
+	}
 }
