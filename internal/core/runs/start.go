@@ -34,6 +34,9 @@ type Request struct {
 	Commit string
 	// Origin is OriginManual (also when empty) or OriginPoll.
 	Origin string
+	// Ref is the full name of the branch an automatic run is for; empty for any other run. A new run with a Ref
+	// and OriginPoll cancels the older ones of its project, ref and recipe.
+	Ref string
 }
 
 // Start runs the recipe through its task runner in the project directory, or with a commit in a checkout of that
@@ -58,7 +61,7 @@ func Start(ctx context.Context, s *core.Store, req Request) (*Handle, error) {
 	if err != nil {
 		return nil, err
 	}
-	return start(ctx, s, Run{ProjectID: p.ID, Project: p.Name, Recipe: rec.Name, Args: req.Args, Runner: rec.Source, Origin: req.Origin}, p.Path, argv)
+	return start(ctx, s, Run{ProjectID: p.ID, Project: p.Name, Recipe: rec.Name, Args: req.Args, Runner: rec.Source, Origin: req.Origin, Ref: req.Ref}, p.Path, argv)
 }
 
 // recipeArgv is the command that runs the recipe with the arguments.
@@ -169,9 +172,12 @@ func startWith(ctx context.Context, s *core.Store, r Run, prepare func(*Run) (st
 		return nil, err
 	}
 	err = s.Write(ctx, func(tx core.Tx) error {
-		_, err := tx.ExecContext(ctx, `INSERT INTO runs (id, project_id, recipe, runner, started_at, queued_at, state, log_path, commit_id, origin, args)
-			VALUES (?, ?, ?, ?, ?, ?, 'queued', ?, ?, ?, ?)`, r.ID, r.ProjectID, r.Recipe, r.Runner, stamp(r.Started), stamp(r.Started), r.Log, r.Commit, r.Origin, encodeArgs(r.Args))
-		return err
+		_, err := tx.ExecContext(ctx, `INSERT INTO runs (id, project_id, recipe, runner, started_at, queued_at, state, log_path, commit_id, origin, args, ref)
+			VALUES (?, ?, ?, ?, ?, ?, 'queued', ?, ?, ?, ?, NULLIF(?, ''))`, r.ID, r.ProjectID, r.Recipe, r.Runner, stamp(r.Started), stamp(r.Started), r.Log, r.Commit, r.Origin, encodeArgs(r.Args), r.Ref)
+		if err != nil {
+			return err
+		}
+		return supersede(ctx, tx, r)
 	})
 	if err != nil {
 		h.release()
@@ -225,8 +231,10 @@ func (h *Handle) waitForPlace(ctx context.Context) {
 			return
 		case <-t.C:
 		}
-		var asked int
-		if err := h.s.SQL().QueryRow(`SELECT cancel_requested FROM runs WHERE id = ?`, h.run.ID).Scan(&asked); err == nil && asked == 1 {
+		if asked, reason := h.cancelAsked(); asked {
+			h.mu.Lock()
+			h.reason = reason
+			h.mu.Unlock()
 			h.finish(Cancelled)
 			return
 		}
@@ -367,37 +375,6 @@ func (h *Handle) Wait() (Run, error) {
 	return h.final, h.err
 }
 
-// Cancel ends the process tree of the run: on Linux and macOS SIGTERM to its process group and SIGKILL after the
-// grace period, on Windows the end of its job object. It returns at once; Wait reports the end.
-func (h *Handle) Cancel() { h.CancelWith("") }
-
-// CancelWith is Cancel that records reason, such as ReasonServiceStopped, with the cancelled run.
-func (h *Handle) CancelWith(reason string) {
-	h.mu.Lock()
-	defer h.mu.Unlock()
-	if h.exited || h.cancelling {
-		return
-	}
-	h.cancelling, h.reason = true, reason
-	if !h.launched && h.abort != nil {
-		close(h.abort)
-		return
-	}
-	go h.stop()
-}
-
-func (h *Handle) stop() {
-	defer close(h.stopped)
-	_ = h.tree.terminate()
-	end := time.Now().Add(grace)
-	for h.tree.alive() && time.Now().Before(end) {
-		time.Sleep(20 * time.Millisecond)
-	}
-	if h.tree.alive() {
-		_ = h.tree.kill()
-	}
-}
-
 // watch waits for the runner, and after a cancel for the rest of its tree, then records the result.
 func (h *Handle) watch() {
 	_ = h.cmd.Wait()
@@ -453,25 +430,6 @@ func (h *Handle) record(state State, code *int, res *results.Result) (Run, error
 	}
 	h.reportEnd(state, code)
 	return getRun(ctx, h.s.SQL(), h.run.ID)
-}
-
-// pollCancel cancels the run once another process asks for it.
-func (h *Handle) pollCancel() {
-	t := time.NewTicker(pollEvery)
-	defer t.Stop()
-	for {
-		select {
-		case <-h.done:
-			return
-		case <-t.C:
-		}
-		var asked int
-		err := h.s.SQL().QueryRow(`SELECT cancel_requested FROM runs WHERE id = ?`, h.run.ID).Scan(&asked)
-		if err == nil && asked == 1 {
-			h.Cancel()
-			return
-		}
-	}
 }
 
 // Follow writes the log to w as it grows and returns once the run has ended and the whole log is written.

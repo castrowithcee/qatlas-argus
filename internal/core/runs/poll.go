@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/castrowithcee/qatlas-argus/internal/core"
 )
@@ -18,8 +19,12 @@ func Poll(ctx context.Context, s *core.Store, project string) ([]*Handle, error)
 		return nil, err
 	}
 	var started []*Handle
-	err = s.PollRemote(ctx, p.Name, func(_, commit, recipe string) error {
-		h, err := Start(ctx, s, Request{Project: p.Name, Recipe: recipe, Commit: commit, Origin: OriginPoll})
+	err = s.PollRemote(ctx, p.Name, func(ref, commit, recipe string) error {
+		// Only a branch supersedes older runs; a new tag makes none of them pointless.
+		if !strings.HasPrefix(ref, "refs/heads/") {
+			ref = ""
+		}
+		h, err := Start(ctx, s, Request{Project: p.Name, Recipe: recipe, Commit: commit, Origin: OriginPoll, Ref: ref})
 		if err != nil {
 			if errors.Is(err, ErrNoRecipe) {
 				return fmt.Errorf("%w: %v", core.ErrInvalid, err)

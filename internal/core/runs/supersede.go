@@ -1,0 +1,24 @@
+package runs
+
+import (
+	"context"
+
+	"github.com/castrowithcee/qatlas-argus/internal/core"
+)
+
+// supersede asks the owners to cancel, with ReasonSuperseded, the waiting runs of the project that the automatic
+// runs started for the same ref and recipe on another commit than r, and the running ones where the project is set
+// to. It runs in the transaction that inserts r, so r is never taken for an older run, and a run that another
+// process queues at the same time is seen by one of them. Only runs with a ref count: those of older releases,
+// manual runs and runs for tags have none.
+func supersede(ctx context.Context, tx core.Tx, r Run) error {
+	if r.Origin != OriginPoll || r.Ref == "" {
+		return nil
+	}
+	_, err := tx.ExecContext(ctx, `UPDATE runs SET cancel_requested = 1, cancel_reason = ?
+		WHERE project_id = ? AND origin = 'poll' AND ref = ? AND recipe = ? AND commit_id <> ? AND id <> ?
+		AND cancel_requested = 0 AND (state = 'queued' OR (state = 'running' AND
+			(SELECT watch_cancel_running FROM projects WHERE id = ?) = 1))`,
+		ReasonSuperseded, r.ProjectID, r.Ref, r.Recipe, r.Commit, r.ID, r.ProjectID)
+	return err
+}
