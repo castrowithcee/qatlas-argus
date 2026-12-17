@@ -1,8 +1,8 @@
 # watch: a service that watches a project starts exactly one run for a new commit of a watched branch and one for
 # a new watched tag, both with the origin poll, and starts nothing for the state it first sees or after a
 # restart. With two rules a new commit on task/* and one on main start each their own recipe, also where both rules
-# match. The remote is a local bare repository. The interval is shortened for the test only. Skipped outside
-# Linux, where the service does not run.
+# match. A newer commit on a branch cancels the older run of it that still runs. The remote is a local bare
+# repository. The interval is shortened for the test only. Skipped outside Linux, where the service does not run.
 section_watch() {
 	case $(uname -s) in
 	Linux) ;;
@@ -53,6 +53,7 @@ section_watch() {
 	sleep $((1 * ${TEST_TIME_SCALE:-1}))
 	[ "$(watch_runs)" -eq 2 ] || fail "a restart of the service started a run again: $(watch_history)"
 	watch_rules
+	watch_superseded
 	watch_stop
 	unset QARGUS_DATA_DIR
 }
@@ -77,6 +78,37 @@ watch_rules() {
 	case $(watch_history | head -n 1) in *'"recipe":"show"'*) ;; *) fail "main did not start show: $(watch_history)" ;; esac
 	sleep $((1 * ${TEST_TIME_SCALE:-1}))
 	[ "$(watch_runs)" -eq 4 ] || fail "expected one run for each commit: $(watch_history)"
+}
+
+# watch_superseded pushes two commits to one branch in a row: the older run still runs when the newer commit comes,
+# so it ends cancelled with the reason superseded and only the newer one runs to its end.
+watch_superseded() {
+	out=$("$qargus" --output json project show watch-demo) || fail "project show"
+	case $out in *'"watch_cancel_running":false'*) ;; *) fail "cancelling running runs is not off by default: $out" ;; esac
+	out=$("$qargus" --output json project set watch-demo --watch-cancel-running) || fail "project set --watch-cancel-running"
+	case $out in *'"watch_cancel_running":true'*) ;; *) fail "project set --watch-cancel-running: $out" ;; esac
+	git -C "$clone" checkout -q -b sup/1 main
+	printf 'show:\n\t@sleep 120\n' >"$clone/Makefile"
+	git -C "$clone" $git_user commit -q -a -m "slow" || fail "git commit of the slow run"
+	git -C "$clone" push -q origin sup/1 || fail "git push of the slow run"
+	watch_wait 5 "the slow commit on sup/1"
+	printf 'show:\n\t@echo newer\n' >"$clone/Makefile"
+	git -C "$clone" $git_user commit -q -a -m "newer" || fail "git commit of the newer run"
+	git -C "$clone" push -q origin sup/1 || fail "git push of the newer run"
+	watch_wait 6 "the newer commit on sup/1"
+	i=0
+	until watch_history | grep -q '"state":"cancelled".*"reason":"superseded"'; do
+		i=$((i + 1))
+		[ "$i" -lt $((300 * ${TEST_TIME_SCALE:-1})) ] || fail "the older run was not cancelled: $(watch_history)"
+		sleep 0.1
+	done
+	i=0
+	until watch_history | head -n 1 | grep -q '"state":"passed"'; do
+		i=$((i + 1))
+		[ "$i" -lt $((300 * ${TEST_TIME_SCALE:-1})) ] || fail "the newer run did not pass: $(watch_history)"
+		sleep 0.1
+	done
+	[ "$(watch_history | grep -c '"state":"cancelled"')" -eq 1 ] || fail "expected one cancelled run: $(watch_history)"
 }
 
 # watch_history prints the runs of the project as JSON, one run per line.

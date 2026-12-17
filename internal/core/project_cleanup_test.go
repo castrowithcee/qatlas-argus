@@ -56,7 +56,7 @@ func TestDatabaseBeforeCleanupRecipeTakesIt(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, e := range entries {
-		if e.Name() >= "0015" {
+		if e.Name() >= "0016" {
 			continue
 		}
 		b, err := migrationFiles.ReadFile("migrations/" + e.Name())

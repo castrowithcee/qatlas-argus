@@ -59,6 +59,7 @@ release_watch_after() {
 	[ "$(uname -s)" = Linux ] || return 0
 	out=$(rel --output json project show watch-demo) || fail "project show exited non-zero"
 	case $out in *'"watch_rules":[{"branches":["main"],"recipe":"show"}]'*) ;; *) fail "the setting is not one rule: $out" ;; esac
+	case $out in *'"watch_cancel_running":false'*) ;; *) fail "cancelling running runs is not off after the update: $out" ;; esac
 	git -C "$d/watched" $git_user commit -q --allow-empty -m "second" || fail "git commit"
 	git -C "$d/watched" push -q origin main || fail "git push"
 	second=$(git -C "$d/watched" rev-parse HEAD)

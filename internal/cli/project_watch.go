@@ -17,6 +17,7 @@ type watchFlags struct {
 	rules                  []string
 	branches, tags, recipe string
 	interval               int
+	cancelRunning          bool
 }
 
 const watchHelp = "--watch-branches and --watch-tags set the branches and tags of the remote whose new commits the\n" +
@@ -26,6 +27,10 @@ const watchHelp = "--watch-branches and --watch-tags set the branches and tags o
 	"pattern list (--watch-branches \"\") switches that kind off. Changing a pattern notes the refs that exist then\n" +
 	"without a run; only commits that come later start runs. The runs show origin poll. A failed query shows as the\n" +
 	"message of the project in `project show` and `test status`.\n\n" +
+	"A new commit of a branch makes the service cancel the runs it started for older commits of that branch and the\n" +
+	"same recipe that still wait, with the reason superseded. --watch-cancel-running (default off,\n" +
+	"--watch-cancel-running=false switches it off again) cancels the running ones too. Runs started with\n" +
+	"`test run`, runs for tags and runs from before this behaviour are never cancelled this way.\n\n" +
 	"--watch-rule starts different recipes for different branches or tags. Give it once per rule, in the order that\n" +
 	"counts: for a branch or tag that matches several rules only the first one starts its recipe. A rule has the\n" +
 	"parts branches=, tags= and recipe=, separated by spaces:\n\n" +
@@ -47,6 +52,7 @@ func (f *watchFlags) register(cmd *cobra.Command) {
 	cmd.Flags().StringVar(&f.branches, "watch-branches", "", "branches whose new commits are tested, comma-separated patterns (empty switches off)")
 	cmd.Flags().StringVar(&f.tags, "watch-tags", "", "tags whose new commits are tested, comma-separated patterns (empty switches off)")
 	cmd.Flags().StringVar(&f.recipe, "watch-recipe", "", "recipe the automatic runs start")
+	cmd.Flags().BoolVar(&f.cancelRunning, "watch-cancel-running", false, "also cancel the running older runs of a branch when a new commit starts a run (default off)")
 	cmd.Flags().IntVar(&f.interval, "watch-interval", core.DefaultWatchInterval, "seconds between two queries of the remote (at least 30)")
 }
 
@@ -60,10 +66,11 @@ func (f *watchFlags) change(c *cobra.Command) (core.WatchChange, bool, error) {
 			w.Rules = &rules
 			return err
 		},
-		"watch-branches": func() error { w.Branches = &f.branches; return nil },
-		"watch-tags":     func() error { w.Tags = &f.tags; return nil },
-		"watch-recipe":   func() error { w.Recipe = &f.recipe; return nil },
-		"watch-interval": func() error { w.Interval = &f.interval; return nil },
+		"watch-branches":       func() error { w.Branches = &f.branches; return nil },
+		"watch-tags":           func() error { w.Tags = &f.tags; return nil },
+		"watch-recipe":         func() error { w.Recipe = &f.recipe; return nil },
+		"watch-interval":       func() error { w.Interval = &f.interval; return nil },
+		"watch-cancel-running": func() error { w.CancelRunning = &f.cancelRunning; return nil },
 	} {
 		if c.Flags().Changed(name) {
 			given = true
@@ -153,6 +160,9 @@ func watchFields(c core.WatchChange, p core.Project, format output.Format) []out
 	if c.Interval != nil {
 		f = append(f, output.Field{Name: "watch_interval", Value: int64(p.Watch.Interval)})
 	}
+	if c.CancelRunning != nil {
+		f = append(f, output.Field{Name: "watch_cancel_running", Value: p.Watch.CancelRunning})
+	}
 	return f
 }
 
@@ -169,6 +179,7 @@ func showWatch(p core.Project, format output.Format) []output.Field {
 	}
 	return append(append(f, ruleFields(p.Watch.Rules, format)...),
 		output.Field{Name: "watch_interval", Value: int64(p.Watch.Interval)},
+		output.Field{Name: "watch_cancel_running", Value: p.Watch.CancelRunning},
 		output.Field{Name: "watch_error", Value: p.Watch.Error})
 }
 

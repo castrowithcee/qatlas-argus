@@ -25,6 +25,9 @@ type Watch struct {
 	Interval int
 	// Error is the message of the last failed query; empty after a successful one.
 	Error string
+	// CancelRunning makes a new automatic run for a branch cancel the running older ones of that branch and
+	// recipe too; the waiting ones are always cancelled.
+	CancelRunning bool
 }
 
 // WatchRule starts a recipe for the new commits of the branches and tags that match one of its patterns.
@@ -61,6 +64,7 @@ type WatchChange struct {
 	Rules                  *[]WatchRule
 	Branches, Tags, Recipe *string
 	Interval               *int
+	CancelRunning          *bool
 }
 
 // The refusals of a rule that lacks a part, and of a change of the one rule where there are several. Their texts
@@ -195,6 +199,9 @@ func (w Watch) apply(c WatchChange) (Watch, bool, error) {
 		}
 		w.Interval = *c.Interval
 	}
+	if c.CancelRunning != nil {
+		w.CancelRunning = *c.CancelRunning
+	}
 	return w, reseed, nil
 }
 
@@ -242,9 +249,9 @@ func (p *Project) setWatch(ctx context.Context, tx Tx, c WatchChange) error {
 		return err
 	}
 	if _, err = tx.ExecContext(ctx, `UPDATE projects SET watch_rules = ?,
-		watch_interval = ?, watch_error = CASE WHEN ? THEN '' ELSE watch_error END,
+		watch_interval = ?, watch_cancel_running = ?, watch_error = CASE WHEN ? THEN '' ELSE watch_error END,
 		watch_seeded = CASE WHEN ? THEN 0 ELSE watch_seeded END WHERE id = ?`,
-		rules, w.Interval, reseed, reseed, p.ID); err != nil {
+		rules, w.Interval, w.CancelRunning, reseed, reseed, p.ID); err != nil {
 		return err
 	}
 	if reseed {

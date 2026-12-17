@@ -57,5 +57,8 @@ func TestGoldenQueue(t *testing.T) {
 		m.test.run.Reason, m.test.run.Notice = runs.ReasonTimeout, runs.NoticeLimitsUnavailable
 		m.refresh()
 		checkGolden(t, "test-timeout."+lang.code+".golden", m)
+		m.test.run.State, m.test.run.Reason, m.test.run.Notice = runs.Cancelled, runs.ReasonSuperseded, ""
+		m.refresh()
+		checkGolden(t, "test-superseded."+lang.code+".golden", m)
 	}
 }
