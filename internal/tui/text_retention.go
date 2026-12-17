@@ -1,0 +1,56 @@
+package tui
+
+import (
+	"github.com/castrowithcee/qatlas-kit/i18n"
+	kit "github.com/castrowithcee/qatlas-kit/tui"
+)
+
+// The texts of the page Data, where this device keeps its own data within limits.
+const (
+	textTabData          kit.TextID = "argus.tab.data"
+	textDataLead         kit.TextID = "argus.dataform.lead"
+	textFieldLogDays     kit.TextID = "argus.dataform.logs"
+	textFieldHistoryDays kit.TextID = "argus.dataform.history"
+	textHintLogDays      kit.TextID = "argus.dataform.logshint"
+	textHintHistoryDays  kit.TextID = "argus.dataform.historyhint"
+	textDataSaved        kit.TextID = "argus.dataform.saved"
+	textKeyPrune         kit.TextID = "argus.key.prune"
+	textExplainPrune     kit.TextID = "argus.explain.prune"
+	textLogGone          kit.TextID = "argus.log.gone"
+	textCleaned          kit.TextID = "argus.clean.done"
+	textCleanedSkipped   kit.TextID = "argus.clean.skipped"
+)
+
+// dataTexts are the texts of the page Data and of its action in one language.
+func dataTexts(lang i18n.Lang) map[kit.TextID]string {
+	if lang == i18n.German {
+		return map[kit.TextID]string{
+			textTabData:          "Daten",
+			textDataLead:         "Wie lange dieser Rechner seine Daten behält. Der letzte Lauf je Projekt, Rezept und Ref bleibt immer. Mit default stellst du den Standard wieder her.",
+			textFieldLogDays:     "Logs",
+			textFieldHistoryDays: "Verlauf",
+			textHintLogDays:      "Tage, bis ein Log gelöscht wird.",
+			textHintHistoryDays:  "Tage, bis ein Lauf mit seinen Ergebnissen gelöscht wird.",
+			textDataSaved:        "Die Fristen sind gespeichert.",
+			textKeyPrune:         "bereinigen",
+			textExplainPrune:     "Räumt die Daten dieses Rechners jetzt auf und zeigt, was gelöscht wurde.",
+			textLogGone:          "Das Log wurde nach seiner Frist gelöscht.",
+			textCleaned:          "Aufgeräumt. Gelöscht: %d Logs, %d Läufe, %d Spiegel, %d Checkouts, %d Temp-Ordner. Frei geworden: %s.",
+			textCleanedSkipped:   "%d gesperrt, beim nächsten Mal erneut.",
+		}
+	}
+	return map[kit.TextID]string{
+		textTabData:          "Data",
+		textDataLead:         "How long this machine keeps its data. The latest run of each project, recipe and ref always stays. Enter default to go back to the default.",
+		textFieldLogDays:     "Logs",
+		textFieldHistoryDays: "History",
+		textHintLogDays:      "Days until a log is deleted.",
+		textHintHistoryDays:  "Days until a run with its results is deleted.",
+		textDataSaved:        "The periods are saved.",
+		textKeyPrune:         "prune",
+		textExplainPrune:     "Cleans up the data of this machine now and shows what was deleted.",
+		textLogGone:          "The log was deleted after its retention period.",
+		textCleaned:          "Cleaned up. Deleted: %d logs, %d runs, %d mirrors, %d checkouts, %d temp directories. Freed: %s.",
+		textCleanedSkipped:   "%d locked, tried again next time.",
+	}
+}

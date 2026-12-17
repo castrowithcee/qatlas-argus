@@ -41,8 +41,10 @@ type model struct {
 	schema   uiprefs.Schema
 	// form is the open form of a settings page; leaving is what waits for the answer to the question about its
 	// unsaved changes; workTargets are the click targets of the work area.
-	form        *pageForm
-	leaving     func() tea.Cmd
+	form    *pageForm
+	leaving func() tea.Cmd
+	// cleaning is set while a clean-up of the data runs in the background.
+	cleaning    bool
 	workTargets []kit.Target
 	// standard is the budget while nothing is set; tests replace it, as it depends on the machine.
 	standard func() runs.Budget
@@ -246,6 +248,8 @@ func (m *model) handlePage(msg tea.Msg) tea.Cmd {
 		return m.hostsMsg(msg)
 	case hostStartedMsg, hostActionMsg, sourceReadMsg, serviceMsg:
 		return m.hostRunMsg(msg)
+	case cleanedMsg:
+		m.cleaned(msg)
 	case codeCheckedMsg:
 		m.codeChecked(msg.status)
 	case tea.MouseClickMsg, tea.MouseWheelMsg:
@@ -321,7 +325,7 @@ func (m *model) run(action kit.ActionID) tea.Cmd {
 		m.openCommands()
 	case actUpdate:
 		return m.updateAction()
-	case actStart, actCancel, actSort, actMark, actException, actFreeze, actLower:
+	case actStart, actCancel, actSort, actMark, actException, actFreeze, actLower, actPrune:
 		return m.areaKey(action)
 	case actServiceStart, actServiceStop, actServiceRestart, actServiceSetup:
 		return m.serviceKey(action)
@@ -381,6 +385,8 @@ func (m *model) areaKey(action kit.ActionID) tea.Cmd {
 	switch action {
 	case actSort, actMark, actException, actFreeze, actLower:
 		m.codeAction(action)
+	case actPrune:
+		return m.pruneKey()
 	case actBack:
 		if m.area == areaCode {
 			m.codeAction(action)

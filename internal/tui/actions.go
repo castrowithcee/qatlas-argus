@@ -16,7 +16,7 @@ import (
 var explains = map[kit.ActionID]kit.TextID{
 	actMenu:  textExplainMenu,
 	actStart: textExplainStart, actCancel: textExplainCancel, actSort: textExplainSort,
-	actMark:      textExplainMark,
+	actMark: textExplainMark, actPrune: textExplainPrune,
 	actException: textExplainException, actFreeze: textExplainFreeze, actLower: textExplainLower,
 	actServiceStart: textExplainServiceStart, actServiceStop: textExplainServiceStop,
 	actServiceRestart: textExplainServiceRestart, actServiceSetup: textExplainServiceSetup,
@@ -35,7 +35,7 @@ var pageTexts = map[kit.ActionID]map[string]pageText{
 		onProjects: {textHintProject, textExplainProject}, onProject: {textHintLastRun, textExplainProjectRun},
 		onRecipes: {textHintLastRun, textExplainRecipeRun},
 		onFiles:   {"", textExplainStepDown}, onHistory: {"", textExplainStepDown}, onCheck: {"", textExplainStepDown},
-		onOptions: {"", textExplainForm}, onGeneral: {"", textExplainForm}, onBudget: {"", textExplainForm}},
+		onOptions: {"", textExplainForm}, onGeneral: {"", textExplainForm}, onBudget: {"", textExplainForm}, onData: {"", textExplainForm}},
 	actStart:  {onTests: {"", textExplainStartHost}},
 	actCancel: {onTests: {"", textExplainCancelHost}},
 }
@@ -226,6 +226,8 @@ func (m *model) canInSettings(id kit.ActionID) bool {
 		return true
 	case actSave:
 		return m.formDirty()
+	case actPrune:
+		return m.page() == onData && !m.cleaning
 	}
 	return false
 }

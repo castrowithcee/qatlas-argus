@@ -1,0 +1,24 @@
+◆ qargus                                                              [esc] back
+   ▣ Overview   ▦ Projects   ◈ Tests   ▤ Code   ◎ Hosts  [⚙ Settings]           
+   General   Test budget  (Data)                                                
+────────────────────────────────────────────────────────────────────────────────
+How long this machine keeps its data. The latest run of each project, recipe and
+ref always stays. Enter default to go back to the default.                      
+                                                                                
+          ╔════════════════════════════════════════════════════════════════════╗
+> Logs    ║ 14_                                                    default: 14 ║
+          ╚════════════════════════════════════════════════════════════════════╝
+          Days until a log is deleted.                                          
+          ╭────────────────────────────────────────────────────────────────────╮
+  History │ 90                                                     default: 90 │
+          ╰────────────────────────────────────────────────────────────────────╯
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+[ F2 save ]  [ esc discard ]                                                    
+F4 actions                              tab next field  shift+tab previous field

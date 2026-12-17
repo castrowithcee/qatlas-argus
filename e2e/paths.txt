@@ -17,3 +17,4 @@
 ^(internal/core/runs/(start|env)|internal/helptopics/|e2e/sections/recipe-env|e2e/projects/just-demo/) recipe-env
 ^(internal/core/(project|runs/)|internal/cli/project|internal/helptopics/|e2e/sections/(ports|queue)) ports
 ^(internal/core/(project|runs/)|internal/cli/project|e2e/sections/cleanup) cleanup
+^(internal/core/(retention/|runs/(query|tail))|internal/cli/(retention|test)|internal/service/|e2e/sections/retention) retention

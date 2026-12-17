@@ -22,6 +22,7 @@ const (
 	// The pages of the area Settings, one per tab.
 	onGeneral = onSettings + "/" + string(tabGeneral)
 	onBudget  = onSettings + "/" + string(tabBudget)
+	onData    = onSettings + "/" + string(tabData)
 )
 
 // actionPages are the pages of the actions that do not act on every page.
@@ -30,7 +31,8 @@ var actionPages = map[kit.ActionID][]string{
 	actRemove:         {onProjects, onHosts, onCheck},
 	actStart:          {onRecipes, onTests},
 	actCancel:         {onRecipes, onTests},
-	actSave:           {onGeneral, onBudget, onOptions},
+	actSave:           {onGeneral, onBudget, onData, onOptions},
+	actPrune:          {onData},
 	actSort:           {onFiles},
 	actMark:           {onHistory},
 	actException:      {onCheck},

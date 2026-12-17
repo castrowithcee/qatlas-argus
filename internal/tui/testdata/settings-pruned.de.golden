@@ -1,0 +1,24 @@
+◆ qargus                                                            [esc] Zurück
+   ▣ Übersicht   ▦ Projekte   ◈ Tests   ▤ Code   ◎ Hosts  [⚙ Einstellungen]     
+   Allgemein   Testbudget  (Daten)                                              
+────────────────────────────────────────────────────────────────────────────────
+Wie lange dieser Rechner seine Daten behält. Der letzte Lauf je Projekt, Rezept 
+und Ref bleibt immer. Mit default stellst du den Standard wieder her.           
+                                                                                
+          ╔════════════════════════════════════════════════════════════════════╗
+> Logs    ║ 14_                                                   Standard: 14 ║
+          ╚════════════════════════════════════════════════════════════════════╝
+          Tage, bis ein Log gelöscht wird.                                      
+          ╭────────────────────────────────────────────────────────────────────╮
+  Verlauf │ 90                                                    Standard: 90 │
+          ╰────────────────────────────────────────────────────────────────────╯
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+[ F2 Speichern ]  [ esc Verwerfen ]                                             
+Aufgeräumt. Gelöscht: 3 Logs, 2 Läufe, 0 Spiegel, 0 Checkouts, 0 Temp-Ordner.   
+Frei geworden: 5.0 MB. 1 gesperrt, beim nächsten Mal erneut.                    
+F4 Aktionen                            tab Nächstes Feld  shift+tab Voriges Feld

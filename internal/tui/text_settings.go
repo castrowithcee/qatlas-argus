@@ -63,6 +63,7 @@ func settingsTexts(lang i18n.Lang) map[kit.TextID]string {
 	out := generalTexts(lang)
 	maps.Copy(out, choiceTexts(lang))
 	maps.Copy(out, budgetTexts(lang))
+	maps.Copy(out, dataTexts(lang))
 	maps.Copy(out, formTexts(lang))
 	return out
 }

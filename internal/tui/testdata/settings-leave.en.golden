@@ -1,6 +1,6 @@
 ◆ qargus                                                              [esc] back
    ▣ Overview   ▦ Projects   ◈ Tests   ▤ Code   ◎ Hosts  [⚙ Settings]           
->  General  (Test budget)                                                       
+>  General  (Test budget)  Data                                                 
 ────────────────────────────────────────────────────────────────────────────────
 The budget of this machine. It also applies while a host is in use for tests.   
 Enter default to go back to the standard.                                       

@@ -75,7 +75,8 @@ func (s localSource) Position(ctx context.Context, id string) (int, error) {
 }
 
 func (localSource) Tail(_ context.Context, r runs.Run, n int) ([]string, error) {
-	return runs.Tail(r.Log, n)
+	lines, err := runs.Tail(r.Log, n)
+	return lines, runs.LogError(r, err)
 }
 
 func (s localSource) Result(ctx context.Context, id string) (*results.Result, error) {

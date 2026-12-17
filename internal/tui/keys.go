@@ -46,6 +46,7 @@ const (
 	actException   kit.ActionID = "check.except"
 	actFreeze      kit.ActionID = "check.freeze"
 	actLower       kit.ActionID = "check.lower"
+	actPrune       kit.ActionID = "prune"
 
 	// The steps of the service of this device. Removing has no key of its own: d removes what the marked row stands for.
 	actServiceStart   kit.ActionID = "service.start"
@@ -95,6 +96,7 @@ func keyTable() []kit.Action {
 		act(actException, kit.LevelLetter, textKeyException, "E"),
 		act(actFreeze, kit.LevelLetter, textKeyFreeze, "F"),
 		act(actLower, kit.LevelLetter, textKeyLower, "L"),
+		act(actPrune, kit.LevelLetter, textKeyPrune, "p"),
 		act(actServiceStart, kit.LevelLetter, textKeyServiceStart, "s"),
 		act(actServiceStop, kit.LevelLetter, textKeyServiceStop, "S"),
 		act(actServiceRestart, kit.LevelCtrl, textKeyServiceRestart, "ctrl+r"),
