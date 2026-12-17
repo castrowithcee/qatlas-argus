@@ -41,11 +41,19 @@ section_retention() {
 	# Cache: a file one run leaves in QARGUS_CACHE is there in the next run; once the cache is emptied it is not.
 	printf 'put:\n\t@echo cached > "$$QARGUS_CACHE/f"\nget:\n\t@cat "$$QARGUS_CACHE/f" 2>/dev/null || echo empty\n' >>"$dir/Makefile"
 	"$qargus" test run retention-demo put >/dev/null 2>&1 || fail "run that fills the cache"
-	out=$("$qargus" test run retention-demo get 2>/dev/null) || fail "run that reads the cache"
-	case $out in *cached*) ;; *) fail "the second run does not see the cache: $out" ;; esac
+	out=$(retention_cache_log) || fail "run that reads the cache"
+	[ "$out" = cached ] || fail "the second run does not see the cache: $out"
 	out=$("$qargus" --output json retention prune --cache retention-demo) || fail "retention prune --cache"
 	case $out in *'"caches":1,'*) ;; *) fail "emptying the cache: $out" ;; esac
-	out=$("$qargus" test run retention-demo get 2>/dev/null) || fail "run after the cache was emptied"
-	case $out in *empty*) ;; *) fail "the cache is not empty after it was emptied: $out" ;; esac
+	out=$(retention_cache_log) || fail "run after the cache was emptied"
+	[ "$out" = empty ] || fail "the cache is not empty after it was emptied: $out"
 	unset QARGUS_DATA_DIR
+}
+
+# retention_cache_log runs the recipe get of retention-demo and prints its log.
+retention_cache_log() {
+	out=$("$qargus" --output json test run retention-demo get 2>/dev/null) || return 1
+	id=$(printf '%s' "$out" | sed -n 's/.*"id":"\([0-9a-f]*\)".*/\1/p')
+	[ -n "$id" ] || return 1
+	"$qargus" test log "$id"
 }
