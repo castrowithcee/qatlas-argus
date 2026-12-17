@@ -11,6 +11,7 @@ const (
 	SettingRemote        = "remote"
 	SettingStatusCommand = "status_command"
 	SettingStatusQueued  = "status_queued"
+	SettingCleanupRecipe = "cleanup_recipe"
 	SettingWatchBranches = "watch_branches"
 	SettingWatchTags     = "watch_tags"
 	SettingWatchRecipe   = "watch_recipe"
@@ -41,6 +42,7 @@ type ProjectChange struct {
 	JUnit, Remote, StatusCommand *string
 	StatusQueued                 *bool
 	Ports                        *int
+	CleanupRecipe                *string
 	Watch                        WatchChange
 }
 
@@ -85,6 +87,11 @@ func (p *Project) change(ctx context.Context, tx Tx, c ProjectChange) error {
 	}
 	if c.Ports != nil {
 		if err := p.setPorts(ctx, tx, *c.Ports); err != nil {
+			return err
+		}
+	}
+	if c.CleanupRecipe != nil {
+		if err := p.setCleanupRecipe(ctx, tx, *c.CleanupRecipe); err != nil {
 			return err
 		}
 	}

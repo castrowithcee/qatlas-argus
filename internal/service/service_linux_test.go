@@ -10,6 +10,7 @@ import (
 	"io/fs"
 	"net"
 	"os"
+	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
@@ -305,5 +306,38 @@ func TestRunOutlivesItsClientAndEndsWhenTheServiceStops(t *testing.T) {
 	}
 	if _, err := client.Dial(ctx); err == nil {
 		t.Fatal("a stopped service took a connection")
+	}
+}
+
+// TestServiceStartCleansUpARunItsPredecessorLost has a run that stands as running although its owner is gone, as
+// after a crash of the service: starting the service marks it lost and cleans up after it once.
+func TestServiceStartCleansUpARunItsPredecessorLost(t *testing.T) {
+	s := setup(t)
+	ctx := context.Background()
+	ps, err := s.Projects(ctx)
+	if err != nil || len(ps) != 1 {
+		t.Fatalf("projects %v, %v", ps, err)
+	}
+	p := ps[0]
+	mk := filepath.Join(p.Path, "Makefile")
+	old, _ := os.ReadFile(mk)
+	if err := os.WriteFile(mk, append(old, []byte("\ndown:\n\t@echo $(QARGUS_RUN) >> cleanup.out\n")...), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.SetCleanupRecipe(ctx, "shop", "down"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.SQL().Exec(`INSERT INTO runs (id, project_id, recipe, runner, started_at, state, log_path)
+		VALUES ('crashed', ?, 'green', 'make', '2026-01-02T03:04:05Z', 'running', ?)`, p.ID, filepath.Join(t.TempDir(), "x.log")); err != nil {
+		t.Fatal(err)
+	}
+	stop := serve(t)
+	out := filepath.Join(p.Path, "cleanup.out")
+	testwait.Until(t, 10*time.Second, "the cleanup of the lost run", func() bool { _, err := os.Stat(out); return err == nil })
+	if err := stop(); err != nil {
+		t.Fatal(err)
+	}
+	if b, _ := os.ReadFile(out); strings.TrimSpace(string(b)) != "crashed" {
+		t.Fatalf("cleanup.out %q", b)
 	}
 }

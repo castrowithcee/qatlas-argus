@@ -95,6 +95,10 @@ const NoticeLimitsUnavailable = "limits-unavailable"
 // limit; the log of the run has what it printed. The run itself is not changed by it.
 const NoticeStatusCommandFailed = "status-command-failed"
 
+// NoticeCleanupFailed is the notice of a run whose cleanup recipe failed, ran into its time limit or could not
+// start; the log of the run has what it printed. The run itself is not changed by it.
+const NoticeCleanupFailed = "cleanup-failed"
+
 // NoticeText is the English text of a notice code; an unknown code stands for itself.
 func NoticeText(code string) string {
 	switch code {
@@ -102,6 +106,8 @@ func NoticeText(code string) string {
 		return "the limits of CPU and memory could not be enforced for this run"
 	case NoticeStatusCommandFailed:
 		return "the status command of the project failed or ran into its time limit"
+	case NoticeCleanupFailed:
+		return "the cleanup recipe of the project failed or ran into its time limit"
 	}
 	return code
 }
@@ -204,8 +210,10 @@ func MarkLost(ctx context.Context, s *core.Store) error {
 	err = s.Write(ctx, func(tx core.Tx) error {
 		marked = marked[:0]
 		for _, id := range lost {
-			res, err := tx.ExecContext(ctx, `UPDATE runs SET state = 'lost', ended_at = ? WHERE id = ? AND state IN ('queued', 'running')`,
-				now, id)
+			// A run that never had a place started nothing, so only a running one gets its cleanup noted.
+			res, err := tx.ExecContext(ctx, `UPDATE runs SET state = 'lost', ended_at = ?, cleanup_pending = CASE WHEN state = 'running'
+				THEN COALESCE((SELECT cleanup_recipe FROM projects WHERE id = runs.project_id), '') ELSE '' END
+				WHERE id = ? AND state IN ('queued', 'running')`, now, id)
 			if err != nil {
 				return err
 			}
@@ -218,8 +226,13 @@ func MarkLost(ctx context.Context, s *core.Store) error {
 	if err != nil {
 		return err
 	}
-	// The checkout of a lost run is the only trace of it besides the row; a run without one has no directory.
-	for _, id := range lost {
+	// The checkout of a lost run is the only trace of it besides the row; a run without one has no directory. A
+	// run with a cleanup pending keeps both: the cleanup needs them, and it is never started from here, as
+	// reading commands mark runs lost too.
+	for _, id := range marked {
+		if cleanupPending(ctx, s, id) != "" {
+			continue
+		}
 		_ = removeTmp(s, id)
 		if _, serr := os.Stat(s.WorkDir(id)); serr == nil {
 			_ = s.RemoveCheckout(ctx, projects[id], s.WorkDir(id))
@@ -248,9 +261,23 @@ func ownerGone(path string) bool {
 	return true
 }
 
+// cancelSlack is the time on top of the grace period that Cancel waits for the owner to see the request; a test
+// shortens it.
+var cancelSlack = 5 * time.Second
+
 // cancelWait bounds how long Cancel waits for the owner: it checks the request about every pollEvery, then
-// gives the processes the grace period.
-func cancelWait() time.Duration { return grace + 5*time.Second }
+// gives the processes the grace period. A run of a project with a cleanup recipe also has that recipe's time
+// limit and its grace period, as the cleanup runs before the end of the run is recorded.
+func cancelWait(ctx context.Context, s *core.Store, id string) time.Duration {
+	d := grace + cancelSlack
+	var recipe string
+	err := s.SQL().QueryRowContext(ctx, `SELECT p.cleanup_recipe FROM runs r JOIN projects p ON p.id = r.project_id
+		WHERE r.id = ?`, id).Scan(&recipe)
+	if err == nil && recipe != "" {
+		d += cleanupTimeout + grace
+	}
+	return d
+}
 
 // Cancel asks the owner of a queued or running run to cancel it, waits until the run has ended and returns it.
 func Cancel(ctx context.Context, s *core.Store, id string) (Run, error) {
@@ -271,14 +298,15 @@ func Cancel(ctx context.Context, s *core.Store, id string) (Run, error) {
 	if err != nil {
 		return Run{}, err
 	}
-	end := time.Now().Add(cancelWait())
+	wait := cancelWait(ctx, s, id)
+	end := time.Now().Add(wait)
 	for {
 		r, err := Get(ctx, s, id)
 		if err != nil || (r.State != Running && r.State != Queued) {
 			return r, err
 		}
 		if time.Now().After(end) {
-			return r, fmt.Errorf("run %s did not end within %v of the cancel", id, cancelWait())
+			return r, fmt.Errorf("run %s did not end within %v of the cancel", id, wait)
 		}
 		select {
 		case <-ctx.Done():

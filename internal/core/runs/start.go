@@ -139,6 +139,7 @@ func startWith(ctx context.Context, s *core.Store, r Run, prepare func(*Run) (st
 	if err := MarkLost(ctx, s); err != nil {
 		return nil, err
 	}
+	CleanupLost(ctx, s, r.ProjectID)
 	id, err := newID()
 	if err != nil {
 		return nil, err
@@ -386,14 +387,7 @@ func (h *Handle) CancelWith(reason string) {
 
 func (h *Handle) stop() {
 	defer close(h.stopped)
-	_ = h.tree.terminate()
-	end := time.Now().Add(grace)
-	for h.tree.alive() && time.Now().Before(end) {
-		time.Sleep(20 * time.Millisecond)
-	}
-	if h.tree.alive() {
-		_ = h.tree.kill()
-	}
+	endTree(h.tree)
 }
 
 // watch waits for the runner, and after a cancel for the rest of its tree, then records the result.
@@ -427,7 +421,10 @@ func (h *Handle) watch() {
 	if code >= 0 {
 		exit = &code
 	}
-	h.final, h.err = h.record(state, exit, h.collect(h.cmd.Dir))
+	res := h.collect(h.cmd.Dir)
+	// The cleanup runs in the place of the run, so its ports and its place stay taken until it has ended.
+	h.cleanup()
+	h.final, h.err = h.record(state, exit, res)
 	h.release()
 	close(h.done)
 }
