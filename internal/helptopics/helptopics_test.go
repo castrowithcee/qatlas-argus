@@ -55,7 +55,7 @@ func TestStatusCommandConnectExample(t *testing.T) {
 	const commit = "0123456789abcdef0123456789abcdef01234567"
 	const recipe = `check $(exit 1) "a  b" *`
 	description := "qargus: " + recipe + strings.Repeat("x", 200)
-	for qargus, github := range map[string]string{"running": "pending", "passed": "success", "failed": "failure",
+	for qargus, github := range map[string]string{"queued": "pending", "running": "pending", "passed": "success", "failed": "failure",
 		"cancelled": "error", "lost": "error"} {
 		for _, remote := range []string{"https://github.com/example-org/shop.git", "github.com:example-org/shop.git"} {
 			cmd := exec.Command("sh", script)

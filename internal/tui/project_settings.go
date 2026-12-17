@@ -82,6 +82,13 @@ func (m *model) projectSpec() (kit.FormSpec, error) {
 			status = m.text.Lookup(textBudgetDefault, f.std)
 		}
 		add(f.setting, f.section, f.label, f.hint, projectText(p, f.setting), status)
+		if f.setting == core.SettingStatusCommand {
+			q := pick(kit.FieldID(core.SettingStatusQueued), textFieldStatusQueued, textHintStatusQueued,
+				[]kit.Choice{labelled(string(choiceOn), kit.TextValueOn), labelled(string(choiceOff), kit.TextValueOff)},
+				string(onOff(p.StatusQueued)))
+			q.Section = sectionTests
+			fields = append(fields, q)
+		}
 	}
 	for i, r := range code.Rules {
 		value := ""
@@ -129,6 +136,10 @@ func (m *model) projectChange(now, was map[kit.FieldID]kit.FormValue) (c core.Pr
 	}
 	c = core.ProjectChange{JUnit: changed(core.SettingJUnit), Remote: changed(core.SettingRemote),
 		StatusCommand: changed(core.SettingStatusCommand)}
+	if id := kit.FieldID(core.SettingStatusQueued); now[id].Choice != was[id].Choice {
+		on := now[id].Choice == choiceOn
+		c.StatusQueued = &on
+	}
 	rules, slots := typedRules(now)
 	if before, _ := typedRules(was); !reflect.DeepEqual(rules, before) {
 		c.Watch.Rules = &rules

@@ -36,6 +36,10 @@ terminal interface). Give a program name found in PATH or a path, without argume
 commit. qargus does not store a token or read any credentials. The program brings its own login.
 
 When it is called
+- When a run on a commit is queued, with QARGUS_STATE=queued, only if you turned that on with
+  qargus project set <project> --status-queued (--status-queued=false turns it off). It is off by
+  default, because a script written for the earlier states may report a state it does not know as an
+  error. The call ends before the one for running begins, also when the run starts at once.
 - When a run on a commit (qargus test run --commit) starts, with QARGUS_STATE=running.
 - When it ends, with passed, failed or cancelled.
 - When a run is marked as lost, with lost.
@@ -50,7 +54,7 @@ It gets the environment of qargus plus these variables, which are data, never co
 - QARGUS_RUN: the id of the run
 - QARGUS_COMMIT: the full commit id
 - QARGUS_REMOTE_URL: the URL of the remote of the project, without credentials; empty if it has none
-- QARGUS_STATE: running, passed, failed, cancelled or lost
+- QARGUS_STATE: queued (only with --status-queued), running, passed, failed, cancelled or lost
 - QARGUS_EXIT_CODE: the exit code of the recipe, only when the run has ended and has one
 - QARGUS_DESCRIPTION: a short text with the recipe, the state and the duration
 
@@ -70,7 +74,7 @@ Before you use it:
     # Reports a qargus run as a commit status on GitHub through qconnect.
     set -eu
     case "$QARGUS_STATE" in
-    running) state=pending ;;
+    queued | running) state=pending ;;
     passed) state=success ;;
     failed) state=failure ;;
     *) state=error ;; # cancelled, lost
@@ -94,7 +98,7 @@ Alternative for GitHub with gh (needs the gh program, logged in with a token tha
     # Reports a qargus run as a commit status on GitHub.
     set -eu
     case "$QARGUS_STATE" in
-    running) state=pending ;;
+    queued | running) state=pending ;;
     passed) state=success ;;
     failed) state=failure ;;
     *) state=error ;; # cancelled, lost
