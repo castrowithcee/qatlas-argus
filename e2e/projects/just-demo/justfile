@@ -16,4 +16,4 @@ nap:
 
 # Prints the variables of its run, then stays a moment so a second run overlaps it.
 vars:
-    @echo "run=$QARGUS_RUN slug=$QARGUS_RUN_SLUG project=$QARGUS_PROJECT recipe=$QARGUS_RECIPE commit=[$QARGUS_COMMIT] tmp=$QARGUS_TMP"; test -d "$QARGUS_TMP" && echo "tmp exists"; sleep 1
+    @echo "run=$QARGUS_RUN slug=$QARGUS_RUN_SLUG project=$QARGUS_PROJECT recipe=$QARGUS_RECIPE commit=[${QARGUS_COMMIT:-}] tmp=$QARGUS_TMP"; test -d "$QARGUS_TMP" && echo "tmp exists"; sleep 1
