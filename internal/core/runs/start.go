@@ -2,8 +2,6 @@ package runs
 
 import (
 	"context"
-	"crypto/rand"
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
@@ -125,14 +123,6 @@ type Handle struct {
 	done  chan struct{}
 	final Run
 	err   error
-}
-
-func newID() (string, error) {
-	var b [6]byte
-	if _, err := rand.Read(b[:]); err != nil {
-		return "", err
-	}
-	return hex.EncodeToString(b[:]), nil
 }
 
 // start queues the run and starts argv in dir once the budget has a place for it, at once if it has. The lock
