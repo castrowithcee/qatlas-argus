@@ -41,6 +41,7 @@ func refuse(setting string, err error) error {
 type ProjectChange struct {
 	JUnit, Remote, StatusCommand *string
 	StatusQueued                 *bool
+	Ports                        *int
 	Watch                        WatchChange
 }
 
@@ -80,6 +81,11 @@ func (p *Project) change(ctx context.Context, tx Tx, c ProjectChange) error {
 	}
 	if c.StatusQueued != nil {
 		if err := p.setStatusQueued(ctx, tx, *c.StatusQueued); err != nil {
+			return err
+		}
+	}
+	if c.Ports != nil {
+		if err := p.setPorts(ctx, tx, *c.Ports); err != nil {
 			return err
 		}
 	}

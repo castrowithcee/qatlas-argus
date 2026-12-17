@@ -34,6 +34,7 @@ func (h *Handle) recipeEnv() []string {
 	if h.run.Commit != "" {
 		add = append(add, "QARGUS_COMMIT="+h.run.Commit)
 	}
+	add = append(add, portVars(h.ports)...)
 	var env []string
 	for _, kv := range os.Environ() {
 		name, _, _ := strings.Cut(kv, "=")
@@ -44,10 +45,14 @@ func (h *Handle) recipeEnv() []string {
 	return append(env, add...)
 }
 
-// isRecipeVar reports whether name is one of recipeVars; Windows ignores the case of names.
+// isRecipeVar reports whether name is one of recipeVars or a port variable; Windows ignores the case of names.
 func isRecipeVar(name string) bool {
+	fold := runtime.GOOS == "windows"
+	if strings.HasPrefix(name, portEnvPrefix) || fold && strings.HasPrefix(strings.ToUpper(name), portEnvPrefix) {
+		return true
+	}
 	for _, v := range recipeVars {
-		if name == v || runtime.GOOS == "windows" && strings.EqualFold(name, v) {
+		if name == v || fold && strings.EqualFold(name, v) {
 			return true
 		}
 	}

@@ -15,3 +15,4 @@
 ^(internal/tui/(prefs|settings|forms|model|areas|dashboard|text_dashboard)|internal/core/transitions|e2e/sections/(settings|update)) settings
 ^(internal/core/(overview|runs)/|internal/cli/(overview|host)|e2e/sections/overview) overview
 ^(internal/core/runs/(start|env)|internal/helptopics/|e2e/sections/recipe-env|e2e/projects/just-demo/) recipe-env
+^(internal/core/(project|runs/)|internal/cli/project|internal/helptopics/|e2e/sections/(ports|queue)) ports
