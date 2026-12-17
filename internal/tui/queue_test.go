@@ -63,15 +63,18 @@ func TestGoldenQueue(t *testing.T) {
 	}
 }
 
-func TestCleanupNoticeHasATextInEveryLanguage(t *testing.T) {
+func TestEveryNoticeHasATextInEveryLanguage(t *testing.T) {
+	codes := []string{runs.NoticeLimitsUnavailable, runs.NoticeStatusCommandFailed, runs.NoticeCleanupFailed}
 	for _, pref := range []string{uiprefs.LanguageEnglish, uiprefs.LanguageGerman} {
 		m := newTestModel(t)
 		m.prefs.Language = pref
 		if err := m.rebuildText(); err != nil {
 			t.Fatal(err)
 		}
-		if got := m.noticeText(runs.NoticeCleanupFailed); got == runs.NoticeCleanupFailed {
-			t.Fatalf("%s: no text for %q", pref, got)
+		for _, code := range codes {
+			if got := m.noticeText(code); got == code {
+				t.Fatalf("%s: no text for %q", pref, code)
+			}
 		}
 	}
 }
