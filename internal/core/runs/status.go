@@ -120,8 +120,8 @@ func runStatusCommand(dir, program string, env []string) (string, error) {
 }
 
 // reportStatus calls the status command of the project of r, if r is a run on a commit and its project has
-// one, with the state of r, and writes what it printed to log. It reports whether the call failed. It never
-// changes the run.
+// one, with the state of r (queued only if the project asks for it), and writes what it printed to log. It
+// reports whether the call failed. It never changes the run.
 func reportStatus(s *core.Store, r Run, log io.Writer) (failed bool) {
 	if r.Commit == "" {
 		return false
@@ -131,7 +131,7 @@ func reportStatus(s *core.Store, r Run, log io.Writer) (failed bool) {
 		return false
 	}
 	for _, p := range projects {
-		if p.ID != r.ProjectID || p.StatusCommand == "" {
+		if p.ID != r.ProjectID || p.StatusCommand == "" || r.State == Queued && !p.StatusQueued {
 			continue
 		}
 		ctx, cancel := context.WithTimeout(context.Background(), statusTimeout)
@@ -153,24 +153,34 @@ func setNotice(s *core.Store, id, code string) {
 	_, _ = s.SQL().Exec(`UPDATE runs SET notice = ? WHERE id = ?`, code, id)
 }
 
-// startReport calls the status command with running in the background, so the process of the run does not
-// wait for it; the report of the end waits for this one.
-func (h *Handle) startReport() {
+// reportAsync calls the status command with the state the run has now (queued or running) in the background,
+// so the process of the run does not wait for it. Each call waits for the one before it, so the calls of a run
+// arrive in the order of its states, and the report of the end waits for the last.
+func (h *Handle) reportAsync() {
 	if h.run.Commit == "" {
 		return
 	}
-	h.started = make(chan struct{})
 	r := h.Run()
+	h.mu.Lock()
+	prev, next := h.reported, make(chan struct{})
+	h.reported = next
+	h.mu.Unlock()
 	go func() {
-		defer close(h.started)
+		defer close(next)
+		if prev != nil {
+			<-prev
+		}
 		h.report(r)
 	}()
 }
 
-// reportEnd calls the status command with the state a run has just ended in, after the call for its start.
+// reportEnd calls the status command with the state a run has just ended in, after the calls before it.
 func (h *Handle) reportEnd(state State, code *int) {
-	if h.started != nil {
-		<-h.started
+	h.mu.Lock()
+	prev := h.reported
+	h.mu.Unlock()
+	if prev != nil {
+		<-prev
 	}
 	r := h.Run()
 	r.State, r.ExitCode, r.Ended = state, code, time.Now()

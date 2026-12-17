@@ -10,7 +10,7 @@ import (
 	"github.com/castrowithcee/qatlas-kit/sqlite"
 )
 
-// TestDatabaseBeforeSupersededRunsIsMigrated opens a database in the state of migration 0012 with a project and
+// TestDatabaseBeforeSupersededRunsIsMigrated opens a database in the state of migration 0013 with a project and
 // an automatic run and checks that the run has no ref, so no new run replaces it, and that the project does not
 // cancel running runs.
 func TestDatabaseBeforeSupersededRunsIsMigrated(t *testing.T) {
@@ -25,7 +25,7 @@ func TestDatabaseBeforeSupersededRunsIsMigrated(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if base := filepath.Base(name); base < "0013" {
+		if base := filepath.Base(name); base < "0014" {
 			old[base] = &fstest.MapFile{Data: b}
 		}
 	}

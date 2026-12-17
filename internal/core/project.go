@@ -37,6 +37,8 @@ type Project struct {
 	Remote string
 	// StatusCommand is the program that gets the state of every run on a commit; empty means none.
 	StatusCommand string
+	// StatusQueued makes the status command also get the state queued, when a run on a commit is queued.
+	StatusQueued bool
 	// Watch holds the settings for runs started automatically from the remote.
 	Watch Watch
 }
@@ -161,7 +163,7 @@ func findProject(ctx context.Context, q querier, name string) (Project, error) {
 
 func queryProjects(ctx context.Context, q querier) ([]Project, error) {
 	rows, err := q.QueryContext(ctx, `SELECT id, name, path, created_at, junit_pattern, remote, status_command,
-		watch_rules, watch_interval, watch_error, watch_cancel_running FROM projects ORDER BY name COLLATE NOCASE, id`)
+		status_queued, watch_rules, watch_interval, watch_error, watch_cancel_running FROM projects ORDER BY name COLLATE NOCASE, id`)
 	if err != nil {
 		return nil, err
 	}
@@ -172,7 +174,7 @@ func queryProjects(ctx context.Context, q querier) ([]Project, error) {
 		var created string
 		var rules string
 		if err := rows.Scan(&p.ID, &p.Name, &p.Path, &created, &p.JUnit, &p.Remote, &p.StatusCommand,
-			&rules, &p.Watch.Interval, &p.Watch.Error, &p.Watch.CancelRunning); err != nil {
+			&p.StatusQueued, &rules, &p.Watch.Interval, &p.Watch.Error, &p.Watch.CancelRunning); err != nil {
 			return nil, err
 		}
 		if p.Watch.Rules, err = decodeRules(rules); err != nil {

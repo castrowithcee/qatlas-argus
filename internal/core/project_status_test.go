@@ -78,3 +78,47 @@ func TestDatabaseOfMigration0008TakesTheStatusCommand(t *testing.T) {
 		t.Fatalf("set %v, %v", p, err)
 	}
 }
+
+// TestDatabaseBeforeStatusQueuedKeepsTheStatusCommand opens a database in the state of migration 0012 with a
+// project that has a status command: it takes the setting for the queued state, off.
+func TestDatabaseBeforeStatusQueuedKeepsTheStatusCommand(t *testing.T) {
+	dir := useTempDir(t)
+	old := fstest.MapFS{}
+	entries, err := fs.ReadDir(migrationFiles, "migrations")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range entries {
+		if e.Name() >= "0013" {
+			continue
+		}
+		b, err := migrationFiles.ReadFile("migrations/" + e.Name())
+		if err != nil {
+			t.Fatal(err)
+		}
+		old[e.Name()] = &fstest.MapFile{Data: b}
+	}
+	db, err := sqlite.Open(filepath.Join(dir, dbFile), sqlite.Options{Migrations: old, Label: "qargus"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.SQL().Exec(`INSERT INTO projects (id, name, path, created_at, status_command) VALUES ('p1', 'shop', '/srv/shop', '2026-01-01T00:00:00Z', 'report')`); err != nil {
+		t.Fatal(err)
+	}
+	db.Close()
+	s, err := OpenStore()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	ctx := context.Background()
+	if p, err := s.FindProject(ctx, "shop"); err != nil || p.StatusCommand != "report" || p.StatusQueued {
+		t.Fatalf("project %+v, %v", p, err)
+	}
+	if p, err := s.SetStatusQueued(ctx, "shop", true); err != nil || !p.StatusQueued {
+		t.Fatalf("set %+v, %v", p, err)
+	}
+	if p, _ := s.FindProject(ctx, "shop"); !p.StatusQueued || p.StatusCommand != "report" {
+		t.Fatalf("stored %+v", p)
+	}
+}

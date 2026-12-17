@@ -9,7 +9,9 @@ package runs
 
 import (
 	"context"
+	"crypto/rand"
 	"database/sql"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -292,4 +294,12 @@ func Cancel(ctx context.Context, s *core.Store, id string) (Run, error) {
 		case <-time.After(pollEvery):
 		}
 	}
+}
+
+func newID() (string, error) {
+	var b [6]byte
+	if _, err := rand.Read(b[:]); err != nil {
+		return "", err
+	}
+	return hex.EncodeToString(b[:]), nil
 }

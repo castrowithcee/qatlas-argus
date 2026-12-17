@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -24,6 +25,9 @@ const (
 // statusChild writes the variables of the run, the working directory and a block end to out, prints the secret
 // the test planted, and then ends as the mode says.
 func statusChild(out string) int {
+	if os.Getenv(statusModeEnv) == "slowqueued" && os.Getenv("QARGUS_STATE") == "queued" {
+		time.Sleep(300 * time.Millisecond) // later than the call for running would be, if it did not wait
+	}
 	f, err := os.OpenFile(out, os.O_WRONLY|os.O_CREATE|os.O_APPEND, 0o600)
 	if err != nil {
 		return 9
@@ -57,6 +61,23 @@ func useStatusCommand(t *testing.T, s *core.Store, mode string) string {
 	// Set directly: the path of the test binary may hold a space, which SetStatusCommand refuses.
 	if _, err := s.SQL().Exec(`UPDATE projects SET status_command = ?`, os.Args[0]); err != nil {
 		t.Fatal(err)
+	}
+	return out
+}
+
+// reportQueued makes the project call its status command with queued as well.
+func reportQueued(t *testing.T, s *core.Store) {
+	t.Helper()
+	if _, err := s.SQL().Exec(`UPDATE projects SET status_queued = 1`); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// states are the states of the calls, in the order they were made.
+func states(all []map[string]string) []string {
+	var out []string
+	for _, c := range all {
+		out = append(out, c["QARGUS_STATE"])
 	}
 	return out
 }
@@ -255,5 +276,62 @@ func TestFailingAndHangingStatusCommandLeaveTheRunAlone(t *testing.T) {
 				t.Fatalf("log %q", log)
 			}
 		})
+	}
+}
+
+func TestStatusCommandGetsQueuedBeforeRunningAtOnce(t *testing.T) {
+	s := openStore(t)
+	branch, _, _ := commitSetup(t, s)
+	out := useStatusCommand(t, s, "slowqueued")
+	reportQueued(t, s)
+	r, err := startOf(t, s, "show", branch).Wait()
+	if err != nil || r.State != Passed {
+		t.Fatalf("run %s, err %v", show(r), err)
+	}
+	got := calls(t, out)
+	if want := []string{"queued", "running", "passed"}; !slices.Equal(states(got), want) {
+		t.Fatalf("states %v, want %v", states(got), want)
+	}
+	if _, ok := got[0]["QARGUS_EXIT_CODE"]; ok {
+		t.Fatalf("exit code in %v", got[0])
+	}
+	checkCall(t, s, got[0], r, branch)
+}
+
+func TestStatusCommandGetsQueuedThenCancelledInTheQueue(t *testing.T) {
+	s := openStore(t)
+	branch, _, _ := commitSetup(t, s)
+	setBudget(t, s, SettingRuns, "1")
+	first := startOf(t, s, "slow", branch)
+	<-first.Begun()
+	out := useStatusCommand(t, s, "slowqueued")
+	reportQueued(t, s)
+	t.Cleanup(func() { first.Cancel(); _, _ = first.Wait() })
+	second := startOf(t, s, "show", branch)
+	second.Cancel()
+	r, err := second.Wait()
+	if err != nil || r.State != Cancelled {
+		t.Fatalf("run %s, err %v", show(r), err)
+	}
+	var got []map[string]string
+	for _, c := range calls(t, out) {
+		if c["QARGUS_RUN"] == r.ID {
+			got = append(got, c)
+		}
+	}
+	if want := []string{"queued", "cancelled"}; !slices.Equal(states(got), want) {
+		t.Fatalf("states %v, want %v", states(got), want)
+	}
+}
+
+func TestStatusCommandGetsNoQueuedWithoutTheSetting(t *testing.T) {
+	s := openStore(t)
+	branch, _, _ := commitSetup(t, s)
+	out := useStatusCommand(t, s, "")
+	if r, err := startOf(t, s, "show", branch).Wait(); err != nil || r.State != Passed {
+		t.Fatalf("run %s, err %v", show(r), err)
+	}
+	if got := states(calls(t, out)); !slices.Equal(got, []string{"running", "passed"}) {
+		t.Fatalf("states %v", got)
 	}
 }

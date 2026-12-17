@@ -122,3 +122,22 @@ func TestProjectStatusCommandIsSetShownAndRemoved(t *testing.T) {
 		t.Fatalf("not removed: %s", out)
 	}
 }
+
+func TestProjectStatusQueuedIsSetAndShown(t *testing.T) {
+	dir := setup(t)
+	run(t, "project", "add", dir)
+	if _, out, _ := run(t, "--output", "json", "project", "show", "shop"); !strings.Contains(out, `"status_queued":false`) {
+		t.Fatalf("not off by default: %s", out)
+	}
+	code, out, errOut := run(t, "--output", "json", "project", "set", "shop", "--status-queued")
+	if r := decodeRun(t, out); code != 0 || r["status_queued"] != true {
+		t.Fatalf("set: code %d, out %q, err %q", code, out, errOut)
+	}
+	if _, out, _ := run(t, "--output", "json", "project", "show", "shop"); !strings.Contains(out, `"status_queued":true`) {
+		t.Fatalf("not shown: %s", out)
+	}
+	run(t, "project", "set", "shop", "--status-queued=false")
+	if _, out, _ := run(t, "--output", "json", "project", "show", "shop"); !strings.Contains(out, `"status_queued":false`) {
+		t.Fatalf("not turned off: %s", out)
+	}
+}
