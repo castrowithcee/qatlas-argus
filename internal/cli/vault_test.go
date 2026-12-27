@@ -293,33 +293,7 @@ func TestVaultAtATerminal(t *testing.T) {
 	data, _ := vaultSetup(t)
 	at := func(args []string, dialog ...string) string {
 		t.Helper()
-		term, err := ptytest.Start(ptytest.Command{Path: os.Args[0], Args: args,
-			Env: append(os.Environ(), programEnv+"=1"), Size: ptytest.Size{Columns: 200, Rows: 50}})
-		if err != nil {
-			t.Fatal(err)
-		}
-		defer term.Close()
-		for i := 0; i < len(dialog); i += 2 {
-			if err := term.WaitForText(testwait.Scaled(time.Minute), dialog[i]); err != nil {
-				t.Fatalf("no prompt %q: %v: %s", dialog[i], err, term.Output())
-			}
-			if strings.HasSuffix(dialog[i], ":") {
-				_ = term.WaitFor(testwait.Scaled(time.Minute), func(string) bool {
-					echo, err := term.Echo()
-					return err != nil || !echo
-				})
-			}
-			if _, err := term.Write([]byte(dialog[i+1] + "\r")); err != nil {
-				t.Fatal(err)
-			}
-		}
-		if code, err := term.Wait(testwait.Scaled(time.Minute)); code != 0 || err != nil {
-			t.Fatalf("code %d, %v: %s", code, err, term.Output())
-		}
-		if strings.Contains(term.Output(), "not-a-real") {
-			t.Fatalf("a secret on the screen: %q", term.Output())
-		}
-		return term.Output()
+		return atPseudoTerminal(t, 0, args, dialog...)
 	}
 	out := at([]string{"vault", "add", "--name", "mail", "--variable", "MAIL_TOKEN", "--all-projects"},
 		"New passphrase:", testPass, "Repeat the new passphrase:", testPass, "Value:", testValue, "[y/N]", "y")
@@ -328,8 +302,68 @@ func TestVaultAtATerminal(t *testing.T) {
 			t.Errorf("no %q in %q", want, out)
 		}
 	}
+	refusesPastedLines(t)
 	at([]string{"vault", "lock"})
 	if _, err := os.Stat(filepath.Join(data, "vault-machine-key")); !os.IsNotExist(err) {
 		t.Fatalf("lock kept the machine key: %v", err)
+	}
+}
+
+// atPseudoTerminal runs the program at a terminal of its own, answers each prompt and returns what it showed, which
+// holds no secret. An answer is sent with enter unless it ends in a null byte.
+func atPseudoTerminal(t *testing.T, exit int, args []string, dialog ...string) string {
+	t.Helper()
+	term, err := ptytest.Start(ptytest.Command{Path: os.Args[0], Args: args,
+		Env: append(os.Environ(), programEnv+"=1"), Size: ptytest.Size{Columns: 200, Rows: 50}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer term.Close()
+	for i := 0; i < len(dialog); i += 2 {
+		if err := term.WaitForText(testwait.Scaled(time.Minute), dialog[i]); err != nil {
+			t.Fatalf("no prompt %q: %v: %s", dialog[i], err, term.Output())
+		}
+		if strings.HasSuffix(dialog[i], ":") {
+			_ = term.WaitFor(testwait.Scaled(time.Minute), func(string) bool {
+				echo, err := term.Echo()
+				return err != nil || !echo
+			})
+		}
+		answer, whole := strings.CutSuffix(dialog[i+1], "\x00")
+		if !whole {
+			answer += "\r"
+		}
+		if _, err := term.Write([]byte(answer)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	code, err := term.Wait(testwait.Scaled(time.Minute))
+	if code != exit || err != nil {
+		t.Fatalf("code %d, %v: %s", code, err, term.Output())
+	}
+	if strings.Contains(term.Output(), "not-a-real") {
+		t.Fatalf("a secret on the screen: %q", term.Output())
+	}
+	return term.Output()
+}
+
+// refusesPastedLines pastes several lines, with and without a last newline: they are refused and read away, and
+// nothing is stored.
+func refusesPastedLines(t *testing.T) {
+	t.Helper()
+	before := quiet(t, "--output", "json", "vault", "list")
+	for _, pasted := range []string{testValue + "\r" + testValue + "-rest", testValue + "\r" + testValue + "-rest\x00"} {
+		out := atPseudoTerminal(t, 2, []string{"vault", "add", "--name", "other", "--variable", "OTHER", "--all-projects"},
+			"Passphrase:", testPass, "Value:", pasted)
+		if !strings.Contains(out, "more than one line") {
+			t.Errorf("no refusal in %q", out)
+		}
+	}
+	out := atPseudoTerminal(t, 2, []string{"vault", "replace", "mail"}, "Passphrase:", testPass, "New value:", strings.Repeat("x", maxTyped+1))
+	if !strings.Contains(out, "may cut a line") {
+		t.Errorf("no refusal in %q", out)
+	}
+	if after := quiet(t, "--output", "json", "vault", "list"); after != before {
+		t.Fatalf("stored: %s", after)
 	}
 }

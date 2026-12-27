@@ -10,7 +10,6 @@ import (
 	"strings"
 
 	"github.com/spf13/cobra"
-	"golang.org/x/term"
 
 	"github.com/castrowithcee/qatlas-kit/cli"
 	"github.com/castrowithcee/qatlas-kit/cobracli"
@@ -20,14 +19,32 @@ import (
 	"github.com/castrowithcee/qatlas-argus/internal/core/vault"
 )
 
-// askHidden reads one line from the terminal without showing it. askLine reads one line that may be seen. Tests
-// replace both.
+// maxTyped is below what every system takes on one line: macOS drops what goes beyond 1024 bytes, Linux beyond 4096,
+// and neither says so.
+const maxTyped = 1000
+
+// askHidden reads one line from the terminal without showing it and refuses it where more was pasted. askLine reads
+// one line that may be seen. Tests replace both.
 var (
 	askHidden = func(w io.Writer, prompt string) ([]byte, error) {
-		_, _ = fmt.Fprint(w, prompt)
-		secret, err := term.ReadPassword(int(os.Stdin.Fd()))
+		secret, more, err := readHidden(int(os.Stdin.Fd()), func() { _, _ = fmt.Fprint(w, prompt) })
 		_, _ = fmt.Fprintln(w)
-		return secret, err
+		if err == nil && more {
+			err = &cli.Failure{Code: output.CodeInvalidRequest, Usage: true,
+				Message: "more than one line was pasted into a hidden input; it was discarded and nothing was stored",
+				NextStep: "Type or paste one line. A value of several lines is entered in the terminal interface: run " +
+					"`qargus` and open Settings, Vault."}
+		}
+		if err == nil && len(secret) > maxTyped {
+			err = &cli.Failure{Code: output.CodeInvalidRequest, Usage: true,
+				Message:  fmt.Sprintf("a terminal may cut a line of more than %d bytes; it was discarded and nothing was stored", maxTyped),
+				NextStep: "Enter a longer value in the terminal interface: run `qargus` and open Settings, Vault."}
+		}
+		if err != nil {
+			clear(secret)
+			return nil, err
+		}
+		return secret, nil
 	}
 	askLine = func(w io.Writer, prompt string) (string, error) {
 		_, _ = fmt.Fprint(w, prompt)
