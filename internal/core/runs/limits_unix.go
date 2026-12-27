@@ -69,3 +69,6 @@ func limitArgv(argv []string, l Limits) ([]string, string) {
 	}
 	return append([]string{"nice", "-n", "10"}, argv...), notice + "; the run has a lower priority instead"
 }
+
+// UserManagerReachable reports whether the limits of runs can be enforced through the user manager of systemd.
+func UserManagerReachable() bool { return userManager() }

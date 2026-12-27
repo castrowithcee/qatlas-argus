@@ -18,6 +18,7 @@ release-update:
 commit:
 host:
 watch:
+doctor:
 service:
 service-update:
 settings:
