@@ -25,7 +25,8 @@ func newResultCommand(program *cobracli.Program) *cobra.Command {
 			"The fields files_* name the folder of the files the run kept (see `qargus help recipe-environment`).\n" +
 			"The variables of the vault the run got are listed by name, never with a value.\n" +
 			"A run this machine started on a host has the fields host and host_run, its id there; repeat is an id of the\n" +
-			"host too, and the files of the run stay on the host. If its result is still due (state pending), the host is\n" +
+			"host too. The files of such a run stay on the host until `qargus test fetch <run>` brings them: the fields\n" +
+			"host_files* say what the host has, files_* what is on this machine. If its result is still due (state pending), the host is\n" +
 			"asked for it first. A host before protocol 5 sends no names of failed tests.\n" +
 			"--failures lists the failed tests with their package or class instead, at most " + strconv.Itoa(results.MaxFailures) + " of them.",
 		Args: cobra.ExactArgs(1),
@@ -55,7 +56,7 @@ func newResultCommand(program *cobracli.Program) *cobra.Command {
 				if err != nil {
 					return testFailure(err)
 				}
-				fields = append(fields, runs.FileFields(r, files, text)...)
+				fields = append(append(fields, runs.FileFields(r, files, text)...), runs.HostFileFields(r, text)...)
 				return output.Encode(c.OutOrStdout(), program.Format(), output.Object{Fields: fields})
 			})
 		},

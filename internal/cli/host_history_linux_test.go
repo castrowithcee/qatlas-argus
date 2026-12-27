@@ -22,9 +22,13 @@ import (
 
 // farHost runs a service with the project "shop" on a data directory of its own and registers it as host "ci" of the
 // data directory the commands use from then on. It returns the function that turns the host off.
-func farHost(t *testing.T) (off func()) {
+func farHost(t *testing.T, recipes ...string) (off func()) {
 	t.Helper()
-	makeProject(t)
+	dir := makeProject(t)
+	// The service reads the Makefile at every start, so recipes added now are there.
+	if err := os.WriteFile(filepath.Join(dir, "Makefile"), []byte(testMakefile+strings.Join(recipes, "")), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	t.Setenv("XDG_RUNTIME_DIR", shortDir(t))
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{})

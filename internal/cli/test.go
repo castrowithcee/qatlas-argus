@@ -37,7 +37,7 @@ func newTestCommand(program *cobracli.Program, exit *int) *cobra.Command {
 		newQueueCommand(program), newLogCommand(program)
 	allowHost(run, cancel, status, queue, log)
 	cmd.AddCommand(run, cancel, newRecipesCommand(program), status, queue, newHistoryCommand(program), log,
-		newResultCommand(program), newFlakyCommand(program), newBudgetCommand(program))
+		newResultCommand(program), newFetchCommand(program, exit), newFlakyCommand(program), newBudgetCommand(program))
 	return cmd
 }
 
@@ -82,7 +82,8 @@ const testRunLong = "Run a recipe of the project through its task runner (just o
 	"--host <name> runs the recipe on a host instead of this machine (see `qargus host`). It takes no place in the\n" +
 	"queue here. id and log are those of the host; the history of this machine keeps the run with its log and result\n" +
 	"under an id of its own, which standard error and the field local_id name. If this command or the connection ends\n" +
-	"before the run, the run goes on there and stands as pending here (see `qargus test history`)."
+	"before the run, the run goes on there and stands as pending here (see `qargus test history`). Files the run kept\n" +
+	"stay on the host until `qargus test fetch <local_id>` brings them; the fields host_files* say what is there."
 
 func newTestRun(program *cobracli.Program, exit *int) *cobra.Command {
 	var commit, target string
