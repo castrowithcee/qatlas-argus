@@ -69,7 +69,7 @@ func (m *model) saveData(v map[kit.FieldID]kit.FormValue) (tea.Cmd, error) {
 	if _, err := retention.Set(ctx, m.store, changes); err != nil {
 		return nil, err
 	}
-	m.message = &kit.Message{Kind: kit.MessageResult, Text: m.text.Lookup(textDataSaved)}
+	m.say(kit.MessageResult, m.text.Lookup(textDataSaved))
 	return nil, nil
 }
 
@@ -106,5 +106,5 @@ func (m *model) cleaned(msg cleanedMsg) {
 	if msg.err != nil {
 		kind, text = kit.MessageError, text+" "+msg.err.Error()
 	}
-	m.message = &kit.Message{Kind: kind, Text: text}
+	m.say(kind, text)
 }

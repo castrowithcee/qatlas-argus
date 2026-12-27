@@ -1,7 +1,8 @@
-◆ qargus                                                              [esc] back
+◆ qargus                                                                        
    ▣ Overview   ▦ Projects   ◈ Tests  [▤ Code]  ◎ Hosts   ⚙ Settings            
    Files  (History)  Check                                                      
 ────────────────────────────────────────────────────────────────────────────────
+ compare base • back                                             actions • help 
 Project:  shop                                                                  
 History:  3 commits recorded                                                    
 Compare:  with c380169f                                                         
@@ -21,4 +22,3 @@ Total:    lines +6, code +2, comment +2, blank +1
   changed notes.txt: lines +1, code +0, comm. +0                                
   new tool.py: lines +2, code +1, comm. +1                                      
                                                                                 
-b compare base  ? help  k actions  m menu  : commands  esc back  q quit         

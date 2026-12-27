@@ -129,7 +129,7 @@ func (m *model) saveProject(now map[kit.FieldID]kit.FormValue) (tea.Cmd, error) 
 		return nil, m.ruleRefusal(err, slots)
 	}
 	m.reloadProjects()
-	m.message = &kit.Message{Kind: kit.MessageResult, Text: m.text.Lookup(textSettingsSaved)}
+	m.say(kit.MessageResult, m.text.Lookup(textSettingsSaved))
 	return nil, nil
 }
 

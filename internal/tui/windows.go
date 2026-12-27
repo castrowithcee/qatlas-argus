@@ -3,6 +3,7 @@ package tui
 import (
 	"fmt"
 	"slices"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -57,6 +58,7 @@ func (m *model) openDialog(id dialogID, spec kit.DialogSpec, removing string) {
 		m.fail(fmt.Errorf("the dialog %q is not in the list of dialogs", id))
 		return
 	}
+	spec.Now = func() time.Time { return m.now() }
 	d, err := kit.NewDialog(spec, m.pageKeys(), m.text)
 	if err != nil {
 		m.fail(err)

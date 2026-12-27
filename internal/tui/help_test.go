@@ -24,14 +24,6 @@ func TestTheHelpCoversEveryScreen(t *testing.T) {
 	}
 }
 
-// openedHelp is the help on top of the screen, nil without one.
-func (m *model) openedHelp() *kit.Help {
-	if h, ok := m.windows.Top().(*kit.Help); ok {
-		return h
-	}
-	return m.help
-}
-
 // TestTheHelpOpensOnEveryScreen opens the help on every page, state, form and dialog with the key that works there
 // and closes it again, after which the screen is as it was, with what was typed.
 func TestTheHelpOpensOnEveryScreen(t *testing.T) {
@@ -51,7 +43,7 @@ func TestTheHelpOpensOnEveryScreen(t *testing.T) {
 		for _, key := range slices.Compact([]string{key, "f9"}) {
 			before, typed := p.View(), m.typed()
 			p.Press(key)
-			h := m.openedHelp()
+			h := helpOf(m)
 			if h == nil {
 				t.Errorf("%s: %s opened no help:\n%s", s.id, key, ansi.Strip(p.View()))
 				continue
@@ -61,7 +53,7 @@ func TestTheHelpOpensOnEveryScreen(t *testing.T) {
 				t.Errorf("%s: %s opened %s/%s, want the page of %q", s.id, key, gotTopic, got, s.help())
 			}
 			p.Press("esc")
-			if m.openedHelp() != nil || p.View() != before || m.typed() != typed {
+			if helpOf(m) != nil || p.View() != before || m.typed() != typed {
 				t.Errorf("%s: closing the help left another screen:\n%s", s.id, ansi.Strip(p.View()))
 			}
 		}

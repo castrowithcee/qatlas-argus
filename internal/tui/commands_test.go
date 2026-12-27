@@ -256,9 +256,9 @@ func TestAClickOnAMatchRunsItAlsoWhereTheLineIsInTheWorkspace(t *testing.T) {
 			t.Errorf("%v: line open %v, area %q:\n%s", size, m.commandLine() != nil, m.area, screen(m))
 		}
 		press(m, ":")
-		click(t, m, "esc", "")
+		click(t, m, "×", "")
 		if m.commandLine() != nil {
-			t.Errorf("%v: the key line does not take the click:\n%s", size, screen(m))
+			t.Errorf("%v: the close sign does not take the click:\n%s", size, screen(m))
 		}
 	}
 }
@@ -282,12 +282,8 @@ func TestPasteWheelAndCtrlCBelongToTheLine(t *testing.T) {
 		t.Fatalf("the wheel did not move the choice: page %q", m.page())
 	}
 	press(m, ":")
-	_, cmd := m.Update(tea.KeyPressMsg{Code: 'c', Mod: tea.ModCtrl})
-	if cmd == nil {
-		t.Fatal("ctrl+c does not quit")
-	}
-	if _, ok := cmd().(tea.QuitMsg); !ok {
-		t.Fatal("ctrl+c does not quit")
+	if _, cmd := m.Update(tea.KeyPressMsg{Code: 'c', Mod: tea.ModCtrl}); cmd != nil || m.commandLine() == nil {
+		t.Fatal("ctrl+c did something while a command is typed")
 	}
 }
 

@@ -1,7 +1,8 @@
-◆ qargus                                                            [esc] Zurück
+◆ qargus                                                                        
    ▣ Übersicht   ▦ Projekte   ◈ Tests  [▤ Code]  ◎ Hosts   ⚙ Einstellungen      
   (Dateien)  Verlauf   Prüfung                                                  
 ────────────────────────────────────────────────────────────────────────────────
+ sortieren • Zurück                                            Aktionen • Hilfe 
 Projekt:   shop                                                                 
 Summe:     4 Dateien, 20 Zeilen, 7 Code, 8 Komm., 3 leer, Anteil 53.3%          
 Sortiert:  nach Zeilen                                                          
@@ -9,8 +10,8 @@ Funktion: main.go:main (3 Zeilen, Komplexität 1)
                                                                                 
   DATEI         TEST  ZEILEN  CODE  KOMM.  LEER  KOMM. %                        
   ──────────────────────────────────────────────────────                        
-> main.go                 11     4      6     1    60.0%                        
-  main_test.go  x          4     2      1     1    33.3%                        
+> main.go                 11     4      6     1    60.0%                       ▐
+  main_test.go  x          4     2      1     1    33.3%                       ▕
                                                                                 
 Datei:     main.go (go)                                                         
 Zeilen:    11 (Code 4, Kommentar 6, leer 1)                                     
@@ -21,4 +22,3 @@ Längste Funktionen:
   main: Zeilen 9-11 (3), Komplexität 1                                          
                                                                                 
                                                                                 
-s sortieren  ? Hilfe  k Aktionen  m Menü  : Befehle  esc Zurück  q Beenden      

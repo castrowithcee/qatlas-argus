@@ -430,7 +430,7 @@ func TestTheMarkStaysOnItsRowWhileRowsComeAndGo(t *testing.T) {
 func TestTheEmptyOverviewOffersToAddAProject(t *testing.T) {
 	for _, way := range []string{"key", "click"} {
 		m := newStartModel(t)
-		wantScreen(t, m, "A project is a folder", "n add a project", "Local service")
+		wantScreen(t, m, "A project is a folder", "add a project", "Local service")
 		if way == "click" {
 			click(t, m, "add a project", "[")
 		} else {

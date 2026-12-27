@@ -1,6 +1,7 @@
 ◆ qargus                                                              ● 1 laufen
 >  ▣ Übersicht   ▦ Projekte  [◈ Tests]  ▤ Code   ◎ Hosts   ⚙ Einstellungen      
 ────────────────────────────────────────────────────────────────────────────────
+ Log ansehen                                                   Aktionen • Hilfe 
 Budget:   8 Tests gleichzeitig                                                  
 Je Test:  CPU unbegrenzt · Speicher unbegrenzt · Zeit 15m                       
 Laufende Tests: 1                                                               
@@ -21,4 +22,3 @@ Zustand:  läuft · 01:12
 Log:      /home/example/.qatlas/argus/logs/1a2b3c4d5e6f.log                     
                                                                                 
                                                                                 
-enter Log ansehen  ? Hilfe  k Aktionen  m Menü  : Befehle  q Beenden            

@@ -1,12 +1,12 @@
-◆ qargus╔═ Befehle ════════════════════════════════════════════════════╗        
+◆ qargus╔═ Befehle ════════════════════════════════════════════════ × ═╗        
 >  ▣ Übe║ : pro_                                                       ║en      
 ────────║                                                              ║────────
-  NAME  ║ > go projekte                Öffnet den Bereich Projekte.    ║        
-  ──────║   go projekte übersicht      Öffnet Übersicht des offenen…   ║        
-> blog  ║   go projekte rezepte        Öffnet Rezepte des offenen P…   ║        
-  old   ║   go projekte einstellungen  Öffnet Einstellungen des off…   ║        
-  shop  ║   go projekt blog            Öffnet das Projekt blog.        ║        
-        ║   go projekt old             Öffnet das Projekt old.         ║        
+ Projekt║ > go projekte                Öffnet den Bereich Projekte.    ║• Hilfe 
+  NAME  ║   go projekte übersicht      Öffnet Übersicht des offenen…   ║        
+  ──────║   go projekte rezepte        Öffnet Rezepte des offenen P…   ║        
+> blog  ║   go projekte einstellungen  Öffnet Einstellungen des off…   ║        
+  old   ║   go projekt blog            Öffnet das Projekt blog.        ║        
+  shop  ║   go projekt old             Öffnet das Projekt old.         ║        
         ║   go projekt shop            Öffnet das Projekt shop.        ║        
         ║   do neues projekt           Fügt ein Projekt über den Pf… n ║        
         ║                                                              ║        
@@ -16,9 +16,9 @@
                                                                                 
                                                                                 
                                                                                 
+                                                                                
 Name:     blog                                                                  
 Pfad:     /home/example/blog                                                    
 Git:      kein Git-Repository                                                   
 Runner:   keine gefunden                                                        
                                                                                 
-enter Projekt öffnen  ? Hilfe  k Aktionen  m Menü  q Beenden                    

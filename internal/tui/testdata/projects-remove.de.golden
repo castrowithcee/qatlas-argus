@@ -1,19 +1,20 @@
 ◆ qargus                                                                        
 >  ▣ Übersicht  [▦ Projekte]  ◈ Tests   ▤ Code   ◎ Hosts   ⚙ Einstellungen      
 ────────────────────────────────────────────────────────────────────────────────
+ Projekt öffnen • Projekt hinzufügen • Projekt entfernen       Aktionen • Hilfe 
   NAME  PFAD                GIT                                                 
   ──────────────────────────────────────                                        
   blog  /home/example/blog                                                      
   old   /home/example/old                                                       
-> shop  ╔═ Projekt entfernen ══════════════════════════════════════════╗        
+> shop  ╔═ Projekt entfernen ══════════════════════════════════════ × ═╗        
         ║ ⚠ Das Projekt "shop" entfernen?                              ║        
         ║                                                              ║        
         ║ Nur der Eintrag wird entfernt. Die Dateien des Projekts      ║        
         ║ bleiben.                                                     ║        
         ║                                                              ║        
-        ║ [ Entfernen ]  [ enter Abbrechen ]                           ║        
-        ║ y Entfernen  esc/enter Abbrechen                             ║        
+        ║                                 > Abbrechen <  [!Entfernen ] ║        
         ╚══════════════════════════════════════════════════════════════╝        
+                                                                                
                                                                                 
                                                                                 
 Name:     shop                                                                  
@@ -21,4 +22,3 @@ Pfad:     /home/example/shop
 Git:      main 1a2b3c4                                                          
 Runner:   just, make                                                            
                                                                                 
-enter Projekt öffnen  ? Hilfe  k Aktionen  m Menü  q Beenden                    

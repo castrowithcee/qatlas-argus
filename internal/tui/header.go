@@ -21,11 +21,11 @@ const (
 func (m *model) headerMarks() []kit.StatusMark {
 	var marks []kit.StatusMark
 	if m.host != "" {
-		marks = append(marks, kit.StatusMark{Text: m.text.Lookup(textHeaderHost, kit.Escape(m.host)), Rank: kit.MarkBeforeBack, Action: openSource})
+		marks = append(marks, kit.StatusMark{Text: m.text.Lookup(textHeaderHost, kit.Escape(m.host)), Rank: kit.MarkBeforeNormal, Action: openSource})
 	}
 	running, waiting := m.runCounts()
 	if running > 0 {
-		marks = append(marks, kit.StatusMark{Kind: kit.StatusBusy, Text: m.text.Lookup(textHeaderRunning, running), Rank: kit.MarkBeforeBack, Action: openTests})
+		marks = append(marks, kit.StatusMark{Kind: kit.StatusBusy, Text: m.text.Lookup(textHeaderRunning, running), Rank: kit.MarkBeforeNormal, Action: openTests})
 	}
 	if waiting > 0 {
 		marks = append(marks, kit.StatusMark{Kind: kit.StatusOK, Text: m.text.Lookup(textHeaderWaiting, waiting), Action: openTests})
@@ -35,7 +35,7 @@ func (m *model) headerMarks() []kit.StatusMark {
 			Short: []string{strconv.Itoa(failed)}, Rank: kit.MarkAlways, Action: openFailed})
 	}
 	if m.sourceProblem() {
-		marks = append(marks, kit.StatusMark{Kind: kit.StatusWarn, Text: m.text.Lookup(textHeaderProblem), Rank: kit.MarkBeforeBack, Action: openSource})
+		marks = append(marks, kit.StatusMark{Kind: kit.StatusWarn, Text: m.text.Lookup(textHeaderProblem), Rank: kit.MarkBeforeNormal, Action: openSource})
 	}
 	for i := range marks {
 		if m.atMark(marks[i].Action) {
@@ -112,12 +112,4 @@ func (m *model) sourceProblem() bool {
 	}
 	st, probed := m.hosts.status[m.host]
 	return m.host != "" && probed && st.checked && !st.reachable
-}
-
-// backHint is the back button of the header, where esc leads back out of a view of the open page.
-func (m *model) backHint() *kit.Hint {
-	if !m.canBack() {
-		return nil
-	}
-	return &kit.Hint{Action: actBack, Label: kit.TextKeyBack}
 }

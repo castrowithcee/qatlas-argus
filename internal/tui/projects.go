@@ -89,10 +89,6 @@ func (m *model) fillList() {
 	}
 }
 
-func (m *model) fail(err error) {
-	m.message = &kit.Message{Kind: kit.MessageError, Text: err.Error()}
-}
-
 // gitText is the short state of the working tree; "" when the project is no Git working tree or is gone.
 func (m *model) gitText(o core.Overview) string {
 	g := o.Git
@@ -221,14 +217,14 @@ func (m *model) openRemove() {
 		return
 	}
 	if m.testRuns(o.ID) {
-		m.message = &kit.Message{Kind: kit.MessageWarning, Text: m.text.Lookup(textTestBusy, m.test.run.Recipe, o.Name)}
+		m.say(kit.MessageWarning, m.text.Lookup(textTestBusy, m.test.run.Recipe, o.Name))
 		return
 	}
 	m.openDialog(dialogRemoveProject, kit.DialogSpec{
 		Title: textRemoveTitle, Question: m.text.Lookup(textRemoveQuestion, o.Name),
 		Consequence: m.text.Lookup(textRemoveConsequence),
 		Answers:     []kit.Answer{{Action: actConfirm, Label: textAnswerRemove}, {Action: actBack, Label: textAnswerCancel}},
-		Default:     actBack, Danger: actConfirm, CloseOutside: actBack,
+		Default:     actBack, Danger: actConfirm, CloseOutside: actBack, OpenedBy: actRemove,
 		Keys: kit.DialogKeys{Enter: actEnter},
 	}, o.Name)
 }

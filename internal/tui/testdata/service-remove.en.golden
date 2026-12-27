@@ -1,19 +1,20 @@
 ◆ qargus                                                                        
 >  ▣ Overview   ▦ Projects   ◈ Tests   ▤ Code  [◎ Hosts]  ⚙ Settings            
 ────────────────────────────────────────────────────────────────────────────────
+ use host • start • set up • add host • remove                   actions • help 
   NAME     ADDRESS  STATE        VERSION  RUNNING  WAITING                      
   ────────────────────────────────────────────────────────                      
 > › Local           this device                 0        0                      
                                                                                 
-                                                                                
-        ╔═ Service of this device ═════════════════════════════════════╗        
+        ╔═ Service of this device ═════════════════════════════════ × ═╗        
         ║ ⚠ Remove the service of this device?                         ║        
         ║                                                              ║        
         ║ A running service ends and cancels its tests.                ║        
         ║                                                              ║        
-        ║ [ Remove ]  [ enter Cancel ]                                 ║        
-        ║ y Remove  esc/enter Cancel                                   ║        
+        ║                                       > Cancel <  [!Remove ] ║        
         ╚══════════════════════════════════════════════════════════════╝        
+                                                                                
+                                                                                
                                                                                 
                                                                                 
                                                                                 
@@ -21,4 +22,3 @@ Service:  set up, not running
 Linger:   on, runs without a login too                                          
                                                                                 
                                                                                 
-enter use host  s start  u set up  d remove  ? help  k actions  m menu  q quit  

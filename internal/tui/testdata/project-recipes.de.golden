@@ -1,13 +1,14 @@
-◆ qargus                                                            [esc] Zurück
+◆ qargus                                                                        
    ▣ Übersicht  [▦ Projekte]  ◈ Tests   ▤ Code   ◎ Hosts   ⚙ Einstellungen      
    Übersicht  (Rezepte)  Einstellungen                                          
 ────────────────────────────────────────────────────────────────────────────────
+ Test starten • Zurück                                         Aktionen • Hilfe 
   shop ─────────────────────────────────────────────────────────────────────────
-  REZEPT  RUNNER  LETZTER LAUF                                      BESCHREIBUNG
-  ──────────────────────────────────────────────────────────────────────────────
-> build   just    noch kein Lauf                                    Build the s…
-  check   just    bestanden · vor 5 Min. · offene Fehlschläge: 1 …              
-  all     make    bestanden · vor 2 Std.                            Build every…
+  REZEPT  RUNNER  LETZTER LAUF                                     BESCHREIBUNG 
+  ───────────────────────────────────────────────────────────────────────────── 
+> build   just    noch kein Lauf                                   Build the s… 
+  check   just    bestanden · vor 5 Min. · offene Fehlschläge: 1…               
+  all     make    bestanden · vor 2 Std.                           Build every… 
                                                                                 
                                                                                 
                                                                                 
@@ -21,4 +22,3 @@
 Argumente:    target=all +files                                                 
 Beschreibung: Build the shop                                                    
                                                                                 
-s Test starten  ? Hilfe  k Aktionen  m Menü  : Befehle  esc Zurück  q Beenden   

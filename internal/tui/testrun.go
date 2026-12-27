@@ -75,9 +75,9 @@ func (m *model) openStart() tea.Cmd {
 	if !ok || m.zone != kit.ZoneRows || m.shownTest() != nil {
 		return nil
 	}
-	m.message = nil
+	m.hush()
 	if why := m.startBlocked(rec); why != "" {
-		m.message = &kit.Message{Kind: kit.MessageWarning, Text: why}
+		m.say(kit.MessageWarning, why)
 		return nil
 	}
 	if rec.Params == "" {
@@ -145,7 +145,7 @@ func (m *model) openCancel() {
 		Title: textCancelTitle, Question: m.text.Lookup(textCancelQuestion, m.test.run.Recipe),
 		Consequence: m.text.Lookup(textCancelConsequence),
 		Answers:     []kit.Answer{{Action: actConfirm, Label: textAnswerStop}, {Action: actBack, Label: textAnswerKeep}},
-		Default:     actBack, Danger: actConfirm, CloseOutside: actBack,
+		Default:     actBack, Danger: actConfirm, CloseOutside: actBack, OpenedBy: actCancel,
 		Keys: kit.DialogKeys{Enter: actEnter},
 	}, "")
 	m.projects.testDialog = cancelDialog

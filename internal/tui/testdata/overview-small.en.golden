@@ -1,6 +1,7 @@
 ◆ qargus                      ● 2 failed
 >[Overview]Projects Tests Code Hosts +1›
 ────────────────────────────────────────
+ open                    actions • help 
   Running ──────────────────────────────
 > shop › chec…  running  01:12          
   blog › build  waiting, place 1  00:03 
@@ -9,4 +10,3 @@
   blog › lint…  failed  2 d ago         
   Code over its limits ─────────────────
   more lines: 0 above, 7 below          
-? help  k actions  m menu  q quit       

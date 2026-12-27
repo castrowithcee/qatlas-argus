@@ -1,6 +1,7 @@
 ◆ qargus                                  host: build1  ● 1 running  ● 1 waiting
 >  ▣ Overview   ▦ Projects  [◈ Tests]  ▤ Code   ◎ Hosts   ⚙ Settings            
 ────────────────────────────────────────────────────────────────────────────────
+ show log • start test • cancel test                             actions • help 
 Source:   build1                                                                
 Running tests: 1                                                                
 Waiting: 1                                                                      
@@ -21,4 +22,3 @@ State:    running · 01:00
 Log:                                                                            
                                                                                 
                                                                                 
-enter show log  s start test  x cancel test  ? help  k actions  m menu  q quit  

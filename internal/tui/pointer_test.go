@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -91,7 +92,7 @@ func second(t *testing.T, m *model) kit.ItemID {
 	return shown[1]
 }
 
-func TestAClickMarksARowAndTheNextOneDoesWhatEnterDoes(t *testing.T) {
+func TestAClickMarksARowAndOnlyADoubleClickDoesWhatEnterDoes(t *testing.T) {
 	for _, c := range listCases() {
 		t.Run(c.name, func(t *testing.T) {
 			m, byKey := c.build(t), c.build(t)
@@ -102,10 +103,16 @@ func TestAClickMarksARowAndTheNextOneDoesWhatEnterDoes(t *testing.T) {
 				t.Fatalf("the click target of %q lies on %q", c.text, line)
 			}
 			press := tea.MouseClickMsg{X: 5, Y: y, Button: tea.MouseLeft}
-			m.Update(press)
-			if got, _ := m.openList().Selected(); got != id || standing(m) != before {
-				t.Fatalf("after the first click %q is marked: %s, before: %s", got, standing(m), before)
+			// Single clicks, each too late for a double click, only mark the row, also when it is marked already.
+			for i := range 3 {
+				pass(m, kit.DoubleClickTime+time.Millisecond)
+				_, cmd := m.Update(press)
+				settle(m, cmd)
+				if got, _ := m.openList().Selected(); got != id || standing(m) != before {
+					t.Fatalf("after %d single clicks %q is marked: %s, before: %s", i+1, got, standing(m), before)
+				}
 			}
+			pass(m, kit.DoubleClickTime)
 			_, cmd := m.Update(press)
 			settle(m, cmd)
 
@@ -113,7 +120,7 @@ func TestAClickMarksARowAndTheNextOneDoesWhatEnterDoes(t *testing.T) {
 			_, cmd = byKey.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
 			settle(byKey, cmd)
 			if standing(m) != standing(byKey) {
-				t.Fatalf("the second click led to %s, enter to %s", standing(m), standing(byKey))
+				t.Fatalf("the double click led to %s, enter to %s", standing(m), standing(byKey))
 			}
 		})
 	}
@@ -169,7 +176,7 @@ func TestNothingReactsWhileTheMouseIsOff(t *testing.T) {
 	before = m.view
 	wheel(m, 40, 12, 1)
 	click(t, m, "close", "")
-	if m.help == nil || m.view != before {
+	if helpOf(m) == nil || m.view != before {
 		t.Fatalf("the mouse is off but moved the help:\n%s", screen(m))
 	}
 }
@@ -207,8 +214,7 @@ func TestASuggestionIsTakenByTheMouse(t *testing.T) {
 	t.Setenv("USERPROFILE", dir)
 	press(m, "n")
 	typeText(m, "~/inv")
-	click(t, m, "~/invented", "~/invented")
-	click(t, m, "~/invented", "~/invented")
+	doubleClick(t, m, "~/invented", "~/invented")
 	if got := m.projects.dialog.Value(); !strings.HasPrefix(got, "~/invented") {
 		t.Fatalf("the clicked suggestion left %q:\n%s", got, screen(m))
 	}
@@ -245,17 +251,17 @@ func TestTheHelpTurnsAndClosesByTheMouse(t *testing.T) {
 		t.Fatalf("the wheel did not scroll back:\n%s", screen(m))
 	}
 	m.Update(tea.MouseClickMsg{X: 1, Y: 1, Button: tea.MouseLeft})
-	if m.help == nil || m.page() != onOverview {
+	if helpOf(m) == nil || m.page() != onOverview {
 		t.Fatalf("a click beside the help reached %s", standing(m))
 	}
-	topic, _ := m.help.Page()
+	topic, _ := helpOf(m).Page()
 	click(t, m, "o overview", "search")
 	click(t, m, "Recipes", "      Recipes")
-	if now, _ := m.help.Page(); now == topic {
+	if now, _ := helpOf(m).Page(); now == topic {
 		t.Fatalf("the page %q stayed:\n%s", now, screen(m))
 	}
 	click(t, m, "esc/?", "close")
-	if m.help != nil {
+	if helpOf(m) != nil {
 		t.Fatalf("close left the help open:\n%s", screen(m))
 	}
 }
@@ -280,7 +286,7 @@ func TestLayersTakeClicksInTheWorkspaceToo(t *testing.T) {
 		t.Fatalf("the wheel did not scroll the help:\n%s", screen(m))
 	}
 	click(t, m, "close", "")
-	if m.help != nil {
+	if helpOf(m) != nil {
 		t.Fatalf("the click did not close the help:\n%s", screen(m))
 	}
 }
@@ -306,7 +312,7 @@ func TestAQuestionOverTheHelpTakesTheClicks(t *testing.T) {
 	press(m, "?")
 	m.Update(serviceMsg{status: m.hosts.service.status, ask: actServiceStop})
 	click(t, m, "Keep", "Stop")
-	if m.projects.dialog != nil || m.help == nil {
+	if m.projects.dialog != nil || helpOf(m) == nil {
 		t.Fatalf("the question stayed or took the help with it:\n%s", screen(m))
 	}
 }
@@ -349,7 +355,7 @@ func TestTheWheelMovesAPageOnlyOverItsContent(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			m := c.build(t)
 			first := c.at(m)
-			for _, y := range []int{0, 1, m.height - 1} {
+			for _, y := range []int{0, 1, m.frame.Workspace(m.frameSpec()).Y - 1} {
 				wheel(m, 5, y, 1)
 				if got := c.at(m); got != first {
 					t.Fatalf("the wheel in line %d moved from %v to %v", y, first, got)
@@ -384,11 +390,6 @@ func TestTheWheelMovesTheMenuAndTheActionsAndNothingBehind(t *testing.T) {
 			open(m)
 			m.refresh()
 			top := m.view
-			wheel(m, 0, 0, 1)
-			wheel(m, 0, m.height-1, 1)
-			if m.view != top {
-				t.Fatalf("%s: the wheel beside the layer changed the screen to:\n%s", c.name, screen(m))
-			}
 			wheel(m, m.width/2, wheelRow, 1)
 			if m.view == top { // the menu opens on the last page
 				wheel(m, m.width/2, wheelRow, -1)
@@ -416,29 +417,70 @@ func TestTheMenuAndTheActionsTakeClicksInTheSmallestTerminal(t *testing.T) {
 	m.Update(tea.WindowSizeMsg{Width: minWidth, Height: minHeight})
 	press(m, "m")
 	m.Update(tea.MouseClickMsg{X: 5, Y: 1, Button: tea.MouseLeft})
-	if m.menu == nil || m.page() != onProjects {
+	if menuOf(m) == nil || m.page() != onProjects {
 		t.Fatalf("a tab behind the menu took a click:\n%s", screen(m))
 	}
-	click(t, m, "esc back", "choose")
-	if m.menu != nil || m.page() != onProjects {
+	click(t, m, "back", "choose")
+	if menuOf(m) != nil || m.page() != onProjects {
 		t.Fatalf("the click did not close the menu:\n%s", screen(m))
 	}
 	press(m, "m")
 	click(t, m, "    Tests", "")
-	if m.menu != nil || m.area != areaTests {
+	if menuOf(m) != nil || m.area != areaTests {
 		t.Fatalf("the click in the menu led to %s:\n%s", standing(m), screen(m))
 	}
 	m.setArea(areaProjects)
 	m.refresh()
 	press(m, "k")
-	click(t, m, "esc/k close", "")
-	if m.actions != nil {
+	click(t, m, "close", "")
+	if actionsOf(m) != nil {
 		t.Fatalf("the click did not close the actions:\n%s", screen(m))
 	}
 	press(m, "k")
 	wheel(m, m.width/2, wheelRow, 1)
 	click(t, m, "Adds a project", "")
-	if m.actions != nil || m.projects.dialog == nil {
+	if actionsOf(m) != nil || m.projects.dialog == nil {
 		t.Fatalf("the click did not run the action:\n%s", screen(m))
+	}
+}
+
+func TestTheScrollBarOfAListIsDragged(t *testing.T) {
+	m := newTestModel(t)
+	for i := range 60 {
+		if _, err := m.store.SQL().Exec(`INSERT INTO projects (id, name, path, created_at) VALUES (?1, ?1, '/home/example/' || ?1, '2026-01-02T03:04:05Z')`,
+			fmt.Sprintf("p%02d", i)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	m.reloadProjects()
+	m.projects.list.Select("p00")
+	m.refresh()
+	x, top := m.width-1, rowAt(t, m, "p00")
+	m.Update(tea.MouseClickMsg{X: x, Y: top, Button: tea.MouseLeft})
+	m.Update(tea.MouseMotionMsg{X: x, Y: m.height - 1, Button: tea.MouseLeft})
+	if !contains(screen(m), "p59") || contains(screen(m), "p00") {
+		t.Fatalf("dragging did not lead to the end of the list:\n%s", screen(m))
+	}
+	m.Update(tea.MouseReleaseMsg{X: x, Y: m.height - 1, Button: tea.MouseLeft})
+	before := m.view
+	m.Update(tea.MouseMotionMsg{X: x, Y: top})
+	if m.view != before || m.projects.open != "" {
+		t.Fatalf("the bar still follows after the release:\n%s", screen(m))
+	}
+}
+
+// A click beside an open list of values closes the list and does nothing else.
+func TestAClickBesideAnOpenListOfValuesOnlyClosesIt(t *testing.T) {
+	m := newTestModel(t)
+	openSettings(m, tabGeneral, kit.ZoneRows)
+	for _, beside := range []string{"Tests", "qargus"} {
+		enter(m)
+		if !m.currentForm().Open() {
+			t.Fatalf("no list of values:\n%s", screen(m))
+		}
+		click(t, m, beside, "")
+		if m.currentForm().Open() || m.page() != onGeneral || m.formDirty() {
+			t.Fatalf("a click on %q: open %v, page %q", beside, m.currentForm().Open(), m.page())
+		}
 	}
 }

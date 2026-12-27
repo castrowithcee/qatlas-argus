@@ -1,6 +1,7 @@
 ◆ qargus                                                                        
 >  ▣ Overview  [▦ Projects]  ◈ Tests   ▤ Code   ◎ Hosts   ⚙ Settings            
 ────────────────────────────────────────────────────────────────────────────────
+ open project • add project • remove project                     actions • help 
   NAME  PATH                GIT                                                 
   ──────────────────────────────────────                                        
   blog  /home/example/blog                                                      
@@ -21,4 +22,3 @@ Path:     /home/example/shop
 Git:      main 1a2b3c4                                                          
 Runners:  just, make                                                            
                                                                                 
-enter open project  n add project  ? help  k actions  m menu  q quit            

@@ -57,7 +57,7 @@ func TestCleanKeyRunsTheCleanUpAndShowsWhatItDeleted(t *testing.T) {
 		t.Fatal("p did not start the clean-up")
 	}
 	m.Update(cmd())
-	if !strings.Contains(screen(m), "Cleaned up. Deleted: 0 logs, 1 runs, 0 mirrors") {
+	if !strings.Contains(flat(m), "Cleaned up. Deleted: 0 logs, 1 runs, 0 mirrors") {
 		t.Fatalf("no result:\n%s", screen(m))
 	}
 }

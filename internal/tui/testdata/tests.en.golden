@@ -1,6 +1,7 @@
 ◆ qargus                                                             ● 1 running
 >  ▣ Overview   ▦ Projects  [◈ Tests]  ▤ Code   ◎ Hosts   ⚙ Settings            
 ────────────────────────────────────────────────────────────────────────────────
+ show log                                                        actions • help 
 Budget:   8 tests at a time                                                     
 Per test: CPU no limit · memory no limit · time 15m                             
 Running tests: 1                                                                
@@ -21,4 +22,3 @@ State:    running · 01:12
 Log:      /home/example/.qatlas/argus/logs/1a2b3c4d5e6f.log                     
                                                                                 
                                                                                 
-enter show log  ? help  k actions  m menu  : commands  q quit                   

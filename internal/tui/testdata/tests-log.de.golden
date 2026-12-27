@@ -1,6 +1,7 @@
-◆ qargus                                                ● 1 laufen  [esc] Zurück
+◆ qargus                                                              ● 1 laufen
 >  ▣ Übersicht   ▦ Projekte  [◈ Tests]  ▤ Code   ◎ Hosts   ⚙ Einstellungen      
 ────────────────────────────────────────────────────────────────────────────────
+ Zurück                                                        Aktionen • Hilfe 
 Test:     shop › just check                                                     
 Zustand:  fehlgeschlagen · 01:35                                                
 Exitcode: 1                                                                     
@@ -21,4 +22,3 @@ evil\abell
                                                                                 
                                                                                 
                                                                                 
-? Hilfe  k Aktionen  m Menü  : Befehle  esc Zurück  q Beenden                   

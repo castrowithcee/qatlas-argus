@@ -7,6 +7,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
@@ -42,6 +43,7 @@ func newStartModel(t *testing.T) *model {
 	if err != nil {
 		t.Fatal(err)
 	}
+	standStill(m)
 	// Windows cannot remove the temporary folder while the database is open.
 	t.Cleanup(func() { _ = m.close() })
 	m.Update(tea.WindowSizeMsg{Width: testWidth, Height: testHeight})
@@ -95,6 +97,28 @@ func copyEmptyStore(t *testing.T, dir string) {
 	}
 }
 
+// standStill stops the clock of the toasts and the double click, and the ticks of the toasts, so no test waits for them.
+func standStill(m *model) {
+	at := time.Now()
+	m.now, m.toasting = func() time.Time { return at }, true
+}
+
+// pass moves the clock on.
+func pass(m *model, d time.Duration) {
+	at := m.now().Add(d)
+	m.now = func() time.Time { return at }
+}
+
+// helpOf, menuOf and actionsOf are what stands on top of the screen, nil where that is something else.
+func helpOf(m *model) *kit.Help              { return topOf[kit.Help](m) }
+func menuOf(m *model) *kit.PathNav           { return topOf[kit.PathNav](m) }
+func actionsOf(m *model) *kit.ActionOverview { return topOf[kit.ActionOverview](m) }
+
+func topOf[T any](m *model) *T {
+	top, _ := m.windows.Top().(*T)
+	return top
+}
+
 func press(m *model, key string) {
 	m.Update(tea.KeyPressMsg{Code: rune(key[0]), Text: key})
 }
@@ -115,11 +139,11 @@ func TestFramePassesChecks(t *testing.T) {
 func TestHelpOpensAndCloses(t *testing.T) {
 	m := newTestModel(t)
 	press(m, "?")
-	if m.help == nil || !strings.Contains(ansi.Strip(m.view), "The list of your projects") {
+	if helpOf(m) == nil || !strings.Contains(ansi.Strip(m.view), "The list of your projects") {
 		t.Fatalf("the help did not open:\n%s", m.view)
 	}
 	m.Update(tea.KeyPressMsg{Code: tea.KeyEscape})
-	if m.help != nil {
+	if helpOf(m) != nil {
 		t.Fatal("back did not close the help")
 	}
 }

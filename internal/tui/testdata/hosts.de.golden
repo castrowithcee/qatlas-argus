@@ -1,6 +1,7 @@
 ◆ qargus                                                                        
 >  ▣ Übersicht   ▦ Projekte   ◈ Tests   ▤ Code  [◎ Hosts]  ⚙ Einstellungen      
 ────────────────────────────────────────────────────────────────────────────────
+ Host verwenden • stoppen • neu starten • einrichten           Aktionen • Hilfe 
   NAME      ADRESSE         ZUSTAND           VERSION  LAUFEND  WARTEND         
   ─────────────────────────────────────────────────────────────────────         
 > › Lokal                   dieser Rechner                   0        0         
@@ -21,4 +22,3 @@ Dienst:   eingerichtet, läuft, Prozess 4242, Version 9.9.9
 Linger:   an, läuft auch ohne Anmeldung                                         
                                                                                 
                                                                                 
-enter Host verwenden  S stoppen  ? Hilfe  k Aktionen  m Menü  q Beenden         

@@ -140,7 +140,8 @@ func (m *model) updateMsg(msg tea.Msg) tea.Cmd {
 func (m *model) updateChecked(msg updateCheckedMsg) {
 	u := &m.upd
 	if msg.byPerson {
-		u.asking, m.message = false, nil
+		u.asking = false
+		m.hush()
 	} else {
 		u.checking = false
 	}
@@ -150,12 +151,12 @@ func (m *model) updateChecked(msg updateCheckedMsg) {
 	switch {
 	case msg.err != nil:
 		if msg.byPerson {
-			m.message = &kit.Message{Kind: kit.MessageError, Text: m.text.Lookup(textUpdateCheckFailed, msg.err.Error())}
+			m.say(kit.MessageError, m.text.Lookup(textUpdateCheckFailed, msg.err.Error()))
 		}
 	case !msg.res.UpdateAvailable:
 		u.latest = ""
 		if msg.byPerson {
-			m.message = &kit.Message{Kind: kit.MessageResult, Text: m.text.Lookup(textUpdateCurrent, u.updater.Version())}
+			m.say(kit.MessageResult, m.text.Lookup(textUpdateCurrent, u.updater.Version()))
 		}
 	default:
 		u.latest = msg.res.Latest
@@ -194,7 +195,7 @@ func (m *model) updateReason() string {
 func (m *model) updateAction() tea.Cmd {
 	u := &m.upd
 	if reason := m.updateReason(); reason != "" {
-		m.message = &kit.Message{Kind: kit.MessageWarning, Text: reason}
+		m.say(kit.MessageWarning, reason)
 		return nil
 	}
 	if u.done != nil {
@@ -202,7 +203,8 @@ func (m *model) updateAction() tea.Cmd {
 		return nil
 	}
 	u.asking = true
-	m.message = &kit.Message{Kind: kit.MessageResult, Text: m.text.Lookup(textUpdateChecking)}
+	m.say(kit.MessageStatus, m.text.Lookup(textUpdateChecking))
+	m.toast.Duration = u.timeout // the answer takes its place
 	return u.checkCmd(true)
 }
 
@@ -233,7 +235,7 @@ func (m *model) askUpdate(c selfupdate.Consequences) {
 		Title: textUpdateTitle, Question: t.Lookup(textUpdateAsk, m.upd.updater.Version(), c.Version),
 		Consequence: strings.Join(cons, " "),
 		Answers:     []kit.Answer{{Action: actConfirm, Label: textAnswerUpdate}, {Action: actBack, Label: textAnswerCancel}},
-		Default:     actBack, CloseOutside: actBack, Keys: kit.DialogKeys{Enter: actEnter},
+		Default:     actBack, CloseOutside: actBack, OpenedBy: actUpdate, Keys: kit.DialogKeys{Enter: actEnter},
 	}, "")
 	m.upd.dialog = askUpdateDialog
 }
@@ -244,7 +246,7 @@ func (m *model) installUpdate() tea.Cmd {
 	u.installing = true
 	u.work.Add(1)
 	updater, ctx, target := u.updater, u.ctx, u.target
-	m.message = &kit.Message{Kind: kit.MessageResult, Text: m.text.Lookup(textUpdateInstalling, target.Version)}
+	m.say(kit.MessageStatus, m.text.Lookup(textUpdateInstalling, target.Version))
 	// It starts here and not in the command: a command that the program drops as it quits would never end the wait.
 	ended := make(chan tea.Msg, 1)
 	go func() {
@@ -259,14 +261,15 @@ func (m *model) installUpdate() tea.Cmd {
 // says that a restart is due, and the action shows the end again.
 func (m *model) updateInstalled(msg updateInstalledMsg) {
 	u := &m.upd
-	u.installing, m.message = false, nil
+	u.installing = false
+	m.hush()
 	if msg.err != nil {
-		m.message = &kit.Message{Kind: kit.MessageError, Text: m.text.Lookup(textUpdateFailed, msg.err.Error())}
+		m.say(kit.MessageError, m.text.Lookup(textUpdateFailed, msg.err.Error()))
 		return
 	}
 	u.done, u.doneVersion, u.latest = &msg.out, msg.version, ""
 	if m.projects.dialog != nil {
-		m.message = &kit.Message{Kind: kit.MessageResult, Text: m.text.Lookup(textUpdateInstalled, msg.version)}
+		m.say(kit.MessageResult, m.text.Lookup(textUpdateInstalled, msg.version))
 		return
 	}
 	m.doneUpdate()
@@ -324,12 +327,12 @@ func (m *model) updateMarks() []kit.StatusMark {
 	u, t := &m.upd, m.text
 	switch {
 	case u.installing:
-		return []kit.StatusMark{{Kind: kit.StatusBusy, Text: t.Lookup(textHeaderUpdating, u.target.Version), Rank: kit.MarkBeforeBack}}
+		return []kit.StatusMark{{Kind: kit.StatusBusy, Text: t.Lookup(textHeaderUpdating, u.target.Version), Rank: kit.MarkBeforeNormal}}
 	case u.done != nil:
-		return []kit.StatusMark{{Kind: kit.StatusWarn, Text: t.Lookup(textHeaderRestart), Rank: kit.MarkBeforeBack, Action: actUpdate}}
+		return []kit.StatusMark{{Kind: kit.StatusWarn, Text: t.Lookup(textHeaderRestart), Rank: kit.MarkBeforeNormal, Action: actUpdate}}
 	case u.latest != "" && m.updateWanted():
 		return []kit.StatusMark{{Kind: kit.StatusOK, Text: t.Lookup(textHeaderUpdate, u.latest), Short: []string{u.latest},
-			Rank: kit.MarkBeforeBack, Action: actUpdate}}
+			Rank: kit.MarkBeforeNormal, Action: actUpdate}}
 	}
 	return nil
 }

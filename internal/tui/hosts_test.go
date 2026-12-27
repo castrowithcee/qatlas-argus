@@ -122,6 +122,18 @@ func settle(m *model, cmd tea.Cmd) {
 
 func screen(m *model) string { return ansi.Strip(m.view) }
 
+// flat is the text of the screen in one line, without the frames, scroll bars and the blanks between, for a sentence
+// that wraps.
+func flat(m *model) string {
+	words := strings.Map(func(r rune) rune {
+		if strings.ContainsRune("│║▕▐", r) {
+			return ' '
+		}
+		return r
+	}, screen(m))
+	return strings.Join(strings.Fields(words), " ")
+}
+
 func TestHostsAreaShowsLocalAndHostsAndAnUnreachableOne(t *testing.T) {
 	m := newTestModel(t)
 	withHosts(t, m)

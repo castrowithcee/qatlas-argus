@@ -1,6 +1,7 @@
 ◆ qargus                                                                        
 >  ▣ Overview   ▦ Projects  [◈ Tests]  ▤ Code   ◎ Hosts   ⚙ Settings            
 ────────────────────────────────────────────────────────────────────────────────
+                                                                 actions • help 
 Budget:   8 tests at a time                                                     
 Per test: CPU no limit · memory no limit · time 15m                             
 Running tests: 0                                                                
@@ -21,4 +22,3 @@ Open a project in Projects and start one of its recipes with s.
                                                                                 
                                                                                 
                                                                                 
-? help  k actions  m menu  : commands  q quit                                   

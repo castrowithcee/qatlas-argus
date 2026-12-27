@@ -129,6 +129,10 @@ func (m *model) askService(step kit.ActionID) {
 		spec.Question, spec.Consequence = text(textServiceRemoveQuestion), text(textServiceRemoveConsequence)
 	}
 	spec.Answers = []kit.Answer{{Action: actConfirm, Label: label}, {Action: actBack, Label: no}}
+	// Removing has no key of its own: the key that removes a row asks for it.
+	if spec.OpenedBy = step; step == actServiceRemove {
+		spec.OpenedBy = actRemove
+	}
 	m.openDialog(id, spec, string(step))
 	m.projects.hostDialog = serviceDialog
 }

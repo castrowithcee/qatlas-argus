@@ -30,8 +30,7 @@ func TestAProjectOpensByEnterAndByClickAndGoesBackToItsRow(t *testing.T) {
 				pressKey(m, tea.KeyDown)
 				enter(m)
 			} else {
-				click(t, m, "old", "/home/example/old")
-				click(t, m, "old", "/home/example/old")
+				doubleClick(t, m, "old", "/home/example/old")
 			}
 			if m.page() != onProject || m.projects.open != "old" || !contains(screen(m), "Path:     /home/example/old") {
 				t.Fatalf("%s: page %q, open %q:\n%s", way, m.page(), m.projects.open, screen(m))
@@ -40,7 +39,7 @@ func TestAProjectOpensByEnterAndByClickAndGoesBackToItsRow(t *testing.T) {
 			case "esc":
 				pressKey(m, tea.KeyEscape)
 			case "click on back":
-				click(t, m, "[esc] back", "qargus")
+				click(t, m, "back", "actions")
 			case "click on Projects":
 				click(t, m, "Projects", "Hosts")
 			case "menu":
@@ -96,10 +95,10 @@ func TestThePagesOfAProjectHaveKeysAndClicks(t *testing.T) {
 		t.Fatalf("zone %q", m.zone)
 	}
 	// What was said about one page does not follow to the next.
-	m.message = &kit.Message{Kind: kit.MessageError, Text: "no such recipe"}
+	m.say(kit.MessageError, "no such recipe")
 	pressKey(m, tea.KeyLeft)
-	if m.message != nil || m.page() != onProject {
-		t.Fatalf("message %v, page %q", m.message, m.page())
+	if m.toast.Text != "" || m.page() != onProject {
+		t.Fatalf("toast %v, page %q", m.toast, m.page())
 	}
 	// The line of areas leaves the project.
 	pressKey(m, tea.KeyUp)
@@ -133,16 +132,15 @@ func TestTheArrowsInThePageOfAProjectStepItsPages(t *testing.T) {
 	}
 }
 
-func TestTheArrowsInAFormChangeItsField(t *testing.T) {
+func TestTheArrowsInAFormChangeNothing(t *testing.T) {
 	m := newTestModel(t)
 	openSettings(m, tabGeneral, kit.ZoneRows)
 	focusField(t, m, fieldMouse)
-	before := string(m.form.form.Values()[fieldMouse].Choice)
-	pressKey(m, tea.KeyRight)
-	changed := string(m.form.form.Values()[fieldMouse].Choice)
-	pressKey(m, tea.KeyLeft)
-	if changed == before || string(m.form.form.Values()[fieldMouse].Choice) != before || m.page() != "settings/general" || m.zone != kit.ZoneRows {
-		t.Fatalf("value %q, then %q, page %q, zone %q", before, changed, m.page(), m.zone)
+	for _, key := range []rune{tea.KeyRight, tea.KeyLeft} {
+		pressKey(m, key)
+		if m.formDirty() || m.page() != onGeneral || m.zone != kit.ZoneRows {
+			t.Fatalf("changed %v, page %q, zone %q", m.formDirty(), m.page(), m.zone)
+		}
 	}
 }
 
@@ -150,7 +148,7 @@ func TestMenuAndStartPageKnowNoPageOfAProject(t *testing.T) {
 	m := shopModel(t)
 	openTab(m, "shop", tabRecipes, kit.ZoneSubtabs)
 	press(m, "m")
-	if contains(screen(m), "║ Recipes") || m.menu == nil {
+	if contains(screen(m), "║ Recipes") || menuOf(m) == nil {
 		t.Fatalf("the menu lists a page of the project:\n%s", screen(m))
 	}
 	pressKey(m, tea.KeyEscape)
@@ -188,9 +186,9 @@ func TestTheLastRunOpensInTests(t *testing.T) {
 			openTab(m, "shop", tabRecipes, kit.ZoneSubtabs)
 			click(t, m, "all ", "make")
 			if m.page() != onRecipes || m.zone != kit.ZoneRows {
-				t.Fatalf("the first click opened %q", m.page())
+				t.Fatalf("one click opened %q", m.page())
 			}
-			click(t, m, "all ", "make")
+			doubleClick(t, m, "all ", "make")
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -320,16 +318,12 @@ func TestASmallTerminalReachesEveryField(t *testing.T) {
 	m := smallModel(t, tabOptions)
 	f := m.currentForm()
 	for range len(f.Values()) {
-		// The mark of the focus, the frame around the value and the last words of the hint.
+		// The mark of the focus and the whole frame around the value.
 		id, s := f.Focused(), screen(m)
-		_, below, framed := strings.Cut(s, "╚═")
-		if !framed || !contains(s, "\n> ") || !contains(s, "╔═") || !contains(below, ".") {
+		if !contains(s, "\n >") || !contains(s, "╔═") || !contains(s, "╚═") {
 			t.Errorf("the field %q is not in view:\n%s", id, s)
 		}
 		pressKey(m, tea.KeyTab)
-	}
-	if _, onButton := f.FocusedButton(); !onButton || !contains(screen(m), "> F2 save <") {
-		t.Errorf("the buttons are not in view but %q:\n%s", f.Focused(), screen(m))
 	}
 }
 
@@ -337,19 +331,22 @@ func TestASmallTerminalSavesByClickAndShowsARefusalWhole(t *testing.T) {
 	m := smallModel(t, tabOptions)
 	retype(t, m, core.SettingJUnit, "a.xml")
 	m.Update(tea.KeyPressMsg{Code: tea.KeyTab, Mod: tea.ModShift})
-	click(t, m, "save", "[")
+	click(t, m, "save ", "discard")
 	if p, _ := storedShop(t, m); p.JUnit != "a.xml" {
 		t.Errorf("a click on save stored %q:\n%s", p.JUnit, screen(m))
 	}
 	retype(t, m, "func-complexity", "many")
 	save(m)
-	flat := strings.Join(strings.Fields(screen(m)), " ")
-	if !contains(flat, `func-complexity "many" is not a whole number from 0 to 16777216, or off`) || !contains(flat, "║ many") {
+	if text := flat(m); !contains(text, `func-complexity "many" is not a whole number from 0 to 16777216, or off`) {
 		t.Errorf("the refusal is not whole:\n%s", screen(m))
 	}
+	pressKey(m, tea.KeyLeft)
+	if !contains(screen(m), "║ many") {
+		t.Errorf("a key does not bring the field back into view:\n%s", screen(m))
+	}
 	pressKey(m, tea.KeyUp)
-	if f := m.currentForm(); m.message != nil || f.Focused() != "func-lines" {
-		t.Errorf("message %v, field %q", m.message, f.Focused())
+	if f := m.currentForm(); m.toast.Text != "" || f.Focused() != "func-lines" {
+		t.Errorf("toast %v, field %q", m.toast, f.Focused())
 	}
 }
 

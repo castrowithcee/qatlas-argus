@@ -1,24 +1,24 @@
-◆ qargus                                                            [esc] Zurück
+◆ qargus                                                                        
    ▣ Übersicht  [▦ Projekte]  ◈ Tests   ▤ Code   ◎ Hosts   ⚙ Einstellungen      
    Übersicht  (Rezepte)  Einstellungen                                          
 ────────────────────────────────────────────────────────────────────────────────
+ Test starten • Zurück                                         Aktionen • Hilfe 
   shop ─────────────────────────────────────────────────────────────────────────
   REZEPT  RUNNER  LETZTER LAUF    BESCHREIBUNG                                  
-  ────────────────────────────────────────────────                              
-> build ╔═ Test starten ═══════════════════════════════════════════════╗        
-  check ║ Argumente für build: target=all +files. Trenne sie mit       ║        
-  all   ║ Leerzeichen und setze eines mit Leerzeichen in               ║        
-        ║ Anführungszeichen.                                           ║        
+  ──────╔═ Test starten ═══════════════════════════════════════════ × ═╗        
+> build ║ Argumente für build: target=all +files. Trenne sie mit       ║        
+  check ║ Leerzeichen und setze eines mit Leerzeichen in               ║        
+  all   ║ Anführungszeichen.                                           ║        
         ║                                                              ║        
         ║ all 'a b'_                                                   ║        
         ║                                                              ║        
-        ║ [ enter Starten ]  [ Abbrechen ]                             ║        
-        ║ enter Starten  esc Abbrechen                                 ║        
+        ║                                   [ Abbrechen ]  > Starten < ║        
         ╚══════════════════════════════════════════════════════════════╝        
+                                                                                
+                                                                                
                                                                                 
                                                                                 
                                                                                 
 Argumente:    target=all +files                                                 
 Beschreibung: Build the shop                                                    
                                                                                 
-s Test starten  ? Hilfe  k Aktionen  m Menü  : Befehle  esc Zurück  q Beenden   

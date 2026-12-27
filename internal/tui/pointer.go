@@ -1,7 +1,6 @@
 package tui
 
 import (
-	"slices"
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
@@ -9,22 +8,16 @@ import (
 	kit "github.com/castrowithcee/qatlas-kit/tui"
 )
 
-// pointer gives a click or a notch of the wheel to what lies on top of the page: the help, the menu or the action
-// overview, else the open page. What lies behind never takes one.
+// pointer gives a mouse event to the open page. The map takes every one, as it drags scroll bars and selects in text
+// fields by itself; a click and a notch of the wheel come back for the page to act on.
 func (m *model) pointer(msg tea.MouseMsg) tea.Cmd {
 	res := m.mouse.Handle(msg)
-	switch {
+	switch f := m.focusedForm(); {
+	case f != nil && f.Unfolded() && res.WheelSteps == 0 && (res.Handled || res.Missed):
+		return m.formClick(res) // an open list of values closes on a click beside it
 	case !res.Handled:
 	case res.WheelSteps != 0:
-		m.wheel(res)
-	case m.help != nil:
-		act, _ := m.help.Click(res)
-		m.helpDone(act)
-	case m.menu != nil:
-		choice, _ := m.menu.Click(res)
-		m.menuDone(choice)
-	case m.actions != nil:
-		return m.actionsClick(res)
+		m.pageWheel(res)
 	default:
 		return m.click(res)
 	}
@@ -41,10 +34,7 @@ func (m *model) click(res kit.MouseResult) tea.Cmd {
 	case res.Zone == kit.ZoneRows && m.area != areaOverview:
 		return m.rowsClick(res)
 	case res.Action != "":
-		if f := m.focusedForm(); f != nil {
-			return m.formAct(f, res.Action)
-		}
-		return m.run(res.Action)
+		return m.act(res.Action)
 	case res.Tab != "":
 		m.setPage(res.Area, res.Tab)
 		m.zone = kit.ZoneSubtabs
@@ -54,8 +44,8 @@ func (m *model) click(res kit.MouseResult) tea.Cmd {
 	return nil
 }
 
-// rowsClick gives a click to the list of the open page. The first click marks a row, and one on the marked row
-// does what enter does there.
+// rowsClick gives a click to the list of the open page. A click marks a row, and a double click does
+// what enter does there.
 func (m *model) rowsClick(res kit.MouseResult) tea.Cmd {
 	if m.area == areaProjects {
 		m.projectsClick(res)
@@ -71,28 +61,6 @@ func (m *model) rowsClick(res kit.MouseResult) tea.Cmd {
 	}
 	return nil
 }
-
-// wheel scrolls what lies on top of the screen. The menu and the action overview move their mark while the
-// pointer is over them.
-func (m *model) wheel(res kit.MouseResult) {
-	switch {
-	case m.help != nil:
-		m.help.Wheel(res.WheelSteps)
-	case m.menu != nil:
-		if overLayer(res) {
-			m.menu.Wheel(res.WheelSteps)
-		}
-	case m.actions != nil:
-		if overLayer(res) {
-			m.actions.Wheel(res.WheelSteps)
-		}
-	default:
-		m.pageWheel(res)
-	}
-}
-
-// overLayer reports whether the pointer is over the content of the layer that drawLayer drew.
-func overLayer(res kit.MouseResult) bool { return res.Zone != "" && res.Zone != kit.ZoneOutside }
 
 // pageWheel gives the wheel to the open page while the pointer is over its content: it moves the mark or the
 // focus, and rolls the overview of a project.
@@ -139,6 +107,11 @@ func (m *model) drawList(l *kit.List, room kit.Rect, head string, height int) st
 	l.SetFocused(true)
 	top := strings.Count(head, "\n")
 	rows, targets := l.View(m.styles, room.Width, height)
+	if !m.can(actEnter) {
+		for i := range targets {
+			targets[i].Action = "" // a row that opens nothing does not offer enter
+		}
+	}
 	m.workTargets = kit.OffsetTargets(clipTargets(kit.OffsetTargets(targets, 0, top), room.Height), room.X, room.Y)
 	return head + rows
 }
@@ -154,29 +127,4 @@ func clipTargets(targets []kit.Target, height int) []kit.Target {
 		}
 	}
 	return kept
-}
-
-// layer is a part of the kit that lies over the page.
-type layer interface {
-	Overlay(styles kit.Styles, screen string, width, height int, room kit.Rect) (string, []kit.Target, bool)
-	View(styles kit.Styles, width, height int) (string, []kit.Target)
-	Hints() []kit.Hint
-}
-
-// drawLayer draws l over the dimmed screen where it fits, else in the workspace with its keys in the footer. Only
-// l and its keys take clicks then, not the tabs and the header. A bare zone lies below the targets of l, as not
-// every layer has one that tells the wheel it is over the layer.
-func (m *model) drawLayer(l layer, input kit.InputFocus, spec kit.FrameSpec, screen string) (string, []kit.Target) {
-	if view, targets, ok := l.Overlay(m.styles, screen, m.width, m.height, kit.Rect{Width: m.width, Height: m.height}); ok {
-		screenZone := kit.Target{Rect: kit.Rect{Width: m.width, Height: m.height}, Zone: kit.ZoneDetail}
-		return view, append([]kit.Target{screenZone}, targets...)
-	}
-	spec.Footer, spec.Input, spec.Message = l.Hints(), input, nil
-	room := m.frame.Workspace(spec)
-	body, targets := l.View(m.styles, room.Width, room.Height)
-	spec.Workspace = body
-	view, frame := m.frame.Render(m.styles, spec)
-	frame = slices.DeleteFunc(frame, func(t kit.Target) bool { return t.Rect.Y < room.Y+room.Height })
-	targets = append([]kit.Target{{Rect: room, Zone: kit.ZoneDetail}}, kit.OffsetTargets(targets, room.X, room.Y)...)
-	return view, append(targets, frame...)
 }

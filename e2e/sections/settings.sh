@@ -24,9 +24,9 @@ section_settings() {
 	settings_tui q
 	settings_screen 'Ein Projekt ist ein Ordner'
 	settings_screen '!tui.yaml'
-	# left from the first area opens Settings; then down into the form, to the start page, and one value on, from the
-	# standard Overview to Projects
-	settings_tui "$left" "$down" "$down" "$down" "$down" "$right" "$f2" q
+	# left from the first area opens Settings; then down into the form, to the start page, and one value on in its list,
+	# from the standard Overview to Projects
+	settings_tui "$left" "$down" "$down" "$down" "$down" "$enter" "$down" "$enter" "$ctrl_s" q
 	settings_screen "$theme"
 	settings_file "theme: $theme"
 	settings_file 'language: deutsch'
@@ -36,7 +36,7 @@ section_settings() {
 	settings_screen '!Ein Projekt ist ein Ordner'
 }
 
-left=$(printf '\033[D') right=$(printf '\033[C') down=$(printf '\033[B') f2=$(printf '\033OQ')
+left=$(printf '\033[D') down=$(printf '\033[B') enter=$(printf '\r') ctrl_s=$(printf '\023')
 
 # settings_api is a local address where nothing listens: the interface of a test build checks for a newer release at
 # its start and must never reach the real server. A build that does not know the variable does not check.

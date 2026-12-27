@@ -3,6 +3,8 @@ package tui
 import (
 	"slices"
 
+	tea "charm.land/bubbletea/v2"
+
 	kit "github.com/castrowithcee/qatlas-kit/tui"
 )
 
@@ -28,20 +30,17 @@ func (m *model) openMenu() {
 	spec := m.frameSpec()
 	spec.Areas = iconAreas(m.areas, m.prefs.Icons)
 	if open(spec) {
-		m.menu = nav
+		m.windows.OpenPathNav(nav, m.menuChoice)
 	}
 }
 
-// menuDone goes to the page a choice of the menu names, and drops the menu once it has closed. No choice
-// leaves the screen as it is.
-func (m *model) menuDone(c kit.PathChoice) {
+// menuChoice goes to the page a choice of the menu names. No choice leaves the screen as it is.
+func (m *model) menuChoice(c kit.PathChoice) tea.Cmd {
 	switch {
 	case c.Tab != "":
 		m.setPage(c.Area, c.Tab)
 	case c.Area != "":
 		m.setArea(c.Area)
 	}
-	if !m.menu.Open() {
-		m.menu = nil
-	}
+	return nil
 }

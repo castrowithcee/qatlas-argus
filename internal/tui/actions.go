@@ -8,7 +8,7 @@ import (
 	"github.com/castrowithcee/qatlas-argus/internal/core/runs"
 )
 
-// This file is the one place that says whether an action is possible now. The action overview and the footer
+// This file is the one place that says whether an action is possible now. The action overview and the bar
 // both read it, so a new action needs an entry in the key table (keys.go), its pages (keypages.go), a case
 // in can, and its texts.
 
@@ -85,7 +85,7 @@ func (m *model) possible() []kit.Action {
 }
 
 // can reports whether the action does something on the open page in its current state. Whatever is not named
-// here is not possible, so a key that only answers a dialog stays out of the footer and the overview.
+// here is not possible, so a key that only answers a dialog stays out of the bar and the overview.
 func (m *model) can(id kit.ActionID) bool {
 	switch id {
 	case actQuit, actHelp, actMenu, actCommand:

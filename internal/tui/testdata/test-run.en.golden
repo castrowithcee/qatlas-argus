@@ -1,7 +1,8 @@
-◆ qargus                                                              [esc] back
+◆ qargus                                                                        
    ▣ Overview  [▦ Projects]  ◈ Tests   ▤ Code   ◎ Hosts   ⚙ Settings            
    Overview  (Recipes)  Settings                                                
 ────────────────────────────────────────────────────────────────────────────────
+ cancel test • back                                              actions • help 
 Test:     shop › just check                                                     
 State:    running · 01:12                                                       
 Log:      /home/example/.qatlas/argus/logs/1a2b3c4d5e6f.log                     
@@ -21,4 +22,3 @@ evil\abell
                                                                                 
                                                                                 
                                                                                 
-x cancel test  ? help  k actions  m menu  : commands  esc back  q quit          

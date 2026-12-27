@@ -1,6 +1,7 @@
 ◆ qargus                                                              ● 2 failed
 > [▣ Overview]  ▦ Projects   ◈ Tests   ▤ Code   ◎ Hosts   ⚙ Settings            
 ────────────────────────────────────────────────────────────────────────────────
+ open                                                            actions • help 
   Running ──────────────────────────────────────────────────────────────────────
 > shop › check cart                running           01:12                      
   blog › build                     waiting, place 1  00:03                      
@@ -21,4 +22,3 @@
                                                                                 
                                                                                 
                                                                                 
-enter open  ? help  k actions  m menu  : commands  q quit                       

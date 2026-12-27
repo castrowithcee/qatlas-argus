@@ -1,24 +1,24 @@
 ◆ qargus                                                                        
-> ╔═ Aktionen ═══════════════════════════════════════════════════════════════╗  
+> ╔═ Aktionen ═══════════════════════════════════════════════════════════ × ═╗  
 ──║ / suchen…                                                                ║──
-  ║                                                                          ║  
+ P║                                                                          ║e 
   ║ Dieser Bildschirm                                                        ║  
-> ║ > enter  öffnen      Öffnet das markierte Projekt mit Übersicht,         ║  
-  ║ >                    Rezepten und Einstellungen.                         ║  
-  ║   n      hinzufügen  Fügt ein Projekt über den Pfad seines Ordners       ║  
-  ║                      hinzu.                                              ║  
-  ║   d      entfernen   Entfernt das markierte Projekt aus der Liste. Seine ║  
-  ║                      Dateien bleiben.                                    ║  
+  ║ > enter     Projekt öffnen      Öffnet das markierte Projekt mit         ║  
+> ║ >                               Übersicht, Rezepten und Einstellungen.   ║  
+  ║   n         Projekt hinzufügen  Fügt ein Projekt über den Pfad seines    ║  
+  ║                                 Ordners hinzu.                           ║  
+  ║   delete/d  Projekt entfernen   Entfernt das markierte Projekt aus der   ║  
+  ║                                 Liste. Seine Dateien bleiben.            ║  
   ║                                                                          ║  
   ║ Überall                                                                  ║  
-  ║   ?/F9   Hilfe       Öffnet die Hilfe mit Themen und den Tasten dieses   ║  
-  ║                      Bildschirms.                                        ║  
-  ║   :      Befehle     Öffnet die Befehlszeile, um einen Befehl über       ║  
-  ║                      seinen Namen auszuführen.                           ║  
-  ║   m      Menü        Öffnet die Liste aller Seiten.                      ║  
-Na║   q      Beenden     Beendet das Programm.                               ║  
-Pf║                                                                          ║  
-Gi║ enter ausführen  / Suchen  esc/k Schließen              ↑ Hoch  ↓ Runter ║  
-Ru╚══════════════════════════════════════════════════════════════════════════╝  
+  ║   ?/F9      Hilfe               Öffnet die Hilfe mit Themen und den      ║  
+  ║                                 Tasten dieses Bildschirms.               ║  
+  ║   :         Befehle             Öffnet eine Seite oder führt eine Aktion ║  
+  ║                                 aus, jeweils über den Namen.             ║  
+  ║   m         Menü                Öffnet die Liste aller Seiten.           ║  
+  ║   q         Beenden             Beendet das Programm.                    ║  
+Na║                                                                          ║  
+Pf║ enter ausführen  / Suchen  esc/k Schließen                               ║  
+Gi╚══════════════════════════════════════════════════════════════════════════╝  
+Runner:   keine gefunden                                                        
                                                                                 
-enter Projekt öffnen  ? Hilfe  k Aktionen  m Menü  q Beenden                    

@@ -4,6 +4,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
@@ -34,16 +35,31 @@ func withTabbedArea(m *model) {
 	m.refresh()
 }
 
-// click presses the left button on the first cell of text in a line of the screen that holds within.
+// click presses the left button once on the first cell of text in a line of the screen that holds within.
 func click(t *testing.T, m *model, text, within string) {
+	t.Helper()
+	pressAt(t, m, text, within)
+}
+
+// doubleClick presses it twice there, as fast as a double click.
+func doubleClick(t *testing.T, m *model, text, within string) {
+	t.Helper()
+	m.Update(pressAt(t, m, text, within))
+}
+
+// pressAt presses the button too late for a double click with the press before.
+func pressAt(t *testing.T, m *model, text, within string) tea.MouseClickMsg {
 	t.Helper()
 	for y, line := range strings.Split(screen(m), "\n") {
 		if i := strings.Index(line, text); i >= 0 && strings.Contains(line, within) {
-			m.Update(tea.MouseClickMsg{X: len([]rune(line[:i])), Y: y, Button: tea.MouseLeft})
-			return
+			at := tea.MouseClickMsg{X: len([]rune(line[:i])), Y: y, Button: tea.MouseLeft}
+			pass(m, time.Second)
+			m.Update(at)
+			return at
 		}
 	}
 	t.Fatalf("no %q on:\n%s", text, screen(m))
+	return tea.MouseClickMsg{}
 }
 
 func TestAreasAreFixedAndHostsNeedsNoHost(t *testing.T) {
@@ -114,7 +130,7 @@ func TestMenuListsAllPagesAndChoosesOne(t *testing.T) {
 	m := newTestModel(t)
 	withTabbedArea(m)
 	press(m, "m")
-	if m.menu == nil {
+	if menuOf(m) == nil {
 		t.Fatalf("the menu did not open:\n%s", screen(m))
 	}
 	for _, want := range []string{"Overview", "Projects", "Tests", "Code", "Hosts", "Settings"} {
@@ -123,16 +139,16 @@ func TestMenuListsAllPagesAndChoosesOne(t *testing.T) {
 		}
 	}
 	m.Update(tea.KeyPressMsg{Code: tea.KeyEscape})
-	if m.menu != nil || m.area != areaProjects {
-		t.Fatalf("esc: menu %v, area %q", m.menu != nil, m.area)
+	if menuOf(m) != nil || m.area != areaProjects {
+		t.Fatalf("esc: menu %v, area %q", menuOf(m) != nil, m.area)
 	}
 	press(m, "m")
 	for range 6 { // Tests, Code with its three tabs, Hosts
 		m.Update(tea.KeyPressMsg{Code: tea.KeyDown})
 	}
 	m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
-	if m.menu != nil || m.area != areaHosts {
-		t.Fatalf("enter: menu %v, area %q", m.menu != nil, m.area)
+	if menuOf(m) != nil || m.area != areaHosts {
+		t.Fatalf("enter: menu %v, area %q", menuOf(m) != nil, m.area)
 	}
 }
 
@@ -143,13 +159,13 @@ func TestMenuChoosesByClickAndReachesATab(t *testing.T) {
 	m.refresh()
 	press(m, "m")
 	click(t, m, "Hosts", "║")
-	if m.menu != nil || m.area != areaHosts {
-		t.Fatalf("click: menu %v, area %q", m.menu != nil, m.area)
+	if menuOf(m) != nil || m.area != areaHosts {
+		t.Fatalf("click: menu %v, area %q", menuOf(m) != nil, m.area)
 	}
 	press(m, "m")
 	click(t, m, "checking", "║")
-	if m.menu != nil || m.page() != "tabbed/second" {
-		t.Fatalf("menu %v, page %q:\n%s", m.menu != nil, m.page(), screen(m))
+	if menuOf(m) != nil || m.page() != "tabbed/second" {
+		t.Fatalf("menu %v, page %q:\n%s", menuOf(m) != nil, m.page(), screen(m))
 	}
 }
 
@@ -225,16 +241,20 @@ func TestHeaderShowsOnlyWhatMatters(t *testing.T) {
 	}
 }
 
-func TestHeaderOffersBackInsideAView(t *testing.T) {
+func TestTheBarOffersBackInsideAView(t *testing.T) {
 	m := newTestModel(t)
-	if strings.Contains(strings.Split(screen(m), "\n")[0], "back") {
+	if slices.Contains(barButtons(m), "back") {
 		t.Fatalf("back on the first view:\n%s", screen(m))
 	}
 	openArea(m, areaTests)
 	m.tests.log = &logView{}
 	m.refresh()
-	if !strings.Contains(strings.Split(screen(m), "\n")[0], "back") {
+	if !slices.Contains(barButtons(m), "back") {
 		t.Fatalf("no back in a log:\n%s", screen(m))
+	}
+	click(t, m, " back", "help")
+	if m.tests.log != nil {
+		t.Fatalf("the click did not lead back:\n%s", screen(m))
 	}
 }
 

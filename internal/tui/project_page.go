@@ -49,7 +49,7 @@ func (m *model) openProject(id string) {
 
 // showTab shows a page of the open project as it is now. The caller has asked about unsaved changes.
 func (m *model) showTab(tab kit.TabID) {
-	m.message = nil
+	m.hush()
 	m.tab, m.form, m.projects.offset = tab, nil, 0
 	m.reloadLast()
 }
@@ -59,7 +59,7 @@ func (m *model) closeProject() {
 	if m.projects.open == "" {
 		return
 	}
-	m.message = nil
+	m.hush()
 	m.projects.open, m.projects.last, m.projects.failed, m.form = "", nil, nil, nil
 	m.tab, m.zone = "", kit.ZoneTabs
 }

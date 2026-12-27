@@ -19,13 +19,11 @@ const (
 	textFieldStart    kit.TextID = "argus.field.start"
 	textFieldMouse    kit.TextID = "argus.field.mouse"
 	textFieldIcons    kit.TextID = "argus.field.icons"
-	textFieldFooter   kit.TextID = "argus.field.footer"
 	textHintTheme     kit.TextID = "argus.fieldhint.theme"
 	textHintLanguage  kit.TextID = "argus.fieldhint.language"
 	textHintStart     kit.TextID = "argus.fieldhint.start"
 	textHintMouse     kit.TextID = "argus.fieldhint.mouse"
 	textHintIcons     kit.TextID = "argus.fieldhint.icons"
-	textHintFooter    kit.TextID = "argus.fieldhint.footer"
 	textLangEnglish   kit.TextID = "argus.lang.english"
 	textLangGerman    kit.TextID = "argus.lang.german"
 	textLangSystem    kit.TextID = "argus.lang.system"
@@ -34,8 +32,6 @@ const (
 	textIconsUnicode  kit.TextID = "argus.icons.unicode"
 	textIconsNerdFont kit.TextID = "argus.icons.nerdfont"
 	textIconsNone     kit.TextID = "argus.icons.none"
-	textFooterOne     kit.TextID = "argus.footer.one"
-	textFooterTwo     kit.TextID = "argus.footer.two"
 	textSettingsSaved kit.TextID = "argus.settings.saved"
 	textSettingsStart kit.TextID = "argus.settings.savedstart"
 	textBudgetLead    kit.TextID = "argus.budgetform.lead"
@@ -81,13 +77,11 @@ func generalTexts(lang i18n.Lang) map[kit.TextID]string {
 			textFieldStart:    "Startseite",
 			textFieldMouse:    "Maus",
 			textFieldIcons:    "Symbole",
-			textFieldFooter:   "Fußzeile",
 			textHintTheme:     "Die Farben der Oberfläche.",
 			textHintLanguage:  "System folgt der Sprache dieses Geräts.",
 			textHintStart:     "Die Seite, auf der qargus startet. Sie gilt ab dem nächsten Start.",
 			textHintMouse:     "Klicken auf dem Bildschirm. Die Tasten gehen immer.",
 			textHintIcons:     "Nerd Font braucht eine gepatchte Schrift. Ein Terminal ohne UTF-8 zeigt keine Symbole.",
-			textHintFooter:    "Wie viele Zeilen die Tasten unten belegen dürfen.",
 		}
 	}
 	return map[kit.TextID]string{
@@ -100,13 +94,11 @@ func generalTexts(lang i18n.Lang) map[kit.TextID]string {
 		textFieldStart:    "Start page",
 		textFieldMouse:    "Mouse",
 		textFieldIcons:    "Icons",
-		textFieldFooter:   "Footer",
 		textHintTheme:     "The colours of the interface.",
 		textHintLanguage:  "System follows the language of this device.",
 		textHintStart:     "The page qargus opens on. It applies from the next start.",
 		textHintMouse:     "Clicking on the screen. The keys always work.",
 		textHintIcons:     "Nerd Font needs a patched font. A terminal without UTF-8 shows no icons.",
-		textHintFooter:    "How many lines the keys at the bottom may take.",
 	}
 }
 
@@ -122,8 +114,6 @@ func choiceTexts(lang i18n.Lang) map[kit.TextID]string {
 			textIconsUnicode:  "Unicode",
 			textIconsNerdFont: "Nerd Font",
 			textIconsNone:     "keine",
-			textFooterOne:     "1 Zeile",
-			textFooterTwo:     "2 Zeilen",
 			textSettingsSaved: "Gespeichert.",
 			textSettingsStart: "Gespeichert. Die Startseite gilt ab dem nächsten Start.",
 		}
@@ -137,8 +127,6 @@ func choiceTexts(lang i18n.Lang) map[kit.TextID]string {
 		textIconsUnicode:  "Unicode",
 		textIconsNerdFont: "Nerd Font",
 		textIconsNone:     "none",
-		textFooterOne:     "1 line",
-		textFooterTwo:     "2 lines",
 		textSettingsSaved: "Saved.",
 		textSettingsStart: "Saved. The start page applies from the next start.",
 	}

@@ -13,7 +13,7 @@ import (
 )
 
 // updateStates are the states of the action Update: where its key does something and where it only names why not.
-// The footer and the overview of the actions follow them.
+// The bar and the overview of the actions follow them.
 func updateStates() []pageState {
 	with := func(version string, set func(*model)) buildFunc {
 		return func(t *testing.T) *model {

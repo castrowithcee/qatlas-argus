@@ -23,12 +23,12 @@ func (m *model) areaOf(id kit.AreaID) area {
 
 func (m *model) frameSpec() kit.FrameSpec {
 	return kit.FrameSpec{
-		Width: m.width, Height: m.height, FooterRows: m.prefs.FooterRows,
+		Width: m.width, Height: m.height,
 		Product: m.text.Lookup(textProduct), Icon: iconsFor(m.prefs.Icons).logo,
-		Status: m.headerMarks(), Back: m.backHint(),
-		Areas: iconAreas(m.shownAreas(), m.prefs.Icons), ActiveArea: m.area, ActiveTab: m.tab,
+		Status: m.headerMarks(),
+		Areas:  iconAreas(m.shownAreas(), m.prefs.Icons), ActiveArea: m.area, ActiveTab: m.tab,
 		Focus: m.zone, Input: m.input(),
-		Message: m.message, Footer: m.footerHints(),
+		Toast: m.toast, Now: m.now(), ToastClearance: m.saveBarRows(), Footer: m.barHints(),
 	}
 }
 
@@ -37,7 +37,7 @@ func (m *model) frameSpec() kit.FrameSpec {
 func (m *model) refresh() {
 	if m.width < minWidth || m.height < minHeight {
 		m.view = m.text.Lookup(textTooSmall)
-		m.mouse = kit.NewMouseMap(nil, false)
+		m.mouse = kit.NewMouseMap(nil, false, &m.clicks)
 		return
 	}
 	// The frame names only the keys that act on the open page.
@@ -51,19 +51,11 @@ func (m *model) refresh() {
 	}
 	// Without a window the stack draws the frame alone.
 	view, targets := m.windows.Draw(m.styles, m.frame, spec)
-	switch {
-	case m.windows.Active():
-	case m.help != nil:
-		view, targets = m.drawLayer(m.help, m.help.Input(), spec, view)
-	case m.menu != nil:
-		view, targets = m.drawLayer(m.menu, kit.InputNavigation, spec, view)
-	case m.actions != nil:
-		view, targets = m.drawLayer(m.actions, m.actions.Input(), spec, view)
-	default:
+	if !m.windows.Active() {
 		targets = append(targets, m.workTargets...)
 	}
 	m.view = m.styles.Paint(view, m.width, m.height)
-	m.mouse = kit.NewMouseMap(targets, m.prefs.MouseEnabled)
+	m.mouse = kit.NewMouseMap(targets, m.prefs.MouseEnabled, &m.clicks)
 }
 
 func (m *model) View() tea.View {

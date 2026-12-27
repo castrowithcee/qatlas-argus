@@ -152,7 +152,7 @@ func TestTheMarkedRecipeStartsWithoutItsNameTyped(t *testing.T) {
 		if way == "key" {
 			press(m, "s")
 		} else {
-			click(t, m, "s start test", "start test")
+			click(t, m, "start test", "actions")
 		}
 		if len(*asked) != 1 || m.projects.dialog != nil || (*asked)[0].Recipe != "check" || (*asked)[0].Project != "shop" || len((*asked)[0].Args) != 0 {
 			t.Fatalf("%s: asked %+v, dialog %v", way, *asked, m.projects.dialog != nil)
@@ -220,7 +220,7 @@ func TestARunningTestLeavesTheOtherProjectsInReach(t *testing.T) {
 	}
 	// The project of the test stays, as its page is the way to the test.
 	press(m, "d")
-	if m.projects.dialog != nil || !contains(screen(m), "is still running") {
+	if m.projects.dialog != nil || !contains(m.toast.Text, "is still running") || !contains(screen(m), "⚠ The test check") {
 		t.Fatalf("removing the project of a running test was offered:\n%s", screen(m))
 	}
 	// Another project opens, but the interface starts one test at a time and says so.
@@ -228,7 +228,7 @@ func TestARunningTestLeavesTheOtherProjectsInReach(t *testing.T) {
 	openTab(m, "old", tabRecipes, kit.ZoneRows)
 	handle := m.test.handle
 	press(m, "s")
-	if m.test.handle != handle || !contains(screen(m), "The test check of shop is still running") {
+	if m.test.handle != handle || !contains(flat(m), "The test check of shop is still running") {
 		t.Fatalf("a second test started or nothing says why not:\n%s", screen(m))
 	}
 	press(m, "x")
@@ -244,7 +244,7 @@ func TestARunningTestLeavesTheOtherProjectsInReach(t *testing.T) {
 		t.Fatal("the test cannot be cancelled from its page")
 	}
 	pressKey(m, tea.KeyEscape)
-	click(t, m, "x cancel test", "cancel")
+	click(t, m, "cancel test", "cancel")
 	if m.projects.dialog == nil {
 		t.Fatal("a click on cancel does not ask")
 	}

@@ -1,24 +1,24 @@
-◆ qargus╔═ Commands ═══════════════════════════════════════════════════╗        
+◆ qargus╔═ Commands ═══════════════════════════════════════════════ × ═╗        
 >  ▣ Ove║ : search or run a command…                                   ║        
 ────────║                                                              ║────────
-  NAME  ║ > go overview           Opens the area Overview.             ║        
-  ──────║   go projects           Opens the area Projects.             ║        
-> blog  ║   go projects overview  Opens Overview of the open project.  ║        
-  old   ║   go projects recipes   Opens Recipes of the open project.   ║        
-  shop  ║   go projects settings  Opens Settings of the open project.  ║        
-        ║   go tests              Opens the area Tests.                ║        
-        ║   go code               Opens the area Code.                 ║        
-        ║   go code files         Opens Files in Code.                 ║        
-        ║   go code history       Opens History in Code.               ║        
-        ║   go hosts              Opens the area Hosts.                ║        
-        ║   go settings           Opens the area Settings.             ║        
-        ║   go settings general   Opens General in Settings.           ║        
-        ║ 1-12 of 27                                                   ║        
+ open pr║ > go overview           Opens the area Overview.            ▐║ • help 
+  NAME  ║   go projects           Opens the area Projects.            ▐║        
+  ──────║   go projects overview  Opens Overview of the open project. ▐║        
+> blog  ║   go projects recipes   Opens Recipes of the open project.  ▐║        
+  old   ║   go projects settings  Opens Settings of the open project. ▐║        
+  shop  ║   go tests              Opens the area Tests.               ▕║        
+        ║   go code               Opens the area Code.                ▕║        
+        ║   go code files         Opens Files in Code.                ▕║        
+        ║   go code history       Opens History in Code.              ▕║        
+        ║   go hosts              Opens the area Hosts.               ▕║        
+        ║   go settings           Opens the area Settings.            ▕║        
+        ║   go settings general   Opens General in Settings.          ▕║        
         ║                                                              ║        
         ║ enter open or confirm  esc back                              ║        
-Name:   ╚══════════════════════════════════════════════════════════════╝        
+        ╚══════════════════════════════════════════════════════════════╝        
+                                                                                
+Name:     blog                                                                  
 Path:     /home/example/blog                                                    
 Git:      not a Git repository                                                  
 Runners:  none found                                                            
                                                                                 
-enter open project  n add project  ? help  k actions  m menu  q quit            

@@ -1,6 +1,7 @@
 ◆ qargus                                    Host: build1  ● 1 laufen  ● 1 warten
 >  ▣ Übersicht   ▦ Projekte  [◈ Tests]  ▤ Code   ◎ Hosts   ⚙ Einstellungen      
 ────────────────────────────────────────────────────────────────────────────────
+ Log ansehen • Test starten • Test abbrechen                   Aktionen • Hilfe 
 Quelle:   build1                                                                
 Laufende Tests: 1                                                               
 Wartend: 1                                                                      
@@ -21,4 +22,3 @@ Zustand:  läuft · 01:00
 Log:                                                                            
                                                                                 
                                                                                 
-enter Log ansehen  s Test starten  ? Hilfe  k Aktionen  m Menü  q Beenden       

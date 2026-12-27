@@ -1,19 +1,25 @@
 ---
 title: The frame
 order: 8
-keywords: [frame, tabs, menu, actions, header, footer, mouse]
+keywords: [frame, tabs, menu, actions, header, action bar, mouse, keys, messages]
 ---
 # The frame
 
-Every page sits between the same lines: the header, the areas, a second line of tabs where the area has some, and the footer.
+Every page sits below the same lines: the header, the areas, a second line of tabs where the area has some, and the bar with the actions of the page.
 
 - {next} and {prev} move the focus from line to line, and so do {down} and {up}. In a line, {left} and {right} step through the tabs.
 - {menu} lists all pages. Choose one with {enter} or a click.
 - {keys} lists the actions that are possible now, each with its key and a sentence. {search} filters them, {enter} runs one.
-- The footer names the main ones. What does not fit is in that list.
+- The bar at the top names the main ones, and the way back. What does not fit is in that list.
 
 **Header:** at the right it shows only what matters now: the host in use, running and waiting tests, recipes that failed last, a source that cannot be read, and a newer release. A click on a mark opens its place.
 
-**Mouse:** a click marks a row, and a click on the marked row does what {enter} does. The wheel moves the mark or rolls the text under the pointer. Switch the mouse off in Settings.
+**Mouse:** a click marks a row, and a double click does what {enter} does. On the overview and on the last run of a project, one click opens. The wheel moves the mark or rolls the text under the pointer, and scroll bars can be dragged. Switch the mouse off in Settings.
+
+**Keys:** {save} saves a form, {delete} or d removes what is marked. In a question, the answers stand at the bottom right, the main one last.
+
+**Text fields:** ctrl+a selects all, ctrl+c copies, ctrl+x cuts, ctrl+v pastes what was copied in qargus, ctrl+z undoes and ctrl+y redoes. Shift with the arrows selects, and the mouse does too. While you type, ctrl+c without a selection does nothing. Elsewhere it quits qargus.
+
+**Messages:** what just happened shows for a moment and goes by itself. A click closes it.
 
 `qargus --help` lists the commands.

@@ -43,15 +43,13 @@ func TestRulesAreAddedMovedAndRemoved(t *testing.T) {
 	save(m)
 	wantRules(t, m, fullRule, fastRule)
 	// The new rule comes first.
-	focusField(t, m, "watch_place.2")
-	pressKey(m, tea.KeyLeft)
+	choose(t, m, "watch_place.2", "1")
 	save(m)
 	wantRules(t, m, fastRule, fullRule)
 	if v := m.currentForm().Values(); v["watch_recipe"].Text != "fast" || v["watch_recipe.2"].Text != "full" || v["watch_recipe.3"].Text != "" {
 		t.Fatalf("the form shows %+v", v)
 	}
-	focusField(t, m, "watch_place")
-	pressKey(m, tea.KeyRight)
+	choose(t, m, "watch_place", "2")
 	save(m)
 	wantRules(t, m, fullRule, fastRule)
 	retype(t, m, "watch_branches", "")

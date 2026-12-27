@@ -1,19 +1,20 @@
 ◆ qargus                                                                        
 >  ▣ Übersicht  [▦ Projekte]  ◈ Tests   ▤ Code   ◎ Hosts   ⚙ Einstellungen      
 ────────────────────────────────────────────────────────────────────────────────
+ Projekt öffnen • Projekt hinzufügen • Projekt entfernen       Aktionen • Hilfe 
   NAME  PFAD                GIT                                                 
   ──────────────────────────────────────                                        
   blog  /home/example/blog                                                      
-  old   /home/example/old                                                       
-> shop  ╔═ Projekt hinzufügen ═════════════════════════════════════════╗        
-        ║ Pfad des Projektverzeichnisses                               ║        
+  old   ╔═ Projekt hinzufügen ═════════════════════════════════════ × ═╗        
+> shop  ║ Pfad des Projektverzeichnisses                               ║        
         ║                                                              ║        
         ║ _                                                            ║        
         ║   ~/                                                         ║        
         ║                                                              ║        
-        ║ [ enter Hinzufügen ]  [ Abbrechen ]                          ║        
-        ║ tab Übernehmen  enter Hinzufügen  esc Abbrechen              ║        
+        ║                                [ Abbrechen ]  > Hinzufügen < ║        
+        ║ tab Übernehmen                                               ║        
         ╚══════════════════════════════════════════════════════════════╝        
+                                                                                
                                                                                 
                                                                                 
 Name:     shop                                                                  
@@ -21,4 +22,3 @@ Pfad:     /home/example/shop
 Git:      main 1a2b3c4                                                          
 Runner:   just, make                                                            
                                                                                 
-enter Projekt öffnen  ? Hilfe  k Aktionen  m Menü  q Beenden                    

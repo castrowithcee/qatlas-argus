@@ -56,11 +56,11 @@ func (m *model) setPage(id kit.AreaID, tab kit.TabID) {
 	}
 }
 
-// dropResult takes the message of a finished action, or why one is not possible, off the screen; it belongs to
+// dropResult takes the toast of a finished action, or why one is not possible, off the screen; it belongs to
 // the page it was asked for on.
 func (m *model) dropResult() {
-	if m.message != nil && m.message.Kind != kit.MessageError {
-		m.message = nil
+	if m.toast.Kind != kit.MessageError {
+		m.hush()
 	}
 }
 

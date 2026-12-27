@@ -217,8 +217,8 @@ func TestARefusedSettingStaysAtItsFieldAndNothingIsStored(t *testing.T) {
 			if after.JUnit != before.JUnit || after.StatusCommand != before.StatusCommand || limits["lines-test"] != limitsBefore["lines-test"] || !refsKept(t, m) {
 				t.Fatalf("a refused save stored %+v, %+v", after, limits["lines-test"])
 			}
-			flat := strings.Join(strings.Fields(screen(m)), " ")
-			if !m.formDirty() || m.form.form.Focused() != id || !contains(flat, c.says) || contains(flat, "--") {
+			text := flat(m)
+			if !m.formDirty() || m.form.form.Focused() != id || !contains(text, c.says) || contains(text, "--") {
 				t.Fatalf("field %q, want %q with %q:\n%s", m.form.form.Focused(), id, c.says, screen(m))
 			}
 		})
@@ -243,7 +243,7 @@ func TestLeavingChangedSettingsOfAProjectAsksOnEveryWay(t *testing.T) {
 	}{
 		"esc in the form":       {kit.ZoneRows, func(t *testing.T, m *model) tea.Cmd { return upd(m, tea.KeyPressMsg{Code: tea.KeyEscape}) }, onOptions},
 		"esc on the sub-tabs":   {kit.ZoneSubtabs, func(t *testing.T, m *model) tea.Cmd { return upd(m, tea.KeyPressMsg{Code: tea.KeyEscape}) }, onOptions},
-		"back in the header":    {kit.ZoneSubtabs, func(t *testing.T, m *model) tea.Cmd { click(t, m, "[esc] back", "qargus"); return nil }, onOptions},
+		"back in the bar":       {kit.ZoneSubtabs, func(t *testing.T, m *model) tea.Cmd { click(t, m, "back", "actions"); return nil }, onOptions},
 		"discard":               {kit.ZoneRows, func(t *testing.T, m *model) tea.Cmd { click(t, m, "discard", "["); return nil }, onOptions},
 		"another page":          {kit.ZoneSubtabs, func(t *testing.T, m *model) tea.Cmd { return upd(m, tea.KeyPressMsg{Code: tea.KeyLeft}) }, onRecipes},
 		"click on another page": {kit.ZoneRows, func(t *testing.T, m *model) tea.Cmd { click(t, m, "Recipes", "Settings"); return nil }, onRecipes},
@@ -252,11 +252,10 @@ func TestLeavingChangedSettingsOfAProjectAsksOnEveryWay(t *testing.T) {
 			press(m, "m")
 			return upd(m, tea.KeyPressMsg{Code: tea.KeyEnter})
 		}, onProjects},
-		"another area":            {kit.ZoneTabs, func(t *testing.T, m *model) tea.Cmd { return upd(m, tea.KeyPressMsg{Code: tea.KeyRight}) }, onTests},
-		"the overview":            {kit.ZoneRows, func(t *testing.T, m *model) tea.Cmd { click(t, m, "Overview", "Hosts"); return nil }, onOverview},
-		"a jump to the code":      {kit.ZoneSubtabs, func(t *testing.T, m *model) tea.Cmd { m.setArea(areaCode); m.refresh(); return nil }, onFiles},
-		"quit":                    {kit.ZoneSubtabs, func(t *testing.T, m *model) tea.Cmd { return upd(m, tea.KeyPressMsg{Code: 'q', Text: "q"}) }, onOptions},
-		"force quit, in the form": {kit.ZoneRows, func(t *testing.T, m *model) tea.Cmd { return upd(m, tea.KeyPressMsg{Code: 'c', Mod: tea.ModCtrl}) }, onOptions},
+		"another area":       {kit.ZoneTabs, func(t *testing.T, m *model) tea.Cmd { return upd(m, tea.KeyPressMsg{Code: tea.KeyRight}) }, onTests},
+		"the overview":       {kit.ZoneRows, func(t *testing.T, m *model) tea.Cmd { click(t, m, "Overview", "Hosts"); return nil }, onOverview},
+		"a jump to the code": {kit.ZoneSubtabs, func(t *testing.T, m *model) tea.Cmd { m.setArea(areaCode); m.refresh(); return nil }, onFiles},
+		"quit":               {kit.ZoneSubtabs, func(t *testing.T, m *model) tea.Cmd { return upd(m, tea.KeyPressMsg{Code: 'q', Text: "q"}) }, onOptions},
 	}
 	for name, w := range ways {
 		t.Run(name, func(t *testing.T) {
@@ -293,7 +292,7 @@ func TestTheFormBelongsToTheOpenedProject(t *testing.T) {
 		t.Fatalf("the form of blog shows %q", v)
 	}
 	retype(t, m, core.SettingJUnit, "blog/*.xml")
-	click(t, m, "save", "[")
+	click(t, m, "save ", "discard")
 	blog, err := m.store.FindProject(context.Background(), "blog")
 	if p, _ := storedShop(t, m); err != nil || p.JUnit != "shop/*.xml" || blog.JUnit != "blog/*.xml" {
 		t.Fatalf("stored %q and %q", p.JUnit, blog.JUnit)

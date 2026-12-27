@@ -30,7 +30,10 @@ func upd(m *model, msg tea.Msg) tea.Cmd { _, cmd := m.Update(msg); return cmd }
 
 func pressKey(m *model, code rune) { m.Update(tea.KeyPressMsg{Code: code}) }
 
-func save(m *model) { pressKey(m, tea.KeyF2) }
+// ctrlS is the key that saves.
+var ctrlS = tea.KeyPressMsg{Code: 's', Mod: tea.ModCtrl}
+
+func save(m *model) { m.Update(ctrlS) }
 
 func focusField(t *testing.T, m *model, id kit.FieldID) *kit.Form {
 	t.Helper()
@@ -47,15 +50,24 @@ func focusField(t *testing.T, m *model, id kit.FieldID) *kit.Form {
 	return nil
 }
 
-// choose picks a value of a choice field with the arrow keys.
+// choose picks a value of a choice field in its list, from the first one on.
 func choose(t *testing.T, m *model, id kit.FieldID, value kit.ChoiceID) {
 	t.Helper()
 	f := focusField(t, m, id)
-	for range 64 {
+	const most = 64
+	for i := range most {
+		pressKey(m, tea.KeyEnter)
+		if i == 0 {
+			for range most {
+				pressKey(m, tea.KeyUp)
+			}
+		} else {
+			pressKey(m, tea.KeyDown)
+		}
+		pressKey(m, tea.KeyEnter)
 		if f.Values()[id].Choice == value {
 			return
 		}
-		pressKey(m, tea.KeyRight)
 	}
 	t.Fatalf("the field %q has no value %q", id, value)
 }
@@ -79,6 +91,7 @@ func reopen(t *testing.T, dir string) *model {
 	if err != nil {
 		t.Fatal(err)
 	}
+	standStill(m)
 	t.Cleanup(func() { _ = m.close() })
 	m.Update(tea.WindowSizeMsg{Width: testWidth, Height: testHeight})
 	return m
@@ -94,7 +107,6 @@ func saveChangedGeneral(t *testing.T, m *model) {
 	choose(t, m, fieldTheme, "nord")
 	choose(t, m, fieldMouse, choiceOff)
 	choose(t, m, fieldIcons, uiprefs.IconsNone)
-	choose(t, m, fieldFooter, "2")
 	if m.prefs.Language != uiprefs.LanguageEnglish || !m.prefs.MouseEnabled {
 		t.Fatal("a change took effect before it was saved")
 	}
@@ -111,8 +123,8 @@ func TestGeneralAppliesAtOnceAfterSaving(t *testing.T) {
 		t.Fatalf("dirty %v, mouse mode %v", m.formDirty(), m.View().MouseMode)
 	}
 	spec := m.frameSpec()
-	if spec.FooterRows != 2 || spec.Icon != "" || slices.ContainsFunc(spec.Areas, func(a kit.Area) bool { return a.Icon != "" }) {
-		t.Fatalf("footer rows %d, icon %q", spec.FooterRows, spec.Icon)
+	if spec.Icon != "" || slices.ContainsFunc(spec.Areas, func(a kit.Area) bool { return a.Icon != "" }) {
+		t.Fatalf("icon %q", spec.Icon)
 	}
 }
 
@@ -201,16 +213,16 @@ func TestStartPageOfV02IsNotAChoice(t *testing.T) {
 	dir := t.TempDir()
 	writtenByV02(t, dir, "nord", uiprefs.LanguageGerman)
 	m := reopen(t, dir)
-	if m.message != nil || m.area != areaOverview || m.prefs.Theme != "nord" || m.prefs.Language != uiprefs.LanguageGerman {
-		t.Fatalf("message %v, area %q, prefs %+v", m.message, m.area, m.prefs)
+	if m.toast.Text != "" || m.area != areaOverview || m.prefs.Theme != "nord" || m.prefs.Language != uiprefs.LanguageGerman {
+		t.Fatalf("toast %v, area %q, prefs %+v", m.toast, m.area, m.prefs)
 	}
 	// An older file may hold another start page; it is no choice either.
 	raw, _ := os.ReadFile(uiprefs.Path(dir))
 	if err := os.WriteFile(uiprefs.Path(dir), []byte(strings.Replace(string(raw), "start: projects", "start: hosts", 1)), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if again := reopen(t, dir); again.message != nil || again.area != areaOverview {
-		t.Fatalf("message %v, area %q", again.message, again.area)
+	if again := reopen(t, dir); again.toast.Text != "" || again.area != areaOverview {
+		t.Fatalf("toast %v, area %q", again.toast, again.area)
 	}
 }
 
@@ -225,8 +237,8 @@ func TestStartPageChosenAfterTheTransitionStays(t *testing.T) {
 	choose(t, m, fieldTheme, kit.ThemeTerminal)
 	save(m)
 	again := reopen(t, dir)
-	if again.area != areaCode || again.message != nil || again.prefs.Language != uiprefs.LanguageGerman || again.prefs.Theme != kit.ThemeTerminal {
-		t.Fatalf("area %q, message %v, prefs %+v", again.area, again.message, again.prefs)
+	if again.area != areaCode || again.toast.Text != "" || again.prefs.Language != uiprefs.LanguageGerman || again.prefs.Theme != kit.ThemeTerminal {
+		t.Fatalf("area %q, toast %v, prefs %+v", again.area, again.toast, again.prefs)
 	}
 }
 
@@ -238,8 +250,36 @@ func TestFileWrittenAgainByV02CountsAsNotSet(t *testing.T) {
 	save(m)
 	// After a step back, v0.2.0 saves the file again and drops the mark; the start page is then not a choice again.
 	writtenByV02(t, dir, "nord", uiprefs.LanguageEnglish)
-	if again := reopen(t, dir); again.area != areaOverview || again.message != nil || again.prefs.Theme != "nord" {
-		t.Fatalf("area %q, message %v, prefs %+v", again.area, again.message, again.prefs)
+	if again := reopen(t, dir); again.area != areaOverview || again.toast.Text != "" || again.prefs.Theme != "nord" {
+		t.Fatalf("area %q, toast %v, prefs %+v", again.area, again.toast, again.prefs)
+	}
+}
+
+// The file of v0.4.0 is read as it is, also with the number of footer lines, which has no field any more and stays in
+// the file when it is saved.
+func TestSettingsOfV04LoadUnchanged(t *testing.T) {
+	const file = "theme: nord\nstart: hosts\nicons: nerdfont\nlanguage: deutsch\nmouse: false\nrelease_check: false\n"
+	for _, footer := range []string{"", "footer: 1\n", "footer: 2\n"} {
+		dir := t.TempDir()
+		if err := writeFile(uiprefs.Path(dir), file+footer+"format: 2\n"); err != nil {
+			t.Fatal(err)
+		}
+		m := reopen(t, dir)
+		p := m.prefs
+		if m.toast.Text != "" || m.area != areaHosts || p.Theme != "nord" || p.Icons != uiprefs.IconsNerdFont ||
+			p.Language != uiprefs.LanguageGerman || p.MouseEnabled || p.ReleaseCheck {
+			t.Fatalf("%q: toast %v, area %q, prefs %+v", footer, m.toast, m.area, p)
+		}
+		openSettings(m, tabGeneral, kit.ZoneRows)
+		choose(t, m, fieldTheme, kit.ThemeTerminal)
+		save(m)
+		raw, err := os.ReadFile(uiprefs.Path(dir))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if one := strings.Contains(string(raw), "footer: 1"); m.prefs.Theme != kit.ThemeTerminal || one != (footer == "footer: 1\n") {
+			t.Fatalf("%q was saved as:\n%s", footer, raw)
+		}
 	}
 }
 
@@ -321,7 +361,7 @@ func TestLeavingSettingsOnAWayThatKeepsTheHostAndTheTests(t *testing.T) {
 	useBuild1(t, m)
 	openSettings(m, tabBudget, kit.ZoneRows)
 	retype(t, m, "runs", "3")
-	pressKey(m, tea.KeyF2)
+	save(m)
 	if m.host != "build1" || len(fake.queue) != 2 {
 		t.Fatalf("host %q, runs on it %d", m.host, len(fake.queue))
 	}
@@ -380,8 +420,8 @@ func TestTypingInTheBudgetFormDoesNotRunKeys(t *testing.T) {
 	m := newTestModel(t)
 	openSettings(m, tabBudget, kit.ZoneRows)
 	retype(t, m, "runs", "q m 1")
-	if m.menu != nil || m.projects.dialog != nil || !strings.Contains(m.form.form.Values()["runs"].Text, "q m 1") {
-		t.Fatalf("the keys were typed text: menu %v, values %v", m.menu != nil, m.form.form.Values())
+	if menuOf(m) != nil || m.projects.dialog != nil || !strings.Contains(m.form.form.Values()["runs"].Text, "q m 1") {
+		t.Fatalf("the keys were typed text: menu %v, values %v", menuOf(m) != nil, m.form.form.Values())
 	}
 }
 
@@ -393,7 +433,7 @@ func TestFormsTakeClicks(t *testing.T) {
 		t.Fatalf("zone %q, field %q", m.zone, m.form.form.Focused())
 	}
 	retype(t, m, "timeout", "20m")
-	click(t, m, "save", "[")
+	click(t, m, "save ", "discard")
 	if info, _ := runs.ReadBudget(context.Background(), m.store); info.Timeout != 20*time.Minute {
 		t.Fatalf("the click on save did not save: %+v", info)
 	}
@@ -408,7 +448,7 @@ func TestSettingsKeysOfTheFormAreFreeOnOtherPages(t *testing.T) {
 	m := newTestModel(t)
 	for _, a := range m.areas {
 		m.area, m.tab = a.ID, a.firstTab()
-		_, ok := m.pageKeys().Match(tea.KeyPressMsg{Code: tea.KeyF2}, kit.InputNavigation)
+		_, ok := m.pageKeys().Match(ctrlS, kit.InputNavigation)
 		if ok != (a.ID == areaSettings) {
 			t.Errorf("save on %s: %v", a.ID, ok)
 		}
