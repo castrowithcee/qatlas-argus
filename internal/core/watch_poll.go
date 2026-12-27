@@ -11,20 +11,16 @@ import (
 )
 
 // maxWatchError caps the stored message of a failed query.
-const maxWatchError = 300
+const maxWatchError = 600
 
 // remoteRefs lists the branches and tags of the remote of the project with the commit each points at (an
 // annotated tag with the commit it names). Git's answer is data from outside: a line whose ID is not a full
 // hexadecimal commit ID, or whose ref name has a control character or starts with "-" after its prefix, is
 // dropped.
 func (s *Store) remoteRefs(ctx context.Context, p Project) (map[string]string, error) {
-	raw := rawRemoteURL(ctx, p)
-	if raw == "" {
-		return nil, fmt.Errorf("the project has no remote %q", p.RemoteName())
-	}
-	out, err := gitRemote(ctx, p.Path, p.Path, "ls-remote", "--", p.RemoteName(), "refs/heads/*", "refs/tags/*")
+	out, err := s.listRemote(ctx, p)
 	if err != nil {
-		return nil, fmt.Errorf("cannot list the refs of remote %q: %s", p.RemoteName(), remoteReason(ctx, p, p.RemoteName(), raw, err))
+		return nil, err
 	}
 	refs, peeled := map[string]string{}, map[string]string{}
 	for _, line := range strings.Split(out, "\n") {
@@ -44,6 +40,29 @@ func (s *Store) remoteRefs(ctx context.Context, p Project) (map[string]string, e
 		}
 	}
 	return refs, nil
+}
+
+// listRemote is the answer of "git ls-remote", through the Git access for the remote when there is one.
+func (s *Store) listRemote(ctx context.Context, p Project) (string, error) {
+	raw := rawRemoteURL(ctx, p)
+	if raw == "" {
+		return "", fmt.Errorf("the project has no remote %q", p.RemoteName())
+	}
+	var out string
+	access, err := s.accessFor(ctx, p, p.RemoteName())
+	switch {
+	case err != nil:
+	case access.State != GitAccessNone:
+		out, err = s.accessRefs(ctx, access.Access, access.URL)
+	default:
+		if out, err = gitRemote(ctx, p.Path, p.Path, "ls-remote", "--", p.RemoteName(), "refs/heads/*", "refs/tags/*"); err != nil {
+			err = errors.New(remoteReason(ctx, p, p.RemoteName(), raw, err))
+		}
+	}
+	if err != nil {
+		return "", fmt.Errorf("cannot list the refs of remote %q: %w", p.RemoteName(), err)
+	}
+	return out, nil
 }
 
 func usableRef(ref string) bool {

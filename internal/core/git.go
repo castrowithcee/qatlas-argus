@@ -16,15 +16,20 @@ func Git(ctx context.Context, dir string, args ...string) (string, error) {
 }
 
 func gitEnv(ctx context.Context, dir string, env []string, args ...string) (string, error) {
+	cmd := gitCommand(ctx, dir, args...)
+	cmd.Env = append(cmd.Env, env...)
+	out, err := cmd.Output()
+	return string(out), err
+}
+
+func gitCommand(ctx context.Context, dir string, args ...string) *exec.Cmd {
 	pre := []string{
 		"-c", "core.hooksPath=" + os.DevNull, "-c", "core.fsmonitor=false", "-c", "protocol.ext.allow=never",
 		"-c", "fetch.recurseSubmodules=false", "-C", dir,
 	}
 	cmd := exec.CommandContext(ctx, "git", append(pre, args...)...)
 	cmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0", "GIT_OPTIONAL_LOCKS=0", "GIT_ALLOW_PROTOCOL=file:https:ssh")
-	cmd.Env = append(cmd.Env, env...)
-	out, err := cmd.Output()
-	return string(out), err
+	return cmd
 }
 
 // gitReason is the first line Git printed to standard error for a failed command, or the error itself.

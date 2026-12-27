@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/castrowithcee/qatlas-argus/internal/core"
 )
@@ -85,6 +86,20 @@ func TestOnlyAWatchedProjectWithAFailedQueryNeedsALook(t *testing.T) {
 	q := Quick{Projects: []core.Project{watch("fine", "check", ""), watch("broken", "check", "no answer"), watch("off", "", "old")}}
 	if got := q.WatchFailed(); len(got) != 1 || got[0].Name != "broken" {
 		t.Fatalf("%+v", got)
+	}
+}
+
+func TestReadNamesAnExpiringGitAccess(t *testing.T) {
+	s, ctx := openStore(t), context.Background()
+	for name, days := range map[string]int{"soon": 13, "later": 30, "over": -1} {
+		if _, err := s.AddGitAccess(ctx, core.GitAccess{Name: name, Server: "git.example.com", Helper: "store",
+			Expires: time.Now().AddDate(0, 0, days).Format(time.DateOnly)}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	q, err := Read(ctx, s)
+	if err != nil || len(q.Expiring) != 2 || q.Expiring[0].Name != "over" || q.Expiring[1].Name != "soon" {
+		t.Fatalf("%+v, %v", q.Expiring, err)
 	}
 }
 

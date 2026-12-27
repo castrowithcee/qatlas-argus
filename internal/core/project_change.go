@@ -17,6 +17,7 @@ const (
 	SettingWatchRecipe        = "watch_recipe"
 	SettingWatchInterval      = "watch_interval"
 	SettingWatchCancelRunning = "watch_cancel_running"
+	SettingGitAccess          = "git_access"
 )
 
 // SettingError is the refusal of one setting; its text is that of Err.
@@ -44,7 +45,9 @@ type ProjectChange struct {
 	StatusQueued                 *bool
 	Ports                        *int
 	CleanupRecipe                *string
-	Watch                        WatchChange
+	// GitAccess is the ID or name of the Git access to assign; empty takes the assignment off.
+	GitAccess *string
+	Watch     WatchChange
 }
 
 // ChangeProject makes all changes of c to the project with the ID, and those of also, in one transaction: a
@@ -73,7 +76,8 @@ func (p *Project) change(ctx context.Context, tx Tx, c ProjectChange) error {
 	for _, set := range []struct {
 		value *string
 		write func(context.Context, Tx, string) error
-	}{{c.JUnit, p.setJUnit}, {c.Remote, p.setRemote}, {c.StatusCommand, p.setStatusCommand}} {
+	}{{c.JUnit, p.setJUnit}, {c.Remote, p.setRemote}, {c.StatusCommand, p.setStatusCommand},
+		{c.GitAccess, p.setGitAccess}} {
 		if set.value == nil {
 			continue
 		}
