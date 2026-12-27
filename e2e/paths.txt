@@ -20,4 +20,4 @@
 ^(internal/core/(project|runs/)|internal/cli/project|e2e/sections/cleanup) cleanup
 ^(internal/core/(retention/|runs/(query|tail))|internal/cli/(retention|test)|internal/service/|e2e/sections/retention) retention
 ^(internal/core/(doctor/|store|git_ssh|watch_poll)|internal/cli/doctor|e2e/sections/doctor) doctor
-^(internal/core/vault/|internal/cli/(vault|git_access)|e2e/(pty/|sections/vault)|internal/upgrade/) vault
+^(internal/core/(vault|mask)/|internal/core/runs/(cleanup|env|output|start|values|vaultwait)|internal/cli/(vault|git_access)|e2e/(pty/|sections/vault)|internal/upgrade/) vault

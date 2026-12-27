@@ -65,11 +65,14 @@ type Run struct {
 	// PID is the process the runner was started as; on Linux and macOS also the id of its process group.
 	PID int
 	Log string
-	// Position is the place in the queue, 1 for the run that is next; 0 unless the run is queued.
+	// Position is the place in the queue, 1 for the run that is next; 0 unless the run is queued, and 0 for one that
+	// waits for the vault, which takes no place.
 	Position int
-	// Reason is why a run failed or was cancelled: ReasonTimeout for one that ran into its time limit,
+	// Reason is a stable code, ReasonVaultLocked for a queued run that waits for the vault, and for a lost one that
+	// did. Otherwise it is why a run failed or was cancelled: ReasonTimeout for one that ran into its time limit,
 	// ReasonServiceStopped for one whose service stopped, ReasonSuperseded for one a newer commit replaced,
-	// ReasonMergeConflict for one whose commit does not merge with its target branch; empty otherwise.
+	// ReasonMergeConflict for one whose commit does not merge with its target branch, ReasonVaultFailed for one that
+	// did not get its values; empty otherwise.
 	Reason string
 	// Commit is the full ID of the commit the run tested in a checkout of its own; empty for a run in the
 	// project directory.
@@ -84,6 +87,9 @@ type Run struct {
 	// Ref is the full name of the branch, such as refs/heads/main, a run of the automatic runs was started for;
 	// empty for every other run.
 	Ref string
+	// Variables are the names of the variables of the vault the run got, nil for none and before it started. Their
+	// values are stored nowhere.
+	Variables []string
 	// RepeatOf is the ID of the failed run this run repeats; empty for every other run. That run may be deleted.
 	RepeatOf string
 	// Repeat is the ID of the run that repeated this failed one, and RepeatState its state; both are empty for a run
@@ -97,6 +103,8 @@ type Run struct {
 	// enforced, NoticeStatusCommandFailed for a failed status command; empty otherwise, and the first one that
 	// arises stays. NoticeText gives its English text.
 	Notice string
+	// watched is the branch or tag an automatic run is for; it is only stored, not read.
+	watched string
 }
 
 // The origins of a run.
@@ -143,6 +151,16 @@ const ReasonServiceStopped = "service-stopped"
 // target branch; the log names the files.
 const ReasonMergeConflict = "merge-conflict"
 
+// ReasonVaultLocked is the reason of an automatic run that waits until the vault with the values of its project is open.
+const ReasonVaultLocked = "vault-locked"
+
+// ReasonVaultFailed is the reason of an automatic run that waited for the vault and then failed without a start because
+// it could not get its values; the log says why.
+const ReasonVaultFailed = "vault-failed"
+
+// AwaitsVault reports whether the run is queued because the vault with its values is locked.
+func (r Run) AwaitsVault() bool { return r.State == Queued && r.Reason == ReasonVaultLocked }
+
 // Duration is the time from the start to the end, or to now while the run is running.
 func (r Run) Duration(now time.Time) time.Duration {
 	end := r.Ended
@@ -158,7 +176,7 @@ func stamp(t time.Time) string { return t.UTC().Format(time.RFC3339Nano) }
 const selectRun = `SELECT r.id, r.project_id, COALESCE(p.name, ''), r.recipe, r.runner, r.started_at,
 	COALESCE(r.ended_at, ''), r.exit_code, r.state, COALESCE(r.pid, 0), r.log_path,
 	COALESCE(r.reason, ''), COALESCE(r.notice, ''), r.commit_id, r.origin, r.args, COALESCE(r.ref, ''), r.target_branch, r.target_commit,
-	r.repeat_of, r.repeat_pending, COALESCE(again.id, ''), COALESCE(again.state, '')
+	r.variables, r.repeat_of, r.repeat_pending, COALESCE(again.id, ''), COALESCE(again.state, '')
 	FROM runs r LEFT JOIN projects p ON p.id = r.project_id LEFT JOIN runs again ON again.repeat_of = r.id`
 
 type rowQuerier interface {
@@ -179,9 +197,10 @@ func scanRun(row interface{ Scan(...any) error }) (Run, error) {
 	var started, ended string
 	var code sql.NullInt64
 	var args sql.NullString
+	var variables string
 	if err := row.Scan(&r.ID, &r.ProjectID, &r.Project, &r.Recipe, &r.Runner, &started, &ended, &code, &r.State,
 		&r.PID, &r.Log, &r.Reason, &r.Notice, &r.Commit, &r.Origin, &args, &r.Ref,
-		&r.TargetBranch, &r.TargetCommit, &r.RepeatOf, &r.repeatPending, &r.Repeat, &r.RepeatState); err != nil {
+		&r.TargetBranch, &r.TargetCommit, &variables, &r.RepeatOf, &r.repeatPending, &r.Repeat, &r.RepeatState); err != nil {
 		return Run{}, err
 	}
 	r.Started, _ = time.Parse(time.RFC3339Nano, started)
@@ -192,6 +211,10 @@ func scanRun(row interface{ Scan(...any) error }) (Run, error) {
 		if err := json.Unmarshal([]byte(args.String), &r.Args); err != nil {
 			return Run{}, fmt.Errorf("the arguments of run %s: %w", r.ID, err)
 		}
+	}
+	var err error
+	if r.Variables, err = decodeVariables(variables); err != nil {
+		return Run{}, fmt.Errorf("the variables of run %s: %w", r.ID, err)
 	}
 	if code.Valid {
 		c := int(code.Int64)
@@ -210,13 +233,30 @@ func Get(ctx context.Context, s *core.Store, id string) (Run, error) {
 
 func lockPath(s *core.Store, id string) string { return filepath.Join(s.Dir(), "runs", id+".lock") }
 
-// MarkLost sets every queued or running run whose owner has ended to Lost; it gives up its place in the queue. It
-// also ends the wait of a failed run for its repeat where the owner has ended.
+// MarkLost sets every queued or running run whose owner has ended to Lost; it gives up its place in the queue. The
+// commit of one that waited for the vault is given back to the automatic runs. It also ends the wait of a failed run
+// for its repeat where the owner has ended.
 func MarkLost(ctx context.Context, s *core.Store) error {
 	if err := markLost(ctx, s); err != nil {
 		return err
 	}
 	return settleRepeats(ctx, s)
+}
+
+// markRun marks one run lost and reports whether it was not already.
+func markRun(ctx context.Context, tx core.Tx, id, now string) (bool, error) {
+	if err := giveBack(ctx, tx, id); err != nil {
+		return false, err
+	}
+	// A run that never had a place started nothing, so only a running one gets its cleanup noted.
+	res, err := tx.ExecContext(ctx, `UPDATE runs SET state = 'lost', ended_at = ?, cleanup_pending = CASE WHEN state = 'running'
+		THEN COALESCE((SELECT cleanup_recipe FROM projects WHERE id = runs.project_id), '') ELSE '' END
+		WHERE id = ? AND state IN ('queued', 'running')`, now, id)
+	if err != nil {
+		return false, err
+	}
+	n, err := res.RowsAffected()
+	return n > 0, err
 }
 
 func markLost(ctx context.Context, s *core.Store) error {
@@ -245,14 +285,11 @@ func markLost(ctx context.Context, s *core.Store) error {
 	err = s.Write(ctx, func(tx core.Tx) error {
 		marked = marked[:0]
 		for _, id := range lost {
-			// A run that never had a place started nothing, so only a running one gets its cleanup noted.
-			res, err := tx.ExecContext(ctx, `UPDATE runs SET state = 'lost', ended_at = ?, cleanup_pending = CASE WHEN state = 'running'
-				THEN COALESCE((SELECT cleanup_recipe FROM projects WHERE id = runs.project_id), '') ELSE '' END
-				WHERE id = ? AND state IN ('queued', 'running')`, now, id)
+			ok, err := markRun(ctx, tx, id, now)
 			if err != nil {
 				return err
 			}
-			if n, _ := res.RowsAffected(); n > 0 {
+			if ok {
 				marked = append(marked, id)
 			}
 		}

@@ -21,14 +21,15 @@ import (
 // overviewColumns are the columns of every row of the overview; a row leaves the ones that do not apply to its
 // section empty.
 var overviewColumns = []string{"section", "id", "project", "recipe", "args", "state", "position", "started", "ended", "duration_ms",
-	"passed", "failed", "skipped", "count", "violations", "name", "address", "version", "expires", "days_left", "error"}
+	"reason", "passed", "failed", "skipped", "count", "violations", "name", "address", "version", "expires", "days_left", "error"}
 
 func newOverviewCommand(program *cobracli.Program) *cobra.Command {
 	return &cobra.Command{
 		Use:   "overview",
 		Short: "Show what needs attention across all projects and hosts",
 		Long: "List, over all projects of this machine, what the terminal interface shows on its page Overview. Every row has a\n" +
-			"section: running and waiting (test runs of this machine, a waiting one with its position), failed (the\n" +
+			"section: running and waiting (test runs of this machine, a waiting one with its position, or with the\n" +
+			"reason vault-locked while it waits for the vault), failed (the\n" +
 			"recipes with an open failure and its arguments, with the counts of failed tests where they were read), flaky\n" +
 			"(tests that failed and passed on the same commit within the last seven days, with the failed run as id, the\n" +
 			"count and, as ended, the last failure, see `qargus test flaky`), watch\n" +
@@ -79,11 +80,7 @@ func overviewRows(ctx context.Context, s *core.Store, text bool) ([]output.Row, 
 	for _, r := range q.Running {
 		rows = append(rows, runRow("running", r, now, text))
 	}
-	for _, r := range q.Waiting {
-		row := runRow("waiting", r, now, text)
-		row["position"] = int64(r.Position)
-		rows = append(rows, row)
-	}
+	rows = append(rows, waitingRows(q.Waiting, now, text)...)
 	for _, f := range q.Failed {
 		row := runRow("failed", f.Run, now, text)
 		row["ended"] = f.Run.Ended.Format(time.RFC3339)
@@ -119,6 +116,20 @@ func overviewRows(ctx context.Context, s *core.Store, text bool) ([]output.Row, 
 		rows = append(rows, h)
 	}
 	return rows, nil
+}
+
+// waitingRows are the queued runs with their place; a run that waits for the vault has a reason instead.
+func waitingRows(waiting []runs.Run, now time.Time, text bool) []output.Row {
+	var rows []output.Row
+	for _, r := range waiting {
+		row := runRow("waiting", r, now, text)
+		row["position"], row["reason"] = int64(r.Position), r.Reason
+		if text && r.AwaitsVault() {
+			row["position"] = nil
+		}
+		rows = append(rows, row)
+	}
+	return rows
 }
 
 // flakyRow is a flaky test, with the run that failed last.

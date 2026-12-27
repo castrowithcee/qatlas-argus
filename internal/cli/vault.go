@@ -12,6 +12,7 @@ import (
 	"github.com/castrowithcee/qatlas-kit/output"
 
 	"github.com/castrowithcee/qatlas-argus/internal/core"
+	valuemask "github.com/castrowithcee/qatlas-argus/internal/core/mask"
 	"github.com/castrowithcee/qatlas-argus/internal/core/vault"
 	"github.com/castrowithcee/qatlas-argus/internal/release"
 )
@@ -198,6 +199,16 @@ func newVaultServe() *cobra.Command {
 // warnTestValuesOnly is said whenever a value is added.
 func warnTestValuesOnly(w io.Writer) {
 	_, _ = fmt.Fprintln(w, "Only values for tests belong in this vault, never values of production systems.")
+}
+
+// shortValueBytes is the length under which a value is not replaced in the log of a run.
+const shortValueBytes = valuemask.MinLength
+
+// warnShortValue says that a value too short to be replaced stays readable; the value is stored all the same.
+func warnShortValue(w io.Writer, value []byte) {
+	if !valuemask.Covers(value) {
+		_, _ = fmt.Fprintf(w, "note: a value shorter than %d bytes stays readable in the log of a run.\n", shortValueBytes)
+	}
 }
 
 // keepNotice says what keeping the vault unlocked means.

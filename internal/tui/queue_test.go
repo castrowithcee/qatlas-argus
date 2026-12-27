@@ -60,6 +60,14 @@ func TestGoldenQueue(t *testing.T) {
 		m.test.run.State, m.test.run.Reason, m.test.run.Notice = runs.Cancelled, runs.ReasonSuperseded, ""
 		m.refresh()
 		checkGolden(t, "test-superseded."+lang.code+".golden", m)
+		m.test.handle = &runs.Handle{}
+		m.test.run.State, m.test.run.Reason = runs.Queued, runs.ReasonVaultLocked
+		m.refresh()
+		checkGolden(t, "test-vault-wait."+lang.code+".golden", m)
+		m.test.handle, m.test.run.State, m.test.run.Reason = nil, runs.Passed, ""
+		m.test.run.Variables = []string{"MAIL_TOKEN", "PAY_KEY"}
+		m.refresh()
+		checkGolden(t, "test-variables."+lang.code+".golden", m)
 	}
 }
 

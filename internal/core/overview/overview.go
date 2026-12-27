@@ -17,7 +17,8 @@ type Quick struct {
 	Projects []core.Project
 	// Running are the runs that run now, the oldest first.
 	Running []runs.Run
-	// Waiting are the queued runs in the order they get their places; Position is set.
+	// Waiting are the queued runs in the order they get their places, with their Position, then those that wait for the
+	// vault, with the reason runs.ReasonVaultLocked and no Position.
 	Waiting []runs.Run
 	// Failed are the recipes whose last run with a verdict failed, the newest end first.
 	Failed []Failure

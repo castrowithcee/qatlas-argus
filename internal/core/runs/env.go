@@ -28,7 +28,7 @@ func runSlug(id string) string { return "r" + id }
 
 // recipeEnv is the environment of the recipe: that of the process plus the variables of the run, all of which
 // are data. It is the one place where this environment is built; further variables belong here.
-func (h *Handle) recipeEnv() []string { return runEnv(h.s, h.run, h.ports) }
+func (h *Handle) recipeEnv() []string { return withValues(runEnv(h.s, h.run, h.ports), h.values) }
 
 // runEnv is recipeEnv for the run r that has the ports; the cleanup of a lost run builds it without a handle.
 func runEnv(s *core.Store, r Run, ports []int) []string {

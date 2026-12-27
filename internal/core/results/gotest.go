@@ -17,8 +17,9 @@ type goEvent struct {
 
 // ParseGoJSON counts the tests in the events of `go test -json` found among the lines of a log. Lines that are
 // no such event, such as the recipe's own output, are skipped. Every test with a verdict counts, a subtest and
-// its parent each once; a package without a test name is no test. Reading stops at MaxFileSize bytes.
-func ParseGoJSON(r io.Reader) (Result, error) {
+// its parent each once; a package without a test name is no test. Reading stops at MaxFileSize bytes. The names of
+// failed tests pass through hide.
+func ParseGoJSON(r io.Reader, hide func(string) string) (Result, error) {
 	sc := bufio.NewScanner(io.LimitReader(r, MaxFileSize))
 	sc.Buffer(make([]byte, 0, 64<<10), 1<<20)
 	var res Result
@@ -37,7 +38,7 @@ func ParseGoJSON(r io.Reader) (Result, error) {
 		case "skip":
 			res.Skipped++
 		case "fail":
-			res.addFailure(ev.Package, ev.Test)
+			res.addFailure(hide(ev.Package), hide(ev.Test))
 		}
 		if res.Total() >= MaxTests {
 			return res, fmt.Errorf("%w: more than %d tests", ErrTooLarge, MaxTests)

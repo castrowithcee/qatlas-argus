@@ -12,7 +12,7 @@
 //
 // Every function that changes values, assignments or settings takes the passphrase and checks it, also while the vault
 // is open: an open vault and the machine key prove no person. Functions overwrite the secrets passed to them before
-// they return. No function returns a stored value, and no error quotes one.
+// they return. Only Values returns stored values, for the environment of a run, and no error quotes one.
 package vault
 
 import (
