@@ -41,6 +41,8 @@ type model struct {
 	prefs    uiprefs.Prefs
 	upd      updateView
 	schema   uiprefs.Schema
+	// applied is the command a change of the settings asks for.
+	applied tea.Cmd
 	// form is the open form of a settings page; leaving is what waits for the answer to the question about its
 	// unsaved changes; workTargets are the click targets of the work area.
 	form    *pageForm
@@ -76,10 +78,13 @@ type model struct {
 	toast    kit.Toast
 	toasting bool
 	// now is the clock of the toast and of the double click; tests replace it.
-	now    func() time.Time
-	mouse  *kit.MouseMap
-	clicks kit.Clicks
-	view   string
+	now     func() time.Time
+	mouse   *kit.MouseMap
+	clicks  kit.Clicks
+	hover   kit.Hover
+	tooltip kit.Tooltip
+	// drawn is the screen without what lies under the pointer, view the one shown.
+	drawn, view string
 }
 
 // newModel loads the settings of the device from dir and builds the interface.
@@ -96,8 +101,10 @@ func newModel(dir string, profile kit.ColorProfile, charset kit.CharsetMode) (*m
 	if err != nil {
 		return nil, err
 	}
-	schema := prefsSchema(themes.Names(), ids)
+	var tooltips bool
+	schema := prefsSchema(themes.Names(), ids, &tooltips)
 	prefs, warnings := uiprefs.LoadWarnings(uiprefs.Path(dir), schema)
+	schema.WriteKeys[tooltipsKey] = tooltips
 	keys, err := kit.NewKeymap(keyTable(), charset)
 	if err != nil {
 		return nil, err
@@ -110,6 +117,7 @@ func newModel(dir string, profile kit.ColorProfile, charset kit.CharsetMode) (*m
 		hosts: &hostsView{status: map[string]hostStatus{}}, access: newAccessView(), projects: &projectsView{recipes: map[string]core.Recipes{}}, code: &codeView{sortBy: 1, hist: &historyView{}, check: &checkView{}}, tests: &testsView{}, dash: newDashView(store), prefs: prefs, upd: newUpdateView(), schema: schema, areas: as, themes: themes, keys: keys, profile: profile,
 		charset: charset, area: kit.AreaID(prefs.Start), zone: kit.ZoneTabs, now: time.Now}
 	m.clicks.Now = func() time.Time { return m.now() }
+	m.clicks.NoRightClick, m.tooltip.Off = !prefs.RightClick, !tooltips
 	m.tab = m.current().firstTab()
 	if err := m.rebuildText(); err != nil {
 		_ = store.Close()
@@ -210,7 +218,14 @@ func (m *model) Init() tea.Cmd {
 }
 
 func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
-	cmd := m.update(msg)
+	tip, tipChanged := m.tooltip.Update(m.mouse, msg)
+	if only, hoverChanged := m.pointerMoved(msg); only {
+		if tipChanged || hoverChanged {
+			m.paint()
+		}
+		return m, tip
+	}
+	cmd := tea.Batch(tip, m.update(msg))
 	// What a text field copied or cut goes to the clipboard of the terminal too.
 	if text, ok := m.keys.TakeCopy(); ok {
 		cmd = tea.Batch(cmd, tea.SetClipboard(text))
@@ -225,7 +240,8 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 // update changes the state without drawing it.
 func (m *model) update(msg tea.Msg) tea.Cmd {
 	before := m.area
-	cmd := m.handle(msg)
+	cmd := tea.Batch(m.handle(msg), m.applied)
+	m.applied = nil
 	if m.showsService() && m.area != before {
 		cmd = tea.Batch(cmd, m.readService())
 	}
@@ -238,7 +254,10 @@ func (m *model) update(msg tea.Msg) tea.Cmd {
 // handle gives input to the open window, where there is one, and everything else to handlePage. A click on the toast
 // reaches neither.
 func (m *model) handle(msg tea.Msg) tea.Cmd {
-	if m.closesToast(msg) {
+	if _, press := msg.(tea.MouseClickMsg); press {
+		m.dash.pressed = "" // only the release of this press may open a row
+	}
+	if bareMotion(msg) || m.closesToast(msg) {
 		return nil
 	}
 	if cmd, handled := m.windows.Update(msg, m.mouse); handled {

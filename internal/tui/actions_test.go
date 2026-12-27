@@ -227,7 +227,7 @@ func settingsStates() []pageState {
 			m.zone = zone
 			if change != "" {
 				m.currentForm()
-				if err := m.form.form.SetValue(fieldMouse, kit.FormValue{Choice: choiceOff}); err != nil {
+				if err := m.form.form.SetValue("runs", kit.FormValue{Text: change}); err != nil {
 					t.Fatal(err)
 				}
 			}
@@ -239,8 +239,7 @@ func settingsStates() []pageState {
 		{"settings general on the tabs", on(tabGeneral, kit.ZoneTabs, "")},
 		{"settings general on the sub-tabs", on(tabGeneral, kit.ZoneSubtabs, "")},
 		{"settings general in the form", on(tabGeneral, kit.ZoneRows, "")},
-		{"settings general changed", on(tabGeneral, kit.ZoneSubtabs, "mouse")},
-		{"settings general changed in the form", on(tabGeneral, kit.ZoneRows, "mouse")},
+		{"settings budget changed", on(tabBudget, kit.ZoneSubtabs, "3")},
 		{"settings budget on the sub-tabs", on(tabBudget, kit.ZoneSubtabs, "")},
 	}
 }

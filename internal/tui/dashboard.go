@@ -28,6 +28,8 @@ type codeCheckedMsg struct{ status overview.CodeStatus }
 // dashView is the state of the area Overview. The hosts and the service come from the area Hosts.
 type dashView struct {
 	overview.Quick
+	// pressed is the row the left button went down on, until its release.
+	pressed string
 	// now is the time of the last read and err why it failed; the rows of the last good read stay.
 	now time.Time
 	err string

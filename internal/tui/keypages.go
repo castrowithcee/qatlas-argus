@@ -34,7 +34,7 @@ var actionPages = map[kit.ActionID][]string{
 	actRemoveAll:      {messagesScreen},
 	actStart:          {onRecipes, onTests},
 	actCancel:         {onRecipes, onTests},
-	actSave:           {onGeneral, onBudget, onData, onAccess, onOptions},
+	actSave:           {onBudget, onData, onAccess, onOptions},
 	actPrune:          {onData},
 	actCheckAccess:    {onAccess, onOptions},
 	actSort:           {onFiles},

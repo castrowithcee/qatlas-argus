@@ -94,18 +94,18 @@ func TestWhatLeavesTheBarIsInTheOverview(t *testing.T) {
 
 func TestTheBarOrdersTheActionsByTheirWeight(t *testing.T) {
 	want := map[string][]string{
-		"overview empty":                       {"add project", "open"},
-		"overview filled":                      {"open"},
-		"projects marked":                      {"open project", "add project", "remove project"},
-		"recipes, one that ran":                {"start test", "last run", "back"},
-		"recipes with the running test":        {"cancel test", "back"},
-		"project settings changed":             {"save", "open", "back"},
-		"tests on a host":                      {"show log", "start test", "cancel test"},
-		"code files":                           {"sort", "back"},
-		"hosts service running":                {"use host", "stop", "restart", "set up", "add host", "remove"},
-		"hosts service stopped":                {"use host", "start", "set up", "add host", "remove"},
-		"hosts marked host":                    {"use host", "add host", "remove host"},
-		"settings general changed in the form": {"choose", "back"},
+		"overview empty":                {"add project", "open"},
+		"overview filled":               {"open"},
+		"projects marked":               {"open project", "add project", "remove project"},
+		"recipes, one that ran":         {"start test", "last run", "back"},
+		"recipes with the running test": {"cancel test", "back"},
+		"project settings changed":      {"save", "open", "back"},
+		"tests on a host":               {"show log", "start test", "cancel test"},
+		"code files":                    {"sort", "back"},
+		"hosts service running":         {"use host", "stop", "restart", "set up", "add host", "remove"},
+		"hosts service stopped":         {"use host", "start", "set up", "add host", "remove"},
+		"hosts marked host":             {"use host", "add host", "remove host"},
+		"settings general in the form":  {"choose", "back"},
 	}
 	for _, st := range pageStates() {
 		order, ok := want[st.name]

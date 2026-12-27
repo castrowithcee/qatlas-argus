@@ -12,7 +12,12 @@ import (
 // fields by itself; a click and a notch of the wheel come back for the page to act on.
 func (m *model) pointer(msg tea.MouseMsg) tea.Cmd {
 	res := m.mouse.Handle(msg)
+	if release, ok := msg.(tea.MouseReleaseMsg); ok && !res.Menu {
+		m.dashRelease(release)
+	}
 	switch f := m.focusedForm(); {
+	case res.Menu:
+		m.openRowMenu(res)
 	case f != nil && f.Unfolded() && res.WheelSteps == 0 && (res.Handled || res.Missed):
 		return m.formClick(res) // an open list of values closes on a click beside it
 	case !res.Handled:
@@ -22,6 +27,31 @@ func (m *model) pointer(msg tea.MouseMsg) tea.Cmd {
 		return m.click(res)
 	}
 	return nil
+}
+
+// bareMotion reports whether msg is the pointer moving with no button held, which is for hover and tooltip alone.
+func bareMotion(msg tea.Msg) bool {
+	motion, ok := msg.(tea.MouseMotionMsg)
+	return ok && motion.Button == tea.MouseNone
+}
+
+// pointerMoved tells the highlight where the mouse events of msg leave the pointer. only reports that msg holds
+// nothing to act on, and changed that the screen then needs another highlight.
+func (m *model) pointerMoved(msg tea.Msg) (only, changed bool) {
+	switch msg := msg.(type) {
+	case kit.TooltipTick:
+		return true, false
+	case kit.InputBatch:
+		only = true
+		for _, one := range msg {
+			o, c := m.pointerMoved(one)
+			only, changed = only && o, changed || c
+		}
+		return only, changed
+	case tea.MouseMsg:
+		return m.hover.Move(m.mouse, msg)
+	}
+	return false, false
 }
 
 // click acts on a click on the frame or the open page.

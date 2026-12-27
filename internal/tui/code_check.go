@@ -40,7 +40,7 @@ func newCheckList(m *model) (*kit.List, error) {
 		},
 		Keys: kit.ListKeys{Up: actUp, Down: actDown, PageUp: actPageUp, PageDown: actPageDown, First: actFirst, Last: actLast,
 			Left: actLeft, Right: actRight, Enter: actEnter, Back: actBack},
-		Search: kit.SearchNone, Empty: textEmptyCheck,
+		Search: kit.SearchNone, Menu: true, Empty: textEmptyCheck,
 	}, m.keys, m.text)
 }
 

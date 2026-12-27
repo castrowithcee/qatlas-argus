@@ -43,7 +43,7 @@ func newAccessList(m *model) (*kit.List, error) {
 		},
 		Keys: kit.ListKeys{Up: actUp, Down: actDown, PageUp: actPageUp, PageDown: actPageDown, First: actFirst, Last: actLast,
 			Left: actLeft, Right: actRight, Enter: actEnter, Back: actBack},
-		Search: kit.SearchNone, Empty: textEmptyAccess,
+		Search: kit.SearchNone, Menu: true, Empty: textEmptyAccess,
 	}, m.keys, m.text)
 }
 

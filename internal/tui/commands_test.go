@@ -187,12 +187,13 @@ func TestAddProjectGoesToProjectsAndAsksForThePath(t *testing.T) {
 	}
 }
 
-// unsaved opens the form of the general settings with a change that is not saved.
+// unsaved opens the form of the test budget with a change that is not saved.
 func unsaved(t *testing.T, m *model) {
 	t.Helper()
 	m.setArea(areaSettings)
+	m.setPage(areaSettings, tabBudget)
 	m.currentForm()
-	if err := m.form.form.SetValue(fieldMouse, kit.FormValue{Choice: choiceOff}); err != nil {
+	if err := m.form.form.SetValue("runs", kit.FormValue{Text: "3"}); err != nil {
 		t.Fatal(err)
 	}
 	m.zone = kit.ZoneSubtabs
@@ -213,7 +214,7 @@ func TestAnUnsavedFormAsksBeforeAnyCommandLeavesIt(t *testing.T) {
 		m, f := serviceModel(t, daemon.Status{Installed: true, Running: true, PID: 1})
 		unsaved(t, m)
 		runCommand(m, name)
-		if m.leaving == nil || m.page() != onSettings+"/"+string(tabGeneral) || len(f.did) != 0 {
+		if m.leaving == nil || m.page() != onBudget || len(f.did) != 0 {
 			t.Fatalf("%q does not ask first: page %q, did %v", name, m.page(), f.did)
 		}
 		act(m, "y")
@@ -226,7 +227,7 @@ func TestAnUnsavedFormKeepsItsAnswerNo(t *testing.T) {
 	unsaved(t, m)
 	runCommand(m, "service stop")
 	m.Update(tea.KeyPressMsg{Code: tea.KeyEscape})
-	if m.page() != onSettings+"/"+string(tabGeneral) || len(f.did) != 0 || !m.formDirty() {
+	if m.page() != onBudget || len(f.did) != 0 || !m.formDirty() {
 		t.Fatalf("page %q, did %v, dirty %v", m.page(), f.did, m.formDirty())
 	}
 }

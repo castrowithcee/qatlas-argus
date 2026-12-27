@@ -67,11 +67,24 @@ func (m *model) dashWheel(steps int) {
 	}
 }
 
-// dashClick marks the clicked row and opens it.
+// dashClick marks the pressed row, which dashRelease opens.
 func (m *model) dashClick(item string) {
 	rows := m.dashRows()
 	if i := slices.IndexFunc(rows, func(r dashRow) bool { return r.key == item }); i >= 0 {
-		m.dash.key, m.dash.idx = item, i
+		m.dash.key, m.dash.idx, m.dash.pressed = item, i, item
+	}
+}
+
+// dashRelease opens the row the button was pressed on, unless the pointer left it. A row opens only then, so that a
+// long press can ask for its menu.
+func (m *model) dashRelease(at tea.MouseReleaseMsg) {
+	item := m.dash.pressed
+	m.dash.pressed = ""
+	if item == "" || m.area != areaOverview || m.windows.Active() || m.mouse.Hit(at.X, at.Y).Item != item {
+		return
+	}
+	rows := m.dashRows()
+	if i := slices.IndexFunc(rows, func(r dashRow) bool { return r.key == item }); i >= 0 {
 		rows[i].open()
 	}
 }
@@ -97,7 +110,7 @@ func (m *model) dashWorkspace(room kit.Rect) string {
 	for i, l := range shown {
 		out[i] = l.text
 		if l.item != "" || l.action != "" {
-			targets = append(targets, kit.Target{Rect: kit.Rect{Y: i, Width: l.width, Height: 1}, Zone: kit.ZoneRows, Item: l.item, Action: l.action})
+			targets = append(targets, kit.Target{Rect: kit.Rect{Y: i, Width: l.width, Height: 1}, Zone: kit.ZoneRows, Item: l.item, Action: l.action, Menu: l.item != "", MenuHold: l.item != ""})
 		}
 	}
 	if hidden := len(lines) - len(shown); hidden > 0 {
