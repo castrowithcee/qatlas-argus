@@ -93,7 +93,7 @@ func slowOnHost(t *testing.T) string {
 	t.Cleanup(func() { _ = cl.Close() })
 	id := make(chan string, 1)
 	go func() {
-		_, _ = cl.Run(context.Background(), "shop", "slow", "", nil, func(m protocol.Message) {
+		_, _ = cl.Run(context.Background(), "shop", "slow", "", "", nil, func(m protocol.Message) {
 			if m.Type == protocol.TypeStarted {
 				var r struct{ ID string }
 				_ = json.Unmarshal(m.Run, &r)

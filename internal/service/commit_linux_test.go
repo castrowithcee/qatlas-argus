@@ -37,11 +37,11 @@ func TestRunOfCommitInProtocolTwo(t *testing.T) {
 	serve(t)
 	c := dial(t)
 	var log strings.Builder
-	raw, err := c.Run(context.Background(), "lib", "show", strings.ToUpper(commit), nil, func(m protocol.Message) { log.WriteString(m.Text) })
+	raw, err := c.Run(context.Background(), "lib", "show", strings.ToUpper(commit), "", nil, func(m protocol.Message) { log.WriteString(m.Text) })
 	if err != nil || field(raw, "commit") != commit || field(raw, "state") != "passed" || !strings.Contains(log.String(), "from-commit") {
 		t.Fatalf("run %s: %v, log %q", raw, err, log.String())
 	}
-	if _, err := c.Run(context.Background(), "lib", "show", strings.Repeat("0", 40), nil, nil); !isCode(err, "invalid-request") {
+	if _, err := c.Run(context.Background(), "lib", "show", strings.Repeat("0", 40), "", nil, nil); !isCode(err, "invalid-request") {
 		t.Fatalf("unknown commit: %v", err)
 	}
 }
@@ -59,5 +59,25 @@ func TestProtocolOneClientRunsButSendsNoCommit(t *testing.T) {
 	// The same connection goes on and runs without a commit as before.
 	if m := w.ask(`{"command":"test.run","project":"lib","recipe":"show"}`); m.Type != protocol.TypeStarted {
 		t.Fatalf("run in protocol 1: %+v", m)
+	}
+}
+
+func TestRunWithTargetInProtocolThree(t *testing.T) {
+	commit := addRemoteProject(t)
+	serve(t)
+	c := dial(t)
+	raw, err := c.Run(context.Background(), "lib", "show", commit, "main", nil, nil)
+	if err != nil || field(raw, "target_branch") != "main" || field(raw, "target_commit") != commit || field(raw, "state") != "passed" {
+		t.Fatalf("run %s: %v", raw, err)
+	}
+	if _, err := c.Run(context.Background(), "lib", "show", commit, "missing", nil, nil); !isCode(err, "invalid-request") {
+		t.Fatalf("unknown target branch: %v", err)
+	}
+	w := connect(t)
+	if m := w.ask(`{"command":"hello","protocol":2}`); m.Type != protocol.TypeHello {
+		t.Fatalf("hello: %+v", m)
+	}
+	if m := w.ask(`{"command":"test.run","project":"lib","recipe":"show","commit":"` + commit + `","target_branch":"main"}`); !refused(m, "invalid-request", "protocol 3") {
+		t.Fatalf("target in protocol 2: %+v", m)
 	}
 }

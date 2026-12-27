@@ -20,7 +20,7 @@ import (
 // fields are the fields each command takes besides "command"; any other field is refused.
 var fields = map[string][]string{
 	protocol.CmdHello:  {"protocol"},
-	protocol.CmdRun:    {"project", "recipe", "args", "commit"},
+	protocol.CmdRun:    {"project", "recipe", "args", "commit", "target_branch"},
 	protocol.CmdCancel: {"run"},
 	protocol.CmdStatus: nil,
 	protocol.CmdQueue:  nil,

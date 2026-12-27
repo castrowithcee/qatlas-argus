@@ -36,12 +36,24 @@ type WatchRule struct {
 	// pattern: then it matches nothing and only keeps its recipe.
 	Branches, Tags []string
 	Recipe         string
+	// Target is the branch of the remote each commit is merged with before its test, see TargetFor; empty tests the
+	// commit alone.
+	Target string
 }
 
 func (r WatchRule) patterns() int { return len(r.Branches) + len(r.Tags) }
 
 // Empty reports whether the rule says nothing at all.
-func (r WatchRule) Empty() bool { return r.patterns() == 0 && r.Recipe == "" }
+func (r WatchRule) Empty() bool { return r.patterns() == 0 && r.Recipe == "" && r.Target == "" }
+
+// TargetFor is the target branch for the commit of the full ref name: empty for a tag and for the target branch
+// itself, which run without a merge.
+func (r WatchRule) TargetFor(ref string) string {
+	if !strings.HasPrefix(ref, "refs/heads/") || ref == "refs/heads/"+r.Target {
+		return ""
+	}
+	return r.Target
+}
 
 // On reports whether the project is watched.
 func (w Watch) On() bool {
@@ -134,7 +146,7 @@ func (w Watch) rules(c WatchChange) ([]WatchRule, bool, error) {
 	if c.Recipe != nil {
 		r.Recipe = strings.TrimSpace(*c.Recipe)
 	}
-	if r.Empty() {
+	if r.patterns() == 0 && r.Recipe == "" { // a target alone is nothing these changes could remove
 		return nil, true, nil
 	}
 	return []WatchRule{r}, c.Branches != nil || c.Tags != nil, nil
@@ -167,6 +179,11 @@ func (r WatchRule) check(several bool) error {
 	}
 	if err := checkPatterns("tag", r.Tags); err != nil {
 		return refuse(SettingWatchTags, err)
+	}
+	if r.Target != "" {
+		if err := checkBranchName(r.Target); err != nil {
+			return refuse(SettingWatchTarget, err)
+		}
 	}
 	if r.Recipe == "" {
 		return refuse(SettingWatchRecipe, ErrWatchRecipe)
@@ -210,12 +227,13 @@ type storedRule struct {
 	Branches string `json:"branches"`
 	Tags     string `json:"tags"`
 	Recipe   string `json:"recipe"`
+	Target   string `json:"target,omitempty"`
 }
 
 func encodeRules(rules []WatchRule) (string, error) {
 	stored := make([]storedRule, len(rules))
 	for i, r := range rules {
-		stored[i] = storedRule{strings.Join(r.Branches, ","), strings.Join(r.Tags, ","), r.Recipe}
+		stored[i] = storedRule{strings.Join(r.Branches, ","), strings.Join(r.Tags, ","), r.Recipe, r.Target}
 	}
 	b, err := json.Marshal(stored)
 	return string(b), err
@@ -228,7 +246,7 @@ func decodeRules(text string) ([]WatchRule, error) {
 	}
 	var rules []WatchRule
 	for _, r := range stored {
-		rules = append(rules, WatchRule{SplitPatterns(r.Branches), SplitPatterns(r.Tags), r.Recipe})
+		rules = append(rules, WatchRule{SplitPatterns(r.Branches), SplitPatterns(r.Tags), r.Recipe, r.Target})
 	}
 	return rules, nil
 }

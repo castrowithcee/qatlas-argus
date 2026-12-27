@@ -24,10 +24,13 @@ type runJSON struct {
 	Ended    *string  `json:"ended"`
 	Log      string   `json:"log"`
 	Commit   *string  `json:"commit"`
-	Position int      `json:"position"`
-	Reason   string   `json:"reason"`
-	Notice   string   `json:"notice"`
-	Origin   string   `json:"origin"`
+	// The target branch and its commit are missing for a run without a merge.
+	TargetBranch string `json:"target_branch"`
+	TargetCommit string `json:"target_commit"`
+	Position     int    `json:"position"`
+	Reason       string `json:"reason"`
+	Notice       string `json:"notice"`
+	Origin       string `json:"origin"`
 }
 
 // DecodeRun reads a run of a message of the service into the form of the core. The process and the project ID
@@ -43,7 +46,7 @@ func DecodeRun(raw json.RawMessage) (runs.Run, error) {
 	}
 	r := runs.Run{ID: j.ID, Project: j.Project, Recipe: j.Recipe, Args: j.Args, Runner: j.Runner, State: runs.State(j.State),
 		ExitCode: j.ExitCode, Log: j.Log, Position: j.Position, Reason: j.Reason, Notice: j.Notice,
-		Origin: j.Origin}
+		Origin: j.Origin, TargetBranch: j.TargetBranch, TargetCommit: j.TargetCommit}
 	if j.Commit != nil {
 		r.Commit = *j.Commit
 	}
