@@ -15,29 +15,14 @@ import (
 func newProjectSet(program *cobracli.Program) *cobra.Command {
 	var junit, remote, statusCommand string
 	var ports int
-	var statusQueued bool
+	var statusQueued, repeatFailed bool
 	var watch watchFlags
 	var cleanup cleanupFlag
 	cmd := &cobra.Command{
-		Use:   "set <name> [--junit <pattern>] [--remote <name>] [--status-command <program>] [--status-queued[=false]] [--ports <n>] [--cleanup-recipe <recipe>] [--watch-rule <rule>]... [--watch-branches <patterns>] [--watch-tags <patterns>] [--watch-recipe <recipe>] [--watch-interval <seconds>]",
-		Short: "Set the JUnit pattern, the remote, the status command, the ports of a run, the cleanup recipe or the automatic runs of a project",
-		Long: "--junit sets the pattern of the JUnit XML files a test run of the project writes, so qargus can count the\n" +
-			"tests that passed, failed or were skipped. The pattern is relative to the project directory and uses / as\n" +
-			"separator on every system; * ? and [...] match within one part, as in `reports/*.xml`. A pattern that\n" +
-			"leaves the project is refused. An empty pattern (--junit \"\") clears it. Only files written during a\n" +
-			"run are read.\n\n" +
-			"--remote sets the Git remote of the project whose branches and tags `qargus test run --commit` accepts\n" +
-			"commits from (default origin). qargus reads the URL of the remote from the project and never writes into\n" +
-			"the project. An empty name (--remote \"\") restores the default.\n\n" +
-			"--status-command sets the program qargus calls with the state of every run on a commit, for instance to\n" +
-			"report it to a code platform. Give a program name or a path without arguments; it never runs through a\n" +
-			"shell. An empty value (--status-command \"\") removes it. See `qargus help status-command`.\n\n" +
-			"--status-queued makes qargus call the status command also when a run on a commit is queued, with the\n" +
-			"state queued (--status-queued=false turns it off again). It is off by default, as a script written for\n" +
-			"the earlier states may not know queued.\n\n" +
-			"--ports sets how many TCP ports on 127.0.0.1 each run of the project gets, 0 to " + fmt.Sprint(core.MaxPorts) + ". They reach the\n" +
-			"recipe as QARGUS_PORT_1 and on. 0 (the default) gives none. See `qargus help ports`.\n\n" + cleanupHelp + watchHelp,
-		Args: cobra.ExactArgs(1),
+		Use:   "set <name> [--junit <pattern>] [--remote <name>] [--status-command <program>] [--status-queued[=false]] [--repeat-failed[=false]] [--ports <n>] [--cleanup-recipe <recipe>] [--watch-rule <rule>]... [--watch-branches <patterns>] [--watch-tags <patterns>] [--watch-recipe <recipe>] [--watch-interval <seconds>]",
+		Short: "Set the JUnit pattern, the remote, the status command, the repeat of failed runs, the ports of a run, the cleanup recipe or the automatic runs of a project",
+		Long:  projectSetLong(),
+		Args:  cobra.ExactArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
 			ctx, name, f := c.Context(), args[0], c.Flags()
 			wc, watched, err := watch.change(c)
@@ -53,6 +38,8 @@ func newProjectSet(program *cobracli.Program) *cobra.Command {
 					func(p core.Project) []output.Field { return one("status_command", p.StatusCommand) }},
 				{f.Changed("status-queued"), func(s *core.Store) (core.Project, error) { return s.SetStatusQueued(ctx, name, statusQueued) },
 					func(p core.Project) []output.Field { return one("status_queued", p.StatusQueued) }},
+				{f.Changed("repeat-failed"), func(s *core.Store) (core.Project, error) { return s.SetRepeatFailed(ctx, name, repeatFailed) },
+					func(p core.Project) []output.Field { return one("repeat_failed", p.RepeatFailed) }},
 				{f.Changed("ports"), func(s *core.Store) (core.Project, error) { return s.SetPorts(ctx, name, ports) },
 					func(p core.Project) []output.Field { return []output.Field{{Name: "ports", Value: int64(p.Ports)}} }},
 				cleanup.step(ctx, name, c),
@@ -66,10 +53,34 @@ func newProjectSet(program *cobracli.Program) *cobra.Command {
 	cmd.Flags().StringVar(&remote, "remote", "", "Git remote that commits are tested from (empty restores origin)")
 	cmd.Flags().StringVar(&statusCommand, "status-command", "", "program called with the state of every run on a commit (empty removes it)")
 	cmd.Flags().BoolVar(&statusQueued, "status-queued", false, "also call the status command with the state queued (off by default)")
+	cmd.Flags().BoolVar(&repeatFailed, "repeat-failed", false, "repeat a failed run on a commit once to find flaky tests (off by default)")
 	cmd.Flags().IntVar(&ports, "ports", 0, "number of TCP ports on 127.0.0.1 each run gets as QARGUS_PORT_1 and on (0 gives none)")
 	cleanup.register(cmd)
 	watch.register(cmd)
 	return cmd
+}
+
+func projectSetLong() string {
+	return "--junit sets the pattern of the JUnit XML files a test run of the project writes, so qargus can count the\n" +
+		"tests that passed, failed or were skipped. The pattern is relative to the project directory and uses / as\n" +
+		"separator on every system; * ? and [...] match within one part, as in `reports/*.xml`. A pattern that\n" +
+		"leaves the project is refused. An empty pattern (--junit \"\") clears it. Only files written during a\n" +
+		"run are read.\n\n" +
+		"--remote sets the Git remote of the project whose branches and tags `qargus test run --commit` accepts\n" +
+		"commits from (default origin). qargus reads the URL of the remote from the project and never writes into\n" +
+		"the project. An empty name (--remote \"\") restores the default.\n\n" +
+		"--status-command sets the program qargus calls with the state of every run on a commit, for instance to\n" +
+		"report it to a code platform. Give a program name or a path without arguments; it never runs through a\n" +
+		"shell. An empty value (--status-command \"\") removes it. See `qargus help status-command`.\n\n" +
+		"--status-queued makes qargus call the status command also when a run on a commit is queued, with the\n" +
+		"state queued (--status-queued=false turns it off again). It is off by default, as a script written for\n" +
+		"the earlier states may not know queued.\n\n" +
+		"--repeat-failed makes qargus run a failed run on a commit once more, to show whether the failure is flaky\n" +
+		"(--repeat-failed=false turns it off again). It is off by default. It counts for automatic runs and for\n" +
+		"`qargus test run --commit`, which --repeat overrides for one run. A passed repeat leaves the result red.\n" +
+		"See `qargus test flaky --help`.\n\n" +
+		"--ports sets how many TCP ports on 127.0.0.1 each run of the project gets, 0 to " + fmt.Sprint(core.MaxPorts) + ". They reach the\n" +
+		"recipe as QARGUS_PORT_1 and on. 0 (the default) gives none. See `qargus help ports`.\n\n" + cleanupHelp + watchHelp
 }
 
 // one is the single field a setting reports.
@@ -84,7 +95,7 @@ type setStep struct {
 
 func runSetSteps(c *cobra.Command, program *cobracli.Program, name string, steps []setStep) error {
 	if !slices.ContainsFunc(steps, func(st setStep) bool { return st.given }) {
-		return failure(fmt.Errorf("%w: nothing to set; give --junit, --remote, --status-command, --status-queued, --ports, --cleanup-recipe or a --watch option", core.ErrInvalid))
+		return failure(fmt.Errorf("%w: nothing to set; give --junit, --remote, --status-command, --status-queued, --repeat-failed, --ports, --cleanup-recipe or a --watch option", core.ErrInvalid))
 	}
 	return withStore(func(s *core.Store) error {
 		fields := []output.Field{{Name: "name", Value: name}}

@@ -50,6 +50,10 @@ func (m *model) setPage(id kit.AreaID, tab kit.TabID) {
 		}
 		m.dropResult()
 		m.tab = tab
+		if id == areaTests {
+			m.tests.log = nil
+			m.reloadTests()
+		}
 		if from == areaCode && tab == tabCheck {
 			m.reloadCode() // the files change without qargus
 		}

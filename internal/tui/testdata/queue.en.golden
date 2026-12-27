@@ -1,7 +1,8 @@
 ◆ qargus                                                ● 2 running  ● 2 waiting
->  ▣ Overview   ▦ Projects  [◈ Tests]  ▤ Code   ◎ Hosts   ⚙ Settings            
+   ▣ Overview   ▦ Projects  [◈ Tests]  ▤ Code   ◎ Hosts   ⚙ Settings            
+  (Runs)  Flaky                                                                 
 ────────────────────────────────────────────────────────────────────────────────
- show log                                                        actions • help 
+ show log • back                                                 actions • help 
 Budget:   2 tests at a time                                                     
 Per test: CPU no limit · memory 4096 MB · time 15m                              
 Running tests: 2                                                                
@@ -15,7 +16,6 @@ Earlier runs: 1
   shop     e2e     waiting, place 1  00:03        2026-01-02 03:04              
   old      check   waiting, place 2  00:02        2026-01-02 03:04              
   shop     check   passed            00:09     0  2026-01-02 02:04              
-                                                                                
                                                                                 
 Test:     shop ›  check                                                         
 State:    running · 01:12                                                       

@@ -45,7 +45,10 @@ func testsTick() tea.Cmd {
 // testsView is the state of the area Tests.
 type testsView struct {
 	list *kit.List
-	runs []runs.Run
+	// flakyList and flaky are those of the tab Flaky.
+	flakyList *kit.List
+	flaky     []runs.Flaky
+	runs      []runs.Run
 	// running is how many of runs are running; they come first, then the waiting ones, then earlier runs.
 	running, waiting int
 	budget           runs.BudgetInfo
@@ -124,6 +127,9 @@ func (m *model) reloadTests() {
 	}
 	m.fillTests()
 	m.readLog()
+	if m.tab == tabFlaky {
+		m.reloadFlaky(ctx)
+	}
 }
 
 // keepPinned adds the pinned run where it is older than the runs the list holds.
@@ -210,16 +216,22 @@ func (m *model) testsMsg() tea.Cmd {
 // testsAction runs a key of the area Tests.
 func (m *model) testsAction(action kit.ActionID) {
 	v := m.tests
+	if m.tab == tabFlaky {
+		m.flakyAction(action)
+		return
+	}
 	switch {
 	case action == actEnter && v.log == nil:
 		if r, ok := m.markedRun(); ok {
 			v.log = &logView{run: r}
 			m.readLog()
 		}
-	case action == actBack:
+	case action == actBack && v.log != nil:
 		v.log = nil
+	case action == actBack:
+		m.leaveRows()
 	case v.log == nil:
-		v.list.Act(action)
+		m.codeMove(v.list, action)
 	}
 }
 
@@ -247,6 +259,9 @@ func (m *model) testsHead() string {
 // testsWorkspace is the content of the area: head, list and the marked run, or the open log.
 func (m *model) testsWorkspace(room kit.Rect) string {
 	v := m.tests
+	if m.tab == tabFlaky {
+		return m.flakyWorkspace(room)
+	}
 	if v.log != nil {
 		return m.runScreen(room, v.log.run, v.log.run.Duration(v.now), v.log.lines)
 	}
@@ -298,6 +313,7 @@ func (m *model) runHeader(r runs.Run, elapsed time.Duration) string {
 	if r.Notice != "" {
 		lines = append(lines, m.text.Lookup(textTestNotice, m.noticeText(r.Notice)))
 	}
+	lines = append(lines, m.repeatLines(r)...)
 	lines = append(lines, m.resultLines(r, false)...)
 	return escapeLines(append(lines, m.text.Lookup(textTestLog, r.Log)))
 }

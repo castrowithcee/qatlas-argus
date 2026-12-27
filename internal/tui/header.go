@@ -69,7 +69,7 @@ func (m *model) atMark(mark kit.ActionID) bool {
 		id, _ := m.hosts.list.Selected()
 		return m.area == areaHosts && id == m.sourceItem()
 	case openTests:
-		return m.area == areaTests && m.tests.log == nil
+		return m.area == areaTests && m.tab == tabRuns && m.tests.log == nil
 	case openFailed:
 		if m.area != areaOverview {
 			return false
@@ -91,7 +91,7 @@ func (m *model) openMark(mark kit.ActionID) tea.Cmd {
 		return nil
 	case openSource:
 	case openTests:
-		page, row = areaTests, func() { m.tests.log = nil }
+		page, row = areaTests, func() { m.tests.log, m.zone = nil, kit.ZoneRows }
 	case openFailed:
 		page, row = areaOverview, func() {
 			if rows := m.failedRows(); len(rows) > 0 {

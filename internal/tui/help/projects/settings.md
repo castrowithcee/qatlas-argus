@@ -11,6 +11,7 @@ A form with what qargus knows about this project. Nothing is written into the pr
 - **JUnit files:** the pattern of the reports the tests write, relative to the project. qargus reads the failed tests from them.
 - **Remote:** the Git remote whose commits are tested.
 - **Status command:** a command that reports the result of a test at its commit.
+- **Repeat failed runs:** off by default. A failed run on a commit is run once more. A pass shows that the failure is flaky, the run stays failed and the status command gets it once, after the repeat.
 - **Cleanup recipe:** a recipe that runs after every test, whatever its end, with the same environment.
 - **Automatic runs:** which branches and tags start a recipe; see the page Automatic runs.
 - **Limits:** the limit of each rule of the code check. Empty or the default value means the default, off switches the rule off.

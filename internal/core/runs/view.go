@@ -75,9 +75,8 @@ func Summary(r Run, res *results.Result, now time.Time, text bool) output.Object
 	}
 	fields = append(fields, TargetFields(r, text)...)
 	fields = append(fields, OriginField(r), output.Field{Name: "position", Value: int64(r.Position)},
-		output.Field{Name: "reason", Value: r.Reason}, output.Field{Name: "ref", Value: r.Ref},
-		output.Field{Name: "repeat_of", Value: r.RepeatOf}, output.Field{Name: "repeat", Value: r.Repeat},
-		output.Field{Name: "repeat_state", Value: string(r.RepeatState)},
+		output.Field{Name: "reason", Value: r.Reason}, output.Field{Name: "ref", Value: r.Ref})
+	fields = append(append(fields, RepeatFields(r)...),
 		output.Field{Name: "notice", Value: notice}, output.Field{Name: "notice_text", Value: NoticeText(r.Notice)})
 	return output.Object{Fields: append(fields, ResultFields(res)...)}
 }
@@ -137,10 +136,15 @@ func List(list []Run, now time.Time, short bool) output.Collection {
 
 // QueueList is the queue as Queue returns it, with QueueColumns. short gives the arguments as text, for tables.
 func QueueList(list []Run, short bool) output.Collection {
+	columns := QueueColumns
+	if slices.ContainsFunc(list, func(r Run) bool { return r.RepeatOf != "" }) {
+		columns = append(slices.Clone(columns), "repeat_of")
+	}
 	rows := make([]output.Row, len(list))
 	for i, r := range list {
 		rows[i] = output.Row{"position": int64(r.Position), "id": r.ID, "project": r.Project, "recipe": r.Recipe,
-			"args": ArgsValue(r, short), "state": string(r.State), "since": shown(r.Started)}
+			"args": ArgsValue(r, short), "state": string(r.State), "since": shown(r.Started),
+			"repeat_of": r.RepeatOf}
 	}
-	return output.Collection{Columns: QueueColumns, Rows: rows}
+	return output.Collection{Columns: columns, Rows: rows}
 }

@@ -1,7 +1,8 @@
 ◆ qargus                                                  ● 2 laufen  ● 2 warten
->  ▣ Übersicht   ▦ Projekte  [◈ Tests]  ▤ Code   ◎ Hosts   ⚙ Einstellungen      
+   ▣ Übersicht   ▦ Projekte  [◈ Tests]  ▤ Code   ◎ Hosts   ⚙ Einstellungen      
+  (Läufe)  Instabil                                                             
 ────────────────────────────────────────────────────────────────────────────────
- Log ansehen                                                   Aktionen • Hilfe 
+ Log ansehen • Zurück                                          Aktionen • Hilfe 
 Budget:   2 Tests gleichzeitig                                                  
 Je Test:  CPU unbegrenzt · Speicher 4096 MB · Zeit 15m                          
 Laufende Tests: 2                                                               
@@ -15,7 +16,6 @@ Frühere Läufe: 1
   shop     e2e     wartet, Platz 1  00:03        2026-01-02 03:04               
   old      check   wartet, Platz 2  00:02        2026-01-02 03:04               
   shop     check   bestanden        00:09     0  2026-01-02 02:04               
-                                                                                
                                                                                 
 Test:     shop ›  check                                                         
 Zustand:  läuft · 01:12                                                         

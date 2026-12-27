@@ -100,7 +100,7 @@ func TestTheBarOrdersTheActionsByTheirWeight(t *testing.T) {
 		"recipes, one that ran":                {"start test", "last run", "back"},
 		"recipes with the running test":        {"cancel test", "back"},
 		"project settings changed":             {"save", "open", "back"},
-		"tests on a host":                      {"show log", "start test", "cancel test"},
+		"tests on a host":                      {"show log", "start test", "cancel test", "back"},
 		"code files":                           {"sort", "back"},
 		"hosts service running":                {"use host", "stop", "restart", "set up", "add host", "remove"},
 		"hosts service stopped":                {"use host", "start", "set up", "add host", "remove"},

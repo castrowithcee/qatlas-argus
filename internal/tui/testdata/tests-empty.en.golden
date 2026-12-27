@@ -1,7 +1,8 @@
 ◆ qargus                                                                        
->  ▣ Overview   ▦ Projects  [◈ Tests]  ▤ Code   ◎ Hosts   ⚙ Settings            
+   ▣ Overview   ▦ Projects  [◈ Tests]  ▤ Code   ◎ Hosts   ⚙ Settings            
+  (Runs)  Flaky                                                                 
 ────────────────────────────────────────────────────────────────────────────────
-                                                                 actions • help 
+ back                                                            actions • help 
 Budget:   8 tests at a time                                                     
 Per test: CPU no limit · memory no limit · time 15m                             
 Running tests: 0                                                                
@@ -10,7 +11,6 @@ Earlier runs: 0
                                                                                 
 No tests have run yet.                                                          
 Open a project in Projects and start one of its recipes with s.                 
-                                                                                
                                                                                 
                                                                                 
                                                                                 

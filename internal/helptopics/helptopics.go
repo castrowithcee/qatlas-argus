@@ -75,7 +75,9 @@ When it is called
   default, because a script written for the earlier states may report a state it does not know as an
   error. The call ends before the one for running begins, also when the run starts at once.
 - When a run on a commit (qargus test run --commit) starts, with QARGUS_STATE=running.
-- When it ends, with passed, failed or cancelled.
+- When it ends, with passed, failed or cancelled. A failed run that is repeated (qargus project set
+  <project> --repeat-failed, or qargus test run --commit --repeat) is reported only after the repeat,
+  still as failed. The repeat has no calls of its own.
 - When a run is marked as lost, with lost.
 - When a waiting run is cancelled before it starts, with cancelled.
 Runs without a commit never call it.
@@ -90,7 +92,8 @@ It gets the environment of qargus plus these variables, which are data, never co
 - QARGUS_REMOTE_URL: the URL of the remote of the project, without credentials; empty if it has none
 - QARGUS_STATE: queued (only with --status-queued), running, passed, failed, cancelled or lost
 - QARGUS_EXIT_CODE: the exit code of the recipe, only when the run has ended and has one
-- QARGUS_DESCRIPTION: a short text with the recipe, the state and the duration
+- QARGUS_DESCRIPTION: a short text with the recipe, the state and the duration. For a failed run whose
+  repeat passed it says "probably flaky"; the state stays failed
 - QARGUS_TARGET_BRANCH: the branch of the remote the commit was merged with, only for a run with a target
   branch (qargus test run --commit --target, or target= in a watch rule)
 - QARGUS_TARGET_COMMIT: the full commit id of that branch, only with QARGUS_TARGET_BRANCH

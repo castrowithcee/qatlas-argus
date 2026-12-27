@@ -39,6 +39,9 @@ func (m *model) dashSections() []dashSection {
 	hosts := dashSection{textAreaHosts, textEmptyHosts, m.hostRows()}
 	if !m.dashEmpty() {
 		sections := []dashSection{active, failed}
+		if rows := m.flakyRows(); len(rows) > 0 {
+			sections = append(sections, dashSection{title: textDashFlaky, rows: rows})
+		}
 		if rows := m.watchRows(); len(rows) > 0 {
 			sections = append(sections, dashSection{title: textDashWatch, rows: rows})
 		}

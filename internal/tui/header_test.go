@@ -78,8 +78,8 @@ func TestAClickOnAMarkOfTheHeaderOpensItsPlace(t *testing.T) {
 		want       string
 	}{
 		{"host", "host: build2", onHost("build2"), row, "hosts host:build2"},
-		{"running", "1 running", inLog, tests, "tests log:false"},
-		{"waiting", "1 waiting", inLog, tests, "tests log:false"},
+		{"running", "1 running", inLog, tests, "tests/runs log:false"},
+		{"waiting", "1 waiting", inLog, tests, "tests/runs log:false"},
 		{"failed", "2 failed", nil, func(m *model) string { return m.page() + " " + m.dash.key }, ""},
 		{"host not readable", "source not readable", onHost("build2"), row, "hosts host:build2"},
 		{"this device not readable", "source not readable", unread, row, "hosts local"},

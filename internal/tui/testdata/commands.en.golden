@@ -7,12 +7,12 @@
 > blog  ║   go projects recipes   Opens Recipes of the open project.  ▐║        
   old   ║   go projects settings  Opens Settings of the open project. ▐║        
   shop  ║   go tests              Opens the area Tests.               ▕║        
+        ║   go tests runs         Opens Runs in Tests.                ▕║        
+        ║   go tests flaky        Opens Flaky in Tests.               ▕║        
         ║   go code               Opens the area Code.                ▕║        
         ║   go code files         Opens Files in Code.                ▕║        
         ║   go code history       Opens History in Code.              ▕║        
         ║   go hosts              Opens the area Hosts.               ▕║        
-        ║   go settings           Opens the area Settings.            ▕║        
-        ║   go settings general   Opens General in Settings.          ▕║        
         ║                                                              ║        
         ║ enter open or confirm  esc back                              ║        
         ╚══════════════════════════════════════════════════════════════╝        

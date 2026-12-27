@@ -1,5 +1,6 @@
 ◆ qargus                                                             ● 1 running
->  ▣ Overview   ▦ Projects  [◈ Tests]  ▤ Code   ◎ Hosts   ⚙ Settings            
+   ▣ Overview   ▦ Projects  [◈ Tests]  ▤ Code   ◎ Hosts   ⚙ Settings            
+  (Runs)  Flaky                                                                 
 ────────────────────────────────────────────────────────────────────────────────
  back                                                            actions • help 
 Test:     shop › just check                                                     
@@ -14,7 +15,6 @@ compiling shop
 ok   shop/cart  0.4s                                                            
 evil\abell                                                                      
 --- FAIL: TestCheckout                                                          
-                                                                                
                                                                                 
                                                                                 
                                                                                 

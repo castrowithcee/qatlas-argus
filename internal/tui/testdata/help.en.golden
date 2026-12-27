@@ -16,8 +16,8 @@
   ║   goes away once the recipe has passed with the same arguments or       ▕║  
   ║   without any. A pass with other arguments leaves it, as it tested only ▕║  
   ║   a part, and a cancelled or lost run counts for nothing.               ▕║  
-  ║ • Automatic runs: the projects whose remote could not be queried last.  ▕║  
-  ║   They get no automatic runs until a query succeeds. The section is     ▕║  
+  ║ • Flaky tests, last 7 days: the tests that failed and passed on the same▕║  
+  ║   code in the last seven days. A row opens it on the tab Flaky of Tests.▕║  
   ║                                                                          ║  
   ║ o overview  / search  ←/→ topic  esc/? close                             ║  
   ╚══════════════════════════════════════════════════════════════════════════╝  

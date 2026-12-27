@@ -8,6 +8,8 @@ import (
 
 // The tabs of the areas: the pages of an open project in Projects, and those of Code and Settings.
 const (
+	tabRuns      kit.TabID  = "runs"
+	tabFlaky     kit.TabID  = "flaky"
 	areaProjects kit.AreaID = "projects"
 	tabProject   kit.TabID  = "overview"
 	tabRecipes   kit.TabID  = "recipes"
@@ -42,7 +44,8 @@ func areas() []area {
 		{Area: kit.Area{ID: areaProjects, Title: textAreaProjects}, entry: []kit.Tab{
 			{ID: tabProject, Title: textAreaOverview}, {ID: tabRecipes, Title: textTabRecipes}, {ID: tabOptions, Title: textAreaSettings}},
 			empty: textEmptyProjects, work: (*model).projectsWorkspace},
-		{Area: kit.Area{ID: areaTests, Title: textAreaTests}, empty: textEmptyTests, work: (*model).testsWorkspace},
+		{Area: kit.Area{ID: areaTests, Title: textAreaTests, Tabs: []kit.Tab{
+			{ID: tabRuns, Title: textTabRuns}, {ID: tabFlaky, Title: textTabFlaky}}}, empty: textEmptyTests, work: (*model).testsWorkspace},
 		{Area: kit.Area{ID: areaCode, Title: textAreaCode, Tabs: []kit.Tab{
 			{ID: tabFiles, Title: textTabFiles}, {ID: tabHistory, Title: textTabHistory}, {ID: tabCheck, Title: textTabCheck}}}, work: (*model).codeWorkspace},
 		{Area: kit.Area{ID: areaHosts, Title: textAreaHosts}, empty: textEmptyHosts, work: (*model).hostsWorkspace},

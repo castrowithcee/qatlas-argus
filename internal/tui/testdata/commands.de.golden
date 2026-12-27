@@ -1,18 +1,18 @@
 ◆ qargus╔═ Befehle ════════════════════════════════════════════════ × ═╗        
 >  ▣ Übe║ : Befehl suchen oder ausführen…                              ║en      
 ────────║                                                              ║────────
- Projekt║ > go übersicht                Öffnet den Bereich Übersicht. ▐║• Hilfe 
-  NAME  ║   go projekte                 Öffnet den Bereich Projekte.  ▐║        
-  ──────║   go projekte übersicht       Öffnet Übersicht des offenen… ▐║        
-> blog  ║   go projekte rezepte         Öffnet Rezepte des offenen P… ▐║        
-  old   ║   go projekte einstellungen   Öffnet Einstellungen des off… ▐║        
-  shop  ║   go tests                    Öffnet den Bereich Tests.     ▕║        
-        ║   go code                     Öffnet den Bereich Code.      ▕║        
-        ║   go code dateien             Öffnet Dateien in Code.       ▕║        
-        ║   go code verlauf             Öffnet Verlauf in Code.       ▕║        
-        ║   go hosts                    Öffnet den Bereich Hosts.     ▕║        
-        ║   go einstellungen            Öffnet den Bereich Einstellu… ▕║        
-        ║   go einstellungen allgemein  Öffnet Allgemein in Einstell… ▕║        
+ Projekt║ > go übersicht               Öffnet den Bereich Übersicht.  ▐║• Hilfe 
+  NAME  ║   go projekte                Öffnet den Bereich Projekte.   ▐║        
+  ──────║   go projekte übersicht      Öffnet Übersicht des offenen … ▐║        
+> blog  ║   go projekte rezepte        Öffnet Rezepte des offenen Pr… ▐║        
+  old   ║   go projekte einstellungen  Öffnet Einstellungen des offe… ▐║        
+  shop  ║   go tests                   Öffnet den Bereich Tests.      ▕║        
+        ║   go tests läufe             Öffnet Läufe in Tests.         ▕║        
+        ║   go tests instabil          Öffnet Instabil in Tests.      ▕║        
+        ║   go code                    Öffnet den Bereich Code.       ▕║        
+        ║   go code dateien            Öffnet Dateien in Code.        ▕║        
+        ║   go code verlauf            Öffnet Verlauf in Code.        ▕║        
+        ║   go hosts                   Öffnet den Bereich Hosts.      ▕║        
         ║                                                              ║        
         ║ enter Öffnen oder bestätigen  esc Zurück                     ║        
         ╚══════════════════════════════════════════════════════════════╝        

@@ -3,6 +3,7 @@ package cli
 import (
 	"context"
 	"errors"
+	"strings"
 	"time"
 
 	"github.com/spf13/cobra"
@@ -20,7 +21,7 @@ import (
 // overviewColumns are the columns of every row of the overview; a row leaves the ones that do not apply to its
 // section empty.
 var overviewColumns = []string{"section", "id", "project", "recipe", "args", "state", "position", "started", "ended", "duration_ms",
-	"passed", "failed", "skipped", "violations", "name", "address", "version", "error"}
+	"passed", "failed", "skipped", "count", "violations", "name", "address", "version", "error"}
 
 func newOverviewCommand(program *cobracli.Program) *cobra.Command {
 	return &cobra.Command{
@@ -28,7 +29,9 @@ func newOverviewCommand(program *cobracli.Program) *cobra.Command {
 		Short: "Show what needs attention across all projects and hosts",
 		Long: "List, over all projects of this machine, what the terminal interface shows on its page Overview. Every row has a\n" +
 			"section: running and waiting (test runs of this machine, a waiting one with its position), failed (the\n" +
-			"recipes with an open failure and its arguments, with the counts of failed tests where they were read), watch\n" +
+			"recipes with an open failure and its arguments, with the counts of failed tests where they were read), flaky\n" +
+			"(tests that failed and passed on the same commit within the last seven days, with the failed run as id, the\n" +
+			"count and, as ended, the last failure, see `qargus test flaky`), watch\n" +
 			"(watched projects whose last query of the remote failed, with the state failed and the message as error; they\n" +
 			"get no automatic runs until a query succeeds), code (projects over a code limit, see `qargus code check`, and\n" +
 			"projects whose directory is gone or that could not be read), service (the service of this machine, see\n" +
@@ -88,6 +91,9 @@ func overviewRows(ctx context.Context, s *core.Store, text bool) ([]output.Row, 
 		}
 		rows = append(rows, row)
 	}
+	for _, f := range q.Flaky {
+		rows = append(rows, flakyRow(f))
+	}
 	for _, p := range q.WatchFailed() {
 		rows = append(rows, output.Row{"section": "watch", "project": p.Name, "state": string(runs.Failed), "error": p.Watch.Error})
 	}
@@ -111,6 +117,16 @@ func overviewRows(ctx context.Context, s *core.Store, text bool) ([]output.Row, 
 		rows = append(rows, h)
 	}
 	return rows, nil
+}
+
+// flakyRow is a flaky test, with the run that failed last.
+func flakyRow(f runs.Flaky) output.Row {
+	row := output.Row{"section": "flaky", "id": f.Failed.ID, "project": f.Project, "recipe": f.Recipe,
+		"count": int64(f.Count), "ended": f.Last.Format(time.RFC3339)}
+	if f.Test != nil {
+		row["name"] = strings.TrimPrefix(f.Test.Suite+" "+f.Test.Name, " ")
+	}
+	return row
 }
 
 func runRow(section string, r runs.Run, now time.Time, text bool) output.Row {
