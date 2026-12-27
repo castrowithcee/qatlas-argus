@@ -24,17 +24,19 @@ const (
 	onGeneral = onSettings + "/" + string(tabGeneral)
 	onBudget  = onSettings + "/" + string(tabBudget)
 	onData    = onSettings + "/" + string(tabData)
+	onAccess  = onSettings + "/" + string(tabAccess)
 )
 
 // actionPages are the pages of the actions that do not act on every page.
 var actionPages = map[kit.ActionID][]string{
-	actAdd:            {onOverview, onProjects, onHosts},
-	actRemove:         {onProjects, onHosts, onCheck, messagesScreen},
+	actAdd:            {onOverview, onProjects, onHosts, onAccess},
+	actRemove:         {onProjects, onHosts, onCheck, onAccess, messagesScreen},
 	actRemoveAll:      {messagesScreen},
 	actStart:          {onRecipes, onTests},
 	actCancel:         {onRecipes, onTests},
-	actSave:           {onGeneral, onBudget, onData, onOptions},
+	actSave:           {onGeneral, onBudget, onData, onAccess, onOptions},
 	actPrune:          {onData},
+	actCheckAccess:    {onAccess, onOptions},
 	actSort:           {onFiles},
 	actMark:           {onHistory},
 	actException:      {onCheck},

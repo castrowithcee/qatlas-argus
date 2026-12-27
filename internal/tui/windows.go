@@ -31,12 +31,13 @@ const (
 	dialogLeaveForm     dialogID = "form.leave"
 	dialogAskUpdate     dialogID = "update.ask"
 	dialogUpdateDone    dialogID = "update.done"
+	dialogRemoveAccess  dialogID = "access.remove"
 )
 
 // dialogs are all dialogs; openDialog opens no other, so each has its help and stands in the tests.
 var dialogs = []dialogID{dialogAddProject, dialogRemoveProject, dialogStartTest, dialogCancelTest, dialogExcept, dialogUnexcept,
 	dialogFreeze, dialogAddHost, dialogRemoveHost, dialogStartOnHost, dialogCancelOnHost, dialogSetupService, dialogCancelService,
-	dialogRemoveService, dialogLeaveForm, dialogAskUpdate, dialogUpdateDone}
+	dialogRemoveService, dialogLeaveForm, dialogAskUpdate, dialogUpdateDone, dialogRemoveAccess}
 
 // screen is the screen ID of the dialog.
 func (id dialogID) screen() string { return "dialog/" + string(id) }

@@ -14,6 +14,8 @@ The service of this device can start a recipe for every new commit. Set the rule
 
 The first state after switching on is only noted, and so is the state after a pattern has changed: no test starts for it. In Tests such a run is marked poll.
 
-The service never asks for a passphrase and does not use your SSH agent. A remote over SSH needs a key without a passphrase, best a deploy key of this repository. Otherwise choose a remote with an HTTPS address.
+For a private repository, add a Git access on the tab Git accesses of the Settings: qargus then fetches over HTTPS, also for a remote with an SSH address. The Settings of the project say which access applies.
+
+The service never asks for a passphrase and does not use your SSH agent. Without a Git access, a remote over SSH needs a key without a passphrase, best a deploy key of this repository.
 
 `qargus project set --help` has the details.

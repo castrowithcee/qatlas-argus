@@ -92,6 +92,8 @@ func (m *model) openList() *kit.List {
 		return m.tests.list
 	case m.area == areaHosts:
 		return m.hosts.list
+	case m.onAccessList():
+		return m.access.list
 	case m.area == areaCode && m.tab == tabCheck:
 		return m.code.check.list
 	case m.area == areaCode && m.tab == tabHistory:

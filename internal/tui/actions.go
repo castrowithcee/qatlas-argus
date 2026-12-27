@@ -17,7 +17,8 @@ var explains = map[kit.ActionID]kit.TextID{
 	actMenu:  textExplainMenu,
 	actStart: textExplainStart, actCancel: textExplainCancel, actSort: textExplainSort,
 	actMark: textExplainMark, actPrune: textExplainPrune, actRemoveAll: textExplainRemoveAll,
-	actException: textExplainException, actFreeze: textExplainFreeze, actLower: textExplainLower,
+	actCheckAccess: textExplainCheckAccess,
+	actException:   textExplainException, actFreeze: textExplainFreeze, actLower: textExplainLower,
 	actServiceStart: textExplainServiceStart, actServiceStop: textExplainServiceStop,
 	actServiceRestart: textExplainServiceRestart, actServiceSetup: textExplainServiceSetup,
 }
@@ -29,15 +30,16 @@ type pageText struct{ label, explain kit.TextID }
 // pageTexts are the texts of an action on the pages that name it differently. An action with such a text on a
 // page counts as an action of that page, as the key of enter does, which has no page of its own.
 var pageTexts = map[kit.ActionID]map[string]pageText{
-	actAdd:    {onOverview: {textHintAdd, textExplainAddProject}, onProjects: {textHintAdd, textExplainAddProject}, onHosts: {textHintAddHost, textExplainAddHost}},
-	actRemove: {onProjects: {textHintRemove, textExplainRemoveProject}, onHosts: {textHintRemoveHost, textExplainRemoveHost}, onCheck: {textKeyUnexcept, textExplainUnexcept}},
-	actEnter: {onOverview: {"", textExplainOpenRow}, onTests: {textHintLog, textExplainLog}, onHosts: {textHintUse, textExplainUse},
+	actAdd:    {onAccess: {textHintAddAccess, textExplainAddAccess}, onOverview: {textHintAdd, textExplainAddProject}, onProjects: {textHintAdd, textExplainAddProject}, onHosts: {textHintAddHost, textExplainAddHost}},
+	actRemove: {onAccess: {textHintRemoveAccess, textExplainRemoveAccess}, onProjects: {textHintRemove, textExplainRemoveProject}, onHosts: {textHintRemoveHost, textExplainRemoveHost}, onCheck: {textKeyUnexcept, textExplainUnexcept}},
+	actEnter: {onAccess: {textHintChangeAccess, textExplainChangeAccess}, onOverview: {"", textExplainOpenRow}, onTests: {textHintLog, textExplainLog}, onHosts: {textHintUse, textExplainUse},
 		onProjects: {textHintProject, textExplainProject}, onProject: {textHintLastRun, textExplainProjectRun},
 		onRecipes: {textHintLastRun, textExplainRecipeRun},
 		onFiles:   {"", textExplainStepDown}, onHistory: {"", textExplainStepDown}, onCheck: {"", textExplainStepDown},
 		onOptions: {"", textExplainForm}, onGeneral: {"", textExplainForm}, onBudget: {"", textExplainForm}, onData: {"", textExplainForm}},
-	actStart:  {onTests: {"", textExplainStartHost}},
-	actCancel: {onTests: {"", textExplainCancelHost}},
+	actCheckAccess: {onOptions: {"", textExplainCheckProject}},
+	actStart:       {onTests: {"", textExplainStartHost}},
+	actCancel:      {onTests: {"", textExplainCancelHost}},
 }
 
 // pageTextOf is the text of an action on the open page in its current state: enter opens a last run only from
@@ -48,6 +50,9 @@ func (m *model) pageTextOf(id kit.ActionID) pageText {
 		return pageText{textKeyServiceRemove, textExplainServiceRemove}
 	}
 	page := m.page()
+	if id == actEnter && page == onAccess && m.access.editing {
+		return pageText{explain: textExplainForm}
+	}
 	if id == actEnter && m.zone != kit.ZoneRows && (page == onProject || page == onRecipes) {
 		return pageText{explain: textExplainStepDown}
 	}
@@ -123,7 +128,7 @@ func (m *model) canBack() bool {
 		return m.zone == kit.ZoneRows
 	case areaSettings:
 		// esc asks before it drops changes, and leaves the form for the line above otherwise
-		return m.formDirty() || m.zone == kit.ZoneRows
+		return m.formDirty() || m.zone == kit.ZoneRows || m.access.editing
 	}
 	return false
 }
@@ -222,8 +227,16 @@ func (m *model) canInHosts(id kit.ActionID) bool {
 // canInSettings: enter steps the focus or acts in the focused field, save writes what the form holds changed.
 func (m *model) canInSettings(id kit.ActionID) bool {
 	switch id {
+	case actCheckAccess:
+		return m.canCheck()
+	case actAdd:
+		return m.onAccessList()
+	case actRemove:
+		_, marked := m.markedAccess()
+		return m.onAccessList() && marked
 	case actEnter:
-		return true
+		_, marked := m.markedAccess()
+		return !m.onAccessList() || m.zone != kit.ZoneRows || marked
 	case actSave:
 		return m.formDirty()
 	case actPrune:

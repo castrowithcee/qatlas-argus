@@ -20,6 +20,7 @@ const (
 	tabGeneral   kit.TabID  = "general"
 	tabBudget    kit.TabID  = "budget"
 	tabData      kit.TabID  = "data"
+	tabAccess    kit.TabID  = "git"
 )
 
 // area is an area of the interface. An area without tabs is one page; with tabs, each tab is a page of its own.
@@ -47,7 +48,8 @@ func areas() []area {
 			{ID: tabFiles, Title: textTabFiles}, {ID: tabHistory, Title: textTabHistory}, {ID: tabCheck, Title: textTabCheck}}}, work: (*model).codeWorkspace},
 		{Area: kit.Area{ID: areaHosts, Title: textAreaHosts}, empty: textEmptyHosts, work: (*model).hostsWorkspace},
 		{Area: kit.Area{ID: areaSettings, Title: textAreaSettings, Tabs: []kit.Tab{
-			{ID: tabGeneral, Title: textTabGeneral}, {ID: tabBudget, Title: textTabBudget}, {ID: tabData, Title: textTabData}}}, work: (*model).formWorkspace},
+			{ID: tabGeneral, Title: textTabGeneral}, {ID: tabBudget, Title: textTabBudget}, {ID: tabData, Title: textTabData},
+			{ID: tabAccess, Title: textTabAccess}}}, work: (*model).settingsWorkspace},
 	}
 }
 

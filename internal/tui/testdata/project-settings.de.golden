@@ -13,12 +13,12 @@ Tests                                                                          �
    Remote                │ leer                              Standard: origin │▕
                          ╰────────────────────────────────────────────────────╯▕
                          ╭────────────────────────────────────────────────────╮▕
-   Statusbefehl          │ leer                                               │▕
+   Git-Zugang            │ von selbst                                       ▾ │▕
                          ╰────────────────────────────────────────────────────╯▕
                          ╭────────────────────────────────────────────────────╮▕
-   Wartende Läufe melden │ aus                                              ▾ │▕
+   Gilt jetzt            │ keiner: Das Remote liegt auf keinem Server mit SSH │▕
+                         │ oder HTTPS                                         │▕
                          ╰────────────────────────────────────────────────────╯▕
-                                                                               ▕
                                                                                ▕
                                                                                 
                                                                                 

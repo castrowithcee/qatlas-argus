@@ -37,6 +37,7 @@ const (
 	hostStartDialog
 	hostCancelDialog
 	serviceDialog
+	accessRemoveDialog
 )
 
 type hostsTickMsg struct{}
