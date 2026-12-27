@@ -204,6 +204,10 @@ func (m *model) Init() tea.Cmd {
 
 func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	cmd := m.update(msg)
+	// What a text field copied or cut goes to the clipboard of the terminal too.
+	if text, ok := m.keys.TakeCopy(); ok {
+		cmd = tea.Batch(cmd, tea.SetClipboard(text))
+	}
 	if tick := m.toastCmd(); tick != nil {
 		cmd = tea.Batch(cmd, tick)
 	}
@@ -252,8 +256,8 @@ func (m *model) handlePage(msg tea.Msg) tea.Cmd {
 	case tea.BackgroundColorMsg:
 		m.bg = kit.ColorOf(msg.Color)
 		m.takeTerminalColors()
-	case tea.KeyPressMsg:
-		return m.key(msg)
+	case tea.KeyPressMsg, tea.PasteMsg:
+		return m.keyboard(msg)
 	case testsTickMsg:
 		return m.testsMsg()
 	case testTickMsg, testEndedMsg:
@@ -289,6 +293,20 @@ func (m *model) key(msg tea.KeyPressMsg) tea.Cmd {
 	}
 	if action, ok := m.pageKeys().Match(msg, kit.InputNavigation); ok {
 		return m.run(action)
+	}
+	return nil
+}
+
+// keyboard takes a key press, and a paste into the focused field of the form on the page; a window takes its own.
+func (m *model) keyboard(msg tea.Msg) tea.Cmd {
+	switch msg := msg.(type) {
+	case tea.KeyPressMsg:
+		return m.key(msg)
+	case tea.PasteMsg:
+		if f := m.focusedForm(); f != nil {
+			m.dropNote()
+			f.Paste(msg.Content)
+		}
 	}
 	return nil
 }

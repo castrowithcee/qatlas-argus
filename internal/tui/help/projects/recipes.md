@@ -11,7 +11,7 @@ The recipes of the justfile and the Makefile of the project with their last run.
 Go into the list with {down} or {enter}. A click marks a recipe.
 
 - {test.start} starts the marked recipe as a test. If it takes arguments, a question asks for them first.
-- {enter} or a second click opens its last run in Tests.
+- {enter} or a double click opens its last run in Tests.
 
 A started test takes the place of the recipes. The interface runs one test at a time. A recipe of the Makefile with the name of one of the justfile cannot start, as the name stands for the other.
 

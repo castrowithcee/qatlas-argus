@@ -224,7 +224,7 @@ func (m *model) openRemove() {
 		Title: textRemoveTitle, Question: m.text.Lookup(textRemoveQuestion, o.Name),
 		Consequence: m.text.Lookup(textRemoveConsequence),
 		Answers:     []kit.Answer{{Action: actConfirm, Label: textAnswerRemove}, {Action: actBack, Label: textAnswerCancel}},
-		Default:     actBack, Danger: actConfirm, CloseOutside: actBack,
+		Default:     actBack, Danger: actConfirm, CloseOutside: actBack, OpenedBy: actRemove,
 		Keys: kit.DialogKeys{Enter: actEnter},
 	}, o.Name)
 }

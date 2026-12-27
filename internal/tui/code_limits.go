@@ -80,7 +80,7 @@ func (m *model) openFreeze() {
 	m.openDialog(dialogFreeze, kit.DialogSpec{
 		Title: textFreezeTitle, Question: m.text.Lookup(textFreezeQuestion), Consequence: m.text.Lookup(textFreezeConsequence),
 		Answers: []kit.Answer{{Action: actConfirm, Label: textAnswerFreeze}, {Action: actBack, Label: textAnswerCancel}},
-		Default: actBack, CloseOutside: actBack,
+		Default: actBack, CloseOutside: actBack, OpenedBy: actFreeze,
 		Keys: kit.DialogKeys{Enter: actEnter},
 	}, "")
 	m.projects.testDialog = freezeDialog

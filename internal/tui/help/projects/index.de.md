@@ -6,7 +6,7 @@ keywords: [Projekte, Liste, hinzufügen, entfernen]
 
 Die Liste deiner Projekte mit Ordner und Git-Stand. Darunter steht, was das markierte Projekt ist.
 
-- {up} und {down} gehen durch die Liste. {enter} oder ein zweiter Klick öffnet das markierte Projekt.
+- {up} und {down} gehen durch die Liste. {enter} oder ein Doppelklick öffnet das markierte Projekt.
 - {new} fügt ein Projekt hinzu.
 - {delete} entfernt das markierte aus der Liste. Seine Dateien bleiben.
 

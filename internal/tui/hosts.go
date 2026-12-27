@@ -324,7 +324,7 @@ func (m *model) openHostRemove() {
 		Title: textHostRemoveTitle, Question: m.text.Lookup(textHostRemoveQuestion, h.Name),
 		Consequence: m.text.Lookup(textHostRemoveConsequence),
 		Answers:     []kit.Answer{{Action: actConfirm, Label: textAnswerRemove}, {Action: actBack, Label: textAnswerCancel}},
-		Default:     actBack, Danger: actConfirm, CloseOutside: actBack,
+		Default:     actBack, Danger: actConfirm, CloseOutside: actBack, OpenedBy: actRemove,
 		Keys: kit.DialogKeys{Enter: actEnter},
 	}, h.Name)
 	m.projects.hostDialog = hostRemoveDialog

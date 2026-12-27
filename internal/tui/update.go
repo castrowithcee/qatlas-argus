@@ -235,7 +235,7 @@ func (m *model) askUpdate(c selfupdate.Consequences) {
 		Title: textUpdateTitle, Question: t.Lookup(textUpdateAsk, m.upd.updater.Version(), c.Version),
 		Consequence: strings.Join(cons, " "),
 		Answers:     []kit.Answer{{Action: actConfirm, Label: textAnswerUpdate}, {Action: actBack, Label: textAnswerCancel}},
-		Default:     actBack, CloseOutside: actBack, Keys: kit.DialogKeys{Enter: actEnter},
+		Default:     actBack, CloseOutside: actBack, OpenedBy: actUpdate, Keys: kit.DialogKeys{Enter: actEnter},
 	}, "")
 	m.upd.dialog = askUpdateDialog
 }

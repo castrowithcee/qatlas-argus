@@ -44,7 +44,7 @@ func (m *model) openHostCancel() {
 		Title: textCancelTitle, Question: m.text.Lookup(textCancelQuestion, r.Recipe),
 		Consequence: m.text.Lookup(textCancelConsequence),
 		Answers:     []kit.Answer{{Action: actConfirm, Label: textAnswerStop}, {Action: actBack, Label: textAnswerKeep}},
-		Default:     actBack, Danger: actConfirm, CloseOutside: actBack,
+		Default:     actBack, Danger: actConfirm, CloseOutside: actBack, OpenedBy: actCancel,
 		Keys: kit.DialogKeys{Enter: actEnter},
 	}, r.ID)
 	m.projects.hostDialog = hostCancelDialog

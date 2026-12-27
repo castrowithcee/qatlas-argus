@@ -145,7 +145,7 @@ func (m *model) openCancel() {
 		Title: textCancelTitle, Question: m.text.Lookup(textCancelQuestion, m.test.run.Recipe),
 		Consequence: m.text.Lookup(textCancelConsequence),
 		Answers:     []kit.Answer{{Action: actConfirm, Label: textAnswerStop}, {Action: actBack, Label: textAnswerKeep}},
-		Default:     actBack, Danger: actConfirm, CloseOutside: actBack,
+		Default:     actBack, Danger: actConfirm, CloseOutside: actBack, OpenedBy: actCancel,
 		Keys: kit.DialogKeys{Enter: actEnter},
 	}, "")
 	m.projects.testDialog = cancelDialog

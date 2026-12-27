@@ -278,7 +278,7 @@ func (m *model) formBack() tea.Cmd {
 }
 
 // saveForm saves a form with changes. A refusal stays in the form, at the field it names; after a save the form
-// is read again from what is stored, with the focus where it was.
+// takes the stored values as they are, with the focus where it was.
 func (m *model) saveForm() tea.Cmd {
 	if !m.formDirty() {
 		return nil
@@ -297,12 +297,30 @@ func (m *model) saveForm() tea.Cmd {
 		m.noteRefusal(problem)
 		return nil
 	}
-	focus := f.Focused()
-	m.form = nil
-	if again := m.currentForm(); again != nil {
-		again.Focus(focus)
+	// Saving may have closed the form, as a change of the language does; the next drawing opens it again.
+	if m.form != nil {
+		m.formSaved(fp)
 	}
 	return cmd
+}
+
+// formSaved takes the stored values into the open form: what is stored may read differently than it was typed. The
+// first mark ends the save, the second takes what the rebuilt fields hold.
+func (m *model) formSaved(fp formPage) {
+	f := m.form.form
+	f.MarkSaved()
+	spec, err := fp.spec(m)
+	if err == nil {
+		err = f.Rebuild(spec)
+	}
+	if err != nil {
+		m.fail(err)
+		m.form = nil
+		return
+	}
+	f.SetProblems(nil)
+	f.MarkSaved()
+	m.form.opened = f.Values()
 }
 
 // holdUnsaved asks before a move to the page to drops the changes of the open form, and runs do once they are
