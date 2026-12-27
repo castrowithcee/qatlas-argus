@@ -5,17 +5,22 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/castrowithcee/qatlas-argus/internal/core"
+	"github.com/castrowithcee/qatlas-argus/internal/core/provision"
 	"github.com/castrowithcee/qatlas-argus/internal/protocol"
 )
 
 // systemd is an invented user manager: it knows one unit, whether it runs and what was asked of it.
 type systemd struct {
 	gone, active, lingers bool
+	// keepsLinger refuses to turn lingering on.
+	keepsLinger bool
 	// answers says that a service answers on the socket.
 	answers bool
 	// dead keeps a started service from answering.
@@ -31,6 +36,14 @@ func (s *systemd) run(_ context.Context, name string, args ...string) ([]byte, e
 		return nil, errors.New("no bus")
 	}
 	if name == "loginctl" {
+		if slices.Contains(args, "enable-linger") {
+			s.calls = append(s.calls, "enable-linger")
+			if s.keepsLinger {
+				return nil, errors.New("an administrator has to do that")
+			}
+			s.lingers = true
+			return nil, nil
+		}
 		if s.lingers {
 			return []byte("Linger=yes\n"), nil
 		}
@@ -262,4 +275,31 @@ func TestUpdatedAsksOnlyTheRunningServiceOfSystemdToRestart(t *testing.T) {
 	if _, err := Updated(ctx, s.h, exe); err == nil {
 		t.Fatal("a failed signal is not reported")
 	}
+}
+
+func TestEnableLingerGoesThroughSudoWhereTheSystemRefuses(t *testing.T) {
+	s, sd := setup(t)
+	ctx := context.Background()
+	if err := s.EnableLinger(ctx); err != nil || !sd.lingers {
+		t.Fatalf("lingers %v, %v", sd.lingers, err)
+	}
+	if os.Getuid() == 0 {
+		return // root needs no sudo
+	}
+	sd.lingers, sd.keepsLinger = false, true
+	command := "sudo loginctl enable-linger " + strconv.Itoa(os.Getuid())
+	var failed *provision.Failed
+	if err := s.EnableLinger(ctx); !errors.As(err, &failed) || failed.ByHand != command {
+		t.Fatalf("without a runner: %v", err)
+	}
+	var did []string
+	s.h.Runner = provision.Runner{Ask: func() bool { return true }, Change: func(_ context.Context, argv []string) error {
+		did = append(did, strings.Join(argv, " "))
+		sd.lingers = true
+		return nil
+	}}
+	if err := s.EnableLinger(ctx); err != nil || !slices.Equal(did, []string{command}) {
+		t.Fatalf("ran %v, %v", did, err)
+	}
+	wantStatus(t, s, Status{Linger: true})
 }

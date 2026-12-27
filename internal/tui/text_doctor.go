@@ -61,6 +61,10 @@ func machineGerman() map[doctor.MessageID]string {
 
 		doctor.CauseNotFound:        "%s liegt nicht im Suchpfad",
 		doctor.NextInstall:          "Installiere %s und sorge dafür, dass es im PATH liegt.",
+		doctor.NextInstallByHand:    "Installiere %s von Hand und sorge dafür, dass es im PATH liegt: %s",
+		doctor.NextInstallOffer:     "Lass `qargus doctor` %s nach einer Rückfrage installieren oder installiere es von Hand: %s",
+		doctor.CauseNewPath:         "Es wurde gerade installiert, dieser Prozess kennt aber nur den alten Suchpfad",
+		doctor.NextNewPath:          "Öffne ein neues Terminal und führe dort noch einmal `qargus doctor` aus.",
 		doctor.CauseRunnerNeeded:    "Das Projekt hat eine Datei für %s, das nicht im Suchpfad liegt",
 		doctor.CauseRunnerOptional:  "%s liegt nicht im Suchpfad, kein Projekt braucht es",
 		doctor.CauseDataDirNotDir:   "Das ist kein Ordner",
@@ -93,7 +97,14 @@ func projectsGerman() map[doctor.MessageID]string {
 		doctor.CauseServiceUnit:   "Sein Zustand ist nicht lesbar: %s",
 		doctor.CauseNoLinger:      "Der Dienst endet nach der letzten Abmeldung",
 		doctor.NextLinger:         "Führe einmal `loginctl enable-linger` aus.",
+		doctor.NextLingerOffer:    "Lass `qargus doctor` es nach einer Rückfrage einschalten oder führe einmal `loginctl enable-linger` aus.",
 		doctor.ReasonNoLoginctl:   "loginctl ist nicht verfügbar",
+
+		doctor.RepairInstall:    "%s mit %s installieren",
+		doctor.RepairLinger:     "Linger für deinen Benutzer einschalten, das betrifft alle deine Benutzerdienste",
+		doctor.StepIfRefused:    "Nur wenn das System das ablehnt: %s",
+		doctor.RepairNotCarried: "Die Paketverwaltung führt %s nicht. Installiere es von Hand: %s",
+		doctor.RepairFailed:     "%s. Führe es selbst in einem Terminal aus: `%s`",
 
 		doctor.CauseNoContainer:    "Weder docker noch podman ist installiert, qargus braucht keines davon",
 		doctor.NextNoContainer:     "Installiere nur dann eines, wenn deine Rezepte Container brauchen.",
