@@ -84,6 +84,9 @@ type Run struct {
 	// Ref is the full name of the branch, such as refs/heads/main, a run of the automatic runs was started for;
 	// empty for every other run.
 	Ref string
+	// Variables are the names of the variables of the vault the run got, nil for none and before it started. Their
+	// values are stored nowhere.
+	Variables []string
 	// Notice is a stable code, NoticeLimitsUnavailable for a run whose limits of CPU and memory could not be
 	// enforced, NoticeStatusCommandFailed for a failed status command; empty otherwise, and the first one that
 	// arises stays. NoticeText gives its English text.
@@ -148,7 +151,7 @@ func stamp(t time.Time) string { return t.UTC().Format(time.RFC3339Nano) }
 
 const selectRun = `SELECT r.id, r.project_id, COALESCE(p.name, ''), r.recipe, r.runner, r.started_at,
 	COALESCE(r.ended_at, ''), r.exit_code, r.state, COALESCE(r.pid, 0), r.log_path,
-	COALESCE(r.reason, ''), COALESCE(r.notice, ''), r.commit_id, r.origin, r.args, COALESCE(r.ref, ''), r.target_branch, r.target_commit
+	COALESCE(r.reason, ''), COALESCE(r.notice, ''), r.commit_id, r.origin, r.args, COALESCE(r.ref, ''), r.target_branch, r.target_commit, r.variables
 	FROM runs r LEFT JOIN projects p ON p.id = r.project_id`
 
 type rowQuerier interface {
@@ -169,9 +172,10 @@ func scanRun(row interface{ Scan(...any) error }) (Run, error) {
 	var started, ended string
 	var code sql.NullInt64
 	var args sql.NullString
+	var variables string
 	if err := row.Scan(&r.ID, &r.ProjectID, &r.Project, &r.Recipe, &r.Runner, &started, &ended, &code, &r.State,
 		&r.PID, &r.Log, &r.Reason, &r.Notice, &r.Commit, &r.Origin, &args, &r.Ref,
-		&r.TargetBranch, &r.TargetCommit); err != nil {
+		&r.TargetBranch, &r.TargetCommit, &variables); err != nil {
 		return Run{}, err
 	}
 	r.Started, _ = time.Parse(time.RFC3339Nano, started)
@@ -182,6 +186,10 @@ func scanRun(row interface{ Scan(...any) error }) (Run, error) {
 		if err := json.Unmarshal([]byte(args.String), &r.Args); err != nil {
 			return Run{}, fmt.Errorf("the arguments of run %s: %w", r.ID, err)
 		}
+	}
+	var err error
+	if r.Variables, err = decodeVariables(variables); err != nil {
+		return Run{}, fmt.Errorf("the variables of run %s: %w", r.ID, err)
 	}
 	if code.Valid {
 		c := int(code.Int64)

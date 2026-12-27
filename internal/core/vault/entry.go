@@ -21,9 +21,6 @@ const (
 	MaxCommentLength = 500
 )
 
-// ownPrefix starts the variables a run sets itself, which no entry may replace.
-const ownPrefix = "QARGUS_"
-
 var (
 	variablePattern = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
 	idPattern       = regexp.MustCompile(`^[0-9a-fA-F]{32}$`)
@@ -140,8 +137,9 @@ func (d *Details) normalize() error {
 	case !variablePattern.MatchString(d.Variable) || len(d.Variable) > MaxNameLength:
 		return invalid("the variable needs letters, digits and _ and starts with no digit, with at most %d characters",
 			MaxNameLength)
-	case strings.HasPrefix(strings.ToUpper(d.Variable), ownPrefix):
-		return invalid("variables that start with %s belong to qargus", ownPrefix)
+	}
+	if err := checkVariable(d.Variable); err != nil {
+		return err
 	}
 	if d.All {
 		d.Projects = nil

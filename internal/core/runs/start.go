@@ -13,6 +13,7 @@ import (
 
 	"github.com/castrowithcee/qatlas-argus/internal/core"
 	"github.com/castrowithcee/qatlas-argus/internal/core/results"
+	"github.com/castrowithcee/qatlas-argus/internal/core/vault"
 )
 
 // grace is the time the processes of a cancelled run get to end after the polite signal, before they are killed.
@@ -105,7 +106,10 @@ type Handle struct {
 	cmd  *exec.Cmd
 	tree *tree
 	lock *os.File
-	log  *os.File
+	log  *runLog
+	out  *outputPipe
+	// values are the values of the vault the recipe and the cleanup recipe get.
+	values []vault.Value
 	// budget is the budget in force when the run got its place.
 	budget Budget
 	ports  []int // given with its place
@@ -151,8 +155,12 @@ type plan struct {
 
 // startWith is start for a run whose directory and command are only known once it has its ID: prepare gets the
 // run, may set its recipe, runner and target, and returns the directory and the command. It leaves nothing behind when
-// it fails.
+// it fails. The values of the vault come first, so a run that cannot get them never exists.
 func startWith(ctx context.Context, s *core.Store, r Run, prepare func(*Run) (plan, error)) (*Handle, error) {
+	values, err := projectValues(ctx, s, r.ProjectID, r.Project)
+	if err != nil {
+		return nil, err
+	}
 	if err := MarkLost(ctx, s); err != nil {
 		return nil, err
 	}
@@ -170,8 +178,8 @@ func startWith(ctx context.Context, s *core.Store, r Run, prepare func(*Run) (pl
 	if err != nil {
 		return nil, err
 	}
-	h := &Handle{s: s, run: r, dir: todo.dir, argv: todo.argv, stopped: make(chan struct{}), done: make(chan struct{}),
-		abort: make(chan struct{}), begun: make(chan struct{})}
+	h := &Handle{s: s, run: r, dir: todo.dir, argv: todo.argv, values: values, stopped: make(chan struct{}),
+		done: make(chan struct{}), abort: make(chan struct{}), begun: make(chan struct{})}
 	if err := h.open(); err != nil {
 		h.release()
 		return nil, err
@@ -294,12 +302,16 @@ func (h *Handle) launch(ctx context.Context) error {
 		notice = NoticeLimitsUnavailable
 	}
 	h.cmd = exec.Command(argv[0], argv[1:]...)
-	h.cmd.Dir, h.cmd.Stdout, h.cmd.Stderr, h.cmd.Env = h.dir, h.log, h.log, h.recipeEnv()
+	h.cmd.Dir, h.cmd.Env = h.dir, h.recipeEnv()
 	err := h.makeRunDirs()
+	if err == nil {
+		h.out, err = h.log.connect(h.cmd)
+	}
 	if err == nil {
 		h.tree, err = startTree(h.cmd, lim)
 	}
 	if err != nil {
+		h.out.end()
 		_, _ = fmt.Fprintf(h.log, "qargus: %s could not start: %v\n", strings.Join(argv, " "), err)
 		_, rerr := h.record(Failed, nil, nil)
 		h.release()
@@ -309,10 +321,10 @@ func (h *Handle) launch(ctx context.Context) error {
 		_, _ = fmt.Fprintf(h.log, "qargus: %s\n", detail)
 	}
 	h.mu.Lock()
-	h.run.PID, h.run.Notice = h.cmd.Process.Pid, notice
+	h.run.PID, h.run.Notice, h.run.Variables = h.cmd.Process.Pid, notice, variablesOf(h.values)
 	h.mu.Unlock()
-	_, _ = h.s.SQL().ExecContext(context.WithoutCancel(ctx), `UPDATE runs SET pid = ?, notice = NULLIF(?, '') WHERE id = ?`,
-		h.cmd.Process.Pid, notice, h.run.ID)
+	_, _ = h.s.SQL().ExecContext(context.WithoutCancel(ctx), `UPDATE runs SET pid = ?, notice = NULLIF(?, ''), variables = ? WHERE id = ?`,
+		h.cmd.Process.Pid, notice, encodeVariables(variablesOf(h.values)), h.run.ID)
 	if h.budget.Timeout > 0 {
 		h.timer = time.AfterFunc(h.budget.Timeout, h.timeout)
 	}
@@ -352,7 +364,10 @@ func (h *Handle) open() error {
 	}
 	// Not O_APPEND: on Windows that opens the file for appending only, and the MSYS shells that just and make
 	// start there cannot write to such a handle. Every process of the run shares the one offset anyway.
-	h.log, err = os.OpenFile(h.run.Log, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	f, err := os.OpenFile(h.run.Log, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	if err == nil {
+		h.log = &runLog{file: f, mask: maskOf(h.values)}
+	}
 	return err
 }
 
@@ -409,6 +424,7 @@ func (h *Handle) watch() {
 		<-h.stopped
 	}
 	h.tree.close()
+	h.out.settle()
 	state := Passed
 	code := h.cmd.ProcessState.ExitCode()
 	switch {
@@ -426,6 +442,7 @@ func (h *Handle) watch() {
 	res := h.collect(h.cmd.Dir)
 	// The cleanup runs in the place of the run, so its ports and its place stay taken until it has ended.
 	h.cleanup()
+	h.out.end()
 	h.final, h.err = h.record(state, exit, res)
 	h.release()
 	close(h.done)

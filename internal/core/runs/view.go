@@ -2,6 +2,7 @@ package runs
 
 import (
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/castrowithcee/qatlas-kit/output"
@@ -46,6 +47,20 @@ func TargetFields(r Run, text bool) []output.Field {
 	return f
 }
 
+// VariablesField is the names of the variables of the vault the run got: a list, in one line as text, and null for
+// none, so that no empty field appears.
+func VariablesField(r Run, text bool) output.Field {
+	f := output.Field{Name: "variables"}
+	switch {
+	case len(r.Variables) == 0:
+	case text:
+		f.Value = strings.Join(r.Variables, " ")
+	default:
+		f.Value = r.Variables
+	}
+	return f
+}
+
 func exitValue(r Run) any {
 	if r.ExitCode != nil {
 		return *r.ExitCode
@@ -74,7 +89,7 @@ func Summary(r Run, res *results.Result, now time.Time, text bool) output.Object
 		{Name: "commit", Value: CommitValue(r, text)},
 	}
 	fields = append(fields, TargetFields(r, text)...)
-	fields = append(fields, OriginField(r), output.Field{Name: "position", Value: int64(r.Position)},
+	fields = append(fields, OriginField(r), VariablesField(r, text), output.Field{Name: "position", Value: int64(r.Position)},
 		output.Field{Name: "reason", Value: r.Reason}, output.Field{Name: "ref", Value: r.Ref},
 		output.Field{Name: "notice", Value: notice}, output.Field{Name: "notice_text", Value: NoticeText(r.Notice)})
 	return output.Object{Fields: append(fields, ResultFields(res)...)}

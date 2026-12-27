@@ -21,6 +21,11 @@ const (
 	proofLabel      = "qargus vault process v1\n"
 	// opReload makes the vault process read the document from disk with the key it holds. It carries no secret.
 	opReload = "reload"
+	// opValues sends the values of the project whose ID is the request. It is a long operation, because the values of
+	// one project may exceed the size of a short answer.
+	opValues = "values"
+	// valuesDrain is how long an answer under way may go on when the vault is handed over to a new program.
+	valuesDrain = 5 * time.Second
 
 	startLimit = 30 * time.Second
 	endLimit   = 5 * time.Second
