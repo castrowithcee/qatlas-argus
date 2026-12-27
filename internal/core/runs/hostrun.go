@@ -60,6 +60,7 @@ func checkSent(sent Run) (Run, error) {
 	if hostCommit.MatchString(sent.TargetCommit) {
 		r.TargetCommit = sent.TargetCommit
 	}
+	checkSentFiles(&r, sent)
 	if hostRunID.MatchString(sent.Repeat) && sentState(sent.RepeatState) {
 		r.Repeat, r.RepeatState = sent.Repeat, sent.RepeatState
 	}

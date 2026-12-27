@@ -1,6 +1,7 @@
 package retention
 
 import (
+	"context"
 	"testing"
 	"time"
 )
@@ -52,5 +53,23 @@ func TestDueRunOnAHostStaysUntilTheHistoryPeriod(t *testing.T) {
 	}
 	if f.rows("host_runs", "id = 'h3'") != 1 || !f.has(log) {
 		t.Fatal("a run a process follows is gone")
+	}
+}
+
+// The folder of fetched files goes and stays with the entry and log of its run.
+func TestFetchedFilesKeepToTheEntry(t *testing.T) {
+	f := newFixture(t)
+	f.hostRun("h1", "test", "failed", 100)
+	f.hostRun("h2", "test", "passed", 20)
+	f.hostRun("h3", "test", "passed", 5)
+	gone, logGone, kept := f.file(100, "files", "h1", "a"), f.file(20, "files", "h2", "a"), f.file(5, "files", "h3", "a")
+	state := f.file(100, "host-runs", "h1.files.lock")
+	f.clean()
+	if f.has(gone) || f.has(logGone) || f.has(state) || !f.has(kept) {
+		t.Fatal(f.has(gone), f.has(logGone), f.has(state), f.has(kept))
+	}
+	u, err := f.s.Usage(context.Background())
+	if err != nil || u.Files != 10 {
+		t.Fatal(u.Files, err)
 	}
 }

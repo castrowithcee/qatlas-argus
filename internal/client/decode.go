@@ -36,6 +36,11 @@ type runJSON struct {
 	Repeat       string   `json:"repeat"`
 	RepeatState  string   `json:"repeat_state"`
 	Variables    []string `json:"variables"`
+	// The files fields are null for a run without files.
+	FilesCount        int   `json:"files_count"`
+	FilesBytes        int64 `json:"files_bytes"`
+	FilesRemoved      int   `json:"files_removed"`
+	FilesRemovedBytes int64 `json:"files_removed_bytes"`
 }
 
 // maxVariables bounds the names of variables taken from one run of a host.
@@ -67,7 +72,8 @@ func DecodeRun(raw json.RawMessage) (runs.Run, error) {
 		ExitCode: j.ExitCode, Log: j.Log, Position: j.Position, Reason: j.Reason, Notice: j.Notice,
 		Origin: j.Origin, TargetBranch: j.TargetBranch, TargetCommit: j.TargetCommit,
 		RepeatOf: j.RepeatOf, Repeat: j.Repeat, RepeatState: runs.State(j.RepeatState),
-		Variables: Variables(j.Variables)}
+		Variables: Variables(j.Variables), SentFiles: j.FilesCount, SentBytes: j.FilesBytes,
+		FilesRemoved: j.FilesRemoved, FilesRemovedBytes: j.FilesRemovedBytes}
 	if j.Commit != nil {
 		r.Commit = *j.Commit
 	}

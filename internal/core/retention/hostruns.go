@@ -14,7 +14,8 @@ const latestOnHost = `h.id IN (SELECT id FROM (SELECT v.id, ROW_NUMBER() OVER (
 	ORDER BY julianday(v.started_at) DESC, v.rowid DESC) AS n
 	FROM host_runs v WHERE v.state NOT IN ('queued', 'running')) WHERE n = 1)`
 
-// hostRuns removes the logs and the rows of the runs on hosts past their periods, except those a process follows.
+// hostRuns removes the logs, with the fetched files, and the rows of the runs on hosts past their periods, except
+// those a process follows.
 func (j *job) hostRuns(ctx context.Context) error {
 	old, err := j.oldHostRuns(ctx)
 	if err != nil {
@@ -33,6 +34,7 @@ func (j *job) hostRuns(ctx context.Context) error {
 			return err // else the next contact would fetch the log again
 		}
 		j.remove(KindLogs, r.log)
+		j.removeRunFiles(r.id)
 	}
 	return nil
 }
@@ -68,6 +70,7 @@ func (j *job) deleteHostRun(ctx context.Context, id string) error {
 	if err == nil {
 		j.res.Deleted[KindRuns]++
 		_ = j.s.RemoveOwn(runs.HostLock(j.s, id)) // left behind by a process that was killed
+		runs.RemoveHostFetchFiles(j.s, id)
 	}
 	return err
 }

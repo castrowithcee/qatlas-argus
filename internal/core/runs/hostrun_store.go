@@ -19,7 +19,8 @@ import (
 
 const selectHostRun = `SELECT h.id, h.host, h.address, h.instance, h.host_run, h.project_id, COALESCE(p.name, h.project), h.recipe,
 	h.runner, h.args, h.commit_id, h.target_branch, h.target_commit, h.started_at, COALESCE(h.ended_at, ''), h.exit_code,
-	h.state, h.position, h.reason, h.notice, h.repeat_run, h.repeat_state, h.variables, h.log_path, h.log_due
+	h.state, h.position, h.reason, h.notice, h.repeat_run, h.repeat_state, h.variables, h.log_path, h.log_due,
+	h.host_files, h.host_bytes, h.host_removed, h.host_removed_bytes, h.files_fetched, h.files_omitted, h.files_gone
 	FROM host_runs h LEFT JOIN projects p ON p.id = h.project_id`
 
 // scanHostRun reads a row of selectHostRun with the state as it is stored.
@@ -29,7 +30,9 @@ func scanHostRun(row interface{ Scan(...any) error }) (Run, error) {
 	var code sql.NullInt64
 	if err := row.Scan(&r.ID, &r.Host, &r.HostAddress, &r.HostInstance, &r.HostRun, &r.ProjectID, &r.Project, &r.Recipe,
 		&r.Runner, &args, &r.Commit, &r.TargetBranch, &r.TargetCommit, &started, &ended, &code,
-		&r.State, &r.Position, &r.Reason, &r.Notice, &r.Repeat, &r.RepeatState, &variables, &r.Log, &r.LogDue); err != nil {
+		&r.State, &r.Position, &r.Reason, &r.Notice, &r.Repeat, &r.RepeatState, &variables, &r.Log, &r.LogDue,
+		&r.HostFiles.Count, &r.HostFiles.Bytes, &r.HostFiles.Removed, &r.HostFiles.RemovedBytes, &r.HostFiles.Fetched,
+		&r.HostFiles.Omitted, &r.HostFiles.Gone); err != nil {
 		return Run{}, err
 	}
 	r.Started, _ = time.Parse(time.RFC3339Nano, started)
@@ -52,6 +55,8 @@ func scanHostRun(row interface{ Scan(...any) error }) (Run, error) {
 
 // derivePending gives an open entry that no process follows the state Pending.
 func derivePending(s *core.Store, r Run) Run {
+	// Files fetched before and removed here since are not fetched any more.
+	r.HostFiles.Fetched = r.HostFiles.Fetched && (r.HostFiles.Count == r.HostFiles.Omitted || s.HasRunFiles(r.ID))
 	if (r.State == Queued || r.State == Running) && !HostRunFollowed(s, r.ID) {
 		r.State, r.Position = Pending, 0
 	}
@@ -174,7 +179,7 @@ func endHostRun(ctx context.Context, s *core.Store, id string, sent Run, res *re
 	if sent.State == Queued || sent.State == Running {
 		return fmt.Errorf("%w: the host sent the end of a run that goes on", core.ErrInvalid)
 	}
-	return s.Write(ctx, func(tx core.Tx) error {
+	err = s.Write(ctx, func(tx core.Tx) error {
 		old, err := scanHostRun(tx.QueryRowContext(ctx, selectHostRun+` WHERE h.id = ?`, id))
 		if errors.Is(err, sql.ErrNoRows) {
 			return fmt.Errorf("%w: no run %q", ErrNoRun, id)
@@ -190,14 +195,17 @@ func endHostRun(ctx context.Context, s *core.Store, id string, sent Run, res *re
 			sent.Runner = old.Runner
 		}
 		_, err = tx.ExecContext(ctx, `UPDATE host_runs SET state = ?, position = 0, started_at = ?, ended_at = ?, exit_code = ?, reason = ?,
-			notice = ?, runner = ?, target_commit = ?, repeat_run = ?, repeat_state = ?, variables = ?, log_due = ? WHERE id = ?`,
+			notice = ?, runner = ?, target_commit = ?, repeat_run = ?, repeat_state = ?, variables = ?, log_due = ?,
+			host_files = ?, host_bytes = ?, host_removed = ?, host_removed_bytes = ? WHERE id = ?`,
 			string(sent.State), stamp(started), stamp(ended), sent.ExitCode, sent.Reason, sent.Notice, sent.Runner, sent.TargetCommit,
-			sent.Repeat, string(sent.RepeatState), encodeVariables(sent.Variables), logDue, id)
+			sent.Repeat, string(sent.RepeatState), encodeVariables(sent.Variables), logDue,
+			sent.SentFiles, sent.SentBytes, sent.FilesRemoved, sent.FilesRemovedBytes, id)
 		if err != nil {
 			return err
 		}
 		return saveResult(ctx, tx, id, res)
 	})
+	return err
 }
 
 // hostTimes are the start and end of a run in the clock of this machine: the duration is that of the host, the start

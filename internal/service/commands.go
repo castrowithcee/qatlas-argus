@@ -36,6 +36,10 @@ func (sv *server) do(ctx context.Context, req protocol.Request, version int, out
 		return sv.projectFind(ctx, req, version, out)
 	case protocol.CmdShow:
 		return sv.testShow(ctx, req, version, out)
+	case protocol.CmdFiles:
+		return sv.testFiles(ctx, req, version, out)
+	case protocol.CmdFetch:
+		return sv.testFetch(ctx, req, version, out)
 	case protocol.CmdStatus:
 		list, err := runs.Active(ctx, sv.store)
 		return sendList(out, runs.List(list, time.Now(), false), err)
