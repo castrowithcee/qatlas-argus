@@ -13,7 +13,6 @@ const (
 	textCmdUpdateName kit.TextID = "argus.cmd.update.name"
 	textCmdUpdateDesc kit.TextID = "argus.cmd.update.desc"
 
-	textHeaderUpdate   kit.TextID = "argus.header.update"
 	textHeaderUpdating kit.TextID = "argus.header.updating"
 	textHeaderRestart  kit.TextID = "argus.header.restart"
 
@@ -65,7 +64,6 @@ func updateGerman() map[kit.TextID]string {
 		textCmdUpdateName: "update",
 		textCmdUpdateDesc: "Sucht nach einer neuen Version und installiert sie nach einer Rückfrage.",
 
-		textHeaderUpdate:   "Update %s",
 		textHeaderUpdating: "Installiere %s",
 		textHeaderRestart:  "Neustart nötig",
 
@@ -110,7 +108,6 @@ func updateEnglish() map[kit.TextID]string {
 		textCmdUpdateName: "update",
 		textCmdUpdateDesc: "Looks for a new version and installs it after a question.",
 
-		textHeaderUpdate:   "Update %s",
 		textHeaderUpdating: "Installing %s",
 		textHeaderRestart:  "Restart needed",
 

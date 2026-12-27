@@ -43,7 +43,7 @@ func formScreen(page string) string { return "form/" + page }
 
 // screenIDs are the IDs of all screens, taken from the tables the interface draws from.
 func screenIDs() []string {
-	ids := []string{commandsScreen}
+	ids := []string{commandsScreen, messagesScreen}
 	for _, a := range areas() {
 		ids = append(ids, string(a.ID))
 	}

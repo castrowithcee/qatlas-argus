@@ -42,7 +42,24 @@ func (m *model) headerMarks() []kit.StatusMark {
 			marks[i].Action = ""
 		}
 	}
-	return append(marks, m.updateMarks()...)
+	marks = append(marks, m.updateStateMarks()...)
+	if mark, ok := m.inbox.Mark(m.text); ok {
+		marks = append(marks, mark)
+	}
+	return marks
+}
+
+// headerVersion is the running version beside the name, and the newer release while there is one to install.
+func (m *model) headerVersion() kit.HeaderVersion {
+	u := &m.upd
+	if u.updater == nil {
+		return kit.HeaderVersion{}
+	}
+	v := kit.HeaderVersion{Running: u.updater.Version(), Action: actUpdate}
+	if !u.installing && u.done == nil && m.updateWanted() {
+		v.Newer = u.latest
+	}
+	return v
 }
 
 // atMark reports whether the place of a mark is open already, so a click on it would do nothing.
@@ -69,6 +86,9 @@ func (m *model) atMark(mark kit.ActionID) bool {
 func (m *model) openMark(mark kit.ActionID) tea.Cmd {
 	page, row := areaHosts, func() { m.hosts.list.Select(m.sourceItem()) }
 	switch mark {
+	case actInbox:
+		m.openMessages()
+		return nil
 	case openSource:
 	case openTests:
 		page, row = areaTests, func() { m.tests.log = nil }

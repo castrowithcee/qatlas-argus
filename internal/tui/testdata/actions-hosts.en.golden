@@ -1,12 +1,11 @@
 ◆ qargus                                                                        
 >  ▣ Overview   ▦ Projects   ◈ Tests   ▤ Code  [◎ Hosts]  ⚙ Settings            
-────────────────────────────────────────────────────────────────────────────────
- u╔═ Actions ════════════════════════════════════════════════════════════ × ═╗p 
-  ║ / search…                                                                ║  
+──╔═ Actions ════════════════════════════════════════════════════════════ × ═╗──
+ u║ / search…                                                                ║p 
   ║                                                                          ║  
   ║ This screen                                                              ║  
-> ║ > enter     use host     Takes the marked row as the source of the       ║  
-  ║ >                        tests.                                          ║  
+  ║ > enter     use host     Takes the marked row as the source of the       ║  
+> ║ >                        tests.                                          ║  
   ║   n         add host     Registers a host with its name and address.     ║  
   ║   delete/d  remove host  Forgets the marked host.                        ║  
   ║                                                                          ║  
@@ -16,6 +15,7 @@
   ║   :         commands     Goes to a page or runs an action by its name.   ║  
   ║   m         menu         Opens the list of all pages.                    ║  
   ║   q         quit         Quits the program.                              ║  
+  ║   M         messages     Shows the messages with their details.          ║  
   ║                                                                          ║  
   ║ enter run  / search  esc/k close                                         ║  
 Ad╚══════════════════════════════════════════════════════════════════════════╝  

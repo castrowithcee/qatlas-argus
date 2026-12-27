@@ -19,8 +19,24 @@ const (
 
 type toastTickMsg struct{}
 
-// say shows a sentence about what just happened over the page, in place of the one that stands.
+// say shows a sentence about what just happened over the page, in place of the one that stands. A failure is also
+// kept among the messages; a warning is only where warn reports it, since most of them are refusals that belong to
+// the page.
 func (m *model) say(kind kit.MessageKind, text string) {
+	m.flash(kind, text)
+	if kind == kit.MessageError {
+		m.keep(kind, text)
+	}
+}
+
+// warn is say for a warning that belongs to no page, which the messages keep.
+func (m *model) warn(text string) {
+	m.flash(kit.MessageWarning, text)
+	m.keep(kit.MessageWarning, text)
+}
+
+// flash shows the toast alone, for what stays at its place on the page.
+func (m *model) flash(kind kit.MessageKind, text string) {
 	m.toast = kit.Toast{Kind: kind, Text: text, Shown: m.now()}
 	if kind == kit.MessageWarning || kind == kit.MessageError || utf8.RuneCountInString(text) > toastShort {
 		m.toast.Duration = toastLong

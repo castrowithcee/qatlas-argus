@@ -84,7 +84,7 @@ func fieldRow(f *kit.Form, targets []kit.Target) int {
 func (m *model) noteRefusal(problem kit.FormProblem) {
 	if _, targets := m.form.form.View(m.styles, m.form.room.Width, m.form.room.Height); fieldRow(m.form.form, targets) < 0 {
 		m.form.noted = true
-		m.say(kit.MessageError, problem.Cause)
+		m.flash(kit.MessageError, problem.Cause)
 	}
 }
 
