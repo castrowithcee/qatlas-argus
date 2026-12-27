@@ -30,7 +30,7 @@ var accessEnvDrop = []string{
 // last value of a setting and, for http.<url>, the one with the longest match, so the full address on the
 // command line beats every configuration file.
 func accessConfig(a GitAccess, address, alias string) []string {
-	server := "credential." + a.base()
+	server := "credential." + a.Origin()
 	config := []string{
 		// The empty value drops the helpers of the user; the one of the access exists for its server only.
 		"credential.helper=", server + ".helper=" + a.Helper, "credential.interactive=false", "core.askPass=",
@@ -74,6 +74,31 @@ var gitHasProactiveAuth = sync.OnceValue(func() bool {
 // SSH, prompt, other helper or configuration of the project. dir is a mirror or no repository at all. The error
 // has no text of Git, which could hold the helper or the password.
 func (s *Store) accessGit(ctx context.Context, a GitAccess, dir, address string, command, refs []string) (string, error) {
+	if a.Source != GitSourceVault {
+		return runAccess(ctx, a, dir, address, command, refs, nil)
+	}
+	if a.User == "" {
+		a.User = GitTokenUser
+	}
+	helper, err := tokenHelper()
+	var h *tokenHandover
+	if err == nil {
+		h, err = s.offerToken(ctx, a)
+	}
+	if err != nil {
+		return "", fmt.Errorf("Git access %q: %w", a.Name, err)
+	}
+	a.Helper = helper
+	out, err := runAccess(ctx, a, dir, address, command, refs, []string{handoverEnv + "=" + h.address.encode()})
+	h.close()
+	if err != nil && h.refused != nil {
+		err = fmt.Errorf("%w (%w)", err, h.refused)
+	}
+	return out, err
+}
+
+// runAccess is accessGit with env added to the environment of Git, for an access whose helper is known.
+func runAccess(ctx context.Context, a GitAccess, dir, address string, command, refs, env []string) (string, error) {
 	if runtime.GOOS == "windows" && !gitHasProactiveAuth() {
 		return "", fmt.Errorf("Git access %q: Git on this device is too old to keep the passwords of .netrc out. Install Git 2.46 or later", a.Name)
 	}
@@ -82,14 +107,16 @@ func (s *Store) accessGit(ctx context.Context, a GitAccess, dir, address string,
 	set, _ := accessCommand(ctx, dir, "config", "--get-urlmatch", "credential.username", address).Output() // fails without one
 	ownUser := a.User == "" && len(set) > 0
 	if ownUser {
-		config = append(config, "credential."+a.base()+".username=")
+		config = append(config, "credential."+a.Origin()+".username=")
 	}
 	var args []string
 	for _, c := range config {
 		args = append(args, "-c", c)
 	}
 	args = append(append(append(args, command...), "--", alias), refs...)
-	out, err := accessCommand(ctx, dir, args...).Output()
+	cmd := accessCommand(ctx, dir, args...)
+	cmd.Env = append(cmd.Env, env...)
+	out, err := cmd.Output()
 	// After a success something the helper left running, such as a cache, may hold its output.
 	if err == nil || errors.Is(err, exec.ErrWaitDelay) {
 		return string(out), nil
@@ -118,9 +145,20 @@ func accessCommand(ctx context.Context, dir string, args ...string) *exec.Cmd {
 
 var httpStatus = regexp.MustCompile(`returned error: (\d{3})`)
 
+// reasonWords are the parts of a reason that differ with the source of the token.
+var reasonWords = map[GitSource]struct{ late, silent, renew string }{
+	GitSourceHelper: {" or the credential helper gave no answer in time",
+		"its credential helper gives no credentials for this server. Sign in with the program behind it, or check the helper",
+		"Renew the token or password behind the credential helper"},
+	GitSourceVault: {" gave no answer in time",
+		"Git did not get its token from qargus. Restart qargus if it was updated meanwhile",
+		"Replace its token in the vault, and check that the user name fits the token"},
+}
+
 // accessReason names the cause of a failure and the way out. It only sorts the text of Git and never repeats it.
 func accessReason(ctx context.Context, a GitAccess, text string) string {
-	server := strings.TrimPrefix(a.base(), "https://")
+	server := strings.TrimPrefix(a.Origin(), "https://")
+	words := reasonWords[a.Source]
 	has := func(parts ...string) bool {
 		return slices.ContainsFunc(parts, func(p string) bool { return strings.Contains(text, p) })
 	}
@@ -130,13 +168,13 @@ func accessReason(ctx context.Context, a GitAccess, text string) string {
 	}
 	switch {
 	case errors.Is(ctx.Err(), context.DeadlineExceeded):
-		return server + " or the credential helper gave no answer in time"
+		return server + words.late
 	case ctx.Err() != nil:
 		return "cancelled"
 	case has("could not read Username", "could not read Password", "unable to get password"):
-		return "its credential helper gives no credentials for " + server + ". Sign in with the program behind it, or check the helper"
+		return words.silent
 	case has("Authentication failed") || status == "401":
-		return server + " refuses its credentials. Renew the token or password behind the credential helper"
+		return server + " refuses its credentials. " + words.renew
 	case status == "403":
 		return server + " denies the credentials the right to read this repository. Give the token that right, or use another access"
 	case has("not found") || status == "404":

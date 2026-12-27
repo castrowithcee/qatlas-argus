@@ -13,6 +13,7 @@ import (
 
 	"github.com/castrowithcee/qatlas-argus/internal/core"
 	"github.com/castrowithcee/qatlas-argus/internal/core/runs"
+	"github.com/castrowithcee/qatlas-argus/internal/core/vault"
 	"github.com/castrowithcee/qatlas-argus/internal/protocol"
 )
 
@@ -46,6 +47,7 @@ func Serve(ctx context.Context, version string, report io.Writer, restart <-chan
 		return err
 	}
 	defer s.Close()
+	s.UseGitTokens(vault.New(s.Dir()))
 	// Cleanup of lost runs may take minutes, so the service listens meanwhile and waits for it before it closes the
 	// store. The runs of a service that crashed still stand as running until they are marked lost; a failure to
 	// mark them does not keep the service from starting.

@@ -1,0 +1,24 @@
+◆ qargus                                                                        
+   ▣ Overview   ▦ Projects   ◈ Tests   ▤ Code   ◎ Hosts  [⚙ Settings]           
+   Gener╔═ Create vault ═══════════════════════════════════════════ × ═╗        
+────────║ Enter the token and choose a passphrase for the vault.       ║────────
+ change ║                                                              ║ • help 
+  NAME  ║ ⚠ Only test values and Git tokens belong here, no production ║        
+  ──────║ values.                                                      ║        
+> work  ║                        ╔═══════════════════════════════════╗ ║        
+        ║ > Token                ║ _                                 ║ ║        
+        ║                        ╚═══════════════════════════════════╝ ║        
+        ║                        A token that can only read the        ║        
+        ║                        repositories is enough.               ║        
+        ║                        ╭───────────────────────────────────╮ ║        
+        ║   New passphrase       │ empty                             │ ║        
+        ║                        ╰───────────────────────────────────╯ ║        
+        ║                        ╭───────────────────────────────────╮ ║        
+        ║   Repeat new           │ empty                             │ ║        
+        ║   passphrase           │                                   │ ║        
+        ║                        ╰───────────────────────────────────╯ ║        
+        ║                                                              ║        
+        ║                                           [ Cancel ]  [ ok ] ║        
+        ╚══════════════════════════════════════════════════════════════╝        
+  ID:  a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1                                         
+  Token from:  vault, no token stored                                           

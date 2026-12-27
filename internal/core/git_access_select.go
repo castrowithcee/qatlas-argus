@@ -76,7 +76,7 @@ func (g GitSelection) Problem() error {
 		return fmt.Errorf("the Git access %s cannot be used: the remote is on no server reached by SSH or HTTPS. Take the assignment off", g.Access.Label())
 	}
 	return fmt.Errorf("the Git access %s is for %s only, but the remote is on %s. Assign an access of that server or take the assignment off",
-		g.Access.Label(), strings.TrimPrefix(g.Access.base(), "https://"), g.Server)
+		g.Access.Label(), strings.TrimPrefix(g.Access.Origin(), "https://"), g.Server)
 }
 
 // remoteAddress is a repository on a server.
@@ -129,13 +129,13 @@ func (a GitAccess) serves(r remoteAddress) bool {
 	if r.host == a.Server && (r.ssh || r.port == "") {
 		return true
 	}
-	return !r.ssh && "https://"+hostPort(r.host, r.port) == a.base()
+	return !r.ssh && "https://"+hostPort(r.host, r.port) == a.Origin()
 }
 
 // urlFor is the HTTPS address of a repository on the server of the access.
 func (a GitAccess) urlFor(r remoteAddress) string {
 	// Git splits a setting of its command line at the first "=".
-	return a.base() + strings.ReplaceAll((&url.URL{Path: "/" + r.path}).EscapedPath(), "=", "%3D")
+	return a.Origin() + strings.ReplaceAll((&url.URL{Path: "/" + r.path}).EscapedPath(), "=", "%3D")
 }
 
 // match returns the most exact path of the access that covers the repository, and how many parts it has; the

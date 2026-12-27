@@ -1,0 +1,24 @@
+◆ qargus                                                                        
+   ▣ Overview   ▦ Projects   ◈ Tests   ▤ Code   ◎ Hosts  [⚙ Settings]           
+   General   Test budget   Data  (Git accesses)  Vault                          
+────────────────────────────────────────────────────────────────────────────────
+ change • add access • check • remove access • back              actions • help 
+  NAME  SERVER           APPLIES TO    EXPIRES                                  
+  ────────────────────────────────────────────                                  
+> work  ╔═ Remove Git access ══════════════════════════════════════ × ═╗        
+        ║ What you type is never shown.                                ║        
+        ║                                                              ║        
+        ║              ╔═════════════════════════════════════════════╗ ║        
+        ║ > Passphrase ║ _                                           ║ ║        
+        ║              ╚═════════════════════════════════════════════╝ ║        
+        ║                                                              ║        
+        ║                                           [ Cancel ]  [ ok ] ║        
+        ╚══════════════════════════════════════════════════════════════╝        
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+  ID:  a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1                                         
+  Token from:  vault, no token stored                                           

@@ -76,9 +76,10 @@ func (v *Vault) processConfig(key *kitvault.Key, opts ServeOptions) (vaultproc.C
 		idle = keptOpen
 	}
 	return vaultproc.Config{Endpoint: endpoint, Version: protocolVersion, ProofLabel: proofLabel, IdleTimeout: idle,
-		Handlers:       map[string]vaultproc.HandlerFunc{opReload: v.reload},
-		LongOperations: map[string]vaultproc.LongOperation{opValues: {Group: opValues, Handler: sendValues}},
-		LongGroups:     map[string]vaultproc.LongGroup{opValues: {Drain: valuesDrain}},
+		Handlers: map[string]vaultproc.HandlerFunc{opReload: v.reload},
+		LongOperations: map[string]vaultproc.LongOperation{opValues: {Group: opValues, Handler: sendValues},
+			opGitToken: {Group: opValues, Handler: sendGitToken}},
+		LongGroups: map[string]vaultproc.LongGroup{opValues: {Drain: valuesDrain}},
 		Handover: &vaultproc.HandoverConfig{Namespace: release.Namespace, TrustedKeys: opts.Keys,
 			ProgramName: release.Program, SuccessorArgs: serveArgs(true),
 			HandsOver: func(*kitvault.Key) bool { return true },

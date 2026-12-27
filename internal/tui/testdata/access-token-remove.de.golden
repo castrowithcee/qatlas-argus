@@ -1,0 +1,24 @@
+◆ qargus                                                                        
+   ▣ Übersicht   ▦ Projekte   ◈ Tests   ▤ Code   ◎ Hosts  [⚙ Einstellungen]     
+   Allgemein   Testbudget   Daten  (Git-Zugänge)  Tresor                        
+────────────────────────────────────────────────────────────────────────────────
+ ändern • Zugang anlegen • prüfen • Zurück                     Aktionen • Hilfe 
+  NAME  SERVER           GILT FÜR       ABLAUF                                  
+  ────────────────────────────────────────────                                  
+> work  ╔═ Git-Zugang entfernen ═══════════════════════════════════ × ═╗        
+        ║ Die Eingabe wird nie angezeigt.                              ║        
+        ║                                                              ║        
+        ║              ╔═════════════════════════════════════════════╗ ║        
+        ║ > Passphrase ║ _                                           ║ ║        
+        ║              ╚═════════════════════════════════════════════╝ ║        
+        ║                                                              ║        
+        ║                                        [ Abbrechen ]  [ ok ] ║        
+        ╚══════════════════════════════════════════════════════════════╝        
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+  ID:  a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1                                         
+  Token kommt aus:  Tresor, kein Token hinterlegt                               

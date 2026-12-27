@@ -40,8 +40,9 @@ type database interface {
 
 // Store is the open qargus database.
 type Store struct {
-	db  database
-	dir string
+	db        database
+	dir       string
+	gitTokens GitTokens
 }
 
 // OpenStore opens the database in DataDir and applies pending migrations. The directory is created 0700 and the
