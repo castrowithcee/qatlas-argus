@@ -22,8 +22,10 @@ const maxSocketPath = 107
 // Serve runs the service in the foreground until ctx ends, then cancels its runs with the reason
 // service-stopped and returns once they have ended. Only one service of a user runs at a time; another returns
 // ErrRunning. It first runs the transitions of the stored state for version and reports them to report.
+// atStart, which may be nil, runs beside the service; Serve cancels its context when it stops and waits for it.
 // A value of restart, which may be nil, makes it finish its runs without taking new ones and return ErrRestart.
-func Serve(ctx context.Context, version string, report io.Writer, restart <-chan os.Signal) error {
+func Serve(ctx context.Context, version string, report io.Writer, restart <-chan os.Signal,
+	atStart func(context.Context)) error {
 	dir, err := protocol.Dir()
 	if err != nil {
 		return err
@@ -63,6 +65,8 @@ func Serve(ctx context.Context, version string, report io.Writer, restart <-chan
 		keepWithinLimits(keepCtx, s, retentionEvery)
 	}()
 	defer func() { stopKeeping(); <-kept }()
+	// Only now is the database migrated, which atStart reads.
+	defer beside(ctx, atStart)()
 	path, err := protocol.SocketPath()
 	if err != nil {
 		return err
@@ -73,6 +77,20 @@ func Serve(ctx context.Context, version string, report io.Writer, restart <-chan
 	}
 	defer l.Close()
 	return newServer(s, version).serve(ctx, l, restart)
+}
+
+// beside runs f, which may be nil, in the background. The function it returns cancels f and waits for it.
+func beside(ctx context.Context, f func(context.Context)) (stop func()) {
+	if f == nil {
+		return func() {}
+	}
+	ctx, cancel := context.WithCancel(ctx)
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		f(ctx)
+	}()
+	return func() { cancel(); <-done }
 }
 
 // privateDir creates dir for this user only and keeps it so.

@@ -10,25 +10,35 @@ import (
 	"github.com/castrowithcee/qatlas-argus/internal/core/doctor"
 )
 
-// doctorMachine replaces the machine of doctor; git says whether it is installed.
+// hermeticDoctor is a machine that has every program and much of everything.
+func hermeticDoctor() doctor.Options {
+	return doctor.Options{Host: doctor.Host{
+		GOOS:        "darwin",
+		LookPath:    func(name string) (string, error) { return name, nil },
+		Output:      func(context.Context, string, ...string) ([]byte, error) { return nil, errors.New("none") },
+		UID:         func() int { return 1000 },
+		CPUs:        func() int { return 1024 },
+		Memory:      func() (uint64, error) { return 1 << 40, nil },
+		Free:        func(string) (uint64, error) { return 1 << 40, nil },
+		Writable:    func(string) error { return nil },
+		UserManager: func() bool { return false },
+		Installed:   func(context.Context) (bool, error) { return false, nil },
+	}}
+}
+
+// doctorMachine replaces the machine of doctor with one that has no program but git, if git says so.
 func doctorMachine(t *testing.T, git bool) {
 	t.Helper()
 	t.Setenv(core.DataDirEnv, t.TempDir())
 	old := doctorOptions
 	t.Cleanup(func() { doctorOptions = old })
-	doctorOptions = doctor.Options{Host: doctor.Host{
-		GOOS: "darwin",
-		LookPath: func(name string) (string, error) {
-			if name == "git" && git {
-				return name, nil
-			}
-			return "", errors.New("not found")
-		},
-		Output:   func(context.Context, string, ...string) ([]byte, error) { return nil, errors.New("none") },
-		CPUs:     func() int { return 1024 },
-		Free:     func(string) (uint64, error) { return 1 << 40, nil },
-		Writable: func(string) error { return nil },
-	}}
+	doctorOptions = hermeticDoctor()
+	doctorOptions.Host.LookPath = func(name string) (string, error) {
+		if name == "git" && git {
+			return name, nil
+		}
+		return "", errors.New("not found")
+	}
 }
 
 func TestDoctorExitCode(t *testing.T) {

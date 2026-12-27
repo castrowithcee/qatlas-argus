@@ -79,7 +79,7 @@ func serveUntil(t *testing.T, restart <-chan os.Signal) (func() error, <-chan er
 	ctx, cancel := context.WithCancel(context.Background())
 	done, ended := make(chan error, 1), make(chan error, 1)
 	go func() {
-		err := service.Serve(ctx, "test", io.Discard, restart)
+		err := service.Serve(ctx, "test", io.Discard, restart, nil)
 		done <- err
 		ended <- err
 	}()

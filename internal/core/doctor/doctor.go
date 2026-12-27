@@ -113,6 +113,11 @@ type checker struct {
 // New returns the registry of all checks, the one list the command line and the terminal interface run. It
 // touches nothing until it runs.
 func New(o Options) (*kit.Registry, error) {
+	return newRegistry(o, func(ch kit.Check) kit.Check { return ch })
+}
+
+// newRegistry is New with every check passed through wrap.
+func newRegistry(o Options, wrap func(kit.Check) kit.Check) (*kit.Registry, error) {
 	c := &checker{dir: o.DataDir, text: o.Text, host: o.Host.withDefaults()}
 	if c.dir == "" {
 		c.dir, c.dirErr = core.DataDir()
@@ -126,7 +131,7 @@ func New(o Options) (*kit.Registry, error) {
 		if ch.Timeout == 0 {
 			ch.Timeout = checkTimeout
 		}
-		errs = append(errs, reg.Register(ch))
+		errs = append(errs, reg.Register(wrap(ch)))
 	}
 	return reg, errors.Join(errs...)
 }
