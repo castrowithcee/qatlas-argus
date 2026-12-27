@@ -1,5 +1,6 @@
 # update: a development build refuses to update; a release build installs a newer signed release from a local
-# fake release server, and the installed program is the new one.
+# fake release server, and the installed program is the new one, which names the
+# problems it finds.
 section_update() {
 	out=$("$qargus" update --yes 2>&1) && fail "update succeeded in a development build"
 	case $out in *"development build"*) ;; *) fail "update in a development build said: $out" ;; esac
@@ -13,7 +14,17 @@ section_update() {
 	case $out in *'"version":"v0.1.1"'* | *'"version": "v0.1.1"'*) ;; *) fail "update --check said: $out" ;; esac
 	[ "$("$old" version)" = "qargus v0.1.0" ] || fail "update --check changed the installed program"
 
-	fake "$old" update --yes >/dev/null || fail "update failed"
+	# A status command that is missing is a problem the new release names, without failing the update.
+	mkdir -p "$d/data" "$d/demo"
+	printf 'green:\n\t@echo ok\n' >"$d/demo/justfile"
+	export QARGUS_DATA_DIR=$d/data
+	"$old" project add "$d/demo" --name update-demo >/dev/null || fail "project add update-demo"
+	"$old" project set update-demo --status-command qargus-e2e-missing >/dev/null || fail "project set --status-command"
+
+	out=$(fake "$old" --output json update --yes 2>"$d/update.err") || fail "update failed: $(cat "$d/update.err")"
+	case $out in *status-command*) fail "the self-check changed the output of update: $out" ;; esac
+	grep -qF 'status-command.update-demo' "$d/update.err" || fail "update does not name the problem: $(cat "$d/update.err")"
+	unset QARGUS_DATA_DIR
 	[ "$("$old" version)" = "qargus v0.1.1" ] || fail "the installed program is not the new release"
 	out=$(fake "$old" update --yes) || fail "second update failed"
 	case $out in *"up to date"*) ;; *) fail "second update said: $out" ;; esac

@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"context"
 	"errors"
 	"os"
 	"os/signal"
@@ -29,6 +30,8 @@ func newServeCommand(*cobracli.Program) *cobra.Command {
 			"remotes of the projects that watch refs (see `qargus project set --help`) in their interval and starts a\n" +
 			"run for every new commit of a watched branch or tag. It never uses your SSH agent, and neither do the tests it\n" +
 			"starts; `qargus project set --help` says what a remote over SSH needs.\n\n" +
+			"At its start it checks in the background what `qargus doctor` checks and names errors and warnings on standard\n" +
+			"error.\n\n" +
 			"To keep the service running without a terminal, set it up with `qargus service install` instead.\n\n" +
 			"To reach the service from another machine, forward the socket over SSH, for example\n" +
 			"  ssh -N -L /tmp/qargus.sock:/run/user/<uid>/qatlas-argus/serve.sock <user>@<host>\n" +
@@ -50,7 +53,8 @@ func newServeCommand(*cobracli.Program) *cobra.Command {
 			ctx, stop := signal.NotifyContext(c.Context(), os.Interrupt, syscall.SIGTERM)
 			defer stop()
 			openKeptVault(ctx, c.ErrOrStderr())
-			return serveFailure(service.Serve(ctx, version, c.ErrOrStderr(), service.NotifyRestart()))
+			return serveFailure(service.Serve(ctx, version, c.ErrOrStderr(), service.NotifyRestart(),
+				func(ctx context.Context) { reportProblems(ctx, c.ErrOrStderr()) }))
 		},
 	}
 	cmd.Flags().StringVar(&path, "path", "", "search path for the programs of the tests, in place of PATH")

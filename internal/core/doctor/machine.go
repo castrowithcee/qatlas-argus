@@ -31,7 +31,13 @@ func (c *checker) git(context.Context) ([]kit.Finding, error) {
 	if _, err := c.host.LookPath("git"); err == nil {
 		return nil, nil
 	}
-	return []kit.Finding{finding("git", kit.SeverityError, "git", c.msg(CauseNotFound, "git"), c.msg(NextInstall, "git"))}, nil
+	if out := c.afterInstall("git"); out != nil {
+		return out, nil
+	}
+	next, repair := c.install("git")
+	f := finding("git", kit.SeverityError, "git", c.msg(CauseNotFound, "git"), next)
+	f.Repair = repair
+	return []kit.Finding{f}, nil
 }
 
 // existing is dir or its nearest ancestor that exists.
@@ -103,13 +109,18 @@ func (c *checker) runner(name string) func(context.Context) ([]kit.Finding, erro
 		if _, err := c.host.LookPath(name); err == nil {
 			return nil, nil
 		}
+		if out := c.afterInstall(name); out != nil {
+			return out, nil
+		}
+		next, repair := c.install(name)
 		return c.state(ctx, func(_ *core.Store, projects []core.Project) ([]kit.Finding, error) {
 			var out []kit.Finding
 			id := newIDs(name)
 			for _, p := range projects {
 				if slices.Contains(p.Overview().Runners, name) {
-					out = append(out, finding(id.id(p.Name), kit.SeverityError, c.msg(SubjectProject, p.Name),
-						c.msg(CauseRunnerNeeded, name), c.msg(NextInstall, name)))
+					f := finding(id.id(p.Name), kit.SeverityError, c.msg(SubjectProject, p.Name), c.msg(CauseRunnerNeeded, name), next)
+					f.Repair = repair
+					out = append(out, f)
 				}
 			}
 			if out == nil {

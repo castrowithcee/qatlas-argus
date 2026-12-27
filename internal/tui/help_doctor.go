@@ -8,8 +8,7 @@ import (
 	"github.com/castrowithcee/qatlas-kit/doctor/doctorview"
 )
 
-// helpTree adds the topic of the findings from the kit to the pages of the interface. Its page about repairs
-// stays out, as the interface offers none.
+// helpTree adds the topic of the findings from the kit to the pages of the interface.
 type helpTree struct{ own, view fs.FS }
 
 const doctorTopic = "doctor"
@@ -30,8 +29,6 @@ func (t helpTree) ReadDir(name string) ([]fs.DirEntry, error) {
 	switch {
 	case err != nil:
 		return nil, err
-	case name == doctorTopic:
-		entries = slices.DeleteFunc(entries, func(e fs.DirEntry) bool { return strings.HasPrefix(e.Name(), "repair.") })
 	case name == ".":
 		view, err := fs.ReadDir(t.view, name)
 		if err != nil {

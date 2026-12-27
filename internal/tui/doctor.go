@@ -1,8 +1,11 @@
 package tui
 
 import (
+	"context"
+
 	tea "charm.land/bubbletea/v2"
 
+	checks "github.com/castrowithcee/qatlas-kit/doctor"
 	"github.com/castrowithcee/qatlas-kit/doctor/doctorview"
 	kit "github.com/castrowithcee/qatlas-kit/tui"
 
@@ -10,7 +13,7 @@ import (
 )
 
 // The row of this device opens the findings of the checks of package doctor in place of the list, on the view of
-// the kit. It offers no repair.
+// the kit, which repairs a finding after a yes.
 
 // shownDoctor is the view of the findings on the open page; nil where the page does not show it.
 func (m *model) shownDoctor() *doctorview.View {
@@ -27,23 +30,38 @@ func (m *model) openDoctor() tea.Cmd {
 	if v := m.hosts.doctor; v != nil {
 		return v.Run()
 	}
-	// The checks run beside the interface, so they keep the translator of this moment.
 	text := m.text
-	reg, err := doctor.New(doctor.Options{DataDir: m.dir, Host: m.doctorHost,
-		Text: func(id doctor.MessageID) string { return text.Lookup(doctorText(id)) }})
+	options, runner := m.doctorOptions(), m.provisionRunner()
+	options.Repair = &runner
+	reg, err := doctor.New(options)
 	if err != nil {
 		m.fail(err)
 		return nil
 	}
-	v, err := doctorview.New(doctorview.Spec{Check: reg.Run, Keys: doctorview.Keys{Recheck: actReload, List: kit.ListKeys{
-		Up: actUp, Down: actDown, PageUp: actPageUp, PageDown: actPageDown, First: actFirst, Last: actLast,
-		Left: actLeft, Right: actRight, Enter: actEnter, Back: actBack, Search: actSearch}}}, m.keys, text)
+	self := m.self
+	check := func(ctx context.Context, ids ...string) (report checks.Report, err error) {
+		seq := self.begin()
+		defer func() { self.end(seq, ids, report.Findings, err) }()
+		return reg.Run(ctx, ids...)
+	}
+	spec := doctorview.Spec{Check: check, Repair: m.repair(text.Lookup(textRepairBusy)), Keys: doctorview.Keys{Recheck: actReload,
+		Repair: doctorview.ActionRepair, Confirm: actConfirm, Cancel: actNo, List: kit.ListKeys{Up: actUp, Down: actDown, PageUp: actPageUp, PageDown: actPageDown, First: actFirst, Last: actLast,
+			Left: actLeft, Right: actRight, Enter: actEnter, Back: actBack, Search: actSearch}}}
+	v, err := doctorview.New(spec, m.keys, text)
 	if err != nil {
 		m.fail(err)
 		return nil
 	}
 	m.hosts.doctor = v
 	return v.Run()
+}
+
+// goToDoctor opens the findings from anywhere.
+func (m *model) goToDoctor() tea.Cmd {
+	return m.goThen(onHosts, func() { m.setArea(areaHosts) }, func() tea.Cmd {
+		m.hosts.list.Select(localItem)
+		return m.openDoctor()
+	})
 }
 
 // checksKey runs a key, or what a click or a row of a list stands for, in the area Hosts: the view of the
@@ -60,7 +78,7 @@ func (m *model) checksKey(action kit.ActionID) tea.Cmd {
 	if !handled && action == actBack {
 		m.hosts.doctor = nil
 	}
-	return cmd
+	return m.asked(v, cmd)
 }
 
 // doctorMsg takes the end of a run of the checks, which is dropped once the view is left, and hands every other

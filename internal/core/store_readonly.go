@@ -15,6 +15,22 @@ import (
 // ErrSchema is wrapped by OpenStoreReadOnly for a database of another version of qargus.
 var ErrSchema = errors.New("the database has the format of another version of qargus")
 
+// MigrateStore brings a database of an earlier version in the data directory dir to the format of this program. It
+// creates none.
+func MigrateStore(ctx context.Context, dir string) error {
+	s, err := OpenStoreReadOnly(ctx, dir)
+	switch {
+	case errors.Is(err, fs.ErrNotExist):
+		return nil
+	case errors.Is(err, ErrSchema):
+		s, err = OpenStoreAt(dir)
+	}
+	if err != nil {
+		return err
+	}
+	return s.Close()
+}
+
 type readOnlyDB struct{ db *sql.DB }
 
 func (r readOnlyDB) SQL() *sql.DB { return r.db }

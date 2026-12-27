@@ -15,7 +15,7 @@ import (
 )
 
 // fakeSystemd replaces the machine of the service commands: a home of the test, a user manager that only notes
-// what it is asked, and a service with tests. It returns the notes.
+// what it is asked, and a service with tests. It returns the notes. The login manager refuses lingering.
 func fakeSystemd(t *testing.T, tests int) *[]string {
 	t.Helper()
 	home := t.TempDir()
@@ -37,6 +37,9 @@ func fakeSystemd(t *testing.T, tests int) *[]string {
 	daemonHost = daemon.Host{
 		Run: func(_ context.Context, name string, args ...string) ([]byte, error) {
 			if name == "loginctl" {
+				if slices.Contains(args, "enable-linger") {
+					return nil, errRefused
+				}
 				return []byte("Linger=no\n"), nil
 			}
 			if args[1] == "show" {

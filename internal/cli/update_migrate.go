@@ -1,7 +1,9 @@
 package cli
 
 import (
+	"context"
 	"errors"
+	"time"
 
 	"github.com/spf13/cobra"
 
@@ -14,6 +16,10 @@ import (
 	"github.com/castrowithcee/qatlas-argus/internal/core"
 )
 
+// updateCheckLimit bounds the self-check of the newly installed program. The update waits for it without a limit
+// of its own, and an open vault waits 30 seconds for the handover.
+var updateCheckLimit = 10 * time.Second
+
 func newMigrateCommand(program *cobracli.Program) *cobra.Command {
 	return &cobra.Command{
 		Use:    migrateCommand + " [previous-version]",
@@ -23,11 +29,20 @@ func newMigrateCommand(program *cobracli.Program) *cobra.Command {
 			"passes the version that was installed before as the optional argument. It runs every transition the log in\n" +
 			"the data directory does not name yet, in order, and reports each on standard error. If one fails, every\n" +
 			"transition of the run is taken back and the command ends with exit code 79, so that the update puts the\n" +
-			"previous program back. A repeated run changes nothing more.",
+			"previous program back. A repeated run changes nothing more. After the transitions it checks what\n" +
+			"`qargus doctor` checks and names errors and warnings on standard error; they never change the exit code.",
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(c *cobra.Command, _ []string) error {
 			err := core.RunTransitions(c.Context(), version, c.ErrOrStderr())
 			if err == nil {
+				ctx, cancel := context.WithTimeout(c.Context(), updateCheckLimit)
+				defer cancel()
+				// The checks only read; a database they cannot read yet would be the one problem they name. If this
+				// fails, they name it.
+				if dir, dirErr := core.DataDir(); dirErr == nil {
+					_ = core.MigrateStore(ctx, dir)
+				}
+				reportProblems(ctx, c.ErrOrStderr())
 				return output.Encode(c.OutOrStdout(), program.Format(),
 					output.Object{Fields: []output.Field{{Name: "transitions", Value: len(core.Transitions)}}})
 			}

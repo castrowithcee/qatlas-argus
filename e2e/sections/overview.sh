@@ -1,5 +1,5 @@
-# overview: a recipe whose last run failed shows under failed in the overview with its run id, project and recipe,
-# and is gone once a later run of the same recipe has passed without arguments, but not after the pass of a part. On Linux,
+# overview: a problem of doctor shows in the overview and, on Linux, in the output of the service. A recipe whose
+# last run failed shows under failed in the overview with its run id, project and recipe, and is gone once a later run of the same recipe has passed without arguments, but not after the pass of a part. On Linux,
 # where the service runs, a watched project whose remote cannot be read shows under watch until a query succeeds.
 section_overview() {
 	mkdir "$work/overview-demo"
@@ -17,6 +17,13 @@ section_overview() {
 	esac
 	case $out in *'"section":"service"'*) ;; *) fail "no service in the overview: $out" ;; esac
 
+	"$qargus" project set overview-demo --status-command qargus-e2e-missing >/dev/null || fail "project set --status-command"
+	out=$("$qargus" --output json overview) || fail "overview exited non-zero with a problem of the self-check"
+	printf '%s\n' "$out" | tr '}' '\n' | grep -F '"section":"doctor"' | grep -F '"id":"status-command.overview-demo"' |
+		grep -qF '"severity":"error"' || fail "the problem of doctor is not in the overview: $out"
+	[ "$(uname -s)" != Linux ] || overview_serve
+	"$qargus" project set overview-demo --status-command "" >/dev/null || fail "project set without status command"
+
 	"$qargus" test run overview-demo flip -- one >/dev/null 2>&1 || fail "flip of a part failed"
 	out=$("$qargus" --output json overview) || fail "overview exited non-zero"
 	case $out in *'"id":"'"$flip_id"'"'*) ;; *) fail "the pass of a part hid the failure of the whole: $out" ;; esac
@@ -30,6 +37,21 @@ section_overview() {
 	case $out in *'"project":"overview-demo","recipe":"flip"'*) fail "a recipe that passed since is still failed: $out" ;; esac
 
 	[ "$(uname -s)" != Linux ] || overview_watch
+}
+
+# overview_serve starts the service, which names the same problem in its output.
+overview_serve() {
+	watch_run=$work/overview-run
+	mkdir -p "$watch_run"
+	: >"$work/watch-serve.err"
+	watch_start
+	i=0
+	until grep -qF 'status-command.overview-demo' "$work/watch-serve.err"; do
+		i=$((i + 1))
+		[ "$i" -lt $((100 * ${TEST_TIME_SCALE:-1})) ] || fail "the service does not name the problem: $(cat "$work/watch-serve.err")"
+		sleep 0.1
+	done
+	watch_stop
 }
 
 # overview_watch lets the service query a remote that is missing at first.
