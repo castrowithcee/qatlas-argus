@@ -3,6 +3,7 @@ package tui
 import (
 	"context"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -137,17 +138,17 @@ func flat(m *model) string {
 func TestHostsAreaShowsLocalAndHostsAndAnUnreachableOne(t *testing.T) {
 	m := newTestModel(t)
 	withHosts(t, m)
-	calls := 0
+	var calls atomic.Int32
 	probe := m.probe
-	m.probe = func(ctx context.Context, h core.Host) hostStatus { calls++; return probe(ctx, h) }
+	m.probe = func(ctx context.Context, h core.Host) hostStatus { calls.Add(1); return probe(ctx, h) }
 	openArea(m, areaHosts)
 	cmd := m.probeHosts()
-	if calls != 0 {
+	if calls.Load() != 0 {
 		t.Fatal("the interface probed a host before the command ran: a host that hangs would block it")
 	}
 	settle(m, cmd)
-	if calls != 2 {
-		t.Fatalf("%d probes, want 2", calls)
+	if n := calls.Load(); n != 2 {
+		t.Fatalf("%d probes, want 2", n)
 	}
 	out := screen(m)
 	for _, want := range []string{"Local", "this device", "build1", "reachable", "9.9.9", "build2", "not reachable"} {
