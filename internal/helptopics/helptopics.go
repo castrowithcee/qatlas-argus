@@ -30,6 +30,10 @@ func All() []helptopics.Topic {
 		Short: "Free ports for each run",
 		Text:  Ports,
 	}, {
+		Name:  "offloading",
+		Short: "Run heavy tests on other machines without changing the call",
+		Text:  Offload,
+	}, {
 		Name:  "runner",
 		Short: "Start runs from a GitHub self-hosted runner",
 		Text:  Runner,

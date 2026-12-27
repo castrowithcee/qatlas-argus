@@ -29,7 +29,9 @@ func newHostCommand(program *cobracli.Program) *cobra.Command {
 			"localhost:<port>. qargus opens and reaches no other network address.\n\n" +
 			"For example, to reach the service of the machine ci.example over SSH:\n" +
 			"  ssh -N -L /tmp/qargus-ci.sock:/run/user/<uid>/qatlas-argus/serve.sock <user>@ci.example\n" +
-			"  qargus host add ci /tmp/qargus-ci.sock",
+			"  qargus host add ci /tmp/qargus-ci.sock\n\n" +
+			"`qargus test run --host <name>` runs a recipe there. To have recipes go to hosts without naming one, see\n" +
+			"`qargus help offloading`.",
 	}
 	cmd.AddCommand(newHostAdd(program), newHostRemove(program), newHostList(program))
 	return cmd
@@ -84,8 +86,10 @@ func newHostRemove(program *cobracli.Program) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "remove <name>",
 		Short: "Remove a host from qargus",
-		Long:  "Remove the entry of the host. The service of the host and its runs are not touched.",
-		Args:  cobra.ExactArgs(1),
+		Long: "Remove the entry of the host. The service of the host and its runs are not touched. The host also leaves\n" +
+			"every order of the offload (see `qargus help offloading`), and the output names them. An order that is empty\n" +
+			"then stays empty: offloaded recipes do not start until it has a machine again.",
+		Args: cobra.ExactArgs(1),
 	}
 	gate := program.AddGate(cmd, cobracli.Gates{Question: true})
 	cmd.RunE = func(c *cobra.Command, args []string) error {
@@ -95,11 +99,16 @@ func newHostRemove(program *cobracli.Program) *cobra.Command {
 				return hostFailure(args[0], err)
 			}
 			return gate.Run(cobracli.Request{Question: fmt.Sprintf("Remove the host %q from qargus?", h.Name)}, func() error {
-				if _, _, err := s.RemoveHost(c.Context(), h.Name); err != nil {
+				_, use, err := s.RemoveHost(c.Context(), h.Name)
+				if err != nil {
 					return hostFailure(h.Name, err)
 				}
+				dropped, err := droppedFields(c, s, use)
+				if err != nil {
+					return err
+				}
 				return output.Encode(c.OutOrStdout(), program.Format(),
-					output.Object{Fields: []output.Field{{Name: "removed", Value: h.Name}}})
+					output.Object{Fields: append([]output.Field{{Name: "removed", Value: h.Name}}, dropped...)})
 			})
 		})
 	}

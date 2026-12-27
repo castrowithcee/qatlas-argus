@@ -35,7 +35,7 @@ var projectSetHelp = "--git-access assigns a Git access (ID or name, see `qargus
 	"`qargus test run --commit`, which --repeat overrides for one run. A passed repeat leaves the result red.\n" +
 	"See `qargus test flaky --help`.\n\n" +
 	"--ports sets how many TCP ports on 127.0.0.1 each run of the project gets, 0 to " + fmt.Sprint(core.MaxPorts) + ". They reach the\n" +
-	"recipe as QARGUS_PORT_1 and on. 0 (the default) gives none. See `qargus help ports`.\n\n" + cleanupHelp + watchHelp
+	"recipe as QARGUS_PORT_1 and on. 0 (the default) gives none. See `qargus help ports`.\n\n" + offloadHelp + cleanupHelp + watchHelp
 
 func newProjectSet(program *cobracli.Program) *cobra.Command {
 	var junit, remote, statusCommand, gitAccess string
@@ -43,14 +43,19 @@ func newProjectSet(program *cobracli.Program) *cobra.Command {
 	var statusQueued, repeatFailed bool
 	var watch watchFlags
 	var cleanup cleanupFlag
+	var offload offloadFlags
 	cmd := &cobra.Command{
-		Use:   "set <name> [--junit <pattern>] [--remote <name>] [--status-command <program>] [--status-queued[=false]] [--repeat-failed[=false]] [--ports <n>] [--cleanup-recipe <recipe>] [--watch-rule <rule>]... [--watch-branches <patterns>] [--watch-tags <patterns>] [--watch-recipe <recipe>] [--watch-interval <seconds>] [--git-access <access>]",
-		Short: "Set the JUnit pattern, the remote, the status command, the repeat of failed runs, the ports of a run, the cleanup recipe, the Git access or the automatic runs of a project",
+		Use:   "set <name> [--junit <pattern>] [--remote <name>] [--status-command <program>] [--status-queued[=false]] [--repeat-failed[=false]] [--ports <n>] [--cleanup-recipe <recipe>] [--watch-rule <rule>]... [--watch-branches <patterns>] [--watch-tags <patterns>] [--watch-recipe <recipe>] [--watch-interval <seconds>] [--git-access <access>] [--offload-recipes <patterns> | --offload-never | --inherit-offload-recipes] [--offload-order <machines> | --inherit-offload-order]",
+		Short: "Set the JUnit pattern, the remote, the status command, the repeat of failed runs, the ports of a run, the cleanup recipe, the Git access, the offload or the automatic runs of a project",
 		Long:  projectSetHelp,
 		Args:  cobra.ExactArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
 			ctx, name, f := c.Context(), args[0], c.Flags()
 			wc, watched, err := watch.change(c)
+			if err != nil {
+				return failure(err)
+			}
+			oc, offloaded, err := offload.change(c)
 			if err != nil {
 				return failure(err)
 			}
@@ -68,6 +73,8 @@ func newProjectSet(program *cobracli.Program) *cobra.Command {
 				{f.Changed("ports"), func(s *core.Store) (core.Project, error) { return s.SetPorts(ctx, name, ports) },
 					func(p core.Project) []output.Field { return []output.Field{{Name: "ports", Value: int64(p.Ports)}} }},
 				cleanup.step(ctx, name, c),
+				{offloaded, func(s *core.Store) (core.Project, error) { return s.SetProjectOffload(ctx, name, oc) },
+					func(p core.Project) []output.Field { return offloadFields(p, program.Format()) }},
 				gitAccessStep(ctx, name, gitAccess, f.Changed("git-access")),
 				{watched, func(s *core.Store) (core.Project, error) { return s.SetWatch(ctx, name, wc) },
 					func(p core.Project) []output.Field { return watchFields(wc, p, program.Format()) }},
@@ -83,6 +90,7 @@ func newProjectSet(program *cobracli.Program) *cobra.Command {
 	cmd.Flags().IntVar(&ports, "ports", 0, "number of TCP ports on 127.0.0.1 each run gets as QARGUS_PORT_1 and on (0 gives none)")
 	cmd.Flags().StringVar(&gitAccess, "git-access", "", "Git access to reach the remote with, ID or name (empty takes it off)")
 	cleanup.register(cmd)
+	offload.register(cmd)
 	watch.register(cmd)
 	return cmd
 }
@@ -99,7 +107,7 @@ type setStep struct {
 
 func runSetSteps(c *cobra.Command, program *cobracli.Program, name string, steps []setStep) error {
 	if !slices.ContainsFunc(steps, func(st setStep) bool { return st.given }) {
-		return failure(fmt.Errorf("%w: nothing to set; give --junit, --remote, --status-command, --status-queued, --repeat-failed, --ports, --cleanup-recipe, --git-access or a --watch option", core.ErrInvalid))
+		return failure(fmt.Errorf("%w: nothing to set; give --junit, --remote, --status-command, --status-queued, --repeat-failed, --ports, --cleanup-recipe, --git-access, an offload option or a --watch option", core.ErrInvalid))
 	}
 	return withStore(func(s *core.Store) error {
 		fields := []output.Field{{Name: "name", Value: name}}

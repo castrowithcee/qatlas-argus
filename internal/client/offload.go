@@ -195,6 +195,10 @@ func (c *Client) offer(ctx context.Context, s *core.Store, h core.Host, req runs
 	if hooks.Trying != nil {
 		hooks.Trying(h, req)
 	}
+	// The caller may give up in Trying; nothing is sent then.
+	if err := ctx.Err(); err != nil {
+		return ran, false, err
+	}
 	answered := false
 	ran, err = c.follow(ctx, s, h, req, func(m protocol.Message, local runs.Run) {
 		answered = true

@@ -76,6 +76,7 @@ func projectFields(p core.Project, format output.Format) []output.Field {
 		output.Field{Name: "ports", Value: int64(p.Ports)},
 		output.Field{Name: "repeat_failed", Value: p.RepeatFailed},
 		output.Field{Name: "cleanup_recipe", Value: p.CleanupRecipe})
+	fields = append(fields, offloadFields(p, format)...)
 	return append(fields, showWatch(p, format)...)
 }
 
