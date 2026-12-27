@@ -36,9 +36,9 @@ func (c *checker) userManager(context.Context) ([]kit.Finding, error) {
 }
 
 // installed says whether systemd starts the service at login.
-func (c *checker) installed(ctx context.Context) (bool, error) {
+func installed(ctx context.Context, run func(context.Context, string, ...string) ([]byte, error)) (bool, error) {
 	u, err := userservice.New(userservice.Config{Program: runs.ServiceProgram, Args: []string{"serve"}},
-		userservice.WithRunner(c.host.Output))
+		userservice.WithRunner(run))
 	if err != nil {
 		return false, err
 	}
@@ -51,7 +51,7 @@ func (c *checker) service(ctx context.Context) ([]kit.Finding, error) {
 	if !c.host.UserManager() {
 		return []kit.Finding{unchecked("service", c.msg(TitleService), c.msg(CauseNoUserManager))}, nil
 	}
-	installed, err := c.installed(ctx)
+	installed, err := c.host.Installed(ctx)
 	if err != nil {
 		return []kit.Finding{finding("service", kit.SeverityWarning, c.msg(TitleService),
 			c.msg(CauseServiceUnit, err), c.msg(NextInstallService))}, nil
@@ -80,7 +80,7 @@ func (c *checker) linger(ctx context.Context) ([]kit.Finding, error) {
 		return nil, nil
 	}
 	severity := kit.SeverityInfo
-	if installed, err := c.installed(ctx); err == nil && installed {
+	if installed, err := c.host.Installed(ctx); err == nil && installed {
 		severity = kit.SeverityWarning
 	}
 	return []kit.Finding{finding("linger", severity, c.msg(TitleLinger), c.msg(CauseNoLinger), c.msg(NextLinger))}, nil

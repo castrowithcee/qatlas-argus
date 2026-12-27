@@ -47,6 +47,8 @@ type Host struct {
 	Writable func(path string) error
 	// UserManager reports whether limits can be enforced through the user manager of systemd.
 	UserManager func() bool
+	// Installed reports whether the system starts the service at login.
+	Installed func(context.Context) (bool, error)
 }
 
 func (h Host) withDefaults() Host {
@@ -76,6 +78,9 @@ func (h Host) withDefaults() Host {
 	}
 	if h.UserManager == nil {
 		h.UserManager = runs.UserManagerReachable
+	}
+	if h.Installed == nil {
+		h.Installed = func(ctx context.Context) (bool, error) { return installed(ctx, h.Output) }
 	}
 	return h
 }

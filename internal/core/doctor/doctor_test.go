@@ -38,8 +38,6 @@ func (f *fakeHost) host(goos string) Host {
 				return []byte(`["name=seccomp"]`), nil
 			case name == "loginctl":
 				return []byte("Linger=yes\n"), nil
-			case name == "systemctl":
-				return []byte("ActiveState=inactive\nMainPID=0\nUnitFileState=\n"), nil
 			}
 			return nil, errors.New("unexpected")
 		},
@@ -49,6 +47,7 @@ func (f *fakeHost) host(goos string) Host {
 		Free:        func(string) (uint64, error) { return 1 << 40, nil },
 		Writable:    func(string) error { return nil },
 		UserManager: func() bool { return true },
+		Installed:   func(context.Context) (bool, error) { return false, nil },
 	}
 }
 
@@ -128,6 +127,14 @@ func TestOtherSystemsDoNotCheckTheService(t *testing.T) {
 			t.Errorf("%s ran %v", goos, f.calls)
 		}
 	}
+}
+
+func TestAServiceWithoutLingeringWarns(t *testing.T) {
+	home(t)
+	h := (&fakeHost{}).host("linux")
+	h.Installed = func(context.Context) (bool, error) { return true, nil }
+	h.Output = func(context.Context, string, ...string) ([]byte, error) { return []byte("Linger=no\n"), nil }
+	want(t, report(t, t.TempDir(), h), map[string]kit.Severity{"service": kit.SeverityOK, "linger": kit.SeverityWarning})
 }
 
 func TestMachineProblems(t *testing.T) {
