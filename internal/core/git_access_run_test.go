@@ -356,7 +356,7 @@ func TestTheGitConfigurationOfTheUserDoesNotChangeTheAccess(t *testing.T) {
 	}
 }
 
-// Git before 2.46 needs another setting against ~/.netrc.
+// Git before 2.46 needs another setting against ~/.netrc. On Windows none works, so the access is not used there.
 func TestOlderGitKeepsTheNetrcOut(t *testing.T) {
 	old := gitHasProactiveAuth
 	gitHasProactiveAuth = func() bool { return false }
@@ -370,7 +370,14 @@ func TestOlderGitKeepsTheNetrcOut(t *testing.T) {
 	g.passwords["acme"] = []string{"pw-acme"}
 	commit := g.addRepo(t, "acme/shop.git")
 	addAccess(t, s, g, "acme", "pw-acme")
-	if err := reach(t, s, addRemoteProject(t, s, "shop", gitAt+accessHost+":acme/shop.git"), commit); err != nil {
+	err := reach(t, s, addRemoteProject(t, s, "shop", gitAt+accessHost+":acme/shop.git"), commit)
+	if runtime.GOOS == "windows" {
+		if err == nil || !strings.Contains(err.Error(), "Install Git 2.46") || g.requests() != "" {
+			t.Fatalf("%v\n%s", err, g.requests())
+		}
+		return
+	}
+	if err != nil {
 		t.Fatal(err)
 	}
 	if strings.Contains(g.requests(), "pw-netrc") {

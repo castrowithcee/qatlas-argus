@@ -8,6 +8,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -42,7 +43,8 @@ func accessConfig(a GitAccess, address, alias string) []string {
 		config = append(config, server+".username="+a.User)
 	}
 	http := []string{"followRedirects=false", "sslVerify=true", "extraHeader=", "cookieFile=", "saveCookies=false"}
-	// Without one of these, curl tries the password of ~/.netrc before Git asks the helper.
+	// Without one of these, curl tries the password of ~/.netrc before Git asks the helper. The second one does not
+	// help on Windows, see accessGit.
 	if gitHasProactiveAuth() {
 		http = append(http, "emptyAuth=false", "proactiveAuth=basic")
 	} else {
@@ -72,6 +74,9 @@ var gitHasProactiveAuth = sync.OnceValue(func() bool {
 // SSH, prompt, other helper or configuration of the project. dir is a mirror or no repository at all. The error
 // has no text of Git, which could hold the helper or the password.
 func (s *Store) accessGit(ctx context.Context, a GitAccess, dir, address string, command, refs []string) (string, error) {
+	if runtime.GOOS == "windows" && !gitHasProactiveAuth() {
+		return "", fmt.Errorf("Git access %q: Git on this device is too old to keep the passwords of .netrc out. Install Git 2.46 or later", a.Name)
+	}
 	alias := "https://git-access.invalid/" + strings.ToLower(rand.Text())
 	config := accessConfig(a, address, alias)
 	set, _ := accessCommand(ctx, dir, "config", "--get-urlmatch", "credential.username", address).Output() // fails without one
