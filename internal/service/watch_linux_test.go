@@ -138,3 +138,29 @@ func TestServiceStartsRunsForNewCommitsAndTagsOnce(t *testing.T) {
 		t.Fatalf("runs by commit %v", seen)
 	}
 }
+
+// TestTheNextServiceTestsACommitThatWaitedAtTheStop stops the service while the run of a new commit waits for a place.
+func TestTheNextServiceTestsACommitThatWaitedAtTheStop(t *testing.T) {
+	s, w := watchSetup(t)
+	stop := serve(t)
+	seeded(t, s)
+	started := make(chan string, 1)
+	runAsync(dial(t), "tick", started, nil)
+	receive(t, started, "the tick run to start")
+	id := w.push(t, "two", "main")
+	testwait.Until(t, 20*time.Second, "the run of the commit to wait", func() bool {
+		list := pollRuns(t, s, "lib")
+		return len(list) == 1 && list[0].State == runs.Queued
+	})
+	if err := stop(); err != nil {
+		t.Fatal(err)
+	}
+	if r := pollRuns(t, s, "lib")[0]; r.State != runs.Cancelled || r.Reason != runs.ReasonServiceStopped {
+		t.Fatalf("run after the stop: %+v", r)
+	}
+	serve(t)
+	list := waitRuns(t, s, 2, "a run after the restart")
+	if len(list) != 2 || list[0].Commit != id || list[1].Commit != id || list[0].State != runs.Passed {
+		t.Fatalf("runs %+v", list)
+	}
+}

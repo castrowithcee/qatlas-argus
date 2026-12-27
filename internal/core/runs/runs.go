@@ -239,8 +239,8 @@ func Get(ctx context.Context, s *core.Store, id string) (Run, error) {
 func lockPath(s *core.Store, id string) string { return filepath.Join(s.Dir(), "runs", id+".lock") }
 
 // MarkLost sets every queued or running run whose owner has ended to Lost; it gives up its place in the queue. The
-// commit of one that waited for the vault is given back to the automatic runs. It also ends the wait of a failed run
-// for its repeat where the owner has ended.
+// commit of an automatic one that still waited is given back, so the next query starts it again. It also ends the wait
+// of a failed run for its repeat where the owner has ended.
 func MarkLost(ctx context.Context, s *core.Store) error {
 	if err := markLost(ctx, s); err != nil {
 		return err
