@@ -10,6 +10,7 @@ import (
 	kit "github.com/castrowithcee/qatlas-kit/tui"
 
 	"github.com/castrowithcee/qatlas-argus/internal/core"
+	"github.com/castrowithcee/qatlas-argus/internal/core/vault"
 )
 
 // The tab Git accesses of the Settings lists the Git accesses of this device over the detail of the marked one. Its
@@ -148,6 +149,11 @@ func (m *model) openAccessRemove(a core.GitAccess) {
 		m.fail(err)
 		return
 	}
+	server, err := vault.New(m.dir).GitTokenServer(a.ID)
+	if err != nil {
+		m.fail(err)
+		return
+	}
 	consequence := m.text.Lookup(textAccessRemoveUnused)
 	if len(used) > 0 {
 		names := make([]string, len(used))
@@ -155,6 +161,12 @@ func (m *model) openAccessRemove(a core.GitAccess) {
 			names[i] = p.Name
 		}
 		consequence = m.text.Lookup(textAccessRemoveUsed, strings.Join(names, ", "))
+	}
+	switch {
+	case server != "":
+		consequence += " " + m.text.Lookup(textAccessRemoveToken)
+	case a.Source != core.GitSourceVault:
+		consequence += " " + m.text.Lookup(textAccessRemoveStays)
 	}
 	m.openDialog(dialogRemoveAccess, kit.DialogSpec{
 		Title: textAccessRemoveTitle, Question: m.text.Lookup(textAccessRemoveQuestion, a.Name), Consequence: consequence,
@@ -169,20 +181,48 @@ func (m *model) accessRemoveAnswer(answer kit.ActionID) {
 	pv := m.projects
 	switch answer {
 	case actConfirm:
-		a, _, err := m.store.RemoveGitAccess(context.Background(), pv.removing)
-		if err != nil {
-			m.fail(err)
-			break
-		}
-		delete(m.access.checks, a.ID)
-		clear(m.access.projects)
-		m.reloadAccesses()
-		m.say(kit.MessageResult, m.text.Lookup(textAccessRemoved, a.Name))
+		m.removeAccess(pv.removing)
 	case actBack:
 	default:
 		return
 	}
 	pv.dialog, pv.hostDialog = nil, noHostDialog
+}
+
+// removeAccess removes the access with the ID; with a token in the vault it first asks for the passphrase.
+func (m *model) removeAccess(id string) {
+	server, err := vault.New(m.dir).GitTokenServer(id)
+	switch {
+	case err != nil:
+		m.fail(err)
+	case server != "":
+		m.askAccessRemoval(id)
+	default:
+		a, _, err := m.store.RemoveGitAccess(context.Background(), id)
+		if err != nil {
+			m.fail(err)
+			return
+		}
+		m.accessRemoved(a)
+	}
+}
+
+// askAccessRemoval removes the access together with its token once the passphrase is typed.
+func (m *model) askAccessRemoval(id string) {
+	m.secretStep(textAccessRemoveTitle, textVaultSecretsLead, nil, []kit.FormField{masked(fieldPassphrase, textFieldPassphrase)},
+		func(s map[kit.FieldID][]byte) (func(context.Context, *vault.Vault) (vaultResult, error), kit.FieldID, kit.TextID) {
+			return func(ctx context.Context, v *vault.Vault) (vaultResult, error) {
+				a, _, err := v.RemoveGitAccess(ctx, m.store, id, s[fieldPassphrase])
+				return vaultResult{after: func(m *model) { m.accessRemoved(a) }}, err
+			}, "", ""
+		})
+}
+
+func (m *model) accessRemoved(a core.GitAccess) {
+	delete(m.access.checks, a.ID)
+	clear(m.access.projects)
+	m.reloadAccesses()
+	m.say(kit.MessageResult, m.text.Lookup(textAccessRemoved, a.Name))
 }
 
 // settingsWorkspace draws the open tab of the Settings: the list of the Git accesses, the vault, else a form.
@@ -225,7 +265,7 @@ func (m *model) accessWorkspace(room kit.Rect) string {
 
 // accessLines say everything about an access, as a person may see it, the helper and the ID included.
 func (m *model) accessLines(a core.GitAccess) []string {
-	lines := []string{m.text.Lookup(textDetailAccessID, a.ID)}
+	lines := []string{m.text.Lookup(textDetailAccessID, a.ID), m.accessSourceLine(a)}
 	for _, l := range []struct {
 		text  kit.TextID
 		value string

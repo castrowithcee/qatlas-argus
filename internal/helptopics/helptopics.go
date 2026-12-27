@@ -23,7 +23,7 @@ func All() []helptopics.Topic {
 		Text:  recipeEnvironment,
 	}, {
 		Name:  "test-values",
-		Short: "Secret values for tests, and what the vault protects",
+		Short: "Secret values for tests, Git tokens, and what the vault protects",
 		Text:  vaultTopic,
 	}, {
 		Name:  "ports",
@@ -43,8 +43,9 @@ More help:
 - qargus <command> --help: one command
 - qargus help <topic>: one help topic`
 
-const vaultTopic = `qargus can keep secret values for tests, such as the password of a test mailbox, in an encrypted
-vault of this machine. The vault is voluntary and is created with the first value:
+const vaultTopic = `qargus can keep secret values for tests, such as the password of a test mailbox, and the tokens of
+Git accesses in an encrypted vault of this machine. Only test values and Git tokens belong there,
+never production values. The vault is voluntary and is created with the first value or token:
 
     qargus vault add --name mail --variable MAIL_PASSWORD --all-projects
 
@@ -74,6 +75,11 @@ once it gets a place. A run by hand does not start: unlock the vault and start i
 What stays readable: qargus replaces a value in the log only where the test prints it unchanged
 and it has at least 6 bytes. Files a run writes are not checked. A test can do with a value
 everything the value allows, so keep only values for tests here.
+
+Git tokens: a token of a Git access (qargus git-access add --token) goes only to the fetch of that
+access and its server. No command shows it, and no run gets it. Deleting the vault deletes the
+tokens too. A query with a token counts as a use of the vault, so queries that come more often than
+the lock time keep it open. See qargus help private-repositories.
 
 What the vault protects, and what it does not: tests run as your user. The vault protects copies
 and backups that hold no machine key, and keeps values from being shown by accident. It does not

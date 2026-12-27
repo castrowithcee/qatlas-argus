@@ -22,6 +22,7 @@ const (
 
 // Created is a new vault.
 type Created struct {
+	// Entry is the first entry; empty for a vault that was made with a Git token.
 	Entry Entry
 	// RecoveryKey resets a forgotten passphrase. It is shown once and stored nowhere.
 	RecoveryKey string
@@ -38,6 +39,15 @@ func (v *Vault) Create(ctx context.Context, passphrase []byte, d Details, value 
 	if err := errors.Join(check(nil, &e), checkValue(value)); err != nil {
 		return Created{}, err
 	}
+	created, err := v.createWith(ctx, passphrase, &document{Entries: []secretEntry{{Entry: e, Value: value}}}, keepUnlocked)
+	if err == nil {
+		created.Entry = e
+	}
+	return created, err
+}
+
+// createWith makes the vault with what doc holds and opens it.
+func (v *Vault) createWith(ctx context.Context, passphrase []byte, doc *document, keepUnlocked bool) (Created, error) {
 	if len(passphrase) == 0 {
 		return Created{}, ErrEmptyPassphrase
 	}
@@ -54,13 +64,12 @@ func (v *Vault) Create(ctx context.Context, passphrase []byte, d Details, value 
 		return Created{}, err
 	}
 	defer kv.Forget()
-	doc := &document{settings: settings{KeepUnlocked: keepUnlocked, LockAfterSeconds: int64(DefaultLockAfter / time.Second)},
-		Entries: []secretEntry{{Entry: e, Value: value}}}
+	doc.settings = settings{KeepUnlocked: keepUnlocked, LockAfterSeconds: int64(DefaultLockAfter / time.Second)}
 	recoveryKey, err := v.create(kv, passphrase, doc)
 	if err != nil {
 		return Created{}, err
 	}
-	created := Created{Entry: e, RecoveryKey: recoveryKey}
+	created := Created{RecoveryKey: recoveryKey}
 	if created.OpenErr = v.setMachineKey(kv, keepUnlocked); created.OpenErr == nil {
 		// A process may still hold a vault that was deleted by hand.
 		created.OpenErr = v.restart(ctx, kv)

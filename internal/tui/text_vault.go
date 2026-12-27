@@ -142,7 +142,7 @@ func vaultPageTexts(lang i18n.Lang) map[kit.TextID]string {
 			textVaultEntries:        "Einträge",
 			textVaultNoEntries:      "Keine Einträge. Mit {new} fügst du einen hinzu.",
 			textVaultReading:        "Der Tresor wird gelesen…",
-			textVaultAbsent:         "Es gibt noch keinen Tresor. Er bewahrt geheime Werte für Tests verschlüsselt auf diesem Gerät auf, etwa Testpasswörter und Testschlüssel. Mit {new} legst du den ersten Wert an und damit den Tresor.",
+			textVaultAbsent:         "Es gibt noch keinen Tresor. Er bewahrt geheime Werte für Tests und Git-Tokens verschlüsselt auf diesem Gerät auf. Mit {new} legst du den ersten Wert an und damit den Tresor.",
 			textVaultStatus:         "Stand",
 			textVaultLocked:         "gesperrt",
 			textVaultUnlocked:       "entsperrt",
@@ -168,7 +168,7 @@ func vaultPageTexts(lang i18n.Lang) map[kit.TextID]string {
 		textVaultEntries:        "Entries",
 		textVaultNoEntries:      "No entries. Press {new} to add one.",
 		textVaultReading:        "Reading the vault…",
-		textVaultAbsent:         "There is no vault yet. It keeps secret values for tests, such as test passwords and test keys, encrypted on this device. Press {new} to add the first value, which creates the vault.",
+		textVaultAbsent:         "There is no vault yet. It keeps secret values for tests and Git tokens encrypted on this device. Press {new} to add the first value, which creates the vault.",
 		textVaultStatus:         "State",
 		textVaultLocked:         "locked",
 		textVaultUnlocked:       "unlocked",
@@ -213,8 +213,8 @@ func vaultCommandTexts(lang i18n.Lang) map[kit.TextID]string {
 			textVaultRemoveLead:    "Der Wert wird mit dem Eintrag gelöscht.",
 			textVaultRemoveAsk:     "Den Eintrag %q und seinen Wert löschen?",
 			textVaultKeepOffLead:   "Der Maschinenschlüssel wird entfernt und der Tresor gesperrt.",
-			textVaultDeleteLead:    "Löscht den Tresor mit allen Werten. Das lässt sich nicht rückgängig machen.",
-			textVaultTestOnly:      "Hier gehören nur Werte für Tests hinein, nie Werte aus Produktivsystemen.",
+			textVaultDeleteLead:    "Löscht den Tresor mit allen Werten und Git-Tokens. Das lässt sich nicht rückgängig machen.",
+			textVaultTestOnly:      "Hier gehören nur Testwerte und Git-Tokens hinein, keine Werte aus Produktion.",
 			textVaultKeepNotice:    "Dauerhaft entsperrt öffnet sich der Tresor mit einem Maschinenschlüssel in %s. Dieser Benutzer und die Administratoren des Geräts können ihn lesen. Ein Backup des ganzen Datenordners enthält Tresor und Schlüssel.",
 		}
 	}
@@ -241,8 +241,8 @@ func vaultCommandTexts(lang i18n.Lang) map[kit.TextID]string {
 		textVaultRemoveLead:    "The value is deleted with the entry.",
 		textVaultRemoveAsk:     "Delete the entry %q and its value?",
 		textVaultKeepOffLead:   "The machine key is removed and the vault is locked.",
-		textVaultDeleteLead:    "Deletes the vault with all values. This cannot be undone.",
-		textVaultTestOnly:      "Only values for tests belong here, never values of production systems.",
+		textVaultDeleteLead:    "Deletes the vault with all values and Git tokens. This cannot be undone.",
+		textVaultTestOnly:      "Only test values and Git tokens belong here, no production values.",
 		textVaultKeepNotice:    "Kept unlocked, the vault opens with a machine key in %s. This user and the administrators of this machine can read it. A backup of the whole data directory holds the vault and the key.",
 	}
 }

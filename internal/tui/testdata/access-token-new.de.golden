@@ -1,0 +1,24 @@
+◆ qargus                                                                        
+   ▣ Übersicht   ▦ Projekte   ◈ Tests   ▤ Code   ◎ Hosts  [⚙ Einstellungen]     
+   Allge╔═ Tresor anlegen ═════════════════════════════════════════ × ═╗        
+────────║ Gib das Token ein und wähle eine Passphrase für den Tresor.  ║────────
+ ändern ║                                                              ║• Hilfe 
+  NAME  ║ ⚠ Hier gehören nur Testwerte und Git-Tokens hinein, keine    ║        
+  ──────║ Werte aus Produktion.                                        ║        
+> work  ║                        ╔═══════════════════════════════════╗ ║        
+        ║ > Token                ║ _                                 ║ ║        
+        ║                        ╚═══════════════════════════════════╝ ║        
+        ║                        Ein Token, das die Repositorys nur    ║        
+        ║                        lesen darf, reicht.                   ║        
+        ║                        ╭───────────────────────────────────╮ ║        
+        ║   Neue Passphrase      │ leer                              │ ║        
+        ║                        ╰───────────────────────────────────╯ ║        
+        ║                        ╭───────────────────────────────────╮ ║        
+        ║   Neue Passphrase      │ leer                              │ ║        
+        ║   wiederholen          │                                   │ ║        
+        ║                        ╰───────────────────────────────────╯ ║        
+        ║                                                              ║        
+        ║                                        [ Abbrechen ]  [ ok ] ║        
+        ╚══════════════════════════════════════════════════════════════╝        
+  ID:  a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1                                         
+  Token kommt aus:  Tresor, kein Token hinterlegt                               

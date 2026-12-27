@@ -1,12 +1,12 @@
 ---
 title: Vault
 order: 4
-keywords: [vault, secret, password, token, key, passphrase, recovery, unlock, lock, test values]
+keywords: [vault, secret, password, token, Git token, key, passphrase, recovery, unlock, lock, test values]
 screens: [settings/vault, dialog/vault.form, dialog/vault.recovery, dialog/vault.lock]
 ---
 # Vault
 
-The vault is voluntary. It keeps secret values for tests, such as test passwords and test keys, encrypted on this device. Only values for tests belong here, never values of production systems. It belongs to this device, also while you look at a host.
+The vault is voluntary. It keeps secret values for tests, such as test passwords and test keys, and the tokens of Git accesses, encrypted on this device. Only test values and Git tokens belong here, no production values. Git tokens are managed under Settings, Git accesses; deleting the vault deletes them too. It belongs to this device, also while you look at a host.
 
 {new} adds a value, and the first one creates the vault with a passphrase. An entry has a unique name, an environment variable, a comment and the projects it is for, or all projects. No screen ever shows a stored value.
 
