@@ -62,7 +62,7 @@ func TestSetWatch(t *testing.T) {
 	}
 	p, err := s.SetWatch(ctx, "SHOP", WatchChange{Branches: sp("main, release/*"), Tags: sp("v*"), Recipe: sp("check"), Interval: ip(30)})
 	if err != nil || !p.Watch.On() || p.Watch.Interval != 30 ||
-		!reflect.DeepEqual(p.Watch.Rules, []WatchRule{{[]string{"main", "release/*"}, []string{"v*"}, "check"}}) {
+		!reflect.DeepEqual(p.Watch.Rules, []WatchRule{{[]string{"main", "release/*"}, []string{"v*"}, "check", ""}}) {
 		t.Fatalf("set: %+v, %v", p.Watch, err)
 	}
 	if got, _ := s.FindProject(ctx, "shop"); !reflect.DeepEqual(got.Watch, p.Watch) {
@@ -154,7 +154,7 @@ func TestOldWatchSettingBecomesOneRule(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = s.Close() })
 	for name, want := range map[string]Watch{
-		"on":    {Rules: []WatchRule{{[]string{"main", "release/*"}, []string{"v*"}, "check"}}, Interval: 45},
+		"on":    {Rules: []WatchRule{{[]string{"main", "release/*"}, []string{"v*"}, "check", ""}}, Interval: 45},
 		"off":   {Rules: []WatchRule{{Recipe: "check"}}, Interval: 60},
 		"never": {Interval: 60},
 	} {

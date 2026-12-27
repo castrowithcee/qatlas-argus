@@ -140,3 +140,22 @@ func TestProjectWatchRules(t *testing.T) {
 		t.Fatalf("show without rules: %q", out)
 	}
 }
+
+func TestProjectWatchRuleTargetIsShownAndReadBack(t *testing.T) {
+	dir := setup(t)
+	run(t, "project", "add", dir)
+	const rule = "branches=task/* recipe=fast target=main"
+	code, out, errOut := run(t, "--output", "json", "project", "set", "shop", "--watch-rule", rule)
+	if code != 0 || !strings.Contains(out, `"target":"main"`) {
+		t.Fatalf("set: code %d, out %q, err %q", code, out, errOut)
+	}
+	if _, out, _ = run(t, "project", "show", "shop"); !strings.Contains(out, rule) {
+		t.Fatalf("show: %q", out)
+	}
+	if _, out, _ = run(t, "project", "list"); !strings.Contains(out, "merged with main") {
+		t.Fatalf("list: %q", out)
+	}
+	if code, _, errOut = run(t, "project", "set", "shop", "--watch-rule", "recipe=fast branches=a target=a..b"); code != 2 {
+		t.Fatalf("bad target: code %d, err %q", code, errOut)
+	}
+}

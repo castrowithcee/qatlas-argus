@@ -26,7 +26,7 @@ const statusOutputMax = 16 << 10
 // statusVars are the variables the status command gets from the run; the same names of the environment of the
 // process are replaced, so nothing from outside passes for them.
 var statusVars = []string{"QARGUS_PROJECT", "QARGUS_RECIPE", "QARGUS_RUN", "QARGUS_COMMIT", "QARGUS_REMOTE_URL",
-	"QARGUS_STATE", "QARGUS_EXIT_CODE", "QARGUS_DESCRIPTION"}
+	"QARGUS_STATE", "QARGUS_EXIT_CODE", "QARGUS_DESCRIPTION", "QARGUS_TARGET_BRANCH", "QARGUS_TARGET_COMMIT"}
 
 // secretName matches the names of environment variables whose values the output of the command must not show.
 var secretName = regexp.MustCompile(`(?i)token|secret|passw|credential|api_?key|auth`)
@@ -46,10 +46,17 @@ func (w *capWriter) Write(p []byte) (int, error) {
 
 // statusDescription is the short text of the run for the status command.
 func statusDescription(r Run) string {
-	if r.State == Running || r.State == Queued {
-		return fmt.Sprintf("qargus: %s is running", r.Recipe)
+	target := ""
+	if r.TargetBranch != "" {
+		target = fmt.Sprintf(", merged with %s at %s", r.TargetBranch, short(r.TargetCommit))
 	}
-	return fmt.Sprintf("qargus: %s %s in %s", r.Recipe, r.State, r.Duration(time.Now()).Round(time.Second))
+	switch {
+	case r.State == Running || r.State == Queued:
+		return fmt.Sprintf("qargus: %s is running%s", r.Recipe, target)
+	case r.Reason == ReasonMergeConflict:
+		return fmt.Sprintf("qargus: %s failed, merge conflict with %s at %s", r.Recipe, r.TargetBranch, short(r.TargetCommit))
+	}
+	return fmt.Sprintf("qargus: %s %s in %s%s", r.Recipe, r.State, r.Duration(time.Now()).Round(time.Second), target)
 }
 
 // statusEnv is the environment of the status command: that of the process plus the variables of the run.
@@ -68,6 +75,9 @@ func statusEnv(r Run, remoteURL string) []string {
 	env = append(env, "QARGUS_PROJECT="+r.Project, "QARGUS_RECIPE="+r.Recipe, "QARGUS_RUN="+r.ID,
 		"QARGUS_COMMIT="+r.Commit, "QARGUS_REMOTE_URL="+remoteURL, "QARGUS_STATE="+string(r.State),
 		"QARGUS_DESCRIPTION="+statusDescription(r))
+	if r.TargetBranch != "" {
+		env = append(env, "QARGUS_TARGET_BRANCH="+r.TargetBranch, "QARGUS_TARGET_COMMIT="+r.TargetCommit)
+	}
 	if r.ExitCode != nil && r.State != Running {
 		env = append(env, "QARGUS_EXIT_CODE="+strconv.Itoa(*r.ExitCode))
 	}
@@ -177,13 +187,13 @@ func (h *Handle) reportAsync() {
 // reportEnd calls the status command with the state a run has just ended in, after the calls before it.
 func (h *Handle) reportEnd(state State, code *int) {
 	h.mu.Lock()
-	prev := h.reported
+	prev, reason := h.reported, h.reason
 	h.mu.Unlock()
 	if prev != nil {
 		<-prev
 	}
 	r := h.Run()
-	r.State, r.ExitCode, r.Ended = state, code, time.Now()
+	r.State, r.ExitCode, r.Ended, r.Reason = state, code, time.Now(), reason
 	h.report(r)
 }
 

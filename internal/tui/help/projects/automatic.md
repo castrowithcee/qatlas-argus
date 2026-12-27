@@ -8,6 +8,7 @@ keywords: [watch, poll, branch, tag, remote, automatic]
 The service of this device can start a recipe for every new commit. Set the rules in the Settings of the project.
 
 - A rule has patterns for branches and for tags, separated by commas such as `main,release/*`, and the recipe that starts for them.
+- Target branch is optional and names a branch of the remote. Each new commit of a matching branch is then tested merged with its tip; the branch itself and tags run without a merge. A conflict makes the test fail. A passed result holds for the state of the target branch the run names and can be out of date later. This needs Git 2.38 or later.
 - If several rules match, only the first one starts its recipe. Place changes the order.
 - The empty fields marked new rule add one; save to get room for the next. Empty all fields of a rule to remove it.
 - The interval is the pause between two queries of the remote, at least 30 seconds.

@@ -19,7 +19,7 @@ import (
 
 // remoteRun runs the recipe on the host and shows its log as it comes. Ctrl+C cancels the run on the host, as
 // it does locally, and the end of the run sets the exit code.
-func remoteRun(c *cobra.Command, program *cobracli.Program, exit *int, host, project, recipe, commit string, args []string) error {
+func remoteRun(c *cobra.Command, program *cobracli.Program, exit *int, host string, req runs.Request) error {
 	sig, stop := signal.NotifyContext(c.Context(), os.Interrupt, syscall.SIGTERM, syscall.SIGHUP)
 	defer stop()
 	// The signal does not end the request: the cancelled run ends it, with its result.
@@ -32,7 +32,7 @@ func remoteRun(c *cobra.Command, program *cobracli.Program, exit *int, host, pro
 	defer cl.Close()
 	id := make(chan string, 1)
 	finish := cancelOnSignal(ctx, sig, abort, host, id)
-	raw, err := cl.Run(ctx, project, recipe, commit, args, announceRemote(c, id))
+	raw, err := cl.Run(ctx, req.Project, req.Recipe, req.Commit, req.TargetBranch, req.Args, announceRemote(c, id))
 	if cerr := finish(); cerr != nil {
 		return remoteFailure(host, cerr)
 	}
