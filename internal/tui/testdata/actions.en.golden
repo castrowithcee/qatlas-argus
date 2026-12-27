@@ -16,9 +16,9 @@
   ║                             name.                                        ║  
   ║   m         menu            Opens the list of all pages.                 ║  
   ║   q         quit            Quits the program.                           ║  
-  ║                                                                          ║  
-Na║ enter run  / search  esc/k close                                         ║  
-Pa╚══════════════════════════════════════════════════════════════════════════╝  
-Git:      not a Git repository                                                  
+  ║   M         messages        Shows the messages with their details.       ║  
+Na║                                                                          ║  
+Pa║ enter run  / search  esc/k close                                         ║  
+Gi╚══════════════════════════════════════════════════════════════════════════╝  
 Runners:  none found                                                            
                                                                                 

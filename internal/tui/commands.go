@@ -31,6 +31,7 @@ var commandRows = []struct {
 	{actCancel, textCmdCancelName, textCmdCancelDesc},
 	{cmdCheck, textCmdCheckName, textCmdCheckDesc},
 	{actUpdate, textCmdUpdateName, textCmdUpdateDesc},
+	{actInbox, textCmdMessagesName, kit.TextCommandInbox},
 	{actServiceSetup, textCmdInstallName, textCmdInstallDesc},
 	{actServiceStart, textCmdSStartName, textCmdSStartDesc},
 	{actServiceStop, textCmdSStopName, textCmdSStopDesc},
@@ -116,7 +117,7 @@ func (m *model) commandAvailable(id kit.ActionID) func(kit.Context) (bool, strin
 	return func(kit.Context) (bool, string) {
 		var reason string
 		switch id {
-		case actAdd, cmdCheck:
+		case actAdd, cmdCheck, actInbox:
 			return true, ""
 		case actStart:
 			reason = m.startReason()
