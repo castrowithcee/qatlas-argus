@@ -35,7 +35,7 @@ func TestMain(m *testing.M) {
 	}
 	daemonHost = daemon.Host{Run: func(context.Context, string, ...string) ([]byte, error) { return nil, errRefused }}
 	// The vault process is this binary too, without the environment of the test.
-	if isVaultServe(os.Args[1:]) {
+	if isHiddenCall(os.Args[1:]) {
 		os.Exit(Run(os.Args[1:], os.Stdout, os.Stderr))
 	}
 	if os.Getenv(programEnv) != "" {

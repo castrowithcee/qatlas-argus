@@ -96,6 +96,7 @@ func accessTexts(lang i18n.Lang) map[kit.TextID]string {
 	maps.Copy(texts, accessFormTexts(lang))
 	maps.Copy(texts, accessActionTexts(lang))
 	maps.Copy(texts, accessProjectTexts(lang))
+	maps.Copy(texts, accessTokenTexts(lang))
 	return texts
 }
 
@@ -120,8 +121,8 @@ func accessListTexts(lang i18n.Lang) map[kit.TextID]string {
 			textDetailAccessUser:      "Benutzername:  %s",
 			textAccessRemoveTitle:     "Git-Zugang entfernen",
 			textAccessRemoveQuestion:  "Git-Zugang %s entfernen?",
-			textAccessRemoveUnused:    "Kein Projekt nutzt ihn. Das Token im Credential Helper bleibt.",
-			textAccessRemoveUsed:      "Diese Projekte nutzen ihn: %s. Das Token im Credential Helper bleibt.",
+			textAccessRemoveUnused:    "Kein Projekt nutzt ihn.",
+			textAccessRemoveUsed:      "Diese Projekte nutzen ihn: %s.",
 			textAccessRemoved:         "Git-Zugang %s entfernt.",
 			textAccessSaved:           "Git-Zugang %s gespeichert.",
 		}
@@ -145,8 +146,8 @@ func accessListTexts(lang i18n.Lang) map[kit.TextID]string {
 		textDetailAccessUser:      "User name:  %s",
 		textAccessRemoveTitle:     "Remove Git access",
 		textAccessRemoveQuestion:  "Remove the Git access %s?",
-		textAccessRemoveUnused:    "No project uses it. The token in your credential helper stays.",
-		textAccessRemoveUsed:      "These projects use it: %s. The token in your credential helper stays.",
+		textAccessRemoveUnused:    "No project uses it.",
+		textAccessRemoveUsed:      "These projects use it: %s.",
 		textAccessRemoved:         "Git access %s removed.",
 		textAccessSaved:           "Git access %s saved.",
 	}
@@ -155,7 +156,7 @@ func accessListTexts(lang i18n.Lang) map[kit.TextID]string {
 func accessFormTexts(lang i18n.Lang) map[kit.TextID]string {
 	if lang == i18n.German {
 		return map[kit.TextID]string{
-			textAccessNewLead:      "Neuer Git-Zugang. qargus speichert kein Token, der Credential Helper liefert es.",
+			textAccessNewLead:      "Neuer Git-Zugang. Das Token kommt aus einem Credential Helper oder aus dem Tresor.",
 			textAccessEditLead:     "Git-Zugang ändern. ID und Zuordnungen bleiben.",
 			textFieldAccessID:      "ID",
 			textFieldAccessName:    "Name",
@@ -167,17 +168,17 @@ func accessFormTexts(lang i18n.Lang) map[kit.TextID]string {
 			textFieldAccessPaths:   "Gilt für",
 			textHintAccessPaths:    "Eigentümer oder Repositorys durch Kommas, etwa acme. Leer heißt ganzer Server.",
 			textFieldAccessHelper:  "Credential Helper",
-			textHintAccessHelper:   "Wie credential.helper von Git, etwa manager.",
+			textHintAccessHelper:   "Wie credential.helper von Git, etwa manager. Beim Tresor ungenutzt.",
 			textFieldAccessAddress: "HTTPS-Adresse",
 			textHintAccessAddress:  "Nur bei anderem Host oder Port: https://host:port.",
 			textFieldAccessUser:    "Benutzername",
-			textHintAccessUser:     "Nach ihm fragt Git den Helper. Leer lässt ihn wählen.",
+			textHintAccessUser:     "Nach ihm fragt Git den Helper. Beim Tresor gilt leer x-access-token.",
 			textFieldAccessExpires: "Ablaufdatum",
 			textHintAccessExpires:  "Tag, an dem das Token abläuft, als JJJJ-MM-TT.",
 		}
 	}
 	return map[kit.TextID]string{
-		textAccessNewLead:      "New Git access. qargus stores no token, the credential helper gives it.",
+		textAccessNewLead:      "New Git access. The token comes from a credential helper or from the vault.",
 		textAccessEditLead:     "Change the Git access. Its ID and assignments stay.",
 		textFieldAccessID:      "ID",
 		textFieldAccessName:    "Name",
@@ -189,11 +190,11 @@ func accessFormTexts(lang i18n.Lang) map[kit.TextID]string {
 		textFieldAccessPaths:   "Applies to",
 		textHintAccessPaths:    "Owners or repositories separated by commas, such as acme. Empty means the whole server.",
 		textFieldAccessHelper:  "Credential helper",
-		textHintAccessHelper:   "As credential.helper of Git takes it, such as manager.",
+		textHintAccessHelper:   "As credential.helper of Git takes it, such as manager. Unused with the vault.",
 		textFieldAccessAddress: "HTTPS address",
 		textHintAccessAddress:  "Only for another host or port: https://host:port.",
 		textFieldAccessUser:    "User name",
-		textHintAccessUser:     "Git asks the helper for it. Empty leaves the choice to the helper.",
+		textHintAccessUser:     "Git asks the helper for it. With the vault, empty means x-access-token.",
 		textFieldAccessExpires: "Expires",
 		textHintAccessExpires:  "Day the token expires, as YYYY-MM-DD.",
 	}

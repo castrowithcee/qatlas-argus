@@ -10,7 +10,7 @@ import (
 	"github.com/castrowithcee/qatlas-kit/vaultproc"
 )
 
-// ErrLocked: the vault is locked and has values for the project, or cannot tell whether it has.
+// ErrLocked: the vault is locked and has what was asked for, or cannot tell whether it has.
 var ErrLocked = errors.New("the vault is locked, open it with `qargus vault unlock`")
 
 // Value is a value for the environment of a run.
@@ -28,13 +28,10 @@ func (v *Vault) Values(ctx context.Context, project string) ([]Value, error) {
 	if there, err := v.exists(); err != nil || !there {
 		return nil, err
 	}
-	_, open, err := v.open(ctx)
+	var values []Value
+	open, err := v.ask(ctx, opValues, []byte(project), &values)
 	if open {
-		values, askErr := v.askValues(ctx, project)
-		if !errors.Is(askErr, vaultproc.ErrNotRunning) {
-			return values, askErr
-		}
-		err = nil // locked since it was found open
+		return usableValues(values, err)
 	}
 	if ctx.Err() != nil {
 		return nil, ctx.Err()
@@ -43,34 +40,58 @@ func (v *Vault) Values(ctx context.Context, project string) ([]Value, error) {
 	if listErr == nil && len(ForProject(l.Entries, project)) == 0 {
 		return nil, nil
 	}
-	if cause := errors.Join(err, listErr); cause != nil {
-		return nil, fmt.Errorf("%w: %w", ErrLocked, cause)
-	}
-	return nil, ErrLocked
+	return nil, lockedBy(err, listErr)
 }
 
-func (v *Vault) askValues(ctx context.Context, project string) ([]Value, error) {
+// lockedBy is ErrLocked with what else went wrong.
+func lockedBy(causes ...error) error {
+	if cause := errors.Join(causes...); cause != nil {
+		return fmt.Errorf("%w: %w", ErrLocked, cause)
+	}
+	return ErrLocked
+}
+
+// ask opens a vault that is kept unlocked and reads the answer of the vault process to op into answer. It returns false
+// where the vault is locked; the error then says why it could not be opened, if it should have been.
+func (v *Vault) ask(ctx context.Context, op string, request []byte, answer any) (open bool, err error) {
+	if _, open, err = v.open(ctx); !open {
+		return false, err
+	}
+	if err = v.askProcess(ctx, op, request, answer); errors.Is(err, vaultproc.ErrNotRunning) {
+		return false, nil // locked since it was found open
+	}
+	return true, err
+}
+
+func (v *Vault) askProcess(ctx context.Context, op string, request []byte, answer any) error {
 	kv, err := v.kit()
 	if err != nil {
-		return nil, err
+		return err
 	}
 	client, err := v.client(kv)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	call, err := client.CallLong(ctx, opValues, []byte(project))
+	call, err := client.CallLong(ctx, op, request)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	defer call.Close()
 	data, err := io.ReadAll(call)
 	defer clear(data)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	var values []Value
-	if json.Unmarshal(data, &values) != nil {
-		return nil, errors.New("the answer of the vault process cannot be read")
+	if json.Unmarshal(data, answer) != nil {
+		return errors.New("the answer of the vault process cannot be read")
+	}
+	return nil
+}
+
+// usableValues passes the answer on unless it has a variable no run may get.
+func usableValues(values []Value, err error) ([]Value, error) {
+	if err != nil {
+		return nil, err
 	}
 	for _, value := range values {
 		// An entry of a release that allowed more variables may still be stored. The request for the run is valid, so the
@@ -84,6 +105,11 @@ func (v *Vault) askValues(ctx context.Context, project string) ([]Value, error) 
 
 // sendValues answers opValues in the vault process.
 func sendValues(_ context.Context, session *vaultproc.LongSession, project []byte) error {
+	return sendAnswer(session, func(doc *document) any { return doc.valuesFor(string(project)) })
+}
+
+// sendAnswer sends what pick makes of the document and restarts the time until the vault locks.
+func sendAnswer(session *vaultproc.LongSession, pick func(*document) any) error {
 	var answer []byte
 	err := session.Vault(func(held *vaultproc.Held) error {
 		doc, err := decodeDocument(held.Document())
@@ -92,7 +118,7 @@ func sendValues(_ context.Context, session *vaultproc.LongSession, project []byt
 		}
 		defer doc.wipe()
 		held.Touch()
-		answer, err = json.Marshal(doc.valuesFor(string(project)))
+		answer, err = json.Marshal(pick(doc))
 		return err
 	})
 	defer clear(answer)

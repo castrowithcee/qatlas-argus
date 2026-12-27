@@ -3,7 +3,7 @@
    General   Test budget   Data   Git accesses  (Vault)                         
 ────────────────────────────────────────────────────────────────────────────────
  save                                                            actions • help 
-⚠ Only values for tests belong here, never values of production systems.        
+⚠ Only test values and Git tokens belong here, no production values.            
                  ╔════════════════════════════════════════════════════════════╗▐
 > Name           ║ _                                                          ║▐
                  ╚════════════════════════════════════════════════════════════╝▐

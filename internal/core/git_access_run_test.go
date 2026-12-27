@@ -2,15 +2,12 @@ package core
 
 import (
 	"context"
-	"encoding/pem"
 	"errors"
 	"net/http"
-	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"runtime"
 	"strings"
-	"sync"
 	"testing"
 	"time"
 
@@ -20,100 +17,13 @@ import (
 
 const accessHost = "git.example.com"
 
-// gitServer serves bare repositories over HTTPS as plain files, each owner behind a password of its own.
-type gitServer struct {
-	*httptest.Server
-	root string
-	mu   sync.Mutex
-	// seen are the requests as "path password", with "-" for none.
-	seen []string
-	// passwords are the ones accepted for each owner.
-	passwords map[string][]string
-	// answer handles a request instead when it returns true.
-	answer func(http.ResponseWriter, *http.Request) bool
-}
-
-func newGitServer(t *testing.T) *gitServer {
-	t.Helper()
-	g := &gitServer{root: t.TempDir(), passwords: map[string][]string{}}
-	files := http.FileServer(http.Dir(g.root))
-	g.Server = httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		_, password, ok := r.BasicAuth()
-		if !ok {
-			if password = r.Header.Get("Authorization"); password == "" {
-				password = "-"
-			}
-		}
-		owner, _, _ := strings.Cut(strings.TrimPrefix(r.URL.Path, "/"), "/")
-		g.mu.Lock()
-		g.seen = append(g.seen, r.URL.Path+" "+password)
-		allowed := false
-		for _, p := range g.passwords[owner] {
-			allowed = allowed || p == password
-		}
-		answer := g.answer
-		g.mu.Unlock()
-		switch {
-		case answer != nil && answer(w, r):
-		case !allowed:
-			w.Header().Set("WWW-Authenticate", `Basic realm="git"`)
-			http.Error(w, "no", http.StatusUnauthorized)
-		default:
-			files.ServeHTTP(w, r)
-		}
-	}))
-	t.Cleanup(g.Close)
-	return g
-}
-
-func (g *gitServer) requests() string {
-	g.mu.Lock()
-	defer g.mu.Unlock()
-	return strings.Join(g.seen, "\n")
-}
-
-// addRepo puts a repository with one commit on the branch main and the tag v1 on the server.
-func (g *gitServer) addRepo(t *testing.T, path string) (commit string) {
-	t.Helper()
-	work := t.TempDir()
-	testgit.Run(t, work, "init", "-q", "-b", "main")
-	testgit.Commit(t, work, "one", map[string]string{"name.txt": path})
-	testgit.Run(t, work, "tag", "v1")
-	bare := filepath.Join(g.root, filepath.FromSlash(path))
-	testgit.Run(t, work, "clone", "-q", "--bare", ".", bare)
-	testgit.Run(t, bare, "update-server-info")
-	return testgit.Head(t, work)
-}
-
 // accessSetup is a store and a server whose certificate Git trusts through the configuration of the user, which
 // gets the extra lines too. It returns the file of that configuration.
-func accessSetup(t *testing.T, extra string) (*Store, *gitServer, string) {
+func accessSetup(t *testing.T, extra string) (*Store, *testgit.Server, string) {
 	t.Helper()
 	testgit.Env(t)
-	g := newGitServer(t)
-	dir := t.TempDir()
-	ca := filepath.Join(dir, "ca.pem")
-	if err := os.WriteFile(ca, pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: g.Certificate().Raw}), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	config := filepath.Join(dir, "gitconfig")
-	extra = "[http]\n" + sslBackend() + "\tsslCAInfo = " + filepath.ToSlash(ca) + "\n" + strings.ReplaceAll(extra, "SERVER", g.URL)
-	if err := os.WriteFile(config, []byte(extra), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	t.Setenv("GIT_CONFIG_GLOBAL", config)
-	for _, name := range []string{"HOME", "USERPROFILE"} {
-		t.Setenv(name, dir)
-	}
-	return openTemp(t), g, config
-}
-
-// sslBackend makes Git for Windows read sslCAInfo, which its default ignores.
-func sslBackend() string {
-	if runtime.GOOS == "windows" {
-		return "\tsslBackend = openssl\n"
-	}
-	return ""
+	g := testgit.NewServer(t)
+	return openTemp(t), g, g.Trust(t, extra)
 }
 
 // helperFor is a credential helper that gives the password to whoever asks and notes what it was asked.
@@ -123,7 +33,7 @@ func helperFor(t *testing.T, password string) (helper, asked string) {
 	return `!f() { echo "$1" >>'` + asked + `'; cat >>'` + asked + `'; test "$1" = get && echo username=reader && echo password=` + password + `; }; f`, asked
 }
 
-func addAccess(t *testing.T, s *Store, g *gitServer, name, password string, paths ...string) GitAccess {
+func addAccess(t *testing.T, s *Store, g *testgit.Server, name, password string, paths ...string) GitAccess {
 	t.Helper()
 	helper, _ := helperFor(t, password)
 	a, err := s.AddGitAccess(context.Background(), GitAccess{Name: name, Server: accessHost, Address: g.URL, Helper: helper, Paths: paths})
@@ -172,11 +82,11 @@ func neverSSH(t *testing.T) {
 func TestOneAccessReachesTwoProjectsWithSSHAddresses(t *testing.T) {
 	s, g, _ := accessSetup(t, "")
 	neverSSH(t)
-	g.passwords["acme"] = []string{"pw-acme"}
+	g.Passwords["acme"] = []string{"pw-acme"}
 	addAccess(t, s, g, "acme", "pw-acme")
 	for name, url := range map[string]string{"shop": gitAt + accessHost + ":acme/shop.git", "api": "ssh://" + gitAt + accessHost + ":2222/acme/api.git",
 		"web": g.URL + "/acme/web.git"} {
-		commit := g.addRepo(t, "acme/"+name+".git")
+		commit := g.AddRepo(t, "acme/"+name+".git")
 		p := addRemoteProject(t, s, name, url)
 		before := snapshot(t, p.Path)
 		if err := reach(t, s, p, commit); err != nil {
@@ -186,15 +96,15 @@ func TestOneAccessReachesTwoProjectsWithSSHAddresses(t *testing.T) {
 			t.Errorf("%s: the project changed", name)
 		}
 	}
-	if strings.Contains(g.requests(), " -") {
-		t.Errorf("a request without the access:\n%s", g.requests())
+	if strings.Contains(g.Requests(), " -") {
+		t.Errorf("a request without the access:\n%s", g.Requests())
 	}
 }
 
 func TestEquallyExactAccessesReachNothing(t *testing.T) {
 	s, g, _ := accessSetup(t, "")
 	neverSSH(t)
-	commit := g.addRepo(t, "acme/shop.git")
+	commit := g.AddRepo(t, "acme/shop.git")
 	one, two := addAccess(t, s, g, "one", "pw-1", "acme"), addAccess(t, s, g, "two", "pw-2", "Acme")
 	comment := "for the shop"
 	if _, err := s.ChangeGitAccess(context.Background(), two.ID, GitAccessChange{Comment: &comment}); err != nil {
@@ -207,13 +117,13 @@ func TestEquallyExactAccessesReachNothing(t *testing.T) {
 			t.Errorf("%q is missing: %v", want, err)
 		}
 	}
-	if g.requests() != "" {
-		t.Errorf("the server was asked:\n%s", g.requests())
+	if g.Requests() != "" {
+		t.Errorf("the server was asked:\n%s", g.Requests())
 	}
 	if p, err = s.SetGitAccess(context.Background(), "shop", "two"); err != nil {
 		t.Fatal(err)
 	}
-	g.passwords["acme"] = []string{"pw-2"}
+	g.Passwords["acme"] = []string{"pw-2"}
 	if err := reach(t, s, p, commit); err != nil {
 		t.Fatal(err)
 	}
@@ -224,9 +134,9 @@ func TestEquallyExactAccessesReachNothing(t *testing.T) {
 func TestARedirectNeverGetsTheAccess(t *testing.T) {
 	s, g, _ := accessSetup(t, "\tfollowRedirects = true\n[http \"SERVER/acme/shop.git/\"]\n\tfollowRedirects = true\n")
 	neverSSH(t)
-	other := newGitServer(t)
-	commit := g.addRepo(t, "acme/shop.git")
-	g.answer = func(w http.ResponseWriter, r *http.Request) bool {
+	other := testgit.NewServer(t)
+	commit := g.AddRepo(t, "acme/shop.git")
+	g.Answer = func(w http.ResponseWriter, r *http.Request) bool {
 		http.Redirect(w, r, other.URL+r.URL.String(), http.StatusFound)
 		return true
 	}
@@ -235,19 +145,19 @@ func TestARedirectNeverGetsTheAccess(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "redirects this address") {
 		t.Errorf("message: %v", err)
 	}
-	if other.requests() != "" {
-		t.Errorf("the other server was asked:\n%s", other.requests())
+	if other.Requests() != "" {
+		t.Errorf("the other server was asked:\n%s", other.Requests())
 	}
 }
 
 // A repository can name others that hold its objects, on any server.
 func TestObjectsOfAnotherServerAreNotFetched(t *testing.T) {
 	s, g, _ := accessSetup(t, "\tfollowRedirects = true\n")
-	other := newGitServer(t)
-	commit := g.addRepo(t, "acme/shop.git")
-	g.passwords["acme"] = []string{"pw-acme"}
-	objects := filepath.Join(g.root, "acme", "shop.git", "objects")
-	if err := os.Rename(objects, filepath.Join(other.root, "objects")); err != nil {
+	other := testgit.NewServer(t)
+	commit := g.AddRepo(t, "acme/shop.git")
+	g.Passwords["acme"] = []string{"pw-acme"}
+	objects := filepath.Join(g.Root, "acme", "shop.git", "objects")
+	if err := os.Rename(objects, filepath.Join(other.Root, "objects")); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.MkdirAll(filepath.Join(objects, "info"), 0o755); err != nil {
@@ -258,18 +168,18 @@ func TestObjectsOfAnotherServerAreNotFetched(t *testing.T) {
 	}
 	addAccess(t, s, g, "acme", "pw-acme")
 	p := addRemoteProject(t, s, "shop", gitAt+accessHost+":acme/shop.git")
-	if _, err := s.EnsureCommit(context.Background(), p, "", commit); err == nil || !strings.Contains(g.requests(), "http-alternates") {
-		t.Errorf("%v\n%s", err, g.requests())
+	if _, err := s.EnsureCommit(context.Background(), p, "", commit); err == nil || !strings.Contains(g.Requests(), "http-alternates") {
+		t.Errorf("%v\n%s", err, g.Requests())
 	}
-	if other.requests() != "" {
-		t.Errorf("the other server was asked:\n%s", other.requests())
+	if other.Requests() != "" {
+		t.Errorf("the other server was asked:\n%s", other.Requests())
 	}
 }
 
 // Even an address of another server, which no choice gives, gets nothing: the helper exists for its server only.
 func TestTheHelperIsBoundToItsServer(t *testing.T) {
 	s, g, _ := accessSetup(t, "")
-	other := newGitServer(t)
+	other := testgit.NewServer(t)
 	helper, asked := helperFor(t, "pw-acme")
 	a, err := s.AddGitAccess(context.Background(), GitAccess{Name: "acme", Server: accessHost, Address: g.URL, Helper: helper})
 	if err != nil {
@@ -281,7 +191,7 @@ func TestTheHelperIsBoundToItsServer(t *testing.T) {
 	if b, err := os.ReadFile(asked); err == nil {
 		t.Errorf("the helper was asked: %s", b)
 	}
-	if r := other.requests(); strings.Contains(r, "pw-acme") {
+	if r := other.Requests(); strings.Contains(r, "pw-acme") {
 		t.Errorf("the password went to another server:\n%s", r)
 	}
 }
@@ -289,7 +199,7 @@ func TestTheHelperIsBoundToItsServer(t *testing.T) {
 func TestARemoteOfAnotherServerNeverGetsTheAssignedAccess(t *testing.T) {
 	s, g, _ := accessSetup(t, "")
 	neverSSH(t)
-	other := newGitServer(t)
+	other := testgit.NewServer(t)
 	a := addAccess(t, s, g, "acme", "pw-acme")
 	for name, url := range map[string]string{"port": other.URL + "/acme/shop.git", "ssh": gitAt + "other.example.com:acme/shop.git", "plain": "http://" + accessHost + "/acme/shop.git"} {
 		addRemoteProject(t, s, name, url)
@@ -301,8 +211,8 @@ func TestARemoteOfAnotherServerNeverGetsTheAssignedAccess(t *testing.T) {
 			t.Errorf("%s: %v", name, err)
 		}
 	}
-	if g.requests()+other.requests() != "" {
-		t.Errorf("a server was asked:\n%s\n%s", g.requests(), other.requests())
+	if g.Requests()+other.Requests() != "" {
+		t.Errorf("a server was asked:\n%s\n%s", g.Requests(), other.Requests())
 	}
 }
 
@@ -326,8 +236,8 @@ func TestTheGitConfigurationOfTheUserDoesNotChangeTheAccess(t *testing.T) {
 		t.Fatal(err)
 	}
 	before, _ := os.ReadFile(file)
-	g.passwords["acme"] = []string{"pw-acme", "pw-stray", "pw-netrc", "Bearer stray"}
-	commit := g.addRepo(t, "acme/shop.git")
+	g.Passwords["acme"] = []string{"pw-acme", "pw-stray", "pw-netrc", "Bearer stray"}
+	commit := g.AddRepo(t, "acme/shop.git")
 	helper, asked := helperFor(t, "pw-acme")
 	if _, err := s.AddGitAccess(context.Background(), GitAccess{Name: "acme", Server: accessHost, Address: g.URL, Helper: helper}); err != nil {
 		t.Fatal(err)
@@ -340,7 +250,7 @@ func TestTheGitConfigurationOfTheUserDoesNotChangeTheAccess(t *testing.T) {
 			t.Fatalf("%s: %v", name, err)
 		}
 	}
-	for _, line := range strings.Split(g.requests(), "\n") {
+	for _, line := range strings.Split(g.Requests(), "\n") {
 		if !strings.HasSuffix(line, " pw-acme") {
 			t.Errorf("another access was used: %s", line)
 		}
@@ -367,28 +277,28 @@ func TestOlderGitKeepsTheNetrcOut(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	g.passwords["acme"] = []string{"pw-acme"}
-	commit := g.addRepo(t, "acme/shop.git")
+	g.Passwords["acme"] = []string{"pw-acme"}
+	commit := g.AddRepo(t, "acme/shop.git")
 	addAccess(t, s, g, "acme", "pw-acme")
 	err := reach(t, s, addRemoteProject(t, s, "shop", gitAt+accessHost+":acme/shop.git"), commit)
 	if runtime.GOOS == "windows" {
-		if err == nil || !strings.Contains(err.Error(), "Install Git 2.46") || g.requests() != "" {
-			t.Fatalf("%v\n%s", err, g.requests())
+		if err == nil || !strings.Contains(err.Error(), "Install Git 2.46") || g.Requests() != "" {
+			t.Fatalf("%v\n%s", err, g.Requests())
 		}
 		return
 	}
 	if err != nil {
 		t.Fatal(err)
 	}
-	if strings.Contains(g.requests(), "pw-netrc") {
-		t.Errorf("the netrc was used:\n%s", g.requests())
+	if strings.Contains(g.Requests(), "pw-netrc") {
+		t.Errorf("the netrc was used:\n%s", g.Requests())
 	}
 }
 
 func TestTheUserOfTheAccessReachesTheHelper(t *testing.T) {
 	s, g, _ := accessSetup(t, "[credential \"SERVER\"]\n\tusername = stray\n")
-	g.passwords["acme"] = []string{"pw-acme"}
-	commit := g.addRepo(t, "acme/shop.git")
+	g.Passwords["acme"] = []string{"pw-acme"}
+	commit := g.AddRepo(t, "acme/shop.git")
 	helper, asked := helperFor(t, "pw-acme")
 	if _, err := s.AddGitAccess(context.Background(), GitAccess{Name: "acme", Server: accessHost, Address: g.URL, Helper: helper, User: "robot"}); err != nil {
 		t.Fatal(err)
@@ -404,8 +314,8 @@ func TestTheUserOfTheAccessReachesTheHelper(t *testing.T) {
 func TestARefusedAccessNamesTheCauseAndTriesNothingElse(t *testing.T) {
 	s, g, _ := accessSetup(t, "[credential]\n\tusername = stray\n")
 	neverSSH(t)
-	commit := g.addRepo(t, "acme/shop.git")
-	g.passwords["acme"] = []string{"pw-server"}
+	commit := g.AddRepo(t, "acme/shop.git")
+	g.Passwords["acme"] = []string{"pw-server"}
 	addAccess(t, s, g, "server", "pw-server")
 	a := addAccess(t, s, g, "acme", "pw-old", "acme")
 	gone := "2026-01-31"
@@ -418,7 +328,7 @@ func TestARefusedAccessNamesTheCauseAndTriesNothingElse(t *testing.T) {
 			t.Errorf("%q is missing: %v", want, err)
 		}
 	}
-	if r := g.requests(); strings.Contains(r, "pw-server") || !strings.Contains(r, "pw-old") {
+	if r := g.Requests(); strings.Contains(r, "pw-server") || !strings.Contains(r, "pw-old") {
 		t.Errorf("requests:\n%s", r)
 	}
 }
@@ -436,9 +346,9 @@ func TestNoMessageHasThePasswordOrTheHelper(t *testing.T) {
 	}
 	p := addRemoteProject(t, s, "shop", gitAt+accessHost+":acme/shop.git")
 	for status, want := range map[int]string{0: "", http.StatusForbidden: "denies", http.StatusNotFound: "no such repository", http.StatusBadGateway: "status 502"} {
-		g.answer = nil
+		g.Answer = nil
 		if status != 0 {
-			g.answer = func(w http.ResponseWriter, _ *http.Request) bool {
+			g.Answer = func(w http.ResponseWriter, _ *http.Request) bool {
 				http.Error(w, "no", status)
 				return true
 			}
@@ -482,13 +392,13 @@ func TestNothingAsksWhenTheHelperIsSilent(t *testing.T) {
 func TestAnUntrustedCertificateGetsNothing(t *testing.T) {
 	s, g, file := accessSetup(t, "")
 	t.Setenv("GIT_SSL_NO_VERIFY", "1")
-	if err := os.WriteFile(file, []byte("[http]\n"+sslBackend()+"\tsslVerify = false\n"), 0o600); err != nil {
+	if err := os.WriteFile(file, []byte("[http]\n"+testgit.SSLBackend()+"\tsslVerify = false\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	addAccess(t, s, g, "acme", "pw-acme")
 	err := reach(t, s, addRemoteProject(t, s, "shop", gitAt+accessHost+":acme/shop.git"), strings.Repeat("a", 40))
-	if err == nil || !strings.Contains(err.Error(), "no secure connection") || g.requests() != "" {
-		t.Errorf("%v\n%s", err, g.requests())
+	if err == nil || !strings.Contains(err.Error(), "no secure connection") || g.Requests() != "" {
+		t.Errorf("%v\n%s", err, g.Requests())
 	}
 }
 
@@ -499,7 +409,7 @@ func TestASilentServerEndsTheQuestion(t *testing.T) {
 	s, g, _ := accessSetup(t, "")
 	end := make(chan struct{})
 	t.Cleanup(func() { close(end) })
-	g.answer = func(http.ResponseWriter, *http.Request) bool { <-end; return true }
+	g.Answer = func(http.ResponseWriter, *http.Request) bool { <-end; return true }
 	a := addAccess(t, s, g, "acme", "pw-acme")
 	start := time.Now()
 	_, err := s.accessRefs(context.Background(), a, g.URL+"/acme/shop.git")
@@ -512,9 +422,9 @@ func TestChecksTellWhoReachesWhat(t *testing.T) {
 	ctx := context.Background()
 	s, g, _ := accessSetup(t, "")
 	neverSSH(t)
-	g.addRepo(t, "acme/shop.git")
-	g.addRepo(t, "customer/site.git")
-	g.passwords["acme"], g.passwords["customer"] = []string{"pw-acme"}, []string{"pw-customer"}
+	g.AddRepo(t, "acme/shop.git")
+	g.AddRepo(t, "customer/site.git")
+	g.Passwords["acme"], g.Passwords["customer"] = []string{"pw-acme"}, []string{"pw-customer"}
 	addAccess(t, s, g, "acme", "pw-acme", "acme")
 	addAccess(t, s, g, "customer", "pw-customer", "acme/shop")
 	if _, err := s.AddGitAccess(ctx, GitAccess{Name: "elsewhere", Server: "other.example.com", Helper: "!false"}); err != nil {

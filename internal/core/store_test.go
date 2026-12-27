@@ -306,8 +306,11 @@ const (
 	perProcess = 50
 )
 
-// TestMain doubles as the writer child of TestTwoProcessesWriteConcurrently.
+// TestMain doubles as the writer child of TestTwoProcessesWriteConcurrently and as the hidden command Git starts.
 func TestMain(m *testing.M) {
+	if len(os.Args) > 2 && os.Args[1] == GitCredentialCommand {
+		os.Exit(credentialChild(os.Args[2]))
+	}
 	if id := os.Getenv(childEnv); id != "" {
 		os.Exit(runChild(id))
 	}

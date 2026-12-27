@@ -20,6 +20,7 @@ import (
 	"github.com/castrowithcee/qatlas-argus/internal/core"
 	"github.com/castrowithcee/qatlas-argus/internal/core/provision"
 	"github.com/castrowithcee/qatlas-argus/internal/core/runs"
+	"github.com/castrowithcee/qatlas-argus/internal/core/vault"
 )
 
 // MinFreeBytes is the free space below which the disk of the data directory is reported.
@@ -153,7 +154,11 @@ func (c *checker) open(ctx context.Context) (*core.Store, error) {
 	if c.dirErr != nil {
 		return nil, c.dirErr
 	}
-	return core.OpenStoreReadOnly(ctx, c.dir)
+	s, err := core.OpenStoreReadOnly(ctx, c.dir)
+	if err == nil {
+		s.UseGitTokens(vault.New(c.dir))
+	}
+	return s, err
 }
 
 // state calls run with the projects and the open database; without a database both are empty.
