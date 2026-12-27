@@ -12,6 +12,7 @@ const (
 	textHeaderWaiting kit.TextID = "argus.header.waiting"
 	textHeaderFailed  kit.TextID = "argus.header.failed"
 	textHeaderProblem kit.TextID = "argus.header.problem"
+	textHeaderDevice  kit.TextID = "argus.header.device"
 	textKeyZone       kit.TextID = "argus.key.zone"
 	textKeyZoneBack   kit.TextID = "argus.key.zoneback"
 	textKeyAdd        kit.TextID = "argus.key.add"
@@ -30,6 +31,7 @@ func frameTexts(lang i18n.Lang) map[kit.TextID]string {
 			textHeaderWaiting:    "%d warten",
 			textHeaderFailed:     "%d fehlgeschlagen",
 			textHeaderProblem:    "Quelle nicht lesbar",
+			textHeaderDevice:     "Probleme am Rechner: %d",
 			textKeyZone:          "nächste Zeile",
 			textKeyZoneBack:      "vorige Zeile",
 			textKeyAdd:           "hinzufügen",
@@ -44,6 +46,7 @@ func frameTexts(lang i18n.Lang) map[kit.TextID]string {
 		textHeaderWaiting:    "%d waiting",
 		textHeaderFailed:     "%d failed",
 		textHeaderProblem:    "source not readable",
+		textHeaderDevice:     "device problems: %d",
 		textKeyZone:          "next line",
 		textKeyZoneBack:      "previous line",
 		textKeyAdd:           "add",
