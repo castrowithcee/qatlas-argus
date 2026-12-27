@@ -18,6 +18,8 @@ section_release_update() {
 	(export QARGUS_DATA_DIR="$d/data"; "$d/fakerelease$exe" serve "$d/keys" "$d/new$exe" v0.1.1 -- "$old" update --yes) >/dev/null ||
 		fail "the update of v0.3.0 failed"
 	[ "$(rel version)" = "qargus v0.1.1" ] || fail "the installed program is not the new version"
+	out=$(rel --output json git-access list) || fail "git-access list after the update"
+	[ "$out" = "[]" ] || fail "Git accesses after the update: $out"
 
 	out=$(rel --output json test history release-demo) || fail "history exited non-zero"
 	case $out in *'"args":['*) fail "the runs of v0.3.0 have arguments: $out" ;; *'"args":null'*) ;; *) fail "history without arguments: $out" ;; esac

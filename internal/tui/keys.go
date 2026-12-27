@@ -50,6 +50,8 @@ const (
 	actFreeze      kit.ActionID = "check.freeze"
 	actLower       kit.ActionID = "check.lower"
 	actPrune       kit.ActionID = "prune"
+	// actCheckAccess asks Git servers whether the accesses work; it shares the key of starting a test.
+	actCheckAccess kit.ActionID = "access.check"
 	// actRemoveAll acts in the window of the messages only.
 	actRemoveAll kit.ActionID = "messages.clear"
 
@@ -102,6 +104,7 @@ func keyTable() []kit.Action {
 		act(actFreeze, kit.LevelLetter, textKeyFreeze, "F"),
 		act(actLower, kit.LevelLetter, textKeyLower, "L"),
 		act(actPrune, kit.LevelLetter, textKeyPrune, "p"),
+		act(actCheckAccess, kit.LevelLetter, textKeyCheckAccess, "s"),
 		act(actServiceStart, kit.LevelLetter, textKeyServiceStart, "s"),
 		act(actServiceStop, kit.LevelLetter, textKeyServiceStop, "S"),
 		act(actServiceRestart, kit.LevelCtrl, textKeyServiceRestart, "ctrl+r"),
@@ -112,6 +115,12 @@ func keyTable() []kit.Action {
 		kit.InboxAction(kit.LevelLetter, "M"),
 		act(actRemoveAll, kit.LevelLetter, kit.TextInboxRemoveAll, "X"),
 	)
+	describe(table)
+	return table
+}
+
+// describe gives the actions their pages and the sentences that explain them.
+func describe(table []kit.Action) {
 	for i := range table {
 		table[i].Pages = actionPages[table[i].ID]
 		for _, sentences := range []map[kit.ActionID]kit.TextID{explains, moveExplains} {
@@ -120,5 +129,4 @@ func keyTable() []kit.Action {
 			}
 		}
 	}
-	return table
 }

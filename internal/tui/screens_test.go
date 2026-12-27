@@ -83,6 +83,7 @@ func newWorld(t *testing.T) world {
 	if _, err := code.AddException(ctx, s, p, "gone.go", "lines-code", "off", "removed file"); err != nil {
 		t.Fatal(err)
 	}
+	addWorldAccess(t, s)
 	if err := s.Close(); err != nil {
 		t.Fatal(err)
 	}
@@ -91,6 +92,14 @@ func newWorld(t *testing.T) world {
 		t.Fatal(err)
 	}
 	return world{db}
+}
+
+// addWorldAccess gives the screens of the Git accesses a row.
+func addWorldAccess(t *testing.T, s *core.Store) {
+	t.Helper()
+	if _, err := s.AddGitAccess(context.Background(), core.GitAccess{Name: "work", Server: "git.example.com", Helper: "manager"}); err != nil {
+		t.Fatal(err)
+	}
 }
 
 // clocks are the times of runs that go on, the only part of a screen that moves by itself.
@@ -306,6 +315,8 @@ func screenStates() []state {
 		{id: "settings/general/form", page: onGeneral, rows: true, window: true, screen: formScreen(onGeneral)},
 		{id: "settings/budget/form", page: onBudget, rows: true, window: true, screen: formScreen(onBudget)},
 		{id: "settings/data/form", page: onData, rows: true, window: true, screen: formScreen(onData)},
+		{id: "settings/git/form", page: onAccess, rows: true, keys: []string{"n"}, window: true, screen: formScreen(onAccess)},
+		{id: "settings/git/remove", page: onAccess, rows: true, keys: []string{"d"}, window: true, screen: dialogRemoveAccess.screen()},
 		{id: "update/ask", page: onOverview, set: askForUpdate, window: true, screen: dialogAskUpdate.screen()},
 		{id: "update/done", page: onOverview, set: updateIsDone, window: true, screen: dialogUpdateDone.screen()},
 	}

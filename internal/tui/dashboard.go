@@ -159,6 +159,14 @@ func (m *model) openProjectRow(id string) {
 	}
 }
 
+// openAccessRow shows the Git access in the Settings and marks it there.
+func (m *model) openAccessRow(id string) {
+	m.setArea(areaSettings)
+	m.setPage(areaSettings, tabAccess)
+	m.access.list.Select(kit.ItemID(id))
+	m.zone = kit.ZoneRows
+}
+
 // openHostRow shows the row of the area Hosts and marks it there.
 func (m *model) openHostRow(id string) {
 	m.setArea(areaHosts)

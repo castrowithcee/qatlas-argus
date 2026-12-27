@@ -189,3 +189,34 @@ func TestWorkflowNamesEveryReason(t *testing.T) {
 		}
 	}
 }
+
+// The tag cannot be deleted, so only the called workflow may set it, after build, approval and signature. The tests
+// may be skipped only for the commit that verify proved, never for an input.
+func TestWorkflowLeavesTheTagToTheCalledWorkflow(t *testing.T) {
+	data, err := os.ReadFile(filepath.Join("..", "..", ".github", "workflows", "release.yml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	workflow := strings.ReplaceAll(string(data), "\r\n", "\n")
+	if strings.Contains(workflow, "git/refs") || strings.Contains(workflow, "\n  tag:\n") {
+		t.Error("release.yml sets a tag itself")
+	}
+	_, call, ok := strings.Cut(workflow, "\n  release:\n")
+	if !ok {
+		t.Fatal("release.yml has no job release")
+	}
+	for _, line := range []string{
+		"    needs: verify\n",
+		"      environment: release\n",
+		"      dry-run: ${{ inputs.dry_run }}\n",
+		"      set-tag: true\n",
+		"      verified-commit: ${{ needs.verify.outputs.commit }}\n",
+	} {
+		if !strings.Contains(call, line) {
+			t.Errorf("job release lacks %q", strings.TrimSpace(line))
+		}
+	}
+	if n := strings.Count(workflow, "contents: write"); n != 1 || !strings.Contains(call, "contents: write") {
+		t.Errorf("contents: write appears %d times, want it only in the job release", n)
+	}
+}

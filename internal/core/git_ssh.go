@@ -93,10 +93,11 @@ func remoteReason(ctx context.Context, p Project, remote, raw string, err error)
 	set, _ := Git(ctx, p.Path, "config", "--get", "remote."+remote+".url")
 	if strings.HasPrefix(set, "https://") {
 		return "SSH has no usable key for this server, and the Git configuration turns the HTTPS address of the remote into " +
-			"SSH (insteadOf). Exclude the address there or use a deploy key without a passphrase; the service does not use the SSH agent"
+			"SSH (insteadOf). Set up a Git access for the server (qargus git-access add), exclude the address there or use a deploy key without a passphrase; the " +
+			"service does not use the SSH agent"
 	}
-	return "SSH has no usable key for this server. Use a remote with an HTTPS address (--remote) or a deploy key " +
-		"without a passphrase; the service does not use the SSH agent"
+	return "SSH has no usable key for this server. Set up a Git access for it (qargus git-access add), use a remote with an HTTPS address (--remote) or a " +
+		"deploy key without a passphrase; the service does not use the SSH agent"
 }
 
 // dropCredentials takes the user and the password of the URL out of a message about it.

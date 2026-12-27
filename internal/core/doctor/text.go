@@ -138,7 +138,7 @@ var english = map[MessageID]string{
 	CauseProjectGone: "the directory %s of the project is missing",
 	NextProjectGone:  "Restore the directory, or remove the project with `qargus project remove`.",
 	CauseRemote:      "%s",
-	NextRemote:       "Check the address with `git ls-remote`; over SSH it needs a key without a passphrase, see `qargus project set --help`.",
+	NextRemote:       "Check the address with `git ls-remote`; a private repository needs a Git access (`qargus git-access add`) or, over SSH, a key without a passphrase.",
 	CauseStatus:      "the status command %s is missing or not executable",
 	NextStatus:       "Set a program that exists with `qargus project set --status-command`, or make it executable.",
 	CauseNoRecipe:    "the project directory has no recipe %s for the watch rule",

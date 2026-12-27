@@ -38,7 +38,10 @@ func withStore(run func(s *core.Store) error) error {
 
 // failure turns an error of the core into a diagnostic with a next step.
 func failure(err error) error {
+	var setting *core.SettingError
 	switch {
+	case errors.As(err, &setting) && setting.Setting == core.SettingGitAccess && errors.Is(err, core.ErrNotFound):
+		return &cli.Failure{Code: output.CodeNotFound, Message: err.Error(), NextStep: "Run `qargus git-access list` to see the Git accesses."}
 	case errors.Is(err, core.ErrNotFound):
 		return &cli.Failure{Code: output.CodeNotFound, Message: err.Error(), NextStep: "Run `qargus project list` to see the projects."}
 	case errors.Is(err, core.ErrExists):

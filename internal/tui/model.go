@@ -37,6 +37,7 @@ type model struct {
 	test     *testView
 	tests    *testsView
 	code     *codeView
+	access   *accessView
 	dash     *dashView
 	prefs    uiprefs.Prefs
 	upd      updateView
@@ -116,7 +117,7 @@ func newModel(dir string, profile kit.ColorProfile, charset kit.CharsetMode) (*m
 		return nil, err
 	}
 	m := &model{dir: dir, store: store, source: localSource{store}, local: localSource{store}, probe: probeHost, connect: newRemoteSource, standard: runs.DefaultBudget,
-		hosts: &hostsView{status: map[string]hostStatus{}}, projects: &projectsView{recipes: map[string]core.Recipes{}}, code: &codeView{sortBy: 1, hist: &historyView{}, check: &checkView{}}, tests: &testsView{}, dash: newDashView(store), prefs: prefs, upd: newUpdateView(), schema: schema, areas: as, themes: themes, keys: keys, profile: profile,
+		hosts: &hostsView{status: map[string]hostStatus{}}, access: newAccessView(), projects: &projectsView{recipes: map[string]core.Recipes{}}, code: &codeView{sortBy: 1, hist: &historyView{}, check: &checkView{}}, tests: &testsView{}, dash: newDashView(store), prefs: prefs, upd: newUpdateView(), schema: schema, areas: as, themes: themes, keys: keys, profile: profile,
 		charset: charset, area: kit.AreaID(prefs.Start), zone: kit.ZoneTabs, now: time.Now}
 	m.clicks.Now = func() time.Time { return m.now() }
 	m.clicks.NoRightClick, m.tooltip.Off = !prefs.RightClick, !tooltips
@@ -173,12 +174,16 @@ func (m *model) rebuildText() error {
 	if m.hosts.list, err = newHostsList(m); err != nil {
 		return err
 	}
+	if m.access.list, err = newAccessList(m); err != nil {
+		return err
+	}
 	m.reloadProjects()
 	m.fillCode()
 	m.fillCheck()
 	m.fillTests()
 	m.reloadHistory()
 	m.fillHosts()
+	m.reloadAccesses()
 	return nil
 }
 
@@ -290,8 +295,8 @@ func (m *model) handlePage(msg tea.Msg) tea.Cmd {
 		return m.hostsMsg(msg)
 	case hostStartedMsg, hostActionMsg, sourceReadMsg, serviceMsg:
 		return m.hostRunMsg(msg)
-	case cleanedMsg:
-		m.cleaned(msg)
+	case cleanedMsg, accessCheckedMsg:
+		m.jobDone(msg)
 	case codeCheckedMsg:
 		m.codeChecked(msg.status)
 	case toastTickMsg:
@@ -302,6 +307,16 @@ func (m *model) handlePage(msg tea.Msg) tea.Cmd {
 		return m.doctorMsg(msg)
 	}
 	return nil
+}
+
+// jobDone takes the outcome of a job that ran in the background.
+func (m *model) jobDone(msg tea.Msg) {
+	switch msg := msg.(type) {
+	case cleanedMsg:
+		m.cleaned(msg)
+	case accessCheckedMsg:
+		m.accessChecked(msg)
+	}
 }
 
 func (m *model) takeTerminalColors() {
@@ -370,7 +385,8 @@ func (m *model) run(action kit.ActionID) tea.Cmd {
 		m.openCommands()
 	case actUpdate:
 		return m.updateAction()
-	case actStart, actCancel, actSort, actMark, actException, actFreeze, actLower, actPrune, actReload, actSearch:
+	case actStart, actCancel, actSort, actMark, actException, actFreeze, actLower, actPrune, actCheckAccess,
+		actReload, actSearch:
 		return m.areaKey(action)
 	case actServiceStart, actServiceStop, actServiceRestart, actServiceSetup:
 		return m.serviceKey(action)
@@ -388,6 +404,7 @@ func (m *model) setArea(id kit.AreaID) {
 	m.dropResult()
 	m.closeProject()
 	m.hosts.doctor = nil
+	m.closeAccessForm()
 	m.area, m.zone = id, kit.ZoneTabs
 	m.tab = m.current().firstTab()
 	if id != areaTests {
@@ -420,6 +437,8 @@ func (m *model) projectsAction(action kit.ActionID) tea.Cmd {
 		return nil
 	case areaHosts:
 		return m.hostsAction(action)
+	case areaSettings:
+		return m.accessAction(action)
 	case areaProjects:
 		m.projectsMove(action)
 	}
@@ -436,10 +455,15 @@ func (m *model) areaKey(action kit.ActionID) tea.Cmd {
 		m.codeAction(action)
 	case actPrune:
 		return m.pruneKey()
+	case actCheckAccess:
+		return m.checkAccess()
 	case actBack:
-		if m.area == areaCode {
+		switch m.area {
+		case areaCode:
 			m.codeAction(action)
-		} else {
+		case areaSettings:
+			return m.accessAction(action)
+		default:
 			return m.testAction(action)
 		}
 	default:

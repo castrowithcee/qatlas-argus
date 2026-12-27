@@ -128,14 +128,22 @@ func (m *model) openList() *kit.List {
 		return m.tests.list
 	case m.area == areaHosts && m.hosts.doctor == nil:
 		return m.hosts.list
-	case m.area == areaCode && m.tab == tabCheck:
-		return m.code.check.list
-	case m.area == areaCode && m.tab == tabHistory:
-		return m.code.hist.list
+	case m.onAccessList():
+		return m.access.list
 	case m.area == areaCode:
-		return m.code.list
+		return m.codeList()
 	}
 	return nil
+}
+
+func (m *model) codeList() *kit.List {
+	switch m.tab {
+	case tabCheck:
+		return m.code.check.list
+	case tabHistory:
+		return m.code.hist.list
+	}
+	return m.code.list
 }
 
 // drawList draws a list that has the focus in height rows below the head of its page, and keeps its click targets.
