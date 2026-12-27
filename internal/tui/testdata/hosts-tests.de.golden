@@ -1,7 +1,8 @@
 ◆ qargus                                    Host: build1  ● 1 laufen  ● 1 warten
->  ▣ Übersicht   ▦ Projekte  [◈ Tests]  ▤ Code   ◎ Hosts   ⚙ Einstellungen      
+   ▣ Übersicht   ▦ Projekte  [◈ Tests]  ▤ Code   ◎ Hosts   ⚙ Einstellungen      
+  (Läufe)  Instabil                                                             
 ────────────────────────────────────────────────────────────────────────────────
- Log ansehen • Test starten • Test abbrechen                   Aktionen • Hilfe 
+ Log ansehen • Test starten • Test abbrechen • Zurück          Aktionen • Hilfe 
 Quelle:   build1                                                                
 Laufende Tests: 1                                                               
 Wartend: 1                                                                      
@@ -10,7 +11,6 @@ Wartend: 1
   ──────────────────────────────────────────────────────────────────            
 > shop     check                        läuft            01:00                  
   blog     build (Argumente unbekannt)  wartet, Platz 1  02:00                  
-                                                                                
                                                                                 
                                                                                 
                                                                                 

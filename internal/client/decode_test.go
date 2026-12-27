@@ -50,3 +50,10 @@ func TestDecodeRunRefusesWhatIsNotARun(t *testing.T) {
 		}
 	}
 }
+
+func TestDecodeRunReadsTheRepeat(t *testing.T) {
+	r, err := DecodeRun(json.RawMessage(`{"id":"a1","started":"2026-01-02T03:04:05Z","repeat_of":"a0","repeat":"a2","repeat_state":"passed"}`))
+	if err != nil || r.RepeatOf != "a0" || r.Repeat != "a2" || r.RepeatState != runs.Passed {
+		t.Fatalf("%+v, err %v", r, err)
+	}
+}

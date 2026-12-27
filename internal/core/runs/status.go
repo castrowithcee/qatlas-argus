@@ -56,7 +56,11 @@ func statusDescription(r Run) string {
 	case r.Reason == ReasonMergeConflict:
 		return fmt.Sprintf("qargus: %s failed, merge conflict with %s at %s", r.Recipe, r.TargetBranch, short(r.TargetCommit))
 	}
-	return fmt.Sprintf("qargus: %s %s in %s%s", r.Recipe, r.State, r.Duration(time.Now()).Round(time.Second), target)
+	flaky := ""
+	if r.State == Failed && r.RepeatState == Passed {
+		flaky = ", probably flaky"
+	}
+	return fmt.Sprintf("qargus: %s %s in %s%s%s", r.Recipe, r.State, r.Duration(time.Now()).Round(time.Second), flaky, target)
 }
 
 // statusEnv is the environment of the status command: that of the process plus the variables of the run.
@@ -131,9 +135,10 @@ func runStatusCommand(dir, program string, env []string) (string, error) {
 
 // reportStatus calls the status command of the project of r, if r is a run on a commit and its project has
 // one, with the state of r (queued only if the project asks for it), and writes what it printed to log. It
-// reports whether the call failed. It never changes the run.
+// reports whether the call failed. It never changes the run. A repeat has no status of its own: the commit keeps that
+// of the run it repeats.
 func reportStatus(s *core.Store, r Run, log io.Writer) (failed bool) {
-	if r.Commit == "" {
+	if r.Commit == "" || r.RepeatOf != "" {
 		return false
 	}
 	projects, err := s.Projects(context.Background())
@@ -184,16 +189,14 @@ func (h *Handle) reportAsync() {
 	}()
 }
 
-// reportEnd calls the status command with the state a run has just ended in, after the calls before it.
-func (h *Handle) reportEnd(state State, code *int) {
+// reportEnd calls the status command with the ended run, after the calls before it.
+func (h *Handle) reportEnd(r Run) {
 	h.mu.Lock()
-	prev, reason := h.reported, h.reason
+	prev := h.reported
 	h.mu.Unlock()
 	if prev != nil {
 		<-prev
 	}
-	r := h.Run()
-	r.State, r.ExitCode, r.Ended, r.Reason = state, code, time.Now(), reason
 	h.report(r)
 }
 
@@ -206,27 +209,18 @@ func (h *Handle) report(r Run) {
 	}
 }
 
-// reportLost calls the status command for runs that were just marked lost; their owner is gone, so the log is
-// opened again for the call.
-func reportLost(s *core.Store, ids []string) {
-	for _, id := range ids {
-		r, err := getRun(context.Background(), s.SQL(), id)
-		if err != nil || r.Commit == "" {
-			continue
-		}
-		f, err := os.OpenFile(r.Log, os.O_WRONLY|os.O_APPEND, 0o600)
-		if err != nil {
-			f = nil
-		}
-		var w io.Writer = io.Discard
-		if f != nil {
-			w = f
-		}
-		if reportStatus(s, r, w) {
-			setNotice(s, id, NoticeStatusCommandFailed)
-		}
-		if f != nil {
-			_ = f.Close()
-		}
+// reportOrphan calls the status command for a run whose owner is gone, so the log is opened again for the call.
+func reportOrphan(s *core.Store, id string) {
+	r, err := getRun(context.Background(), s.SQL(), id)
+	if err != nil || r.Commit == "" {
+		return
+	}
+	var w io.Writer = io.Discard
+	if f, err := os.OpenFile(r.Log, os.O_WRONLY|os.O_APPEND, 0o600); err == nil {
+		defer f.Close()
+		w = f
+	}
+	if reportStatus(s, r, w) {
+		setNotice(s, id, NoticeStatusCommandFailed)
 	}
 }

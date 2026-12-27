@@ -134,6 +134,7 @@ func (m *model) openRun(id string) {
 	}
 	m.tests.log, m.tests.pinned = nil, id
 	m.setArea(areaTests)
+	m.zone = kit.ZoneRows
 	m.tests.list.Select(kit.ItemID(id))
 }
 

@@ -13,7 +13,8 @@ import (
 // own.
 //
 // A verdict is Passed or Failed. A run the user cancelled and a run that was lost say nothing about the state of
-// the code, so they are skipped and the run before them counts. Runs of a project that was removed are left out.
+// the code, so they are skipped and the run before them counts. The repeat of a failed run is skipped too: the
+// failure stays open even if the repeat passed. Runs of a project that was removed are left out.
 // It has no limit, so no failure goes unseen.
 func LatestFailed(ctx context.Context, s *core.Store) ([]Run, error) {
 	if err := MarkLost(ctx, s); err != nil {
@@ -27,7 +28,7 @@ func LatestFailed(ctx context.Context, s *core.Store) ([]Run, error) {
 			MAX(CASE WHEN state = 'passed' AND args = ? THEN place ELSE 0 END) OVER (PARTITION BY project_id, recipe) AS whole
 		FROM (SELECT v.id, v.project_id, v.recipe, v.args, v.state,
 				ROW_NUMBER() OVER (PARTITION BY v.project_id, v.recipe ORDER BY julianday(v.ended_at), v.rowid) AS place
-			FROM runs v JOIN projects q ON q.id = v.project_id WHERE v.state IN ('passed', 'failed')))
+			FROM runs v JOIN projects q ON q.id = v.project_id WHERE v.state IN ('passed', 'failed') AND v.repeat_of = ''))
 		WHERE n = 1 AND state = 'failed' AND place > whole)
 		ORDER BY julianday(r.ended_at) DESC, r.rowid DESC`, noArgs)
 }

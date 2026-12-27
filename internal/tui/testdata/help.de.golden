@@ -9,7 +9,7 @@
   ║                                                                         ▐║──
 > ║ Gehe mit ↑ und ↓ durch die Zeilen. enter oder ein Klick öffnet die      ▐║  
   ║ Stelle einer Zeile und markiert sie dort: einen Lauf in Tests, ein      ▐║  
-  ║ Projekt in Projekte, seine Prüfung in Code, einen Host in Hosts.        ▐║  
+  ║ Projekt in Projekte, seine Prüfung in Code, einen Host in Hosts.        ▕║  
   ║                                                                         ▕║  
   ║ • Läuft: die laufenden Tests mit ihrer Zeit, dann die wartenden mit     ▕║  
   ║   ihrem Platz in der Warteschlange.                                     ▕║  

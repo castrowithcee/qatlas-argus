@@ -39,6 +39,7 @@ section_commit() {
 	case $out in *invalid*) ;; *) fail "a commit of a foreign clone was not refused as invalid: $out" ;; esac
 	commit_target
 	commit_status
+	commit_repeat
 }
 
 # commit_target: feature adds a.txt and main adds b.txt, and the recipe check fails only where both are. The run of
@@ -104,4 +105,52 @@ commit_status() {
 		fail "the first calls are not queued, running: $(cat "$QARGUS_E2E_STATUS_FILE")"
 	"$qargus" project set commit-demo --status-queued=false >/dev/null || fail "project set --status-queued=false"
 	unset QARGUS_E2E_STATUS_FILE
+}
+
+# commit_repeat: recipes that fail the first time only. Without the setting and with --repeat=false a failed run
+# stays alone; with the setting it is run once more, the result stays red, the status command is told once after the
+# repeat, and the recipe is listed as flaky.
+commit_repeat() {
+	# Each recipe leaves its own mark in the cache of the project, so a second run of it passes.
+	for r in once off again; do
+		printf '%s:\n\t@if [ -f "$$QARGUS_CACHE/%s-seen" ]; then echo ok; else : >"$$QARGUS_CACHE/%s-seen"; exit 1; fi\n' "$r" "$r" "$r"
+	done >>"$work_clone/Makefile"
+	git -C "$work_clone" $git_user commit -q -a -m "flaky" || fail "git commit flaky"
+	git -C "$work_clone" push -q origin main || fail "git push flaky"
+	flaky=$(git -C "$work_clone" rev-parse HEAD)
+
+	commit_red once
+	[ "$(commit_runs once)" -eq 1 ] || fail "without the setting the run was repeated"
+
+	"$qargus" project set commit-demo --repeat-failed >/dev/null || fail "project set --repeat-failed"
+	commit_red off --repeat=false
+	[ "$(commit_runs off)" -eq 1 ] || fail "--repeat=false was repeated"
+
+	export QARGUS_E2E_STATUS_FILE=$work/commit-repeat.txt
+	rm -f "$QARGUS_E2E_STATUS_FILE"
+	commit_red again
+	case $out in *'"state":"failed"'*'"repeat_state":"passed"'*) ;; *) fail "the summary does not name the passed repeat: $out" ;; esac
+	[ "$(commit_runs again)" -eq 2 ] || fail "expected the run and one repeat: $("$qargus" test history commit-demo --recipe again)"
+	[ "$(grep -c QARGUS_STATE=failed "$QARGUS_E2E_STATUS_FILE")" -eq 1 ] || fail "expected one failed status: $(cat "$QARGUS_E2E_STATUS_FILE")"
+	grep QARGUS_STATE=failed "$QARGUS_E2E_STATUS_FILE" | grep -q 'probably flaky' || fail "the status does not say probably flaky"
+	unset QARGUS_E2E_STATUS_FILE
+
+	list=$("$qargus" --output json test flaky commit-demo) || fail "test flaky exited non-zero"
+	case $list in *'"recipe":"again"'*) ;; *) fail "the flaky recipe is not listed: $list" ;; esac
+	case $list in *'"recipe":"once"'* | *'"recipe":"off"'*) fail "a run without a repeat is listed: $list" ;; esac
+	"$qargus" project set commit-demo --repeat-failed=false >/dev/null || fail "project set --repeat-failed=false"
+}
+
+# commit_red runs the recipe of the flaky commit with the further options, which must fail, and keeps the summary.
+commit_red() {
+	r=$1
+	shift
+	code=0
+	out=$("$qargus" --output json test run commit-demo "$r" --commit "$flaky" "$@" 2>/dev/null) || code=$?
+	[ "$code" -ne 0 ] || fail "the failing recipe $r exited zero: $out"
+}
+
+# commit_runs counts the stored runs of the recipe.
+commit_runs() {
+	"$qargus" --output json test history commit-demo --recipe "$1" | grep -o '"id":"' | grep -c .
 }

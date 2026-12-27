@@ -46,6 +46,8 @@ type Project struct {
 	// CleanupRecipe is the recipe of the project that runs after each of its runs, whatever its end; empty means
 	// none.
 	CleanupRecipe string
+	// RepeatFailed repeats a failed run on a commit once, to show whether the failure is flaky.
+	RepeatFailed bool
 	// GitAccess is the ID of the Git access assigned to the project; empty lets its remote decide.
 	GitAccess string
 }
@@ -170,7 +172,8 @@ func findProject(ctx context.Context, q querier, name string) (Project, error) {
 
 func queryProjects(ctx context.Context, q querier) ([]Project, error) {
 	rows, err := q.QueryContext(ctx, `SELECT id, name, path, created_at, junit_pattern, remote, status_command,
-		status_queued, watch_rules, watch_interval, watch_error, port_count, watch_cancel_running, cleanup_recipe, git_access FROM projects ORDER BY name COLLATE NOCASE, id`)
+		status_queued, watch_rules, watch_interval, watch_error, port_count, watch_cancel_running, cleanup_recipe, git_access,
+		repeat_failed FROM projects ORDER BY name COLLATE NOCASE, id`)
 	if err != nil {
 		return nil, err
 	}
@@ -181,7 +184,8 @@ func queryProjects(ctx context.Context, q querier) ([]Project, error) {
 		var created string
 		var rules string
 		if err := rows.Scan(&p.ID, &p.Name, &p.Path, &created, &p.JUnit, &p.Remote, &p.StatusCommand,
-			&p.StatusQueued, &rules, &p.Watch.Interval, &p.Watch.Error, &p.Ports, &p.Watch.CancelRunning, &p.CleanupRecipe, &p.GitAccess); err != nil {
+			&p.StatusQueued, &rules, &p.Watch.Interval, &p.Watch.Error, &p.Ports, &p.Watch.CancelRunning, &p.CleanupRecipe, &p.GitAccess,
+			&p.RepeatFailed); err != nil {
 			return nil, err
 		}
 		if p.Watch.Rules, err = decodeRules(rules); err != nil {
