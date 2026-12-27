@@ -12,6 +12,7 @@ import (
 	"github.com/castrowithcee/qatlas-kit/output"
 
 	"github.com/castrowithcee/qatlas-argus/internal/core"
+	"github.com/castrowithcee/qatlas-argus/internal/core/doctor"
 	"github.com/castrowithcee/qatlas-argus/internal/core/overview"
 	"github.com/castrowithcee/qatlas-argus/internal/core/runs"
 	"github.com/castrowithcee/qatlas-argus/internal/daemon"
@@ -21,7 +22,8 @@ import (
 // overviewColumns are the columns of every row of the overview; a row leaves the ones that do not apply to its
 // section empty.
 var overviewColumns = []string{"section", "id", "project", "recipe", "args", "state", "position", "started", "ended", "duration_ms",
-	"reason", "passed", "failed", "skipped", "count", "violations", "name", "address", "version", "expires", "days_left", "error"}
+	"reason", "passed", "failed", "skipped", "count", "violations", "name", "address", "version", "expires", "days_left", "error",
+	"severity", "subject", "cause", "next_step"}
 
 func newOverviewCommand(program *cobracli.Program) *cobra.Command {
 	return &cobra.Command{
@@ -38,10 +40,12 @@ func newOverviewCommand(program *cobracli.Program) *cobra.Command {
 			"has expired, with state expiring or expired, expires and days_left), code (projects over a code limit, see `qargus code check`, and\n" +
 			"projects whose directory is gone or that could not be read), service (the service of this machine, see\n" +
 			"`qargus service status`; its state is\n" +
-			"running, by_hand, stopped, not_installed, unsupported or error) and host (each host, asked at once: state\n" +
-			"reachable, unreachable or incompatible, see `qargus host list`). An unreachable host is a state, not a\n" +
-			"failure of the command, which exits with 0. Rows come in this order of sections. Each run row names the run\n" +
-			"id, project and recipe, so `qargus test log <id>` and `qargus test run <project> <recipe>` follow. The command\n" +
+			"running, by_hand, stopped, not_installed, unsupported or error), host (each host, asked at once: state\n" +
+			"reachable, unreachable or incompatible, see `qargus host list`) and doctor (the errors and warnings of\n" +
+			"`qargus doctor`, with id, severity, subject, cause and next_step). An unreachable host and a problem of\n" +
+			"doctor are states, not a failure of the command, which exits with 0. Rows come in this order of\n" +
+			"sections. Each run row names the run id, project and recipe, so `qargus test log <id>` and\n" +
+			"`qargus test run <project> <recipe>` follow. The command asks the remotes of the projects, as doctor does, and\n" +
 			"measures the code of every project, which takes as long as `code check` for each of them. It does not take\n" +
 			"--host.\n\n" +
 			"A failure is gone once the same recipe has passed with the same arguments or without any, which by custom\n" +
@@ -75,6 +79,11 @@ func overviewRows(ctx context.Context, s *core.Store, text bool) ([]output.Row, 
 	if err != nil {
 		return nil, err
 	}
+	// The self-check asks remotes, so it runs beside everything else.
+	checkCtx, stopCheck := context.WithCancel(ctx)
+	defer stopCheck()
+	checked := make(chan []output.Row, 1)
+	go func() { checked <- doctorRows(checkCtx) }()
 	now := time.Now()
 	var rows []output.Row
 	for _, r := range q.Running {
@@ -115,7 +124,21 @@ func overviewRows(ctx context.Context, s *core.Store, text bool) ([]output.Row, 
 		delete(h, "status")
 		rows = append(rows, h)
 	}
-	return rows, nil
+	return append(rows, <-checked...), nil
+}
+
+// doctorRows are the errors and warnings of the self-check; why it could not run is a row too.
+func doctorRows(ctx context.Context) []output.Row {
+	problems, err := doctor.Problems(ctx, doctorOptions)
+	var rows []output.Row
+	for _, f := range problems {
+		rows = append(rows, problemRow(f))
+		rows[len(rows)-1]["section"] = "doctor"
+	}
+	if err != nil {
+		rows = append(rows, output.Row{"section": "doctor", "state": "error", "error": err.Error()})
+	}
+	return rows
 }
 
 // waitingRows are the queued runs with their place; a run that waits for the vault has a reason instead.

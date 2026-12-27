@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"bytes"
 	"context"
 	"strings"
 	"sync"
@@ -66,6 +67,8 @@ type (
 		version string
 		out     upgrade.Outcome
 		err     error
+		// notes is what the step after the installation printed: its transitions and what the new version found.
+		notes string
 	}
 )
 
@@ -254,8 +257,9 @@ func (m *model) installUpdate() tea.Cmd {
 	ended := make(chan tea.Msg, 1)
 	go func() {
 		defer u.work.Done()
-		out, err := updater.Install(ctx, target, nil)
-		ended <- updateInstalledMsg{version: target.Version, out: out, err: err}
+		var notes bytes.Buffer
+		out, err := updater.Install(ctx, target, &notes)
+		ended <- updateInstalledMsg{version: target.Version, out: out, err: err, notes: notes.String()}
 	}()
 	return func() tea.Msg { return <-ended }
 }
@@ -271,6 +275,11 @@ func (m *model) updateInstalled(msg updateInstalledMsg) {
 		return
 	}
 	u.done, u.doneVersion, u.latest = &msg.out, msg.version, ""
+	if notes := strings.TrimSpace(msg.notes); notes != "" {
+		// This program runs on, so only the messages can show them.
+		_ = m.inbox.Put(kit.InboxEntry{ID: "update.notes", Kind: kit.MessageStatus,
+			Title: m.text.Lookup(textUpdateNotes), Details: notes, Time: m.now()})
+	}
 	if m.projects.dialog != nil {
 		m.say(kit.MessageResult, m.text.Lookup(textUpdateInstalled, msg.version))
 		return

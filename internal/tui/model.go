@@ -56,6 +56,7 @@ type model struct {
 	standard func() runs.Budget
 	// doctorHost is what the checks take from the machine; tests replace it.
 	doctorHost doctor.Host
+	self       *selfCheck
 
 	areas   []area
 	themes  *kit.ThemeSet
@@ -118,7 +119,7 @@ func newModel(dir string, profile kit.ColorProfile, charset kit.CharsetMode) (*m
 		return nil, err
 	}
 	m := &model{dir: dir, store: store, source: localSource{store}, local: localSource{store}, probe: probeHost, connect: newRemoteSource, standard: runs.DefaultBudget,
-		hosts: &hostsView{status: map[string]hostStatus{}}, access: newAccessView(), projects: &projectsView{recipes: map[string]core.Recipes{}}, code: &codeView{sortBy: 1, hist: &historyView{}, check: &checkView{}}, tests: &testsView{}, dash: newDashView(store), vault: newVaultView(dir, store), prefs: prefs, upd: newUpdateView(), schema: schema, areas: as, themes: themes, keys: keys, profile: profile,
+		hosts: &hostsView{status: map[string]hostStatus{}}, access: newAccessView(), projects: &projectsView{recipes: map[string]core.Recipes{}}, code: &codeView{sortBy: 1, hist: &historyView{}, check: &checkView{}}, tests: &testsView{}, dash: newDashView(store), vault: newVaultView(dir, store), prefs: prefs, upd: newUpdateView(), self: newSelfCheck(), schema: schema, areas: as, themes: themes, keys: keys, profile: profile,
 		charset: charset, area: kit.AreaID(prefs.Start), zone: kit.ZoneTabs, now: time.Now}
 	m.clicks.Now = func() time.Time { return m.now() }
 	m.clicks.NoRightClick, m.tooltip.Off = !prefs.RightClick, !tooltips
@@ -198,6 +199,7 @@ func (m *model) rebuildText() error {
 
 // close waits for an installation, ends a running test and a code check and releases the database.
 func (m *model) close() error {
+	m.self.cancel()
 	m.closeUpdate()
 	m.closeVault()
 	m.dash.stop()
@@ -217,7 +219,7 @@ func (m *model) restyle() {
 }
 
 func (m *model) Init() tea.Cmd {
-	cmds := []tea.Cmd{testsTick(), hostsTick(), m.probeHosts(), m.updateStart(), vaultTick(), m.readVault()}
+	cmds := []tea.Cmd{testsTick(), hostsTick(), m.probeHosts(), m.updateStart(), vaultTick(), m.readVault(), m.runSelfCheck()}
 	if m.showsService() {
 		cmds = append(cmds, m.readService())
 	}
@@ -301,7 +303,7 @@ func (m *model) handlePage(msg tea.Msg) tea.Cmd {
 	case tea.KeyPressMsg, tea.PasteMsg:
 		return m.keyboard(msg)
 	case testsTickMsg:
-		return m.testsMsg()
+		return tea.Batch(m.testsMsg(), m.selfCheckDue())
 	case testTickMsg, testEndedMsg:
 		return m.testMsg(msg)
 	case hostsTickMsg, hostsProbedMsg:

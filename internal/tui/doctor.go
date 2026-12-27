@@ -1,8 +1,11 @@
 package tui
 
 import (
+	"context"
+
 	tea "charm.land/bubbletea/v2"
 
+	checks "github.com/castrowithcee/qatlas-kit/doctor"
 	"github.com/castrowithcee/qatlas-kit/doctor/doctorview"
 	kit "github.com/castrowithcee/qatlas-kit/tui"
 
@@ -27,15 +30,19 @@ func (m *model) openDoctor() tea.Cmd {
 	if v := m.hosts.doctor; v != nil {
 		return v.Run()
 	}
-	// The checks run beside the interface, so they keep the translator of this moment.
 	text := m.text
-	reg, err := doctor.New(doctor.Options{DataDir: m.dir, Host: m.doctorHost,
-		Text: func(id doctor.MessageID) string { return text.Lookup(doctorText(id)) }})
+	reg, err := doctor.New(m.doctorOptions())
 	if err != nil {
 		m.fail(err)
 		return nil
 	}
-	v, err := doctorview.New(doctorview.Spec{Check: reg.Run, Keys: doctorview.Keys{Recheck: actReload, List: kit.ListKeys{
+	self := m.self
+	check := func(ctx context.Context, ids ...string) (report checks.Report, err error) {
+		seq := self.begin()
+		defer func() { self.end(seq, report.Findings, err) }()
+		return reg.Run(ctx, ids...)
+	}
+	v, err := doctorview.New(doctorview.Spec{Check: check, Keys: doctorview.Keys{Recheck: actReload, List: kit.ListKeys{
 		Up: actUp, Down: actDown, PageUp: actPageUp, PageDown: actPageDown, First: actFirst, Last: actLast,
 		Left: actLeft, Right: actRight, Enter: actEnter, Back: actBack, Search: actSearch}}}, m.keys, text)
 	if err != nil {
@@ -44,6 +51,14 @@ func (m *model) openDoctor() tea.Cmd {
 	}
 	m.hosts.doctor = v
 	return v.Run()
+}
+
+// goToDoctor opens the findings from anywhere.
+func (m *model) goToDoctor() tea.Cmd {
+	return m.goThen(onHosts, func() { m.setArea(areaHosts) }, func() tea.Cmd {
+		m.hosts.list.Select(localItem)
+		return m.openDoctor()
+	})
 }
 
 // checksKey runs a key, or what a click or a row of a list stands for, in the area Hosts: the view of the

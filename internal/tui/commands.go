@@ -246,10 +246,7 @@ func (m *model) actionCommand(action kit.ActionID) tea.Cmd {
 			return m.serviceKey(action)
 		})
 	case doctorview.ActionOpen:
-		return m.goThen(onHosts, func() { m.setArea(areaHosts) }, func() tea.Cmd {
-			m.hosts.list.Select(localItem)
-			return m.openDoctor()
-		})
+		return m.goToDoctor()
 	}
 	return m.run(action)
 }
