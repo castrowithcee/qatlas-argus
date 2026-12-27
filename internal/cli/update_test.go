@@ -26,7 +26,7 @@ const programEnv = "QARGUS_TEST_AS_PROGRAM"
 
 func TestMain(m *testing.M) {
 	// The vault process is this binary too, without the environment of the test.
-	if isVaultServe(os.Args[1:]) {
+	if isHiddenCall(os.Args[1:]) {
 		os.Exit(Run(os.Args[1:], os.Stdout, os.Stderr))
 	}
 	if os.Getenv(programEnv) != "" {

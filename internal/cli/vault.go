@@ -165,9 +165,10 @@ func newVaultLock(program *cobracli.Program) *cobra.Command {
 	}
 }
 
-// isVaultServe reports whether the arguments call the hidden command of the vault process.
-func isVaultServe(args []string) bool {
-	return len(args) >= 2 && args[0] == vault.ServeCommand && args[1] == vault.ServeVerb
+// isHiddenCall reports whether the arguments call the vault process or the credential helper, which do nothing that other
+// calls do.
+func isHiddenCall(args []string) bool {
+	return len(args) >= 2 && (args[0] == vault.ServeCommand && args[1] == vault.ServeVerb || args[0] == core.GitCredentialCommand)
 }
 
 // newVaultServe is the vault process, which only qargus starts.
