@@ -22,12 +22,12 @@ Four stages, here with the recipes test-fast (quick), test and test-e2e (full)
 
 3. Full tests on a test server, the quick ones here. If the server cannot take a run, it runs here:
 
-    qargus host add ci /tmp/qargus-ci.sock
+    qargus host add ci 127.0.0.1:7801
     qargus offload set --recipes test,test-e2e --order ci,:local
 
 4. Every test elsewhere, on the first of two hosts that can take it, never on this machine:
 
-    qargus host add build /tmp/qargus-build.sock
+    qargus host add build 127.0.0.1:7802
     qargus offload set --recipes "*" --order ci,build
 
 Back to this machine only:
