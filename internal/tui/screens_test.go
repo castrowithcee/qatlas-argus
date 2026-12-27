@@ -82,6 +82,7 @@ func newWorld(t *testing.T) world {
 	if _, err := code.AddException(ctx, s, p, "gone.go", "lines-code", "off", "removed file"); err != nil {
 		t.Fatal(err)
 	}
+	addWorldAccess(t, s)
 	if err := s.Close(); err != nil {
 		t.Fatal(err)
 	}
@@ -90,6 +91,14 @@ func newWorld(t *testing.T) world {
 		t.Fatal(err)
 	}
 	return world{db}
+}
+
+// addWorldAccess gives the screens of the Git accesses a row.
+func addWorldAccess(t *testing.T, s *core.Store) {
+	t.Helper()
+	if _, err := s.AddGitAccess(context.Background(), core.GitAccess{Name: "work", Server: "git.example.com", Helper: "manager"}); err != nil {
+		t.Fatal(err)
+	}
 }
 
 // clocks are the times of runs that go on, the only part of a screen that moves by itself.
@@ -304,6 +313,8 @@ func screenStates() []state {
 		{id: "settings/general/form", page: onGeneral, rows: true, window: true, screen: formScreen(onGeneral)},
 		{id: "settings/budget/form", page: onBudget, rows: true, window: true, screen: formScreen(onBudget)},
 		{id: "settings/data/form", page: onData, rows: true, window: true, screen: formScreen(onData)},
+		{id: "settings/git/form", page: onAccess, rows: true, keys: []string{"n"}, window: true, screen: formScreen(onAccess)},
+		{id: "settings/git/remove", page: onAccess, rows: true, keys: []string{"d"}, window: true, screen: dialogRemoveAccess.screen()},
 		{id: "update/ask", page: onOverview, set: askForUpdate, window: true, screen: dialogAskUpdate.screen()},
 		{id: "update/done", page: onOverview, set: updateIsDone, window: true, screen: dialogUpdateDone.screen()},
 	}
@@ -385,24 +396,30 @@ func TestScreens(t *testing.T) {
 	tuitest.Check(t, app)
 }
 
+func TestThePageGeneralNeverOffersSave(t *testing.T) {
+	m := shopModel(t)
+	goTo(m, onGeneral, true)
+	choose(t, m, fieldMouse, choiceOff)
+	rows, _ := m.overviewLists()
+	if slices.ContainsFunc(rows, func(r kit.ActionOverviewRow) bool { return r.Action == actSave }) || contains(screen(m), "save") {
+		t.Fatalf("save is offered:\n%s", screen(m))
+	}
+}
+
 func TestAFormOffersSaveOnlyWithChanges(t *testing.T) {
 	// Save stands in the action overview and as a button of the form.
 	offers := func(m *model) (row, button bool) {
 		rows, _ := m.overviewLists()
 		return slices.ContainsFunc(rows, func(r kit.ActionOverviewRow) bool { return r.Action == actSave }), contains(screen(m), "[ save ]")
 	}
-	for _, page := range []string{onGeneral, onBudget, onOptions} {
+	for _, page := range []string{onBudget, onOptions} {
 		m := shopModel(t)
 		goTo(m, page, true)
 		m.refresh()
 		if row, button := offers(m); row || button {
 			t.Errorf("%s without changes: in the overview %v, a button %v", page, row, button)
 		}
-		if page == onGeneral {
-			choose(t, m, fieldMouse, choiceOff)
-		} else {
-			press(m, "1")
-		}
+		press(m, "1")
 		if row, button := offers(m); !row || !button {
 			t.Errorf("%s with changes: in the overview %v, a button %v", page, row, button)
 		}

@@ -55,7 +55,7 @@ func newProjectList(m *model) (*kit.List, error) {
 		},
 		Keys: kit.ListKeys{Up: actUp, Down: actDown, PageUp: actPageUp, PageDown: actPageDown, First: actFirst, Last: actLast,
 			Left: actLeft, Right: actRight, Enter: actEnter, Back: actBack},
-		Search: kit.SearchNone, Empty: textEmptyProjects,
+		Search: kit.SearchNone, Menu: true, Empty: textEmptyProjects,
 	}, m.keys, m.text)
 }
 
@@ -237,6 +237,10 @@ func (m *model) dialogAnswer(answer kit.ActionID) tea.Cmd {
 	}
 	if m.upd.dialog != noUpdateDialog {
 		return m.updateAnswer(answer)
+	}
+	if pv.hostDialog == accessRemoveDialog {
+		m.accessRemoveAnswer(answer)
+		return nil
 	}
 	if pv.hostDialog == serviceDialog {
 		return m.serviceAnswer(answer)

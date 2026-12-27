@@ -89,6 +89,20 @@ func TestOnlyAWatchedProjectWithAFailedQueryNeedsALook(t *testing.T) {
 	}
 }
 
+func TestReadNamesAnExpiringGitAccess(t *testing.T) {
+	s, ctx := openStore(t), context.Background()
+	for name, days := range map[string]int{"soon": 13, "later": 30, "over": -1} {
+		if _, err := s.AddGitAccess(ctx, core.GitAccess{Name: name, Server: "git.example.com", Helper: "store",
+			Expires: time.Now().AddDate(0, 0, days).Format(time.DateOnly)}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	q, err := Read(ctx, s)
+	if err != nil || len(q.Expiring) != 2 || q.Expiring[0].Name != "over" || q.Expiring[1].Name != "soon" {
+		t.Fatalf("%+v, %v", q.Expiring, err)
+	}
+}
+
 func TestCheckStatesAreIndependent(t *testing.T) {
 	s := openStore(t)
 	ctx := context.Background()

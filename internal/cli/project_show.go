@@ -19,6 +19,8 @@ func newProjectShow(program *cobracli.Program) *cobra.Command {
 		Long: "Show a project: its path, the branch and short commit when it is a Git working tree, the task runners\n" +
 			"(just, make) found in its root, its settings, and its recipes with their last run. No recipe runs, no\n" +
 			"Makefile is evaluated and nothing is fetched; just is only asked to list the recipes of a justfile.\n\n" +
+			"git_access_state, git_access_id, git_access_name and git_access_reason say which Git access the project\n" +
+			"uses and why: none, assigned, matched, ambiguous or unusable. See `qargus help private-repositories`.\n\n" +
 			"The last run of a recipe is the newest one in whatever state, also running or waiting; show its output with\n" +
 			"`qargus test log <id>`. It may have tested only a part, so it comes with its arguments, and the open failures\n" +
 			"of the recipe stay beside it: a failure is gone once the recipe has passed with the same arguments or without\n" +
@@ -44,8 +46,13 @@ func newProjectShow(program *cobracli.Program) *cobra.Command {
 				if err != nil {
 					return err
 				}
+				access, err := s.GitAccessFor(c.Context(), p)
+				if err != nil {
+					return err
+				}
 				f := program.Format()
-				fields := append(projectFields(p, f), recipeFields(p.ID, p.Recipes(c.Context()), last, failed, f)...)
+				fields := append(projectFields(p, f), selectionFields(access)...)
+				fields = append(fields, recipeFields(p.ID, p.Recipes(c.Context()), last, failed, f)...)
 				return output.Encode(c.OutOrStdout(), f, output.Object{Fields: fields})
 			})
 		},

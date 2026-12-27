@@ -23,6 +23,8 @@ type Quick struct {
 	Failed []Failure
 	// Flaky are the tests that turned out flaky within FlakyPeriod, the latest failure first.
 	Flaky []runs.Flaky
+	// Expiring are the Git accesses whose credentials expire within 14 days or have expired, by name.
+	Expiring []core.GitAccess
 }
 
 // FlakyPeriod is how long the overview points at a flaky test after its last failure.
@@ -73,6 +75,9 @@ func Read(ctx context.Context, s *core.Store) (Quick, error) {
 		q.Failed = append(q.Failed, Failure{Run: r, Result: res})
 	}
 	if q.Flaky, err = runs.FlakyTests(ctx, s, runs.FlakyFilter{Since: time.Now().Add(-FlakyPeriod)}); err != nil {
+		return Quick{}, err
+	}
+	if q.Expiring, err = s.ExpiringGitAccesses(ctx, time.Now()); err != nil {
 		return Quick{}, err
 	}
 	return q, nil

@@ -42,7 +42,8 @@ func withTabbedArea(m *model) {
 // click presses the left button once on the first cell of text in a line of the screen that holds within.
 func click(t *testing.T, m *model, text, within string) {
 	t.Helper()
-	pressAt(t, m, text, within)
+	at := pressAt(t, m, text, within)
+	m.Update(tea.MouseReleaseMsg(at))
 }
 
 // doubleClick presses it twice there, as fast as a double click.

@@ -49,10 +49,14 @@ func (m *model) setPage(id kit.AreaID, tab kit.TabID) {
 			return
 		}
 		m.dropResult()
+		m.closeAccessForm()
 		m.tab = tab
 		if id == areaTests {
 			m.tests.log = nil
 			m.reloadTests()
+		}
+		if tab == tabAccess {
+			m.reloadAccesses()
 		}
 		if from == areaCode && tab == tabCheck {
 			m.reloadCode() // the files change without qargus

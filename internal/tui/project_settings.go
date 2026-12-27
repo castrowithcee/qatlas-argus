@@ -91,6 +91,13 @@ func (m *model) projectSpec() (kit.FormSpec, error) {
 			status = m.text.Lookup(textBudgetDefault, f.std)
 		}
 		add(f.setting, f.section, f.label, f.hint, projectText(p, f.setting), status)
+		if f.setting == core.SettingRemote {
+			access, err := m.accessSlots(ctx, p)
+			if err != nil {
+				return kit.FormSpec{}, err
+			}
+			fields = append(fields, access...)
+		}
 		if f.setting == core.SettingStatusCommand {
 			q := pick(kit.FieldID(core.SettingStatusQueued), textFieldStatusQueued, textHintStatusQueued,
 				[]kit.Choice{labelled(string(choiceOn), kit.TextValueOn), labelled(string(choiceOff), kit.TextValueOff)},
@@ -160,6 +167,13 @@ func (m *model) projectChange(now, was map[kit.FieldID]kit.FormValue) (c core.Pr
 	if id := kit.FieldID(core.SettingRepeatFailed); now[id].Choice != was[id].Choice {
 		on := now[id].Choice == choiceOn
 		c.RepeatFailed = &on
+	}
+	if id := kit.FieldID(core.SettingGitAccess); now[id].Choice != was[id].Choice {
+		ref := ""
+		if now[id].Choice != choiceAccessAuto {
+			ref = string(now[id].Choice)
+		}
+		c.GitAccess = &ref
 	}
 	if v := changed(core.SettingPorts); v != nil {
 		n, err := 0, error(nil)

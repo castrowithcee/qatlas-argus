@@ -1,23 +1,29 @@
 package tui
 
 import (
+	"maps"
+	"slices"
+
 	tea "charm.land/bubbletea/v2"
 
 	kit "github.com/castrowithcee/qatlas-kit/tui"
 	"github.com/castrowithcee/qatlas-kit/uiprefs"
 )
 
-// The fields of the page General; the values of the mouse are the two ends of a boolean.
+// The fields of the page General. All but the tooltips are those of uiprefs.
 const (
-	fieldTheme    kit.FieldID = "theme"
-	fieldLanguage kit.FieldID = "language"
-	fieldStart    kit.FieldID = "start"
-	fieldMouse    kit.FieldID = "mouse"
-	fieldIcons    kit.FieldID = "icons"
-	fieldRelease  kit.FieldID = "release_check"
+	fieldTheme      = uiprefs.FieldTheme
+	fieldLanguage   = uiprefs.FieldLanguage
+	fieldStart      = uiprefs.FieldStart
+	fieldMouse      = uiprefs.FieldMouse
+	fieldRightClick = uiprefs.FieldRightClick
+	fieldIcons      = uiprefs.FieldIcons
+	fieldRelease    = uiprefs.FieldReleaseCheck
 
-	choiceOn  kit.ChoiceID = "on"
-	choiceOff kit.ChoiceID = "off"
+	fieldTooltips kit.FieldID = "tooltips"
+
+	choiceOn  = uiprefs.ChoiceOn
+	choiceOff = uiprefs.ChoiceOff
 )
 
 func onOff(on bool) kit.ChoiceID {
@@ -36,61 +42,63 @@ func labelled(id string, label kit.TextID) kit.Choice {
 	return kit.Choice{ID: kit.ChoiceID(id), Label: label}
 }
 
-// generalSpec is the form of the page General, filled with the settings in force.
-func (m *model) generalSpec() (kit.FormSpec, error) {
-	p := m.prefs
-	var themes, starts []kit.Choice
-	for _, name := range m.themes.Names() {
-		// A theme name is a proper name; the catalog has no text for it.
-		themes = append(themes, kit.Choice{ID: kit.ChoiceID(name), Text: name})
-	}
-	for _, a := range m.areas {
-		starts = append(starts, labelled(string(a.ID), a.Title))
-	}
-	return formSpec(textGeneralLead, []kit.FormField{
-		pick(fieldTheme, textFieldTheme, textHintTheme, themes, p.Theme),
-		pick(fieldLanguage, textFieldLanguage, textHintLanguage, []kit.Choice{labelled(uiprefs.LanguageEnglish, textLangEnglish),
-			labelled(uiprefs.LanguageGerman, textLangGerman), labelled(uiprefs.LanguageSystem, textLangSystem)}, p.Language),
-		pick(fieldStart, textFieldStart, textHintStart, starts, p.Start),
-		pick(fieldMouse, textFieldMouse, textHintMouse, []kit.Choice{labelled(string(choiceOn), textMouseOn),
-			labelled(string(choiceOff), textMouseOff)}, string(onOff(p.MouseEnabled))),
-		pick(fieldIcons, textFieldIcons, textHintIcons, []kit.Choice{labelled(uiprefs.IconsUnicode, textIconsUnicode),
-			labelled(uiprefs.IconsNerdFont, textIconsNerdFont), labelled(uiprefs.IconsNone, textIconsNone)}, p.Icons),
-		pick(fieldRelease, textFieldRelease, textHintRelease, []kit.Choice{labelled(string(choiceOn), kit.TextValueOn),
-			labelled(string(choiceOff), kit.TextValueOff)}, string(onOff(p.ReleaseCheck))),
-	}), nil
+// generalSettings are the settings of the page General as uiprefs offers them.
+func (m *model) generalSettings() uiprefs.Settings {
+	return uiprefs.Settings{Schema: m.schema, Areas: kitAreas(m.areas)}
 }
 
-// saveGeneral writes the settings and puts them in force at once, but for the start page, which only the next
-// start reads. Nothing changes unless the file was written.
-func (m *model) saveGeneral(v map[kit.FieldID]kit.FormValue) (tea.Cmd, error) {
-	choice := func(id kit.FieldID) string { return string(v[id].Choice) }
-	next := m.prefs
-	next.Theme, next.Language, next.Start, next.Icons = choice(fieldTheme), choice(fieldLanguage), choice(fieldStart), choice(fieldIcons)
-	next.MouseEnabled = v[fieldMouse].Choice == choiceOn
-	next.ReleaseCheck = v[fieldRelease].Choice == choiceOn
-	if err := uiprefs.Save(uiprefs.Path(m.dir), next, m.schema); err != nil {
-		return nil, err
+// generalSpec is the form of the page General, filled with the settings in force. Its changes apply at once.
+func (m *model) generalSpec() (kit.FormSpec, error) {
+	fields, err := m.generalSettings().Fields(m.prefs)
+	if err != nil {
+		return kit.FormSpec{}, err
+	}
+	// The footer is not a setting of this program.
+	fields = slices.DeleteFunc(fields, func(f kit.FormField) bool { return f.ID == uiprefs.FieldFooter })
+	tooltips := pick(fieldTooltips, textFieldTooltips, textHintTooltips,
+		[]kit.Choice{labelled(string(choiceOn), kit.TextValueOn), labelled(string(choiceOff), kit.TextValueOff)},
+		string(onOff(!m.tooltip.Off)))
+	after := slices.IndexFunc(fields, func(f kit.FormField) bool { return f.ID == fieldRightClick })
+	spec := formSpec(textGeneralLead, slices.Insert(fields, after+1, tooltips))
+	spec.Keys.Save, spec.Buttons, spec.Apply = "", nil, m.applyGeneral
+	return spec, nil
+}
+
+// applyGeneral writes one changed setting and puts it in force, but for the start page, which only the next start
+// reads. Nothing changes unless the file was written.
+func (m *model) applyGeneral(id kit.FieldID, v kit.FormValue) []kit.FormProblem {
+	next, tooltips := m.prefs, !m.tooltip.Off
+	if id == fieldTooltips {
+		tooltips = v.Choice == choiceOn
+	} else {
+		var problems []kit.FormProblem
+		if next, problems = m.generalSettings().TakeOne(next, id, v, m.text); len(problems) > 0 {
+			return problems
+		}
+	}
+	schema := m.schema
+	schema.WriteKeys = maps.Clone(schema.WriteKeys)
+	schema.WriteKeys[tooltipsKey] = tooltips
+	if err := uiprefs.Save(uiprefs.Path(m.dir), next, schema); err != nil {
+		return []kit.FormProblem{{Field: id, Cause: err.Error(), NextStep: m.text.Lookup(textGeneralFix)}}
 	}
 	prev := m.prefs
-	m.prefs = next
-	var cmd tea.Cmd
+	m.prefs, m.schema = next, schema
+	m.clicks.NoRightClick, m.tooltip.Off = !next.RightClick, !tooltips
 	if next.Theme != prev.Theme {
 		m.restyle()
 		if m.themes.AsksTerminalColors(next.Theme, m.profile) {
-			cmd = tea.Batch(tea.RequestForegroundColor, tea.RequestBackgroundColor)
+			m.applied = tea.Batch(tea.RequestForegroundColor, tea.RequestBackgroundColor)
 		}
 	}
 	if next.Language != prev.Language {
+		// The new texts close the form; it opens again at the same field.
 		if err := m.rebuildText(); err != nil {
-			return nil, err
+			m.fail(err)
+		} else if f := m.currentForm(); f != nil {
+			f.Focus(id)
 		}
 	}
-	cmd = tea.Batch(cmd, m.updateBackground())
-	saved := textSettingsSaved
-	if next.Start != prev.Start {
-		saved = textSettingsStart
-	}
-	m.say(kit.MessageResult, m.text.Lookup(saved))
-	return cmd, nil
+	m.applied = tea.Batch(m.applied, m.updateBackground())
+	return nil
 }

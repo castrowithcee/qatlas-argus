@@ -45,7 +45,7 @@ func openAfter(t *testing.T, before, statements string) *Store {
 }
 
 func TestDatabaseBeforeRepeatsIsMigrated(t *testing.T) {
-	s := openAfter(t, "0020", `INSERT INTO projects (id, name, path, created_at) VALUES ('a', 'demo', '/x', '2026-01-01T00:00:00Z');
+	s := openAfter(t, "0021", `INSERT INTO projects (id, name, path, created_at) VALUES ('a', 'demo', '/x', '2026-01-01T00:00:00Z');
 		INSERT INTO runs (id, project_id, recipe, runner, started_at, state, log_path, commit_id)
 		VALUES ('r', 'a', 'check', 'just', '2026-01-01T00:00:00Z', 'failed', '/x.log', 'abc')`)
 	var of string

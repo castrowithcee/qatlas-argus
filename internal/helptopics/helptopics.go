@@ -10,6 +10,10 @@ func All() []helptopics.Topic {
 		Short: "What qargus is and what it is for",
 		Text:  overview,
 	}, {
+		Name:  "private-repositories",
+		Short: "Reach private repositories with Git accesses",
+		Text:  privateRepositories,
+	}, {
 		Name:  "status-command",
 		Short: "Report the state of a run on a commit to a code platform",
 		Text:  statusCommand,
