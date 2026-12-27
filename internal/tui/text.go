@@ -76,6 +76,7 @@ func catalog() i18n.Catalogs[kit.TextID] {
 		maps.Copy(texts, updateTexts(lang))
 		maps.Copy(texts, doctorTexts(lang))
 		maps.Copy(texts, doctorview.Catalog()[lang])
+		maps.Copy(texts, vaultTexts(lang))
 		maps.Copy(texts, accessTexts(lang))
 	}
 	return c

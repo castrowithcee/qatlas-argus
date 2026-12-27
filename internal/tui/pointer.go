@@ -117,8 +117,22 @@ func (m *model) pageWheel(res kit.MouseResult) {
 	}
 }
 
+// codeList is the list of the open tab of the area Code.
+func (m *model) codeList() *kit.List {
+	switch m.tab {
+	case tabCheck:
+		return m.code.check.list
+	case tabHistory:
+		return m.code.hist.list
+	}
+	return m.code.list
+}
+
 // openList is the list the open page shows; nil where it shows none.
 func (m *model) openList() *kit.List {
+	if m.page() == onVault && m.vault.info.exists() {
+		return m.vault.list
+	}
 	switch {
 	case m.area == areaProjects && m.projects.open == "":
 		return m.projects.list
@@ -134,16 +148,6 @@ func (m *model) openList() *kit.List {
 		return m.codeList()
 	}
 	return nil
-}
-
-func (m *model) codeList() *kit.List {
-	switch m.tab {
-	case tabCheck:
-		return m.code.check.list
-	case tabHistory:
-		return m.code.hist.list
-	}
-	return m.code.list
 }
 
 // drawList draws a list that has the focus in height rows below the head of its page, and keeps its click targets.

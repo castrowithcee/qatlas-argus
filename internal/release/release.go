@@ -4,8 +4,12 @@ package release
 
 import (
 	"fmt"
+	"math"
 	"os"
+	"regexp"
 	"runtime"
+	"slices"
+	"strconv"
 	"strings"
 
 	"golang.org/x/crypto/ssh"
@@ -75,4 +79,43 @@ func ArchiveName(version string) string {
 		ext = ".zip"
 	}
 	return fmt.Sprintf("%s_%s_%s_%s%s", Program, version, runtime.GOOS, runtime.GOARCH, ext)
+}
+
+// versionPattern matches the versions the release workflow publishes: vX.Y.Z and vX.Y.Z-rc.N.
+var versionPattern = regexp.MustCompile(`^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(?:-rc\.([1-9][0-9]*))?$`)
+
+// Older reports whether the release archive of this platform with the name holds a version older than running. It
+// fails for any other name and for a running program without a release version.
+func Older(archiveName, running string) (bool, error) {
+	version := strings.TrimPrefix(archiveName, Program+"_")
+	version, _, _ = strings.Cut(version, "_")
+	offered, ok := parseVersion(version)
+	if !ok || ArchiveName(version) != archiveName {
+		return false, fmt.Errorf("%q is not a release archive of this platform", archiveName)
+	}
+	current, ok := parseVersion(running)
+	if !ok {
+		return false, fmt.Errorf("the running version %q is not a release", running)
+	}
+	return slices.Compare(offered[:], current[:]) < 0, nil
+}
+
+// parseVersion returns major, minor, patch and candidate; a release counts as newer than all its candidates.
+func parseVersion(version string) (parts [4]uint64, ok bool) {
+	m := versionPattern.FindStringSubmatch(version)
+	if m == nil {
+		return parts, false
+	}
+	for i, digits := range m[1:] {
+		if digits == "" {
+			parts[i] = math.MaxUint64
+			continue
+		}
+		n, err := strconv.ParseUint(digits, 10, 64)
+		if err != nil {
+			return parts, false
+		}
+		parts[i] = n
+	}
+	return parts, true
 }

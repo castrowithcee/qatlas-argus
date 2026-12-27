@@ -15,6 +15,8 @@ import (
 	"github.com/castrowithcee/qatlas-kit/output"
 	"github.com/castrowithcee/qatlas-kit/selfupdate"
 
+	"github.com/castrowithcee/qatlas-argus/internal/core"
+	"github.com/castrowithcee/qatlas-argus/internal/core/vault"
 	"github.com/castrowithcee/qatlas-argus/internal/daemon"
 	"github.com/castrowithcee/qatlas-argus/internal/release"
 	"github.com/castrowithcee/qatlas-argus/internal/upgrade"
@@ -33,8 +35,10 @@ var selfUpdateHost = struct {
 
 // NewUpdater is the updater of the running program, which the terminal interface shares with the command update.
 func NewUpdater() (*upgrade.Updater, error) {
+	// Without a data directory there is no vault to carry over.
+	dataDir, _ := core.DataDir()
 	return upgrade.New(upgrade.Config{Version: version, API: selfUpdateHost.api, Keys: selfUpdateHost.keys,
-		Executable: selfUpdateHost.executable, Daemon: daemonHost})
+		Executable: selfUpdateHost.executable, Daemon: daemonHost, DataDir: dataDir})
 }
 
 // cleanupLeftovers removes the program a Windows update moved aside; the running program could not delete it.
@@ -134,7 +138,13 @@ func updateQuestion(q selfupdate.Consequences) string {
 func installUpdate(c *cobra.Command, program *cobracli.Program, updater *upgrade.Updater, target selfupdate.Target) error {
 	ctx, stderr := c.Context(), c.ErrOrStderr()
 	out, err := updater.Install(ctx, target, stderr)
+	if out.VaultErr != nil {
+		_, _ = fmt.Fprintf(stderr, "warning: the open vault was not carried over: %v\n", out.VaultErr)
+	}
 	if err != nil {
+		if note := vaultNotes[out.Vault]; note != "" {
+			_, _ = fmt.Fprintln(stderr, note)
+		}
 		return updateFailure(err)
 	}
 	if out.TransitionErr != nil {
@@ -147,7 +157,11 @@ func installUpdate(c *cobra.Command, program *cobracli.Program, updater *upgrade
 		_, _ = fmt.Fprintf(stderr, "warning: the service could not be asked to restart and keeps the old version: %v\n"+
 			"Run 'qargus service restart' once its tests are done.\n", out.ServiceErr)
 	}
-	return emitUpdate(c, program, updateReport{installed: version, target: target.Version, available: true, service: out.Service})
+	report := updateReport{installed: version, target: target.Version, available: true, service: out.Service}
+	if out.VaultAffected() {
+		report.vault = out.Vault
+	}
+	return emitUpdate(c, program, report)
 }
 
 // updateFailure is a failed update or release lookup; the message says whether the installation changed.
@@ -166,12 +180,21 @@ var serviceNotes = map[daemon.Update]string{
 	daemon.UpdateByHand:   "A service started with `qargus serve` keeps the old version; stop it and start it again yourself.",
 }
 
+// vaultNotes say what an update meant for an open vault.
+var vaultNotes = map[vault.UpdateOutcome]string{
+	vault.UpdateKept:    "The vault stays unlocked.",
+	vault.UpdateReopens: "The vault opens again at the next use, as it is kept unlocked.",
+	vault.UpdateLocked:  "The vault is locked; unlock it again with `qargus vault unlock`.",
+}
+
 // updateReport is the outcome: installed and target version, whether a release differs, whether it was only
 // checked, and what an installation meant for the service.
 type updateReport struct {
 	installed, target    string
 	available, checkOnly bool
 	service              daemon.Update
+	// vault is set only where the update concerned an open vault.
+	vault vault.UpdateOutcome
 }
 
 func emitUpdate(c *cobra.Command, program *cobracli.Program, r updateReport) error {
@@ -190,17 +213,24 @@ func emitUpdate(c *cobra.Command, program *cobracli.Program, r updateReport) err
 		if note := serviceNotes[r.service]; note != "" {
 			text += note + "\n"
 		}
+		if note := vaultNotes[r.vault]; note != "" {
+			text += note + "\n"
+		}
 		_, err := io.WriteString(w, text)
 		return err
 	}
 	if r.service == "" {
 		r.service = daemon.UpdateNone
 	}
-	return output.Encode(w, program.Format(), output.Object{Fields: []output.Field{
+	fields := []output.Field{
 		{Name: "installed", Value: installed},
 		{Name: "version", Value: target},
 		{Name: "update_available", Value: available && checkOnly},
 		{Name: "updated", Value: available && !checkOnly},
 		{Name: "service", Value: string(r.service)},
-	}})
+	}
+	if r.vault != "" {
+		fields = append(fields, output.Field{Name: "vault", Value: string(r.vault)})
+	}
+	return output.Encode(w, program.Format(), output.Object{Fields: fields})
 }

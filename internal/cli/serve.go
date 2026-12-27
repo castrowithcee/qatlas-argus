@@ -49,6 +49,7 @@ func newServeCommand(*cobracli.Program) *cobra.Command {
 			}
 			ctx, stop := signal.NotifyContext(c.Context(), os.Interrupt, syscall.SIGTERM)
 			defer stop()
+			openKeptVault(ctx, c.ErrOrStderr())
 			return serveFailure(service.Serve(ctx, version, c.ErrOrStderr(), service.NotifyRestart()))
 		},
 	}

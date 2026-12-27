@@ -1,0 +1,24 @@
+◆ qargus                                                                        
+   ▣ Übersicht   ▦ Projekte   ◈ Tests   ▤ Code   ◎ Hosts  [⚙ Einstellungen]     
+   Allgemein   Testbudget   Daten   Git-Zugänge  (Tresor)                       
+────────────────────────────────────────────────────────────────────────────────
+ Tresor sperren • Wert anlegen • Zurück                        Aktionen • Hilfe 
+      NAME                               ANGABEN                                
+      ───────────────────────────────────────────────────────────────────────── 
+  ▾ Tresor                                                                      
+>     Stand                              entsperrt, sperrt um 14:30             
+      Sperrzeit                          12h                                    
+      Bleibt entsperrt                   nein                                   
+      Passphrase ändern                                                         
+      Passphrase zurücksetzen                                                   
+      Neuer Wiederherstellungsschlüssel                                         
+      Tresor löschen                                                            
+  ▾ Einträge                                                                    
+      mail                               MAIL_TOKEN  alle Projekte              
+      payments                           PAY_KEY  shop, entferntes Projekt (go… 
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                

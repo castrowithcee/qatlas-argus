@@ -25,6 +25,10 @@ import (
 const programEnv = "QARGUS_TEST_AS_PROGRAM"
 
 func TestMain(m *testing.M) {
+	// The vault process is this binary too, without the environment of the test.
+	if isVaultServe(os.Args[1:]) {
+		os.Exit(Run(os.Args[1:], os.Stdout, os.Stderr))
+	}
 	if os.Getenv(programEnv) != "" {
 		// Log the arguments next to the program, as the kit's own tests do, then run the real command.
 		if f, err := os.OpenFile(os.Args[0]+".steps", os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600); err == nil {
@@ -108,7 +112,7 @@ func TestUpdateInstallsAndRunsTransitions(t *testing.T) {
 		t.Fatalf("code %d, stdout %q, stderr %q", code, out, errOut)
 	}
 	var got map[string]any
-	if err := json.Unmarshal([]byte(out), &got); err != nil || got["version"] != "v0.1.1" || got["updated"] != true {
+	if err := json.Unmarshal([]byte(out), &got); err != nil || got["version"] != "v0.1.1" || got["updated"] != true || got["vault"] != nil {
 		t.Fatalf("output %q, err %v", out, err)
 	}
 	// The new program ran the transition step with the previous version appended.
