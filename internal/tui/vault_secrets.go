@@ -7,6 +7,7 @@ import (
 
 	kit "github.com/castrowithcee/qatlas-kit/tui"
 
+	"github.com/castrowithcee/qatlas-argus/internal/core/mask"
 	"github.com/castrowithcee/qatlas-argus/internal/core/vault"
 )
 
@@ -70,8 +71,10 @@ func (m *model) valueStep(title kit.TextID, message kit.TextID, do func(context.
 	m.secretStep(title, textVaultSecretsLead, []string{m.text.Lookup(textVaultTestOnly)},
 		[]kit.FormField{valueField(), masked(fieldPassphrase, textFieldPassphrase)},
 		func(s map[kit.FieldID][]byte) (func(context.Context, *vault.Vault) (vaultResult, error), kit.FieldID, kit.TextID) {
+			// Asked before the step, which overwrites the value.
+			short := !mask.Covers(s[fieldValue])
 			return func(ctx context.Context, v *vault.Vault) (vaultResult, error) {
-				return vaultResult{message: message}, do(ctx, v, s[fieldPassphrase], s[fieldValue])
+				return vaultResult{message: message, short: short}, do(ctx, v, s[fieldPassphrase], s[fieldValue])
 			}, "", ""
 		})
 }
@@ -89,9 +92,10 @@ func (m *model) createStep(details vault.Details, keep bool) {
 				return nil, field, refusal
 			}
 			clear(s[fieldAgain])
+			short := !mask.Covers(s[fieldValue])
 			return func(ctx context.Context, v *vault.Vault) (vaultResult, error) {
 				made, err := v.Create(ctx, s[fieldNew], details, s[fieldValue], keep)
-				return vaultResult{message: textVaultDoneCreate, recoveryKey: made.RecoveryKey, openErr: made.OpenErr}, err
+				return vaultResult{message: textVaultDoneCreate, recoveryKey: made.RecoveryKey, openErr: made.OpenErr, short: short}, err
 			}, "", ""
 		})
 }

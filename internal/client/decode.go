@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/castrowithcee/qatlas-argus/internal/core/runs"
+	"github.com/castrowithcee/qatlas-argus/internal/core/vault"
 )
 
 // runJSON is a run as the service sends it: the JSON of the command line, a status or ended run, or an entry of
@@ -25,12 +26,27 @@ type runJSON struct {
 	Log      string   `json:"log"`
 	Commit   *string  `json:"commit"`
 	// The target branch and its commit are missing for a run without a merge.
-	TargetBranch string `json:"target_branch"`
-	TargetCommit string `json:"target_commit"`
-	Position     int    `json:"position"`
-	Reason       string `json:"reason"`
-	Notice       string `json:"notice"`
-	Origin       string `json:"origin"`
+	TargetBranch string   `json:"target_branch"`
+	TargetCommit string   `json:"target_commit"`
+	Position     int      `json:"position"`
+	Reason       string   `json:"reason"`
+	Notice       string   `json:"notice"`
+	Origin       string   `json:"origin"`
+	Variables    []string `json:"variables"`
+}
+
+// maxVariables bounds the names of variables taken from one run of a host.
+const maxVariables = 100
+
+// Variables are the names a host sent that can be names of variables, at most maxVariables of them; nil for none.
+func Variables(sent []string) []string {
+	var names []string
+	for _, n := range sent {
+		if len(names) < maxVariables && vault.IsVariableName(n) {
+			names = append(names, n)
+		}
+	}
+	return names
 }
 
 // DecodeRun reads a run of a message of the service into the form of the core. The process and the project ID
@@ -46,7 +62,7 @@ func DecodeRun(raw json.RawMessage) (runs.Run, error) {
 	}
 	r := runs.Run{ID: j.ID, Project: j.Project, Recipe: j.Recipe, Args: j.Args, Runner: j.Runner, State: runs.State(j.State),
 		ExitCode: j.ExitCode, Log: j.Log, Position: j.Position, Reason: j.Reason, Notice: j.Notice,
-		Origin: j.Origin, TargetBranch: j.TargetBranch, TargetCommit: j.TargetCommit}
+		Origin: j.Origin, TargetBranch: j.TargetBranch, TargetCommit: j.TargetCommit, Variables: Variables(j.Variables)}
 	if j.Commit != nil {
 		r.Commit = *j.Commit
 	}

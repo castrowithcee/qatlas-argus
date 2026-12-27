@@ -72,7 +72,7 @@ type Run struct {
 	// did. Otherwise it is why a run failed or was cancelled: ReasonTimeout for one that ran into its time limit,
 	// ReasonServiceStopped for one whose service stopped, ReasonSuperseded for one a newer commit replaced,
 	// ReasonMergeConflict for one whose commit does not merge with its target branch, ReasonVaultFailed for one that
-	// did not get its values; empty otherwise. ReasonText gives its English text.
+	// did not get its values; empty otherwise.
 	Reason string
 	// Commit is the full ID of the commit the run tested in a checkout of its own; empty for a run in the
 	// project directory.
@@ -149,24 +149,8 @@ const ReasonVaultLocked = "vault-locked"
 // it could not get its values; the log says why.
 const ReasonVaultFailed = "vault-failed"
 
-// ReasonText is the English text of a reason code; an unknown code stands for itself.
-func ReasonText(code string) string {
-	switch code {
-	case ReasonTimeout:
-		return "the run took longer than its time limit"
-	case ReasonSuperseded:
-		return "a newer commit replaced the run"
-	case ReasonServiceStopped:
-		return "the service that owned the run stopped"
-	case ReasonMergeConflict:
-		return "the commit does not merge with its target branch"
-	case ReasonVaultLocked:
-		return "the run needs values of the vault, which is locked"
-	case ReasonVaultFailed:
-		return "the values of the vault could not be read"
-	}
-	return code
-}
+// AwaitsVault reports whether the run is queued because the vault with its values is locked.
+func (r Run) AwaitsVault() bool { return r.State == Queued && r.Reason == ReasonVaultLocked }
 
 // Duration is the time from the start to the end, or to now while the run is running.
 func (r Run) Duration(now time.Time) time.Duration {

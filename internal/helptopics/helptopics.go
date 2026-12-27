@@ -60,6 +60,21 @@ opens it without you, also after a restart. This user and the administrators of 
 read that file, and a backup of the whole data directory holds vault and key. qargus vault lock
 and keep-unlocked off remove the key.
 
+What a test gets: every run of an assigned project, automatic or by hand, gets the values as
+environment variables, both the recipe and the cleanup recipe, not the status command. A value of
+the vault goes before a variable of the same name of the environment. Variables that start with
+QARGUS_ and those that decide which programs and libraries start, such as PATH, SHELL, IFS,
+BASH_ENV, MAKEFLAGS or those starting with LD_, DYLD_ or JUST_, cannot be set. The run lists the
+names of the variables, never a value. A run on a host uses the vault of that host only.
+
+A locked vault: an automatic run that needs a value waits with the reason vault-locked, takes no
+place in the queue and holds up no other run. It starts within 5 seconds after the vault is opened,
+once it gets a place. A run by hand does not start: unlock the vault and start it again.
+
+What stays readable: qargus replaces a value in the log only where the test prints it unchanged
+and it has at least 6 bytes. Files a run writes are not checked. A test can do with a value
+everything the value allows, so keep only values for tests here.
+
 What the vault protects, and what it does not: tests run as your user. The vault protects copies
 and backups that hold no machine key, and keeps values from being shown by accident. It does not
 protect against a targeted attack by a program that runs as your user. Names, comments and
@@ -84,6 +99,7 @@ including TMPDIR, TEMP and TMP.
   <project> empties it now
 - QARGUS_PORT_1 to QARGUS_PORT_<n>: free ports on 127.0.0.1, when the project asks for them (see
   qargus help ports)
+The values of the vault for the project are variables too (see qargus help test-values).
 
 Two runs of one project at the same time get different values, so a recipe can keep its resources apart.
 Use the variables with a default, so the recipe works without qargus too:

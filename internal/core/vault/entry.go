@@ -134,7 +134,7 @@ func (d *Details) normalize() error {
 		return invalid("the name looks like the ID of an entry")
 	case !line(d.Comment, MaxCommentLength):
 		return invalid("the comment may have at most %d characters on one line", MaxCommentLength)
-	case !variablePattern.MatchString(d.Variable) || len(d.Variable) > MaxNameLength:
+	case !IsVariableName(d.Variable):
 		return invalid("the variable needs letters, digits and _ and starts with no digit, with at most %d characters",
 			MaxNameLength)
 	}
@@ -158,6 +158,9 @@ func (d *Details) normalize() error {
 func line(text string, limit int) bool {
 	return utf8.ValidString(text) && utf8.RuneCountInString(text) <= limit && strings.IndexFunc(text, unicode.IsControl) < 0
 }
+
+// IsVariableName reports whether s can be the variable of an entry.
+func IsVariableName(s string) bool { return len(s) <= MaxNameLength && variablePattern.MatchString(s) }
 
 // checkValue refuses a value no environment variable can carry on every system. The error never quotes it.
 func checkValue(value []byte) error {

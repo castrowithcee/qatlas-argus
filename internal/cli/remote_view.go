@@ -4,12 +4,14 @@ import (
 	"bytes"
 	"encoding/json"
 	"slices"
+	"strings"
 
 	"github.com/spf13/cobra"
 
 	"github.com/castrowithcee/qatlas-kit/cobracli"
 	"github.com/castrowithcee/qatlas-kit/output"
 
+	"github.com/castrowithcee/qatlas-argus/internal/client"
 	"github.com/castrowithcee/qatlas-argus/internal/core/runs"
 )
 
@@ -42,9 +44,26 @@ func decodeFields(raw json.RawMessage) ([]output.Field, error) {
 			v, _ = json.Marshal(v)
 			v = json.RawMessage(v.([]byte))
 		}
+		if key == "variables" {
+			v = hostVariables(v)
+		}
 		fields = append(fields, output.Field{Name: key.(string), Value: v})
 	}
 	return fields, nil
+}
+
+// hostVariables are the names of variables a host sent, bounded as client.Variables does; nil for none.
+func hostVariables(v any) any {
+	list, _ := v.([]any)
+	var sent []string
+	for _, n := range list {
+		s, _ := n.(string)
+		sent = append(sent, s)
+	}
+	if names := client.Variables(sent); names != nil {
+		return names
+	}
+	return nil
 }
 
 func fieldValue(fields []output.Field, name string) any {
@@ -61,8 +80,19 @@ func fieldValue(fields []output.Field, name string) any {
 // one line. A run without arguments in its JSON, as an older service sends it, has unknown ones.
 func forPerson(fields []output.Field) []output.Field {
 	text := fieldValue(fields, "notice_text")
+	why, _ := fieldValue(fields, "reason").(string)
+	state, _ := fieldValue(fields, "state").(string)
+	waits := runs.Run{State: runs.State(state), Reason: why}.AwaitsVault()
 	for i, f := range fields {
 		switch s, _ := f.Value.(string); f.Name {
+		case "position":
+			if waits {
+				fields[i].Value = nil
+			}
+		case "variables":
+			if names, ok := f.Value.([]string); ok {
+				fields[i].Value = strings.Join(names, " ")
+			}
 		case "notice":
 			fields[i].Value = text
 		case "commit", "target_commit":

@@ -287,13 +287,11 @@ func (m *model) runHeader(r runs.Run, elapsed time.Duration) string {
 	if r.ExitCode != nil {
 		lines = append(lines, m.text.Lookup(textTestExit, *r.ExitCode))
 	}
-	switch r.Reason {
-	case runs.ReasonTimeout:
-		lines = append(lines, m.text.Lookup(textTestReason, m.text.Lookup(textReasonTimeout)))
-	case runs.ReasonSuperseded:
-		lines = append(lines, m.text.Lookup(textTestReason, m.text.Lookup(textReasonSuperseded)))
-	case runs.ReasonMergeConflict:
-		lines = append(lines, m.text.Lookup(textTestReason, m.text.Lookup(textReasonConflict)))
+	if id, ok := reasonTexts[r.Reason]; ok {
+		lines = append(lines, m.text.Lookup(textTestReason, m.text.Lookup(id)))
+	}
+	if len(r.Variables) > 0 {
+		lines = append(lines, m.text.Lookup(textTestVariables, ansi.Truncate(strings.Join(r.Variables, " "), variablesWidth, "…")))
 	}
 	if r.Notice != "" {
 		lines = append(lines, m.text.Lookup(textTestNotice, m.noticeText(r.Notice)))

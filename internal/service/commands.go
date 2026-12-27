@@ -12,6 +12,7 @@ import (
 	"github.com/castrowithcee/qatlas-argus/internal/core"
 	"github.com/castrowithcee/qatlas-argus/internal/core/results"
 	"github.com/castrowithcee/qatlas-argus/internal/core/runs"
+	"github.com/castrowithcee/qatlas-argus/internal/core/vault"
 	"github.com/castrowithcee/qatlas-argus/internal/protocol"
 )
 
@@ -157,6 +158,8 @@ func encode(r output.Result) (json.RawMessage, error) {
 func failure(err error) *protocol.Error {
 	e := &protocol.Error{Code: string(output.CodeRuntime), Message: err.Error()}
 	switch {
+	case errors.Is(err, vault.ErrLocked):
+		e.Code, e.NextStep = string(output.CodeVaultLocked), "Run `qargus vault unlock` on the machine of the service, then repeat the request."
 	case errors.Is(err, runs.ErrNoRecipe):
 		e.Code, e.NextStep = string(output.CodeNotFound), "List the recipes of the project and repeat the request with one of them."
 	case errors.Is(err, runs.ErrNotRunning):

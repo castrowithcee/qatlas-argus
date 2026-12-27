@@ -146,12 +146,16 @@ func List(list []Run, now time.Time, short bool) output.Collection {
 }
 
 // QueueList is the queue as Queue returns it, with QueueColumns and the column reason after them when a run of the list
-// waits for the vault. short gives the arguments as text, for tables.
+// waits for the vault. short gives the arguments as text and no position for a run that waits for the vault, for
+// tables.
 func QueueList(list []Run, short bool) output.Collection {
 	rows := make([]output.Row, len(list))
 	for i, r := range list {
 		rows[i] = output.Row{"position": int64(r.Position), "id": r.ID, "project": r.Project, "recipe": r.Recipe,
 			"args": ArgsValue(r, short), "state": string(r.State), "since": shown(r.Started), "reason": r.Reason}
+		if short && r.AwaitsVault() {
+			rows[i]["position"] = nil
+		}
 	}
 	columns := QueueColumns
 	if slices.ContainsFunc(list, func(r Run) bool { return r.Reason != "" }) {

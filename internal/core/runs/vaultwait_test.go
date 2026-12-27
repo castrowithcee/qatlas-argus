@@ -107,7 +107,7 @@ func wantLastInQueue(t *testing.T, s *core.Store, next, waiting *Handle) {
 		t.Fatalf("queue %+v, err %v", q, err)
 	}
 	list := QueueList(q, false)
-	if !slices.Contains(list.Columns, "reason") || list.Rows[2]["reason"] != ReasonVaultLocked || ReasonText(ReasonVaultLocked) == ReasonVaultLocked {
+	if !slices.Contains(list.Columns, "reason") || list.Rows[2]["reason"] != ReasonVaultLocked {
 		t.Fatalf("list %+v", list)
 	}
 	if slices.Contains(QueueList(q[:2], false).Columns, "reason") {
@@ -179,7 +179,7 @@ func TestAnotherErrorOfTheVaultEndsTheWait(t *testing.T) {
 	h := r.next(t, "refs/heads/main")
 	v.set(errors.New("an entry must be changed"))
 	run, err := h.Wait()
-	if err == nil || run.State != Failed || run.Reason != ReasonVaultFailed || ReasonText(run.Reason) == run.Reason {
+	if err == nil || run.State != Failed || run.Reason != ReasonVaultFailed {
 		t.Fatalf("run %s, err %v", show(run), err)
 	}
 	if b, _ := os.ReadFile(run.Log); !strings.Contains(string(b), "an entry must be changed") {
