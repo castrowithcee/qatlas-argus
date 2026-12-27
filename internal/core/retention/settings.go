@@ -18,20 +18,23 @@ const (
 	SettingLogs    = "logs"
 	SettingHistory = "history"
 	SettingCache   = "cache"
+	SettingFiles   = core.SettingFiles
 )
 
 // Settings lists the names of the settings in the order they are shown.
-var Settings = []string{SettingLogs, SettingHistory, SettingCache}
+var Settings = []string{SettingLogs, SettingHistory, SettingCache, SettingFiles}
 
 // ValueDefault as the value of a setting puts it back to its default.
 const ValueDefault = "default"
 
-// The default periods, in days, and the highest value that can be set.
+// The default periods, in days, the default size of the files of a run, in MB, and the highest values that can be set.
 const (
 	DefaultLogDays     = 14
 	DefaultHistoryDays = 90
 	DefaultCacheDays   = 30
+	DefaultFilesMB     = core.DefaultFilesMB
 	maxDays            = 36500
+	maxFilesMB         = 1 << 20
 )
 
 // lastRun is the name, in the table of the settings, of the time the clean-up last started; it is no setting.
@@ -42,6 +45,7 @@ type Info struct {
 	LogDays     int
 	HistoryDays int
 	CacheDays   int
+	FilesMB     int // the size the files of one run may keep
 	Custom      []string
 }
 
@@ -56,7 +60,7 @@ func (i Info) CachePeriod() time.Duration { return time.Duration(i.CacheDays) * 
 
 // Read returns the periods in force.
 func Read(ctx context.Context, s *core.Store) (Info, error) {
-	info := Info{LogDays: DefaultLogDays, HistoryDays: DefaultHistoryDays, CacheDays: DefaultCacheDays}
+	info := Info{LogDays: DefaultLogDays, HistoryDays: DefaultHistoryDays, CacheDays: DefaultCacheDays, FilesMB: DefaultFilesMB}
 	rows, err := s.SQL().QueryContext(ctx, `SELECT name, value FROM retention`)
 	if err != nil {
 		return info, err
@@ -75,6 +79,8 @@ func Read(ctx context.Context, s *core.Store) (Info, error) {
 			info.HistoryDays = v
 		case SettingCache:
 			info.CacheDays = v
+		case SettingFiles:
+			info.FilesMB = v
 		default:
 			continue
 		}
@@ -84,10 +90,14 @@ func Read(ctx context.Context, s *core.Store) (Info, error) {
 	return info, rows.Err()
 }
 
-func parseDays(name, value string) (int, error) {
+func parseValue(name, value string) (int, error) {
+	unit, highest := "days", maxDays
+	if name == SettingFiles {
+		unit, highest = "MB", maxFilesMB
+	}
 	n, err := strconv.Atoi(value)
-	if err != nil || n < 1 || n > maxDays {
-		return 0, fmt.Errorf("%w: %s %q is not a whole number of days from 1 to %d", core.ErrInvalid, name, value, maxDays)
+	if err != nil || n < 1 || n > highest {
+		return 0, fmt.Errorf("%w: %s %q is not a whole number of %s from 1 to %d", core.ErrInvalid, name, value, unit, highest)
 	}
 	return n, nil
 }
@@ -103,7 +113,7 @@ func Set(ctx context.Context, s *core.Store, changes map[string]string) (Info, e
 		if value == ValueDefault {
 			continue
 		}
-		n, err := parseDays(name, value)
+		n, err := parseValue(name, value)
 		if err != nil {
 			return Info{}, err
 		}

@@ -61,7 +61,8 @@ func (j *job) deleteRun(ctx context.Context, id string) (bool, error) {
 	return gone, err
 }
 
-// runsAndLogs removes the logs and the rows of runs past their periods, and old logs that no row names.
+// runsAndLogs removes the logs, with the files of the runs, and the rows of runs past their periods, and old
+// logs that no row names.
 func (j *job) runsAndLogs(ctx context.Context) error {
 	old, err := j.oldRuns(ctx)
 	if err != nil {
@@ -76,6 +77,7 @@ func (j *job) runsAndLogs(ctx context.Context) error {
 			}
 		}
 		j.remove(KindLogs, r.log)
+		j.removeRunFiles(r.id)
 	}
 	for _, p := range older(filepath.Join(j.s.Dir(), "logs"), "*.log", j.now.Add(-max(j.cfg.LogPeriod(), grace))) {
 		var n int

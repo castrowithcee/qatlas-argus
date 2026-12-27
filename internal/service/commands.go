@@ -70,7 +70,7 @@ func (sv *server) testRun(ctx context.Context, req protocol.Request, version int
 		return out.fail(failure(err))
 	}
 	if r := h.Run(); r.State == runs.Queued {
-		if err := sendRun(out, protocol.TypeQueued, r, nil); err != nil {
+		if err := sendRun(out, protocol.TypeQueued, r, nil, runs.FileList{}); err != nil {
 			return err
 		}
 		select {
@@ -80,7 +80,7 @@ func (sv *server) testRun(ctx context.Context, req protocol.Request, version int
 	}
 	select {
 	case <-h.Begun():
-		if err := sendRun(out, protocol.TypeStarted, h.Run(), nil); err != nil {
+		if err := sendRun(out, protocol.TypeStarted, h.Run(), nil, runs.FileList{}); err != nil {
 			return err
 		}
 	default:
@@ -124,11 +124,12 @@ func (sv *server) sendEnded(ctx context.Context, out sender, typ string, r runs.
 	if err != nil {
 		return out.fail(failure(err))
 	}
-	return sendRun(out, typ, r, res)
+	files, _ := runs.Files(ctx, sv.store, r.ID)
+	return sendRun(out, typ, r, res, files)
 }
 
-func sendRun(out sender, typ string, r runs.Run, res *results.Result) error {
-	b, err := encode(runs.Summary(r, res, time.Now(), false))
+func sendRun(out sender, typ string, r runs.Run, res *results.Result, files runs.FileList) error {
+	b, err := encode(runs.Summary(r, res, files, time.Now(), false))
 	if err != nil {
 		return out.fail(failure(err))
 	}

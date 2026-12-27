@@ -10,6 +10,7 @@ import (
 	"github.com/castrowithcee/qatlas-kit/cobracli"
 	"github.com/castrowithcee/qatlas-kit/output"
 
+	"github.com/castrowithcee/qatlas-argus/internal/core"
 	"github.com/castrowithcee/qatlas-argus/internal/core/runs"
 )
 
@@ -37,7 +38,7 @@ func decodeFields(raw json.RawMessage) ([]output.Field, error) {
 				v, _ = n.Float64()
 			}
 		}
-		if key == "args" && v != nil {
+		if (key == "args" || key == "files") && v != nil {
 			// As runs.ArgsValue: the output would drop an empty list, which then reads as unknown.
 			v, _ = json.Marshal(v)
 			v = json.RawMessage(v.([]byte))
@@ -65,6 +66,22 @@ func forPerson(fields []output.Field) []output.Field {
 		switch s, _ := f.Value.(string); f.Name {
 		case "notice":
 			fields[i].Value = text
+		case "files":
+			var list []runs.File
+			if raw, ok := f.Value.(json.RawMessage); ok && json.Unmarshal(raw, &list) == nil {
+				n := len(list)
+				if count, ok := fieldValue(fields, "files_count").(int64); ok {
+					n = int(count)
+				}
+				for i := range list {
+					list[i].Name = runs.CleanName(list[i].Name) // a host is not trusted to have done it
+				}
+				fields[i].Value = runs.FilesText(list, n)
+			}
+		case "files_bytes", "files_removed_bytes":
+			if n, ok := f.Value.(int64); ok {
+				fields[i].Value = core.FormatBytes(n)
+			}
 		case "commit", "target_commit":
 			if s != "" {
 				fields[i].Value = runs.CommitValue(runs.Run{Commit: s}, true)

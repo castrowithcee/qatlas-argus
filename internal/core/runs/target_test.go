@@ -245,7 +245,7 @@ func TestViewsNameTheTargetOnlyWhereThereIsOne(t *testing.T) {
 		got.Rows[0]["target_branch"] != nil || got.Rows[1]["target_branch"] != "main" || got.Rows[1]["target_commit"] != id[:12] {
 		t.Errorf("columns %v, rows %v", got.Columns, got.Rows)
 	}
-	for _, f := range Summary(merged, nil, time.Now(), false).Fields {
+	for _, f := range Summary(merged, nil, FileList{}, time.Now(), false).Fields {
 		if f.Name == "target_branch" && f.Value != "main" || f.Name == "target_commit" && f.Value != id {
 			t.Errorf("field %+v", f)
 		}

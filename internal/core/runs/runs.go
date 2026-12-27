@@ -15,6 +15,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"time"
@@ -91,6 +92,9 @@ type Run struct {
 	// probably flaky.
 	Repeat      string
 	RepeatState State
+	// FilesRemoved and FilesRemovedBytes are the files the size limit removed from the folder of the run.
+	FilesRemoved      int
+	FilesRemovedBytes int64
 	// repeatPending is set from the end of a failed run until its repeat has ended too.
 	repeatPending bool
 	// Notice is a stable code, NoticeLimitsUnavailable for a run whose limits of CPU and memory could not be
@@ -158,7 +162,7 @@ func stamp(t time.Time) string { return t.UTC().Format(time.RFC3339Nano) }
 const selectRun = `SELECT r.id, r.project_id, COALESCE(p.name, ''), r.recipe, r.runner, r.started_at,
 	COALESCE(r.ended_at, ''), r.exit_code, r.state, COALESCE(r.pid, 0), r.log_path,
 	COALESCE(r.reason, ''), COALESCE(r.notice, ''), r.commit_id, r.origin, r.args, COALESCE(r.ref, ''), r.target_branch, r.target_commit,
-	r.repeat_of, r.repeat_pending, COALESCE(again.id, ''), COALESCE(again.state, '')
+	r.repeat_of, r.repeat_pending, COALESCE(again.id, ''), COALESCE(again.state, ''), r.files_removed, r.files_removed_bytes
 	FROM runs r LEFT JOIN projects p ON p.id = r.project_id LEFT JOIN runs again ON again.repeat_of = r.id`
 
 type rowQuerier interface {
@@ -181,7 +185,8 @@ func scanRun(row interface{ Scan(...any) error }) (Run, error) {
 	var args sql.NullString
 	if err := row.Scan(&r.ID, &r.ProjectID, &r.Project, &r.Recipe, &r.Runner, &started, &ended, &code, &r.State,
 		&r.PID, &r.Log, &r.Reason, &r.Notice, &r.Commit, &r.Origin, &args, &r.Ref,
-		&r.TargetBranch, &r.TargetCommit, &r.RepeatOf, &r.repeatPending, &r.Repeat, &r.RepeatState); err != nil {
+		&r.TargetBranch, &r.TargetCommit, &r.RepeatOf, &r.repeatPending, &r.Repeat, &r.RepeatState,
+		&r.FilesRemoved, &r.FilesRemovedBytes); err != nil {
 		return Run{}, err
 	}
 	r.Started, _ = time.Parse(time.RFC3339Nano, started)
@@ -269,6 +274,7 @@ func markLost(ctx context.Context, s *core.Store) error {
 			continue
 		}
 		_ = removeTmp(s, id)
+		settleFiles(ctx, s, id, io.Discard)
 		if _, serr := os.Stat(s.WorkDir(id)); serr == nil {
 			_ = s.RemoveCheckout(ctx, projects[id], s.WorkDir(id))
 		}

@@ -55,7 +55,7 @@ const testRunLong = "Run a recipe of the project through its task runner (just o
 	"processes, as `qargus test cancel` does.\n" +
 	"qargus exits with the exit code of the recipe, and with 130 when the run was cancelled.\n\n" +
 	"The recipe gets variables of its run, such as QARGUS_RUN_SLUG and QARGUS_TMP (see `qargus help\n" +
-	"recipe-environment`).\n\n" +
+	"recipe-environment`). Files the recipe writes into QARGUS_FILES are kept with the log of the run.\n\n" +
 	"--commit <id> tests that commit instead of the project directory: the full ID (40 or 64 hex characters)\n" +
 	"of a commit that a branch or tag of the remote of the project holds (see `qargus project set --remote`).\n" +
 	"qargus fetches only branches and tags into a mirror of its own, checks the commit out into a directory of\n" +
@@ -117,7 +117,7 @@ func newTestRun(program *cobracli.Program, exit *int) *cobra.Command {
 				}
 				*exit = runExit(r)
 				res, rerr := runs.Result(c.Context(), s, r.ID)
-				err = errors.Join(followErr, rerr, encodeRun(c, program, r, res))
+				err = errors.Join(followErr, rerr, encodeRun(c, program, s, r, res))
 				// A service cannot be told apart from one for another data directory, so this asks after
 				// every run; the daily limit keeps it from cleaning twice. The run is recorded and shown by now,
 				// and a failure of the clean-up is not one of the run.
@@ -153,7 +153,7 @@ func newTestCancel(program *cobracli.Program) *cobra.Command {
 				if err != nil {
 					return testFailure(err)
 				}
-				return encodeRun(c, program, r, res)
+				return encodeRun(c, program, s, r, res)
 			})
 		},
 	}
@@ -172,8 +172,10 @@ func runExit(r runs.Run) int {
 	return 1
 }
 
-func encodeRun(c *cobra.Command, program *cobracli.Program, r runs.Run, res *results.Result) error {
-	return output.Encode(c.OutOrStdout(), program.Format(), runs.Summary(r, res, time.Now(), program.Format() != output.FormatJSON))
+func encodeRun(c *cobra.Command, program *cobracli.Program, s *core.Store, r runs.Run, res *results.Result) error {
+	// The files are only shown, so a folder that cannot be read leaves their fields empty.
+	files, _ := runs.Files(c.Context(), s, r.ID)
+	return output.Encode(c.OutOrStdout(), program.Format(), runs.Summary(r, res, files, time.Now(), program.Format() != output.FormatJSON))
 }
 
 // testFailure gives the errors of test runs their next step.

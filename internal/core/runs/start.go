@@ -315,6 +315,7 @@ func (h *Handle) launch(ctx context.Context) error {
 	}
 	if err != nil {
 		_, _ = fmt.Fprintf(h.log, "qargus: %s could not start: %v\n", strings.Join(argv, " "), err)
+		settleFiles(context.Background(), h.s, h.run.ID, h.log)
 		_, rerr := h.record(Failed, nil, nil)
 		h.release()
 		return errors.Join(err, rerr)
@@ -445,6 +446,7 @@ func (h *Handle) watch() {
 	res := h.collect(h.cmd.Dir)
 	// The cleanup runs in the place of the run, so its ports and its place stay taken until it has ended.
 	h.cleanup()
+	settleFiles(context.Background(), h.s, h.run.ID, h.log)
 	if state == Failed && !timedOut && code > 0 && h.repeat.wanted {
 		h.final, h.err = h.recordRepeated(exit, res)
 	} else {

@@ -175,6 +175,7 @@ func cleanupLostRun(ctx context.Context, s *core.Store, id string) {
 	} else if err := runCleanup(ctx, p, name, dir, runEnv(s, r, savedPorts(ctx, s, id)), budgetLimits(ctx, s), w); err != nil {
 		fail("the cleanup recipe %s failed: %v", name, err)
 	}
+	settleFiles(ctx, s, id, w)
 	if log != nil {
 		_ = log.Close()
 	}
