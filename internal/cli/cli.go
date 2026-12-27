@@ -42,12 +42,15 @@ func RunWith(args []string, stdout, stderr io.Writer, interactive func() error) 
 		return 1
 	}
 	addHostFlag(root)
-	cleanupLeftovers()
+	// The vault process does nothing that other calls do.
+	if !isVaultServe(args) {
+		cleanupLeftovers()
+	}
 	// A test run ends qargus with the exit code of its recipe, which may be one the kit keeps for itself.
 	var runExit int
 	root.AddCommand(newProjectCommand(program), newHostCommand(program), newTestCommand(program, &runExit),
 		newCodeCommand(program), newOverviewCommand(program), newServeCommand(program), newServiceCommand(program), newVersionCommand(program), newManpageCommand(program),
-		newUpdateCommand(program), newRetentionCommand(program))
+		newUpdateCommand(program), newRetentionCommand(program), newVaultCommand(program))
 	if code := program.Execute(args, stdout, stderr); code != 0 {
 		return code
 	}

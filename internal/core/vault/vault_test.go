@@ -239,3 +239,16 @@ func TestDeleteRemovesEverything(t *testing.T) {
 	}
 	create(t, v, false)
 }
+
+func TestWhatASurfaceAsksBeforeASecret(t *testing.T) {
+	v := newVault(t)
+	if there, err := v.Exists(); there || err != nil {
+		t.Fatal(there, err)
+	}
+	create(t, v, false)
+	if there, err := v.Exists(); !there || err != nil {
+		t.Fatal(there, err)
+	}
+	ok(t, CheckLockAfter(MinLockAfter))
+	wantIs(t, CheckLockAfter(MaxLockAfter+1), core.ErrInvalid)
+}

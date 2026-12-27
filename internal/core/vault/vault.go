@@ -131,6 +131,9 @@ func (v *Vault) unlocked(passphrase []byte, do func(*kitvault.Vault, *document) 
 	return do(kv, doc)
 }
 
+// Exists reports whether there is a vault. It changes and opens nothing.
+func (v *Vault) Exists() (bool, error) { return v.exists() }
+
 // State is what a person can do with the vault now.
 type State string
 

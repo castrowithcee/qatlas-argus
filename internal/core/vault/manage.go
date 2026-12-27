@@ -191,12 +191,20 @@ func (v *Vault) Remove(ctx context.Context, passphrase []byte, ref string) (Entr
 	})
 }
 
+// CheckLockAfter reports whether SetLockAfter takes the duration, before a person types the passphrase.
+func CheckLockAfter(after time.Duration) error {
+	if after < MinLockAfter || after > MaxLockAfter {
+		return invalid("the time until the vault locks must be between %s and %s", MinLockAfter, MaxLockAfter)
+	}
+	return nil
+}
+
 // SetLockAfter sets how long the vault stays open without use while it is not kept unlocked. An open vault stays open
 // and counts anew.
 func (v *Vault) SetLockAfter(ctx context.Context, passphrase []byte, after time.Duration) error {
 	defer clear(passphrase)
-	if after < MinLockAfter || after > MaxLockAfter {
-		return invalid("the time until the vault locks must be between %s and %s", MinLockAfter, MaxLockAfter)
+	if err := CheckLockAfter(after); err != nil {
+		return err
 	}
 	return v.unlocked(passphrase, func(kv *kitvault.Vault, doc *document) error {
 		doc.LockAfterSeconds = int64(after / time.Second)
