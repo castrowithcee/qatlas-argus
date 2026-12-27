@@ -308,7 +308,10 @@ func (h *Handle) launch(ctx context.Context) error {
 	h.cmd.Dir, h.cmd.Stdout, h.cmd.Stderr, h.cmd.Env = h.dir, h.log, h.log, h.recipeEnv()
 	err := h.makeRunDirs()
 	if err == nil {
-		h.tree, err = startTree(h.cmd, lim)
+		var t *tree
+		if t, err = startTree(h.cmd, lim); err == nil {
+			h.setTree(t)
+		}
 	}
 	if err != nil {
 		_, _ = fmt.Fprintf(h.log, "qargus: %s could not start: %v\n", strings.Join(argv, " "), err)

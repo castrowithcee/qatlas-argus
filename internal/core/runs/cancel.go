@@ -23,7 +23,19 @@ func (h *Handle) CancelWith(reason string) {
 		close(h.abort)
 		return
 	}
-	go h.stop()
+	if h.tree != nil {
+		go h.stop()
+	}
+}
+
+// setTree notes the process tree the run has just started, and ends it if the run was cancelled meanwhile.
+func (h *Handle) setTree(t *tree) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.tree = t
+	if h.cancelling {
+		go h.stop()
+	}
 }
 
 func (h *Handle) stop() {

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -438,5 +439,25 @@ func TestViewsNameTheRepeatOnlyWhereThereIsOne(t *testing.T) {
 	}
 	if got := List([]Run{plain, rep}, time.Now(), false); !slices.Contains(got.Columns, "repeat_of") || got.Rows[1]["repeat_of"] != "a" {
 		t.Errorf("columns %v, rows %v", got.Columns, got.Rows)
+	}
+}
+
+// TestCancelWhileTheProcessStartsEndsIt cancels a run between its place in the budget and its process.
+func TestCancelWhileTheProcessStartsEndsIt(t *testing.T) {
+	r := repeatSetup(t)
+	h := &Handle{launched: true, stopped: make(chan struct{})}
+	h.Cancel()
+	cmd := exec.Command("make", "slow")
+	cmd.Dir = r.work
+	tree, err := startTree(cmd, Limits{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	h.setTree(tree)
+	_ = cmd.Wait()
+	<-h.stopped
+	tree.close()
+	if cmd.ProcessState.Success() {
+		t.Fatal("the process ran to its end")
 	}
 }
