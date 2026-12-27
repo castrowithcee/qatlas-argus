@@ -1,6 +1,6 @@
 ◆ qargus                                                                        
    ▣ Overview   ▦ Projects   ◈ Tests   ▤ Code   ◎ Hosts  [⚙ Settings]           
-   General   Test budget   Data  (Vault)                                        
+   General   Test budget   Data   Git accesses  (Vault)                         
 ────────────────────────────────────────────────────────────────────────────────
  save                                                            actions • help 
 ⚠ Only values for tests belong here, never values of production systems.        

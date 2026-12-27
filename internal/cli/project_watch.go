@@ -33,18 +33,23 @@ const watchHelp = "--watch-branches and --watch-tags set the branches and tags o
 	"`test run`, runs for tags and runs from before this behaviour are never cancelled this way.\n\n" +
 	"--watch-rule starts different recipes for different branches or tags. Give it once per rule, in the order that\n" +
 	"counts: for a branch or tag that matches several rules only the first one starts its recipe. A rule has the\n" +
-	"parts branches=, tags= and recipe=, separated by spaces:\n\n" +
-	"  --watch-rule 'branches=task/* recipe=test-fast' --watch-rule 'branches=main tags=v* recipe=test'\n\n" +
+	"parts branches=, tags=, recipe= and target=, separated by spaces:\n\n" +
+	"  --watch-rule 'branches=task/* recipe=test-fast target=main' --watch-rule 'branches=main tags=v* recipe=test'\n\n" +
+	"target=<branch> is optional and names a branch of the remote: each new commit of a matching branch is tested\n" +
+	"merged with the tip of that branch, as `test run --commit --target` does, which needs Git 2.38 or later. A\n" +
+	"commit of the target branch itself and a tag run without a merge. A passed result holds for the state of the\n" +
+	"target branch the run names; a later move of that branch starts no new runs.\n\n" +
 	"The given rules replace all rules of the project, and an empty one (--watch-rule \"\") removes them all. Another\n" +
 	"order or recipe alone does not note the refs again. --watch-branches, --watch-tags and --watch-recipe set the\n" +
 	"rule of a project that has at most one and do not go together with --watch-rule; `project show` has their\n" +
 	"values only for such a project, and watch_rules, or one line watch_rule for each rule, for every project.\n\n" +
 	"The service never asks for a password or a passphrase and does not use your SSH agent, as the agent would give the\n" +
-	"tests it starts access to all your keys. A remote over SSH needs a key without a passphrase that ssh finds on its\n" +
-	"own, best a deploy key that can only read this repository, named in ~/.ssh/config or with its full path in\n" +
-	"core.sshCommand of the project. Without one, add a remote with the HTTPS address to the project and name it with\n" +
-	"--remote; a private repository then needs a credential helper of Git. If your Git configuration turns HTTPS\n" +
-	"addresses into SSH (url.<base>.insteadOf), exclude this one in the project:\n" +
+	"tests it starts access to all your keys. To reach a private repository, set up a Git access for its server, also\n" +
+	"for a remote over SSH; see `qargus help private-repositories`. Without one, a remote over SSH needs a key without\n" +
+	"a passphrase that ssh finds on its own, best a deploy key that can only read this repository, named in\n" +
+	"~/.ssh/config or with its full path in core.sshCommand of the project. Or add a remote with the HTTPS address to\n" +
+	"the project and name it with --remote; a private repository then needs a credential helper of Git. If your Git\n" +
+	"configuration turns HTTPS addresses into SSH (url.<base>.insteadOf), exclude this one in the project:\n" +
 	"  git config url.<address>.insteadOf <address>"
 
 func (f *watchFlags) register(cmd *cobra.Command) {
@@ -101,6 +106,8 @@ func parseRules(texts []string) ([]core.WatchRule, error) {
 				rules[i].Tags = core.SplitPatterns(value)
 			case key == "recipe":
 				rules[i].Recipe = value
+			case key == "target":
+				rules[i].Target = value
 			default:
 				return nil, badRule(text)
 			}
@@ -111,7 +118,7 @@ func parseRules(texts []string) ([]core.WatchRule, error) {
 }
 
 func badRule(text string) error {
-	return fmt.Errorf("%w: %q is not a rule: give each of branches=, tags= and recipe= at most once, separated by spaces, and patterns separated by commas only",
+	return fmt.Errorf("%w: %q is not a rule: give each of branches=, tags=, recipe= and target= at most once, separated by spaces, and patterns separated by commas only",
 		core.ErrInvalid, text)
 }
 
@@ -124,7 +131,11 @@ func ruleText(r core.WatchRule) string {
 	if len(r.Tags) > 0 {
 		parts = append(parts, "tags="+strings.Join(r.Tags, ","))
 	}
-	return strings.Join(append(parts, "recipe="+r.Recipe), " ")
+	parts = append(parts, "recipe="+r.Recipe)
+	if r.Target != "" {
+		parts = append(parts, "target="+r.Target)
+	}
+	return strings.Join(parts, " ")
 }
 
 // ruleFields are the rules in their order: a list where the format can nest, else one field per rule.
@@ -132,7 +143,11 @@ func ruleFields(rules []core.WatchRule, f output.Format) []output.Field {
 	var list []any
 	var lines []output.Field
 	for _, r := range rules {
-		list = append(list, map[string]any{"branches": r.Branches, "tags": r.Tags, "recipe": r.Recipe})
+		rule := map[string]any{"branches": r.Branches, "tags": r.Tags, "recipe": r.Recipe}
+		if r.Target != "" {
+			rule["target"] = r.Target
+		}
+		list = append(list, rule)
 		lines = append(lines, output.Field{Name: "watch_rule", Value: ruleText(r)})
 	}
 	if f == output.FormatJSON || f == output.FormatTOON {
@@ -199,6 +214,9 @@ func watchSummary(w core.Watch) string {
 			parts = append(parts, "tag:"+t)
 		}
 		rules[i] = strings.Join(parts, ",") + " -> " + r.Recipe
+		if r.Target != "" {
+			rules[i] += " merged with " + r.Target
+		}
 	}
 	return strings.Join(rules, "; ") + " every " + strconv.Itoa(w.Interval) + "s"
 }

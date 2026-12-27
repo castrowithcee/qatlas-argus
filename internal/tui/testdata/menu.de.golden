@@ -1,9 +1,8 @@
 ◆ qargus                                                  ● 1 laufen  ● 1 warten
->  ▣ Übersicht  [▦ Projekte]  ◈ Tests   ▤ Code   ◎ Hosts   ⚙ Einstellungen      
-────────╔═ Alle Bereiche ══════════════════════════════════════════ × ═╗────────
- Projekt║       ZIEL                                                   ║• Hilfe 
-  Noch k║       ───────────                                            ║        
-        ║     Übersicht                                                ║        
+>  ▣ Übe╔═ Alle Bereiche ══════════════════════════════════════════ × ═╗en      
+────────║       ZIEL                                                   ║────────
+ Projekt║       ───────────                                            ║• Hilfe 
+  Noch k║     Übersicht                                                ║        
         ║ >   Projekte                                                 ║        
         ║     Tests                                                    ║        
         ║   ▾ Code                                                     ║        
@@ -15,6 +14,7 @@
         ║       Allgemein                                              ║        
         ║       Testbudget                                             ║        
         ║       Daten                                                  ║        
+        ║       Git-Zugänge                                            ║        
         ║       Tresor                                                 ║        
         ║                                                              ║        
         ║                                                              ║        

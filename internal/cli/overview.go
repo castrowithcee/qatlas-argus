@@ -20,7 +20,7 @@ import (
 // overviewColumns are the columns of every row of the overview; a row leaves the ones that do not apply to its
 // section empty.
 var overviewColumns = []string{"section", "id", "project", "recipe", "args", "state", "position", "started", "ended", "duration_ms",
-	"passed", "failed", "skipped", "violations", "name", "address", "version", "error"}
+	"passed", "failed", "skipped", "violations", "name", "address", "version", "expires", "days_left", "error"}
 
 func newOverviewCommand(program *cobracli.Program) *cobra.Command {
 	return &cobra.Command{
@@ -30,7 +30,8 @@ func newOverviewCommand(program *cobracli.Program) *cobra.Command {
 			"section: running and waiting (test runs of this machine, a waiting one with its position), failed (the\n" +
 			"recipes with an open failure and its arguments, with the counts of failed tests where they were read), watch\n" +
 			"(watched projects whose last query of the remote failed, with the state failed and the message as error; they\n" +
-			"get no automatic runs until a query succeeds), code (projects over a code limit, see `qargus code check`, and\n" +
+			"get no automatic runs until a query succeeds), git_access (Git accesses whose token expires within 14 days or\n" +
+			"has expired, with state expiring or expired, expires and days_left), code (projects over a code limit, see `qargus code check`, and\n" +
 			"projects whose directory is gone or that could not be read), service (the service of this machine, see\n" +
 			"`qargus service status`; its state is\n" +
 			"running, by_hand, stopped, not_installed, unsupported or error) and host (each host, asked at once: state\n" +
@@ -91,6 +92,7 @@ func overviewRows(ctx context.Context, s *core.Store, text bool) ([]output.Row, 
 	for _, p := range q.WatchFailed() {
 		rows = append(rows, output.Row{"section": "watch", "project": p.Name, "state": string(runs.Failed), "error": p.Watch.Error})
 	}
+	rows = append(rows, accessRows(q.Expiring, now)...)
 	for _, st := range overview.CheckAll(ctx, s, q.Projects) {
 		if st.State == overview.CodeChecked && st.Violations == 0 {
 			continue
@@ -111,6 +113,21 @@ func overviewRows(ctx context.Context, s *core.Store, text bool) ([]output.Row, 
 		rows = append(rows, h)
 	}
 	return rows, nil
+}
+
+// accessRows are the Git accesses whose token expires soon or has expired.
+func accessRows(expiring []core.GitAccess, now time.Time) []output.Row {
+	var rows []output.Row
+	for _, a := range expiring {
+		days, _ := a.DaysLeft(now)
+		state := "expiring"
+		if days < 0 {
+			state = "expired"
+		}
+		rows = append(rows, output.Row{"section": "git_access", "id": a.ID, "name": a.Name, "state": state,
+			"expires": a.Expires, "days_left": int64(days)})
+	}
+	return rows
 }
 
 func runRow(section string, r runs.Run, now time.Time, text bool) output.Row {

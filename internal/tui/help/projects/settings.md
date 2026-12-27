@@ -10,6 +10,7 @@ A form with what qargus knows about this project. Nothing is written into the pr
 
 - **JUnit files:** the pattern of the reports the tests write, relative to the project. qargus reads the failed tests from them.
 - **Remote:** the Git remote whose commits are tested.
+- **Git access:** how a private repository is reached. On its own picks the most exact one; **Applies now** says which and why. {access.check} tries which accesses of the server reach the project, and the list of values marks them.
 - **Status command:** a command that reports the result of a test at its commit.
 - **Cleanup recipe:** a recipe that runs after every test, whatever its end, with the same environment.
 - **Automatic runs:** which branches and tags start a recipe; see the page Automatic runs.

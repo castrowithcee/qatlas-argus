@@ -37,8 +37,9 @@ func (m *model) frameSpec() kit.FrameSpec {
 // switched off and where the terminal is too small.
 func (m *model) refresh() {
 	if m.width < minWidth || m.height < minHeight {
-		m.view = m.text.Lookup(textTooSmall)
+		m.drawn = m.text.Lookup(textTooSmall)
 		m.mouse = kit.NewMouseMap(nil, false, &m.clicks)
+		m.paint()
 		return
 	}
 	// The frame names only the keys that act on the open page.
@@ -55,15 +56,39 @@ func (m *model) refresh() {
 	if !m.windows.Active() {
 		targets = append(targets, m.workTargets...)
 	}
-	m.view = m.styles.Paint(view, m.width, m.height)
-	m.mouse = kit.NewMouseMap(targets, m.prefs.MouseEnabled, &m.clicks)
+	m.drawn = m.styles.Paint(view, m.width, m.height)
+	m.mouse = kit.NewMouseMap(m.pageTips(targets), m.prefs.MouseEnabled, &m.clicks)
+	m.paint()
+}
+
+// paint lays the highlight and the tooltip of the pointer over the drawn screen.
+func (m *model) paint() {
+	m.view = m.tooltip.Draw(m.styles, m.hover.Draw(m.styles, m.drawn, m.mouse), m.mouse,
+		kit.TooltipSpec{Keys: m.pageKeys(), Input: m.input(), Text: m.text, Width: m.width, Height: m.height})
+}
+
+// pageTips gives a button the sentence its action has on the open page, where that differs from the one of the key
+// table.
+func (m *model) pageTips(targets []kit.Target) []kit.Target {
+	if m.windows.Active() {
+		return targets
+	}
+	for i, t := range targets {
+		if t.Action == "" || t.Item != "" || t.Area != "" {
+			continue
+		}
+		if explain := m.pageTextOf(t.Action).explain; explain != "" {
+			targets[i].Tip = m.text.Lookup(explain) + "  [" + m.pageKeys().Label(t.Action) + "]"
+		}
+	}
+	return targets
 }
 
 func (m *model) View() tea.View {
 	v := tea.NewView(m.view)
 	v.AltScreen = true
 	if m.prefs.MouseEnabled {
-		v.MouseMode = tea.MouseModeCellMotion
+		v.MouseMode = m.hover.MouseMode()
 	}
 	return v
 }

@@ -11,20 +11,16 @@ import (
 )
 
 // maxWatchError caps the stored message of a failed query.
-const maxWatchError = 300
+const maxWatchError = 600
 
 // remoteRefs lists the branches and tags of the remote of the project with the commit each points at (an
 // annotated tag with the commit it names). Git's answer is data from outside: a line whose ID is not a full
 // hexadecimal commit ID, or whose ref name has a control character or starts with "-" after its prefix, is
 // dropped.
 func (s *Store) remoteRefs(ctx context.Context, p Project) (map[string]string, error) {
-	raw := rawRemoteURL(ctx, p)
-	if raw == "" {
-		return nil, fmt.Errorf("the project has no remote %q", p.RemoteName())
-	}
-	out, err := gitRemote(ctx, p.Path, p.Path, "ls-remote", "--", p.RemoteName(), "refs/heads/*", "refs/tags/*")
+	out, err := s.listRemote(ctx, p)
 	if err != nil {
-		return nil, fmt.Errorf("cannot list the refs of remote %q: %s", p.RemoteName(), remoteReason(ctx, p, p.RemoteName(), raw, err))
+		return nil, err
 	}
 	refs, peeled := map[string]string{}, map[string]string{}
 	for _, line := range strings.Split(out, "\n") {
@@ -44,6 +40,29 @@ func (s *Store) remoteRefs(ctx context.Context, p Project) (map[string]string, e
 		}
 	}
 	return refs, nil
+}
+
+// listRemote is the answer of "git ls-remote", through the Git access for the remote when there is one.
+func (s *Store) listRemote(ctx context.Context, p Project) (string, error) {
+	raw := rawRemoteURL(ctx, p)
+	if raw == "" {
+		return "", fmt.Errorf("the project has no remote %q", p.RemoteName())
+	}
+	var out string
+	access, err := s.accessFor(ctx, p, p.RemoteName())
+	switch {
+	case err != nil:
+	case access.State != GitAccessNone:
+		out, err = s.accessRefs(ctx, access.Access, access.URL)
+	default:
+		if out, err = gitRemote(ctx, p.Path, p.Path, "ls-remote", "--", p.RemoteName(), "refs/heads/*", "refs/tags/*"); err != nil {
+			err = errors.New(remoteReason(ctx, p, p.RemoteName(), raw, err))
+		}
+	}
+	if err != nil {
+		return "", fmt.Errorf("cannot list the refs of remote %q: %w", p.RemoteName(), err)
+	}
+	return out, nil
 }
 
 func usableRef(ref string) bool {
@@ -125,15 +144,17 @@ func (s *Store) seed(ctx context.Context, p Project, matched map[string]string) 
 
 // PollRemote asks the remote of the named project for its branches and tags once and calls start for the
 // commit of every matching ref that is new or changed since the last query (a force-push counts), with the recipe
-// of the first rule that matches the ref, and at most once per commit and recipe in one query. The first query after the patterns were set only notes the refs. A failure of the
-// remote, or of start, is stored as the message of the project and does not stop the query; PollRemote returns
-// an error only when the store fails. The next successful query clears the message.
+// and the target branch (see WatchRule.TargetFor) of the first rule that matches the ref, and at most once per
+// commit, recipe and target in one query. A change of a target branch starts nothing for other refs. The first
+// query after the patterns were set only notes the refs. A failure of the remote, or of start, is stored as the
+// message of the project and does not stop the query; PollRemote returns an error only when the store fails. The
+// next successful query clears the message.
 //
 // A ref is noted before start is called, so a crash between the two skips one run and never starts one twice.
 // A start that fails with ErrInvalid keeps the note, since the same commit would fail again. Any other failure,
 // such as a fetch that broke off, and any failure after ctx ended take the note back so that the next query
 // tries again.
-func (s *Store) PollRemote(ctx context.Context, name string, start func(ref, commit, recipe string) error) error {
+func (s *Store) PollRemote(ctx context.Context, name string, start func(ref, commit, recipe, target string) error) error {
 	p, err := s.FindProject(ctx, name)
 	if err != nil || !p.Watch.On() {
 		return err
@@ -159,7 +180,7 @@ func (s *Store) PollRemote(ctx context.Context, name string, start func(ref, com
 	if err != nil {
 		return err
 	}
-	failures, err := s.startChanged(ctx, p, changed, matched, seen, start)
+	failures, err := s.startChanged(ctx, p, changed, refs, seen, start)
 	if err != nil {
 		return err
 	}
@@ -186,21 +207,26 @@ func (s *Store) settle(ctx context.Context, p Project, matched, seen map[string]
 }
 
 // startChanged notes each changed ref and calls start for its commit; it returns what failed.
-func (s *Store) startChanged(ctx context.Context, p Project, changed []string, matched, seen map[string]string,
-	start func(ref, commit, recipe string) error) ([]string, error) {
+func (s *Store) startChanged(ctx context.Context, p Project, changed []string, refs, seen map[string]string,
+	start func(ref, commit, recipe, target string) error) ([]string, error) {
 	var failures []string
-	started := map[[2]string]bool{}
+	started := map[[3]string]bool{}
 	for _, ref := range changed {
-		id := matched[ref]
+		id := refs[ref]
 		if err := s.noteRef(ctx, p, ref, id); err != nil {
 			return nil, err
 		}
 		rule, _ := p.Watch.RuleFor(ref)
-		if started[[2]string{id, rule.Recipe}] {
+		target := rule.TargetFor(ref)
+		code := [3]string{id, rule.Recipe, target}
+		if refs["refs/heads/"+target] == id { // merging changes nothing, so it is the same code as without
+			code[2] = ""
+		}
+		if started[code] {
 			continue
 		}
-		started[[2]string{id, rule.Recipe}] = true
-		if serr := start(ref, id, rule.Recipe); serr != nil {
+		started[code] = true
+		if serr := start(ref, id, rule.Recipe, target); serr != nil {
 			failures = append(failures, fmt.Sprintf("cannot start a run for %s: %v", ref, serr))
 			// A git that the end of ctx killed can look like an invalid request.
 			if ctx.Err() != nil || !errors.Is(serr, ErrInvalid) {

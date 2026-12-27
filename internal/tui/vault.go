@@ -221,8 +221,15 @@ func (m *model) vaultAction(action kit.ActionID) tea.Cmd {
 		if _, ok := m.vaultEntry(); ok {
 			return m.vaultDo(cmdVaultRemove)
 		}
+	case actBack:
+		m.zone = kit.ZoneSubtabs
 	default:
-		m.vault.list.Act(action)
+		if m.zone != kit.ZoneRows {
+			return nil
+		}
+		if _, moved := m.vault.list.Act(action); action == actUp && !moved {
+			m.zone = kit.ZoneSubtabs
+		}
 	}
 	return nil
 }

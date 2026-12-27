@@ -42,7 +42,7 @@ func remoteErrors(t *testing.T, set func(dir string)) map[string]string {
 	if _, err := s.SetWatch(ctx, p.Name, WatchChange{Branches: &branches, Recipe: &recipe}); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.PollRemote(ctx, p.Name, func(string, string, string) error { return nil }); err != nil {
+	if err := s.PollRemote(ctx, p.Name, func(string, string, string, string) error { return nil }); err != nil {
 		t.Fatal(err)
 	}
 	p, err := s.FindProject(ctx, p.Name)
@@ -64,7 +64,7 @@ func TestARefusedSSHKeyNamesTheWaysOut(t *testing.T) {
 	args := fakeSSH(t, deniedBySSH)
 	for _, url := range []string{gitAt + "git.example.invalid:shop.git", withSecret + "git.example.invalid/shop.git"} {
 		for from, msg := range remoteErrors(t, setURL(t, url)) {
-			for _, want := range []string{`remote "origin"`, "no usable key", "HTTPS address (--remote)", "deploy key without a passphrase", "does not use the SSH agent"} {
+			for _, want := range []string{`remote "origin"`, "no usable key for this server. Set up a Git access for it (qargus git-access add)", "HTTPS address (--remote)", "deploy key without a passphrase", "does not use the SSH agent"} {
 				if !strings.Contains(msg, want) {
 					t.Errorf("%s of %s lacks %q: %s", from, url, want, msg)
 				}
@@ -86,7 +86,7 @@ func TestAnHTTPSAddressTurnedIntoSSHIsNamed(t *testing.T) {
 		setURL(t, url)(dir)
 		testgit.Run(t, dir, "config", "url."+gitAt+"git.example.invalid:.insteadOf", "https://git.example.invalid/")
 	}) {
-		if !strings.Contains(msg, "insteadOf") || !strings.HasSuffix(msg, "SSH agent") {
+		if !strings.Contains(msg, "insteadOf). Set up a Git access") || !strings.HasSuffix(msg, "SSH agent") {
 			t.Errorf("%s: %s", from, msg)
 		}
 	}

@@ -20,7 +20,7 @@ func newVaultList(m *model) (*kit.List, error) {
 		Columns: []kit.Column{{Title: textColName}, {Title: textColDetails, Flex: true}},
 		Keys: kit.ListKeys{Up: actUp, Down: actDown, PageUp: actPageUp, PageDown: actPageDown, First: actFirst, Last: actLast,
 			Left: actLeft, Right: actRight, Enter: actEnter, Back: actBack},
-		Search: kit.SearchNone, Empty: textVaultNoEntries, Outline: true,
+		Search: kit.SearchNone, Menu: true, Empty: textVaultNoEntries, Outline: true,
 	}, m.keys, m.text)
 	if err == nil {
 		l.SetGrouped(true)
@@ -129,11 +129,8 @@ func (m *model) vaultDetail() []string {
 	return lines
 }
 
-// settingsWorkspace draws the open tab of the settings.
-func (m *model) settingsWorkspace(room kit.Rect) string {
-	if m.page() != onVault {
-		return m.formWorkspace(room)
-	}
+// vaultWorkspace draws the tab.
+func (m *model) vaultWorkspace(room kit.Rect) string {
 	var text kit.TextID
 	switch i := m.vault.info; {
 	case !i.read():

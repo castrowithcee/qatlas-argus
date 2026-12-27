@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"os"
+	"time"
 
 	"github.com/castrowithcee/qatlas-argus/internal/core"
 	"github.com/castrowithcee/qatlas-argus/internal/core/code"
@@ -20,6 +21,8 @@ type Quick struct {
 	Waiting []runs.Run
 	// Failed are the recipes whose last run with a verdict failed, the newest end first.
 	Failed []Failure
+	// Expiring are the Git accesses whose credentials expire within 14 days or have expired, by name.
+	Expiring []core.GitAccess
 }
 
 // WatchFailed are the watched projects whose last query of the remote failed; their Watch.Error says why.
@@ -65,6 +68,9 @@ func Read(ctx context.Context, s *core.Store) (Quick, error) {
 	for _, r := range failed {
 		res, _ := runs.Result(ctx, s, r.ID) // the counts are a plus: a failure shows without them
 		q.Failed = append(q.Failed, Failure{Run: r, Result: res})
+	}
+	if q.Expiring, err = s.ExpiringGitAccesses(ctx, time.Now()); err != nil {
+		return Quick{}, err
 	}
 	return q, nil
 }

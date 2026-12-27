@@ -23,15 +23,27 @@ func shown(t time.Time) string { return t.Format(time.RFC3339) }
 // shortCommit is the length of a commit ID in tables and for a person; JSON carries the full ID.
 const shortCommit = 12
 
-// CommitValue is the commit of a run, null for a run without one so that no empty field or column appears.
-func CommitValue(r Run, short bool) any {
+// CommitValue is the commit of a run, in short form as text, null for a run without one so that no empty field or
+// column appears.
+func CommitValue(r Run, text bool) any {
 	if r.Commit == "" {
 		return nil
 	}
-	if short && len(r.Commit) > shortCommit {
-		return r.Commit[:shortCommit]
+	if !text {
+		return r.Commit
 	}
-	return r.Commit
+	return short(r.Commit)
+}
+
+func short(commit string) string { return commit[:min(len(commit), shortCommit)] }
+
+// TargetFields are the target branch of a run and its commit, null for a run without them as CommitValue is.
+func TargetFields(r Run, text bool) []output.Field {
+	f := []output.Field{{Name: "target_branch"}, {Name: "target_commit"}}
+	if r.TargetBranch != "" {
+		f[0].Value, f[1].Value = r.TargetBranch, CommitValue(Run{Commit: r.TargetCommit}, text)
+	}
+	return f
 }
 
 func exitValue(r Run) any {
@@ -59,9 +71,12 @@ func Summary(r Run, res *results.Result, now time.Time, text bool) output.Object
 		{Name: "state", Value: string(r.State)}, {Name: "exit_code", Value: exitValue(r)},
 		{Name: "started", Value: shown(r.Started)}, {Name: "ended", Value: ended},
 		{Name: "duration_ms", Value: r.Duration(now).Milliseconds()}, {Name: "log", Value: r.Log},
-		{Name: "commit", Value: CommitValue(r, text)}, {Name: "origin", Value: originOf(r)}, {Name: "position", Value: int64(r.Position)}, {Name: "reason", Value: r.Reason}, {Name: "ref", Value: r.Ref},
-		{Name: "notice", Value: notice}, {Name: "notice_text", Value: NoticeText(r.Notice)},
+		{Name: "commit", Value: CommitValue(r, text)},
 	}
+	fields = append(fields, TargetFields(r, text)...)
+	fields = append(fields, OriginField(r), output.Field{Name: "position", Value: int64(r.Position)},
+		output.Field{Name: "reason", Value: r.Reason}, output.Field{Name: "ref", Value: r.Ref},
+		output.Field{Name: "notice", Value: notice}, output.Field{Name: "notice_text", Value: NoticeText(r.Notice)})
 	return output.Object{Fields: append(fields, ResultFields(res)...)}
 }
 
@@ -86,26 +101,31 @@ func originOf(r Run) string {
 func OriginField(r Run) output.Field { return output.Field{Name: "origin", Value: originOf(r)} }
 
 // List is a list of runs with ListColumns, and the column commit after them when a run of the list has one, the
-// column origin when a run of the list started on its own and the column reason when one has a reason, so a list
-// without them stays as it was. short gives the commits in short form and the arguments as text, for tables.
+// columns target_branch and target_commit when one was merged with a target branch, the column origin when a run of
+// the list started on its own and the column reason when one has a reason, so a list without them stays as it was. short gives the commits in short form and the arguments as text, for tables.
 func List(list []Run, now time.Time, short bool) output.Collection {
 	columns := ListColumns
-	withCommit, withOrigin, withReason := false, false, false
+	for _, extra := range []struct {
+		columns []string
+		in      func(Run) bool
+	}{
+		{[]string{"commit"}, func(r Run) bool { return r.Commit != "" }},
+		{[]string{"target_branch", "target_commit"}, func(r Run) bool { return r.TargetBranch != "" }},
+		{[]string{"origin"}, func(r Run) bool { return r.Origin == OriginPoll }},
+		{[]string{"reason"}, func(r Run) bool { return r.Reason != "" }},
+	} {
+		if slices.ContainsFunc(list, extra.in) {
+			columns = append(slices.Clone(columns), extra.columns...)
+		}
+	}
 	rows := make([]output.Row, len(list))
 	for i, r := range list {
 		rows[i] = output.Row{"id": r.ID, "project": r.Project, "recipe": r.Recipe, "args": ArgsValue(r, short),
 			"runner": r.Runner, "state": string(r.State), "exit_code": exitValue(r), "started": shown(r.Started),
 			"duration_ms": r.Duration(now).Milliseconds(), "log": r.Log, "commit": CommitValue(r, short), "origin": originOf(r), "reason": r.Reason}
-		withCommit, withOrigin, withReason = withCommit || r.Commit != "", withOrigin || r.Origin == OriginPoll, withReason || r.Reason != ""
-	}
-	if withCommit {
-		columns = append(slices.Clone(columns), "commit")
-	}
-	if withOrigin {
-		columns = append(slices.Clone(columns), "origin")
-	}
-	if withReason {
-		columns = append(slices.Clone(columns), "reason")
+		for _, f := range TargetFields(r, short) {
+			rows[i][f.Name] = f.Value
+		}
 	}
 	return output.Collection{Columns: columns, Rows: rows}
 }

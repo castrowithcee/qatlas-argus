@@ -5,11 +5,8 @@ import (
 	kit "github.com/castrowithcee/qatlas-kit/tui"
 )
 
-// The texts of the update: the setting, the mark in the header, the command, the questions and the messages.
+// The texts of the update: the mark in the header, the command, the questions and the messages.
 const (
-	textFieldRelease kit.TextID = "argus.field.release"
-	textHintRelease  kit.TextID = "argus.fieldhint.release"
-
 	textCmdUpdateName kit.TextID = "argus.cmd.update.name"
 	textCmdUpdateDesc kit.TextID = "argus.cmd.update.desc"
 
@@ -58,9 +55,6 @@ func updateTexts(lang i18n.Lang) map[kit.TextID]string {
 
 func updateGerman() map[kit.TextID]string {
 	return map[kit.TextID]string{
-		textFieldRelease: "Auf Updates prüfen",
-		textHintRelease:  "Fragt beim Start und danach höchstens einmal am Tag den Release-Server, ob es eine neuere Version gibt. Aus sendet nichts.",
-
 		textCmdUpdateName: "update",
 		textCmdUpdateDesc: "Sucht nach einer neuen Version und installiert sie nach einer Rückfrage.",
 
@@ -102,9 +96,6 @@ func updateGerman() map[kit.TextID]string {
 
 func updateEnglish() map[kit.TextID]string {
 	return map[kit.TextID]string{
-		textFieldRelease: "Check for updates",
-		textHintRelease:  "Asks the release server at the start, then at most once a day, whether a newer version exists. Off sends nothing.",
-
 		textCmdUpdateName: "update",
 		textCmdUpdateDesc: "Looks for a new version and installs it after a question.",
 

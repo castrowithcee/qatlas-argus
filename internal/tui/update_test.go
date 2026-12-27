@@ -76,28 +76,31 @@ func TestNothingIsSentWithTheSwitchOffOrInADevelopmentBuild(t *testing.T) {
 	}
 }
 
+// switchCheckOn takes the value on, the first of its list, and returns the command that asks for.
+func switchCheckOn(t *testing.T, m *model) tea.Cmd {
+	t.Helper()
+	focusField(t, m, fieldRelease)
+	pressKey(m, tea.KeyEnter)
+	pressKey(m, tea.KeyUp)
+	return upd(m, tea.KeyPressMsg{Code: tea.KeyEnter})
+}
+
 func TestSwitchingTheCheckOffHidesTheMarkAndOnChecksAgain(t *testing.T) {
 	r := found(t)
 	before := r.srv.Requests()
 	openSettings(r.m, tabGeneral, kit.ZoneRows)
 	choose(t, r.m, fieldRelease, choiceOff)
-	save(r.m)
 	if strings.Contains(screen(r.m), "Update v0.1.0 → v0.1.1") || r.m.prefs.ReleaseCheck {
 		t.Fatalf("the mark stays with the switch off:\n%s", screen(r.m))
 	}
 	// the last check is younger than a day, so switching on asks nothing and shows what is known
-	choose(t, r.m, fieldRelease, choiceOn)
-	_, cmd := r.m.Update(ctrlS)
-	settle(r.m, cmd)
+	settle(r.m, switchCheckOn(t, r.m))
 	if n := r.srv.Requests(); n != before || !strings.Contains(screen(r.m), "Update v0.1.0 → v0.1.1") {
 		t.Fatalf("requests %d, want %d:\n%s", n, before, screen(r.m))
 	}
 	r.m.upd.last = time.Now().Add(-25 * time.Hour)
 	choose(t, r.m, fieldRelease, choiceOff)
-	save(r.m)
-	choose(t, r.m, fieldRelease, choiceOn)
-	_, cmd = r.m.Update(ctrlS)
-	settle(r.m, cmd)
+	settle(r.m, switchCheckOn(t, r.m))
 	if r.srv.Requests() <= before {
 		t.Fatal("switching on after a day did not check")
 	}

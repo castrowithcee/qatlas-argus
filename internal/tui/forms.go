@@ -12,12 +12,13 @@ import (
 	"github.com/castrowithcee/qatlas-argus/internal/core"
 )
 
-// A page that is a form with Save and Discard is an entry of formPageOf: the form it opens with, read from what
-// is stored, and what saving does. The rest is here: the form is drawn in the work area, takes the keys while
-// the focus is in it and its clicks, and leaving it with unsaved changes asks first, on every way out.
+// A page that is a form is an entry of formPageOf: the form it opens with, read from what is stored, and, for a
+// form with Save and Discard, what saving does. The page General has neither, as its changes apply at once. The
+// rest is here: the form is drawn in the work area, takes the keys while the focus is in it and its clicks, and
+// leaving it with unsaved changes asks first, on every way out.
 
-// formPage is what a form page brings: its spec and what saving does with the values. A refusal stays in the
-// form with its message.
+// formPage is what a form page brings: its spec and, unless it applies at once, what saving does with the values. A
+// refusal stays in the form with its message.
 type formPage struct {
 	spec func(*model) (kit.FormSpec, error)
 	save func(*model, map[kit.FieldID]kit.FormValue) (tea.Cmd, error)
@@ -27,15 +28,25 @@ type formPage struct {
 func formPageOf(page string) (formPage, bool) {
 	switch page {
 	case onGeneral:
-		return formPage{(*model).generalSpec, (*model).saveGeneral}, true
+		return formPage{spec: (*model).generalSpec}, true
 	case onBudget:
 		return formPage{(*model).budgetSpec, (*model).saveBudget}, true
 	case onData:
 		return formPage{(*model).dataSpec, (*model).saveData}, true
+	case onAccess:
+		return formPage{(*model).accessSpec, (*model).saveAccess}, true
 	case onOptions:
 		return formPage{(*model).projectSpec, (*model).saveProject}, true
 	}
 	return formPage{}, false
+}
+
+// openFormPage is formPageOf for what the open page shows now: the Git accesses are a list until one is opened.
+func (m *model) openFormPage() (formPage, bool) {
+	if m.onAccessList() {
+		return formPage{}, false
+	}
+	return formPageOf(m.page())
 }
 
 // pageForm is the open form, the page it belongs to and the values it opened with.
@@ -98,7 +109,7 @@ func (m *model) dropNote() {
 
 // onFormPage reports whether the open page is a form.
 func (m *model) onFormPage() bool {
-	_, ok := formPageOf(m.page())
+	_, ok := m.openFormPage()
 	return ok
 }
 
@@ -114,7 +125,7 @@ func formSpec(lead kit.TextID, fields []kit.FormField) kit.FormSpec {
 // without one.
 func (m *model) currentForm() *kit.Form {
 	page := m.page()
-	fp, ok := formPageOf(page)
+	fp, ok := m.openFormPage()
 	if !ok {
 		return nil
 	}
@@ -130,6 +141,7 @@ func (m *model) currentForm() *kit.Form {
 		m.fail(err)
 		return nil
 	}
+	m.warnAccess(f)
 	m.form = &pageForm{page: page, form: f, opened: f.Values()}
 	return f
 }
@@ -266,6 +278,12 @@ func (m *model) formWheel(steps int) {
 // formBack is back on a form: it asks before it drops changes, else it leaves the form for the line above, or
 // the open project for the list.
 func (m *model) formBack() tea.Cmd {
+	if m.access.editing && m.page() == onAccess {
+		return m.leave(func() tea.Cmd {
+			m.closeAccessForm()
+			return nil
+		})
+	}
 	if m.formDirty() {
 		return m.leave(func() tea.Cmd { return nil })
 	}
@@ -318,6 +336,7 @@ func (m *model) formSaved(fp formPage) {
 		m.form = nil
 		return
 	}
+	m.warnAccess(f)
 	f.SetProblems(nil)
 	f.MarkSaved()
 	m.form.opened = f.Values()
@@ -356,6 +375,7 @@ func (m *model) leaveAnswer(answer kit.ActionID) tea.Cmd {
 		m.dropNote()
 		then := m.leaving
 		m.leaving, m.projects.dialog, m.form = nil, nil, nil
+		m.closeAccessForm()
 		return then()
 	case actBack:
 		m.leaving, m.projects.dialog = nil, nil

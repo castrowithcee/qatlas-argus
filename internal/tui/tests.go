@@ -79,7 +79,7 @@ func newTestsList(m *model) (*kit.List, error) {
 		},
 		Keys: kit.ListKeys{Up: actUp, Down: actDown, PageUp: actPageUp, PageDown: actPageDown, First: actFirst, Last: actLast,
 			Left: actLeft, Right: actRight, Enter: actEnter, Back: actBack},
-		Search: kit.SearchNone, Empty: textEmptyRuns,
+		Search: kit.SearchNone, Menu: true, Empty: textEmptyRuns,
 	}, m.keys, m.text)
 }
 
@@ -278,6 +278,9 @@ func (m *model) runHeader(r runs.Run, elapsed time.Duration) string {
 	if r.Commit != "" {
 		lines = append(lines, m.text.Lookup(textTestCommit, r.Commit))
 	}
+	if r.TargetBranch != "" {
+		lines = append(lines, m.text.Lookup(textTestTarget, r.TargetBranch, r.TargetCommit))
+	}
 	if r.Origin == runs.OriginPoll {
 		lines = append(lines, m.text.Lookup(textTestOrigin, m.text.Lookup(textOriginPoll)))
 	}
@@ -289,6 +292,8 @@ func (m *model) runHeader(r runs.Run, elapsed time.Duration) string {
 		lines = append(lines, m.text.Lookup(textTestReason, m.text.Lookup(textReasonTimeout)))
 	case runs.ReasonSuperseded:
 		lines = append(lines, m.text.Lookup(textTestReason, m.text.Lookup(textReasonSuperseded)))
+	case runs.ReasonMergeConflict:
+		lines = append(lines, m.text.Lookup(textTestReason, m.text.Lookup(textReasonConflict)))
 	}
 	if r.Notice != "" {
 		lines = append(lines, m.text.Lookup(textTestNotice, m.noticeText(r.Notice)))

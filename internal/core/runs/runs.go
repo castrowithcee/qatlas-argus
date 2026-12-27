@@ -68,12 +68,16 @@ type Run struct {
 	// Position is the place in the queue, 1 for the run that is next; 0 unless the run is queued.
 	Position int
 	// Reason is why a run failed or was cancelled: ReasonTimeout for one that ran into its time limit,
-	// ReasonServiceStopped for one whose service stopped, ReasonSuperseded for one a newer commit replaced; empty
-	// otherwise.
+	// ReasonServiceStopped for one whose service stopped, ReasonSuperseded for one a newer commit replaced,
+	// ReasonMergeConflict for one whose commit does not merge with its target branch; empty otherwise.
 	Reason string
 	// Commit is the full ID of the commit the run tested in a checkout of its own; empty for a run in the
 	// project directory.
 	Commit string
+	// TargetBranch is the branch of the remote the commit was merged with before the test, and TargetCommit the
+	// full ID of the commit of that branch it was merged with; the result holds for that state only. Both are
+	// empty for a run on the commit alone.
+	TargetBranch, TargetCommit string
 	// Origin is OriginManual for a run somebody asked for and OriginPoll for one the service started because a
 	// watched ref got a new commit.
 	Origin string
@@ -126,6 +130,10 @@ const ReasonSuperseded = "superseded"
 // ReasonServiceStopped is the reason of a run that was cancelled because the service that owned it stopped.
 const ReasonServiceStopped = "service-stopped"
 
+// ReasonMergeConflict is the reason of a run that failed without a start because its commit does not merge with its
+// target branch; the log names the files.
+const ReasonMergeConflict = "merge-conflict"
+
 // Duration is the time from the start to the end, or to now while the run is running.
 func (r Run) Duration(now time.Time) time.Duration {
 	end := r.Ended
@@ -140,7 +148,7 @@ func stamp(t time.Time) string { return t.UTC().Format(time.RFC3339Nano) }
 
 const selectRun = `SELECT r.id, r.project_id, COALESCE(p.name, ''), r.recipe, r.runner, r.started_at,
 	COALESCE(r.ended_at, ''), r.exit_code, r.state, COALESCE(r.pid, 0), r.log_path,
-	COALESCE(r.reason, ''), COALESCE(r.notice, ''), r.commit_id, r.origin, r.args, COALESCE(r.ref, '')
+	COALESCE(r.reason, ''), COALESCE(r.notice, ''), r.commit_id, r.origin, r.args, COALESCE(r.ref, ''), r.target_branch, r.target_commit
 	FROM runs r LEFT JOIN projects p ON p.id = r.project_id`
 
 type rowQuerier interface {
@@ -162,7 +170,8 @@ func scanRun(row interface{ Scan(...any) error }) (Run, error) {
 	var code sql.NullInt64
 	var args sql.NullString
 	if err := row.Scan(&r.ID, &r.ProjectID, &r.Project, &r.Recipe, &r.Runner, &started, &ended, &code, &r.State,
-		&r.PID, &r.Log, &r.Reason, &r.Notice, &r.Commit, &r.Origin, &args, &r.Ref); err != nil {
+		&r.PID, &r.Log, &r.Reason, &r.Notice, &r.Commit, &r.Origin, &args, &r.Ref,
+		&r.TargetBranch, &r.TargetCommit); err != nil {
 		return Run{}, err
 	}
 	r.Started, _ = time.Parse(time.RFC3339Nano, started)
