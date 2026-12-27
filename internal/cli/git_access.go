@@ -16,6 +16,7 @@ import (
 	"github.com/castrowithcee/qatlas-kit/output"
 
 	"github.com/castrowithcee/qatlas-argus/internal/core"
+	"github.com/castrowithcee/qatlas-argus/internal/core/vault"
 )
 
 // atTerminal reports whether a person sits at qargus: input and output are a terminal, as for the interface.
@@ -29,7 +30,7 @@ func newGitAccessCommand(program *cobracli.Program) *cobra.Command {
 		Use:   "git-access",
 		Short: "Add, list and check named Git accesses for private repositories",
 		Long: "A Git access names how qargus reaches private repositories of one server over HTTPS: the server, the paths\n" +
-			"on it and a credential helper of Git, which gives the token. qargus stores no token. It picks the access of\n" +
+			"on it and where its token comes from: a credential helper of Git, or the vault of qargus. It picks the access of\n" +
 			"a project on its own, or the one assigned with `qargus project set <name> --git-access <access>`.\n\n" +
 			"add, set and remove work only for a person at a terminal, not with --agent. Wherever a command takes an\n" +
 			"access, give its ID or its name. See `qargus help private-repositories` for examples and the rules.",
@@ -54,32 +55,42 @@ func accessFailure(err error) error {
 	if errors.Is(err, core.ErrNotFound) {
 		return &cli.Failure{Code: output.CodeNotFound, Message: err.Error(), NextStep: "Run `qargus git-access list` to see the Git accesses."}
 	}
+	if errors.Is(err, vault.ErrWrongPassphrase) {
+		return vaultFailure(err)
+	}
 	return failure(err)
 }
 
 // accessFields are one access. The helper is left out unless a person reads the table at a terminal: it is a
 // command of its own and may hold a secret.
-func accessFields(program *cobracli.Program, a core.GitAccess) []output.Field {
+func accessFields(program *cobracli.Program, a core.GitAccess, stored bool) []output.Field {
 	fields := []output.Field{
 		{Name: "id", Value: a.ID}, {Name: "name", Value: a.Name}, {Name: "comment", Value: a.Comment},
 		{Name: "server", Value: a.Server}, {Name: "paths", Value: strings.Join(a.Paths, ",")},
 		{Name: "address", Value: a.Address}, {Name: "user", Value: a.User}, {Name: "expires", Value: a.Expires},
+		{Name: "source", Value: string(a.Source)}, {Name: "token_stored", Value: stored},
 		{Name: "created", Value: stamp(a.CreatedAt)},
 	}
-	if !program.Agent() && program.Format() == output.FormatTable && atTerminal() {
+	if !program.Agent() && program.Format() == output.FormatTable && atTerminal() && a.Helper != "" {
 		fields = append(fields, output.Field{Name: "helper", Value: a.Helper})
 	}
 	return fields
 }
 
-func writeAccess(c *cobra.Command, program *cobracli.Program, a core.GitAccess) error {
-	return output.Encode(c.OutOrStdout(), program.Format(), output.Object{Fields: accessFields(program, a)})
+func writeAccess(c *cobra.Command, program *cobracli.Program, v *vault.Vault, a core.GitAccess, more ...output.Field) error {
+	stored, err := tokenStored(v, a)
+	if err != nil {
+		return err
+	}
+	return output.Encode(c.OutOrStdout(), program.Format(),
+		output.Object{Fields: append(accessFields(program, a, stored), more...)})
 }
 
 // accessFlags are the options that name the settings of an access.
 type accessFlags struct {
 	name, comment, server, helper, address, user, expires string
 	paths                                                 []string
+	token                                                 bool
 }
 
 func (f *accessFlags) register(cmd *cobra.Command) {
@@ -92,6 +103,15 @@ func (f *accessFlags) register(cmd *cobra.Command) {
 	fl.StringVar(&f.address, "address", "", "https://host[:port] where HTTPS differs from the server, such as for another port")
 	fl.StringVar(&f.user, "user", "", "user name the helper is asked for")
 	fl.StringVar(&f.expires, "expires", "", "day the token expires, as YYYY-MM-DD")
+	fl.BoolVar(&f.token, "token", false, "keep the token in the vault; it is typed hidden when asked")
+}
+
+// checkToken refuses to name both sources of a token.
+func (f *accessFlags) checkToken(c *cobra.Command) error {
+	if f.token && c.Flags().Changed("helper") {
+		return failure(fmt.Errorf("%w: give either --helper or --token", core.ErrInvalid))
+	}
+	return nil
 }
 
 // pathList is the list --path names; a single empty value means the whole server.
@@ -127,22 +147,29 @@ func (f *accessFlags) change(c *cobra.Command) (change core.GitAccessChange, any
 func newGitAccessAdd(program *cobracli.Program) *cobra.Command {
 	var f accessFlags
 	cmd := &cobra.Command{
-		Use:   "add --name <name> --server <host> --helper <helper> [--path <path>]...",
+		Use:   "add --name <name> --server <host> (--helper <helper> | --token) [--path <path>]...",
 		Short: "Add a Git access (a person at a terminal)",
-		Long: "Add a Git access. --name, --server and --helper are needed. See `qargus help private-repositories` for\n" +
-			"examples with gh, glab and Git Credential Manager.",
+		Long: "Add a Git access. --name, --server and either --helper or --token are needed. --token asks for the\n" +
+			"token hidden and keeps it in the vault, which the first token creates. See `qargus help\n" +
+			"private-repositories` for examples and the choice between both.",
 		Args: cobra.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
 			if err := personOnly(program); err != nil {
 				return err
 			}
+			if err := f.checkToken(c); err != nil {
+				return err
+			}
 			return withStore(func(s *core.Store) error {
+				if f.token {
+					return addWithToken(c, program, s, &f)
+				}
 				a, err := s.AddGitAccess(c.Context(), core.GitAccess{Name: f.name, Comment: f.comment, Server: f.server,
 					Paths: f.pathList(), Helper: f.helper, Address: f.address, User: f.user, Expires: f.expires})
 				if err != nil {
 					return accessFailure(err)
 				}
-				return writeAccess(c, program, a)
+				return writeAccess(c, program, vault.New(s.Dir()), a)
 			})
 		},
 	}
@@ -152,30 +179,43 @@ func newGitAccessAdd(program *cobracli.Program) *cobra.Command {
 
 func newGitAccessSet(program *cobracli.Program) *cobra.Command {
 	var f accessFlags
+	var remove bool
 	cmd := &cobra.Command{
-		Use:   "set <access> [--name <name>] [--server <host>] [--helper <helper>] [--path <path>]...",
+		Use:   "set <access> [--name <name>] [--server <host>] [--helper <helper> | --token] [--path <path>]...",
 		Short: "Change a Git access (a person at a terminal)",
 		Long: "Change the named settings of the access; its ID and the projects it is assigned to stay. --path replaces the\n" +
-			"whole list, --path \"\" removes it; an empty --comment, --address, --user or --expires clears that setting.",
+			"whole list, --path \"\" removes it; an empty --comment, --address, --user or --expires clears that setting.\n\n" +
+			"--token asks for a token and keeps it in the vault, in place of an earlier one or of the credential helper.\n" +
+			"--helper goes back to a helper and takes the token out of the vault. --remove-token takes the token out and\n" +
+			"changes nothing else; the access then needs a new one.",
 		Args: cobra.ExactArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
 			if err := personOnly(program); err != nil {
 				return err
 			}
 			change, any := f.change(c)
-			if !any {
+			if err := f.checkToken(c); err != nil {
+				return err
+			}
+			switch {
+			case remove && (any || f.token):
+				return failure(fmt.Errorf("%w: --remove-token goes with no other option", core.ErrInvalid))
+			case !any && !f.token && !remove:
 				return failure(fmt.Errorf("%w: nothing to set; give at least one option", core.ErrInvalid))
 			}
 			return withStore(func(s *core.Store) error {
-				a, err := s.ChangeGitAccess(c.Context(), args[0], change)
-				if err != nil {
-					return accessFailure(err)
+				switch {
+				case remove:
+					return removeToken(c, program, s, args[0])
+				case f.token:
+					return setWithToken(c, program, s, args[0], change)
 				}
-				return writeAccess(c, program, a)
+				return setWithoutToken(c, program, s, args[0], change)
 			})
 		},
 	}
 	f.register(cmd)
+	cmd.Flags().BoolVar(&remove, "remove-token", false, "take the token of the access out of the vault")
 	return cmd
 }
 
@@ -183,24 +223,31 @@ func newGitAccessList(program *cobracli.Program) *cobra.Command {
 	return &cobra.Command{
 		Use:   "list",
 		Short: "List the Git accesses",
-		Long:  "List the Git accesses by name. days_left counts the days until the token expires, negative after that.",
-		Args:  cobra.NoArgs,
+		Long: "List the Git accesses by name. source is helper or vault, token_stored says whether the vault holds a token;\n" +
+			"no command shows it. days_left counts the days until the token expires, negative after that.",
+		Args: cobra.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
 			return withStore(func(s *core.Store) error {
 				all, err := s.GitAccesses(c.Context())
 				if err != nil {
 					return err
 				}
+				v := vault.New(s.Dir())
 				rows := make([]output.Row, len(all))
 				for i, a := range all {
-					rows[i] = output.Row{"id": a.ID, "name": a.Name, "server": a.Server, "paths": strings.Join(a.Paths, ","),
+					stored, err := tokenStored(v, a)
+					if err != nil {
+						return err
+					}
+					rows[i] = output.Row{"source": string(a.Source), "token_stored": stored, "id": a.ID, "name": a.Name, "server": a.Server, "paths": strings.Join(a.Paths, ","),
 						"address": a.Address, "user": a.User, "expires": a.Expires, "comment": a.Comment}
 					if days, ok := a.DaysLeft(time.Now()); ok {
 						rows[i]["days_left"] = int64(days)
 					}
 				}
 				return output.Encode(c.OutOrStdout(), program.Format(), output.Collection{
-					Columns: []string{"id", "name", "server", "paths", "address", "user", "expires", "days_left", "comment"}, Rows: rows})
+					Columns: []string{"id", "name", "server", "paths", "source", "token_stored", "address", "user", "expires", "days_left",
+						"comment"}, Rows: rows})
 			})
 		},
 	}
@@ -210,15 +257,16 @@ func newGitAccessShow(program *cobracli.Program) *cobra.Command {
 	return &cobra.Command{
 		Use:   "show <access>",
 		Short: "Show a Git access",
-		Long:  "Show a Git access. The credential helper appears only in the table a person reads at a terminal.",
-		Args:  cobra.ExactArgs(1),
+		Long: "Show a Git access. The credential helper appears only in the table a person reads at a terminal. A token\n" +
+			"in the vault never appears.",
+		Args: cobra.ExactArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
 			return withStore(func(s *core.Store) error {
 				a, err := s.FindGitAccess(c.Context(), args[0])
 				if err != nil {
 					return accessFailure(err)
 				}
-				return writeAccess(c, program, a)
+				return writeAccess(c, program, vault.New(s.Dir()), a)
 			})
 		},
 	}
@@ -229,7 +277,8 @@ func newGitAccessRemove(program *cobracli.Program) *cobra.Command {
 		Use:   "remove <access>",
 		Short: "Remove a Git access (a person at a terminal)",
 		Long: "Remove the access and take it off the projects it is assigned to. The question names the projects that use\n" +
-			"it, assigned or found by their remote. The token in your credential helper stays.",
+			"it, assigned or found by their remote. A token in the vault is deleted with it, which asks for the passphrase;\n" +
+			"a token in your credential helper stays.",
 		Args: cobra.ExactArgs(1),
 	}
 	gate := program.AddGate(cmd, cobracli.Gates{Question: true})
@@ -250,8 +299,23 @@ func newGitAccessRemove(program *cobracli.Program) *cobra.Command {
 			if len(used) > 0 {
 				question = fmt.Sprintf("Remove the Git access %q? These projects use it: %s.", a.Name, projectNames(used))
 			}
+			v := vault.New(s.Dir())
+			stored, err := tokenStored(v, a)
+			if err != nil {
+				return err
+			}
+			if stored {
+				question += " Its token in the vault is deleted with it."
+			}
 			return gate.Run(cobracli.Request{Question: question}, func() error {
-				_, used, err := s.RemoveGitAccess(c.Context(), a.ID)
+				passphrase, err := askPassphraseForToken(c, v, a.ID)
+				if err != nil {
+					return err
+				}
+				_, used, err := v.RemoveGitAccess(c.Context(), s, a.ID, passphrase)
+				if errors.Is(err, vault.ErrStored) {
+					err = keptFailure(c.ErrOrStderr(), err)
+				}
 				if err != nil {
 					return accessFailure(err)
 				}

@@ -110,7 +110,7 @@ func projectsGerman() map[doctor.MessageID]string {
 		doctor.CauseProjectGone: "Der Ordner %s des Projekts fehlt",
 		doctor.NextProjectGone:  "Stelle den Ordner wieder her oder entferne das Projekt mit `qargus project remove`.",
 		doctor.CauseRemote:      "%s",
-		doctor.NextRemote:       "Prüfe die Adresse mit `git ls-remote`. Ein privates Repo braucht einen Git-Zugang (`qargus git-access add`) oder über SSH einen Schlüssel ohne Passphrase.",
+		doctor.NextRemote:       "Prüfe die Adresse mit `git ls-remote`. Ein privates Repo braucht einen Git-Zugang (`qargus git-access add`) oder über SSH einen Schlüssel ohne Passphrase. Liegt das Token im Tresor, entsperre ihn (`qargus vault unlock`).",
 		doctor.CauseStatus:      "Der Status-Befehl %s fehlt oder ist nicht ausführbar",
 		doctor.NextStatus:       "Setze mit `qargus project set --status-command` ein vorhandenes Programm oder mache es ausführbar.",
 		doctor.CauseNoRecipe:    "Der Projektordner hat kein Rezept %s für die Watch-Regel",

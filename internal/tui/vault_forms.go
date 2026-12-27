@@ -50,6 +50,8 @@ type vaultResult struct {
 	openErr     error
 	// short is set for a stored value that is too short to be replaced in a log.
 	short bool
+	// after, where set, shows the success in place of message.
+	after func(*model)
 }
 
 type vaultDoneMsg struct {
@@ -154,7 +156,11 @@ func (m *model) vaultDone(msg vaultDoneMsg) tea.Cmd {
 		d.window.Close()
 		m.vault.dialog = nil
 	}
-	m.say(kit.MessageResult, m.text.Lookup(msg.res.message))
+	if msg.res.after != nil {
+		msg.res.after(m)
+	} else {
+		m.say(kit.MessageResult, m.text.Lookup(msg.res.message))
+	}
 	for _, err := range []error{msg.err, msg.res.openErr} {
 		if err != nil {
 			m.warn(m.text.Lookup(textVaultNotOpen, err.Error()))

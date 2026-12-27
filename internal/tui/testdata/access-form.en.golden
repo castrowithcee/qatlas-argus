@@ -3,7 +3,7 @@
    General   Test budget   Data  (Git accesses)  Vault                          
 ────────────────────────────────────────────────────────────────────────────────
  back                                                            actions • help 
-New Git access. qargus stores no token, the credential helper gives it.         
+New Git access. The token comes from a credential helper or from the vault.     
                                                                                 
                      ╔════════════════════════════════════════════════════════╗▐
  > Name              ║ _                                                      ║▐
@@ -12,7 +12,7 @@ New Git access. qargus stores no token, the credential helper gives it.
                      ╭────────────────────────────────────────────────────────╮▐
    Comment           │ empty                                                  │▐
                      ╰────────────────────────────────────────────────────────╯▐
-                     ╭────────────────────────────────────────────────────────╮▐
+                     ╭────────────────────────────────────────────────────────╮▕
    Server            │ empty                                                  │▕
                      ╰────────────────────────────────────────────────────────╯▕
                      ╭────────────────────────────────────────────────────────╮▕

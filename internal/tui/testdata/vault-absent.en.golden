@@ -4,9 +4,9 @@
 ────────────────────────────────────────────────────────────────────────────────
  add value • back                                                actions • help 
                                                                                 
-There is no vault yet. It keeps secret values for tests, such as test passwords 
-and test keys, encrypted on this device. Press n to add the first value, which  
-creates the vault.                                                              
+There is no vault yet. It keeps secret values for tests and Git tokens encrypted
+on this device. Press n to add the first value, which creates the vault.        
+                                                                                
                                                                                 
                                                                                 
                                                                                 

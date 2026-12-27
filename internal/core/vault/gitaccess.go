@@ -55,8 +55,11 @@ func (v *Vault) ChangeGitAccess(ctx context.Context, s *core.Store, ref string, 
 	if kept != nil && !errors.Is(kept, ErrStored) {
 		return core.GitAccess{}, Created{}, kept
 	}
-	a, err = s.ChangeGitAccess(ctx, a.ID, c)
-	return a, made, errors.Join(err, kept)
+	// ErrStored means that all is stored, so it must not come with a failure of the database.
+	if a, err = s.ChangeGitAccess(ctx, a.ID, c); err != nil {
+		return core.GitAccess{}, Created{}, err
+	}
+	return a, made, kept
 }
 
 // RemoveGitAccess removes the Git access with the ID or name and its token, also from a locked vault. The passphrase is
@@ -72,5 +75,8 @@ func (v *Vault) RemoveGitAccess(ctx context.Context, s *core.Store, ref string, 
 		return core.GitAccess{}, nil, kept
 	}
 	a, used, err := s.RemoveGitAccess(ctx, a.ID)
-	return a, used, errors.Join(err, kept)
+	if err != nil {
+		return core.GitAccess{}, nil, err
+	}
+	return a, used, kept
 }

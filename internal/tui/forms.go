@@ -308,6 +308,9 @@ func (m *model) saveForm() tea.Cmd {
 	fp, _ := formPageOf(m.page())
 	m.hush()
 	cmd, err := fp.save(m, f.Values())
+	if errors.Is(err, errAsking) {
+		return cmd
+	}
 	if err != nil {
 		problem := kit.FormProblem{Cause: err.Error(), NextStep: m.text.Lookup(textFormFix)}
 		var refused *core.SettingError

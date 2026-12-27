@@ -20,9 +20,10 @@ import (
 func newVaultCommand(program *cobracli.Program) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "vault",
-		Short: "Keep secret values for tests in an encrypted vault of this machine",
-		Long: "The vault is voluntary: it is created with the first value of `qargus vault add` and holds only values for\n" +
-			"tests. It is encrypted with a passphrase and has a recovery key. No command shows a stored value.\n\n" +
+		Short: "Keep secret values for tests and Git tokens in an encrypted vault of this machine",
+		Long: "The vault is voluntary: it is created with the first value of `qargus vault add` or the first token of\n" +
+			"`qargus git-access`, and holds only values for tests and Git tokens, never values of production. It is\n" +
+			"encrypted with a passphrase and has a recovery key. No command shows a stored value or token.\n\n" +
 			"status and list work for everyone. Every other command needs a person at a terminal and refuses --agent;\n" +
 			"secrets are only typed when asked, never given as arguments.\n\n" +
 			"Tests run as your user, so the vault does not protect against a targeted attack by a program of that\n" +
@@ -199,7 +200,7 @@ func newVaultServe() *cobra.Command {
 
 // warnTestValuesOnly is said whenever a value is added.
 func warnTestValuesOnly(w io.Writer) {
-	_, _ = fmt.Fprintln(w, "Only values for tests belong in this vault, never values of production systems.")
+	_, _ = fmt.Fprintln(w, "Only values for tests and Git tokens belong in this vault, never values of production systems.")
 }
 
 // shortValueBytes is the length under which a value is not replaced in the log of a run.
@@ -216,5 +217,5 @@ func warnShortValue(w io.Writer, value []byte) {
 func keepNotice(w io.Writer, v *vault.Vault) {
 	_, _ = fmt.Fprintf(w, "Kept unlocked, the vault opens without the passphrase with a machine key in %s. This user and\n"+
 		"the administrators of this machine can read it. A backup of the whole data directory holds the vault and\n"+
-		"the key, so whoever reads it can read the values.\n", v.MachineKeyPath())
+		"the key, so whoever reads it can read the values and Git tokens.\n", v.MachineKeyPath())
 }

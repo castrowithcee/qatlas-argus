@@ -1,5 +1,6 @@
 # vault: without a vault nothing is created; a person at a terminal creates it, and only a vault that is kept unlocked
-# opens again without the passphrase after its process ended. Without a terminal and with --agent nothing changes.
+# opens again without the passphrase after its process ended. Without a terminal and with --agent nothing changes. It
+# also keeps the token of a Git access.
 section_vault() {
 	d=$work/vault
 	mkdir -p "$d/bin" "$d/project"
@@ -59,10 +60,32 @@ section_vault() {
 	vault_at -- "$vault_bin" vault lock
 	[ ! -e "$d/data/vault-machine-key" ] || fail "lock kept the machine key"
 	vault_state locked
+	vault_git_token
 
 	vault_stop
 	unset QARGUS_DATA_DIR XDG_RUNTIME_DIR
 	[ -z "$runtime" ] || export XDG_RUNTIME_DIR="$runtime"
+}
+
+# vault_git_token keeps the token of a Git access in the locked vault. list and show only say that there is one, the
+# hidden command gives it to no one, and removing the access removes it.
+vault_git_token() {
+	token=not-a-real-git-token-$$
+	vault_at 'Token:' "$token" 'Passphrase:' "$pass" -- \
+		"$vault_bin" git-access add --name work --server git.example.com --token
+	! grep -qF -- "$token" "$d/screen" || fail "the terminal shows the token"
+	out=$("$vault_bin" --agent --output json git-access show work) || fail "git-access show failed"
+	case $out in *'"source":"vault","token_stored":true'*) ;; *) fail "show: $out" ;; esac
+	listed=$("$vault_bin" --output json git-access list) || fail "git-access list failed"
+	text=$("$vault_bin" git-access show work </dev/null) || fail "git-access show as text failed"
+	case $out$listed$text in *"$token"*) fail "the token is shown" ;; esac
+	got=$(printf 'protocol=https\nhost=git.example.com\n\n' | "$vault_bin" git-credential get 2>&1) &&
+		fail "git-credential answered by hand: $got"
+	case $got in *"$token"*) fail "git-credential gave the token" ;; esac
+
+	vault_at 'Passphrase:' "$pass" -- "$vault_bin" git-access remove work --yes
+	out=$("$vault_bin" --output json git-access list) || fail "git-access list failed"
+	[ "$out" = "[]" ] || fail "the access is still there: $out"
 }
 
 # vault_other runs the recipe of a project without a value, which gets none, whatever state the vault is in.
