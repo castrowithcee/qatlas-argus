@@ -2,6 +2,7 @@ package tui
 
 import (
 	"context"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -66,14 +67,16 @@ type model struct {
 	// tab is the open tab of an area with tabs, else empty; zone is the line that has the focus.
 	tab  kit.TabID
 	zone kit.FocusZone
-	menu *kit.PathNav
-	// windows holds the open dialog or the command line, with the help or the action overview over it.
+	// windows holds what lies over the page: a dialog, the command line, the menu, the help or the action overview.
 	windows *kit.WindowStack
-	actions *kit.ActionOverview
-	help    *kit.Help
-	message *kit.Message
-	mouse   *kit.MouseMap
-	view    string
+	// toast is what just happened, and toasting says that a tick for it is on its way.
+	toast    kit.Toast
+	toasting bool
+	// now is the clock of the toast and of the double click; tests replace it.
+	now    func() time.Time
+	mouse  *kit.MouseMap
+	clicks kit.Clicks
+	view   string
 }
 
 // newModel loads the settings of the device from dir and builds the interface.
@@ -102,14 +105,15 @@ func newModel(dir string, profile kit.ColorProfile, charset kit.CharsetMode) (*m
 	}
 	m := &model{dir: dir, store: store, source: localSource{store}, local: localSource{store}, probe: probeHost, connect: newRemoteSource, standard: runs.DefaultBudget,
 		hosts: &hostsView{status: map[string]hostStatus{}}, projects: &projectsView{recipes: map[string]core.Recipes{}}, code: &codeView{sortBy: 1, hist: &historyView{}, check: &checkView{}}, tests: &testsView{}, dash: newDashView(store), prefs: prefs, upd: newUpdateView(), schema: schema, areas: as, themes: themes, keys: keys, profile: profile,
-		charset: charset, area: kit.AreaID(prefs.Start), zone: kit.ZoneTabs}
+		charset: charset, area: kit.AreaID(prefs.Start), zone: kit.ZoneTabs, now: time.Now}
+	m.clicks.Now = func() time.Time { return m.now() }
 	m.tab = m.current().firstTab()
 	if err := m.rebuildText(); err != nil {
 		_ = store.Close()
 		return nil, err
 	}
 	if len(warnings) > 0 {
-		m.message = &kit.Message{Kind: kit.MessageWarning, Text: warnings[0].Format(m.text)}
+		m.say(kit.MessageWarning, warnings[0].Format(m.text))
 	}
 	m.restyle()
 	m.reloadHosts()
@@ -189,6 +193,9 @@ func (m *model) Init() tea.Cmd {
 	if m.showsService() {
 		cmds = append(cmds, m.readService())
 	}
+	if cmd := m.toastCmd(); cmd != nil {
+		cmds = append(cmds, cmd)
+	}
 	if m.themes.AsksTerminalColors(m.prefs.Theme, m.profile) {
 		cmds = append(cmds, tea.RequestForegroundColor, tea.RequestBackgroundColor)
 	}
@@ -197,6 +204,9 @@ func (m *model) Init() tea.Cmd {
 
 func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	cmd := m.update(msg)
+	if tick := m.toastCmd(); tick != nil {
+		cmd = tea.Batch(cmd, tick)
+	}
 	m.refresh()
 	return m, cmd
 }
@@ -214,8 +224,12 @@ func (m *model) update(msg tea.Msg) tea.Cmd {
 	return cmd
 }
 
-// handle gives input to the open window, where there is one, and everything else to handlePage.
+// handle gives input to the open window, where there is one, and everything else to handlePage. A click on the toast
+// reaches neither.
 func (m *model) handle(msg tea.Msg) tea.Cmd {
+	if m.closesToast(msg) {
+		return nil
+	}
 	if cmd, handled := m.windows.Update(msg, m.mouse); handled {
 		return cmd
 	}
@@ -252,8 +266,10 @@ func (m *model) handlePage(msg tea.Msg) tea.Cmd {
 		m.cleaned(msg)
 	case codeCheckedMsg:
 		m.codeChecked(msg.status)
-	case tea.MouseClickMsg, tea.MouseWheelMsg:
-		return m.pointer(msg.(tea.MouseMsg))
+	case toastTickMsg:
+		m.toasting = false
+	case tea.MouseMsg:
+		return m.pointer(msg)
 	default:
 		return m.updateMsg(msg)
 	}
@@ -268,22 +284,6 @@ func (m *model) takeTerminalColors() {
 }
 
 func (m *model) key(msg tea.KeyPressMsg) tea.Cmd {
-	if msg.String() == "ctrl+c" && m.overlayOpen() {
-		return tea.Quit
-	}
-	if m.help != nil {
-		act, _ := m.help.Update(msg)
-		m.helpDone(act)
-		return nil
-	}
-	if m.menu != nil {
-		choice, _ := m.menu.Update(msg)
-		m.menuDone(choice)
-		return nil
-	}
-	if m.actions != nil {
-		return m.actionsKey(msg)
-	}
 	if f := m.focusedForm(); f != nil {
 		return m.formKey(f, msg)
 	}
@@ -291,11 +291,6 @@ func (m *model) key(msg tea.KeyPressMsg) tea.Cmd {
 		return m.run(action)
 	}
 	return nil
-}
-
-// overlayOpen reports whether something is drawn over the page that takes the keys.
-func (m *model) overlayOpen() bool {
-	return m.help != nil || m.menu != nil || m.actions != nil
 }
 
 // run does one action.

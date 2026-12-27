@@ -246,7 +246,7 @@ func (m *model) openProjectCommand(id string) tea.Cmd {
 			m.reloadProjects()
 		}
 		if _, ok := m.overviewOf(id); !ok {
-			m.message = &kit.Message{Kind: kit.MessageWarning, Text: m.text.Lookup(textCmdProjectGone)}
+			m.say(kit.MessageWarning, m.text.Lookup(textCmdProjectGone))
 			return nil
 		}
 		m.projects.list.Select(kit.ItemID(id))

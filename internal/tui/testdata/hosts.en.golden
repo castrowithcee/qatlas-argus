@@ -1,6 +1,7 @@
 ◆ qargus                                                                        
 >  ▣ Overview   ▦ Projects   ◈ Tests   ▤ Code  [◎ Hosts]  ⚙ Settings            
 ────────────────────────────────────────────────────────────────────────────────
+ use host • stop • restart • set up • add host • remove          actions • help 
   NAME      ADDRESS         STATE          VERSION  RUNNING  WAITING            
   ──────────────────────────────────────────────────────────────────            
 > › Local                   this device                   0        0            
@@ -21,4 +22,3 @@ Service:  set up, running, process 4242, version 9.9.9
 Linger:   on, runs without a login too                                          
                                                                                 
                                                                                 
-enter use host  S stop  ctrl+r restart  ? help  k actions  m menu  q quit       

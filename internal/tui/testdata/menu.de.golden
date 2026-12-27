@@ -1,8 +1,8 @@
 ◆ qargus                                                  ● 1 laufen  ● 1 warten
 >  ▣ Übersicht  [▦ Projekte]  ◈ Tests   ▤ Code   ◎ Hosts   ⚙ Einstellungen      
-────────╔═ Alle Bereiche ══════════════════════════════════════════════╗────────
-  Noch k║       ZIEL                                                   ║        
-        ║       ───────────                                            ║        
+────────╔═ Alle Bereiche ══════════════════════════════════════════ × ═╗────────
+ Projekt║       ZIEL                                                   ║• Hilfe 
+  Noch k║       ───────────                                            ║        
         ║     Übersicht                                                ║        
         ║ >   Projekte                                                 ║        
         ║     Tests                                                    ║        
@@ -17,8 +17,8 @@
         ║       Daten                                                  ║        
         ║                                                              ║        
         ║                                                              ║        
-        ║ enter Auswählen  esc Zurück                 ↑ Hoch  ↓ Runter ║        
+        ║ enter Auswählen  esc Zurück                                  ║        
         ╚══════════════════════════════════════════════════════════════╝        
                                                                                 
                                                                                 
-n Projekt hinzufügen  ? Hilfe  k Aktionen  m Menü  : Befehle  q Beenden         
+                                                                                

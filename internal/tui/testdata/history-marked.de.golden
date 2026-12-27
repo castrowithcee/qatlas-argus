@@ -1,7 +1,8 @@
-◆ qargus                                                            [esc] Zurück
+◆ qargus                                                                        
    ▣ Übersicht   ▦ Projekte   ◈ Tests  [▤ Code]  ◎ Hosts   ⚙ Einstellungen      
    Dateien  (Verlauf)  Prüfung                                                  
 ────────────────────────────────────────────────────────────────────────────────
+ Vergleichsstand • Zurück                                      Aktionen • Hilfe 
 Projekt:   shop                                                                 
 Verlauf:   3 Commits aufgezeichnet                                              
 Vergleich: mit c380169f                                                         
@@ -21,4 +22,3 @@ Summe:     Zeilen +6, Code +2, Kommentar +2, leer +1
   geändert notes.txt: Zeilen +1, Code +0, Komm. +0                              
   neu tool.py: Zeilen +2, Code +1, Komm. +1                                     
                                                                                 
-b Vergleichsstand  ? Hilfe  k Aktionen  m Menü  : Befehle  esc Zurück  q Beenden

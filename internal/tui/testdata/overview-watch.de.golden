@@ -1,6 +1,7 @@
 ◆ qargus                                                      ● 2 fehlgeschlagen
 > [▣ Übersicht]  ▦ Projekte   ◈ Tests   ▤ Code   ◎ Hosts   ⚙ Einstellungen      
 ────────────────────────────────────────────────────────────────────────────────
+ öffnen                                                        Aktionen • Hilfe 
   Läuft ────────────────────────────────────────────────────────────────────────
 > shop › check cart                  läuft             01:12                    
   blog › build                       wartet, Platz 1   00:03                    
@@ -21,4 +22,3 @@
   Lokaler Dienst                     läuft             Version 9.9.9            
   build1                             erreichbar        Version 9.9.9            
   build2                             nicht erreichbar                           
-enter öffnen  ? Hilfe  k Aktionen  m Menü  : Befehle  q Beenden                 

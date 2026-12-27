@@ -79,7 +79,10 @@ func TestALongPathLeavesTheHostsInSight(t *testing.T) {
 	m.hosts.service.ops = f
 	f.status.Path = strings.Repeat("/opt/some/tools/bin:", 60) + "/last"
 	settle(m, m.readService())
-	wantScreen(t, m, "Local", "build2", "Path:     /opt/some/tools/bin:/opt", "in full with qargus service status", "q quit")
+	wantScreen(t, m, "Local", "build2", "Path:     /opt/some/tools/bin:/opt", "in full with qargus service status")
+	if len(strings.Split(screen(m), "\n")) != testHeight {
+		t.Fatalf("the path does not fit the screen:\n%s", screen(m))
+	}
 	f.status.Path = "/first:/last"
 	settle(m, m.readService())
 	wantScreen(t, m, "Path:     /first:/last")
@@ -87,11 +90,11 @@ func TestALongPathLeavesTheHostsInSight(t *testing.T) {
 
 // serviceKeys are the keys of the steps, with what the overview says about each.
 var serviceKeys = []struct{ key, did, hint, explain string }{
-	{"s", "start", "s start", "Starts the service"},
-	{"S", "stop", "S stop", "Stops the service"},
-	{"ctrl+r", "restart", "ctrl+r restart", "Restarts the service"},
-	{"u", "install", "u set up", "Sets up the service"},
-	{"d", "remove", "d remove", "Removes the service"},
+	{"s", "start", "start", "Starts the service"},
+	{"S", "stop", "stop", "Stops the service"},
+	{"ctrl+r", "restart", "restart", "Restarts the service"},
+	{"u", "install", "set up", "Sets up the service"},
+	{"d", "remove", "remove", "Removes the service"},
 }
 
 func TestEachStateOfTheServiceOffersItsStepsAndNoOther(t *testing.T) {
@@ -114,8 +117,8 @@ func TestEachStateOfTheServiceOffersItsStepsAndNoOther(t *testing.T) {
 			settle(m, m.readService())
 			m.Update(tea.WindowSizeMsg{Width: 200, Height: 40})
 			wants := slices.Contains(c.want, k.did)
-			if got := contains(lastLine(m), k.hint); got != wants {
-				t.Errorf("%s: %q in the footer %v, want %v: %s", c.name, k.hint, got, wants, lastLine(m))
+			if got := slices.Contains(barButtons(m), k.hint); got != wants {
+				t.Errorf("%s: %q in the bar %v, want %v: %q", c.name, k.hint, got, wants, barButtons(m))
 			}
 			press(m, "k")
 			if got := contains(screen(m), k.explain); got != wants {
@@ -184,7 +187,7 @@ func TestNoServiceActionsWhereItIsNotSupportedOrOnAHost(t *testing.T) {
 	wantScreen(t, m, "not supported on this system yet")
 	for _, k := range serviceKeys {
 		act(m, k.key)
-		if m.projects.dialog != nil || contains(lastLine(m), k.hint) {
+		if m.projects.dialog != nil || slices.Contains(barButtons(m), k.hint) {
 			t.Fatalf("%q acts without a service:\n%s", k.key, screen(m))
 		}
 	}

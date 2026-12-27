@@ -1,8 +1,6 @@
 package tui
 
 import (
-	"strconv"
-
 	tea "charm.land/bubbletea/v2"
 
 	kit "github.com/castrowithcee/qatlas-kit/tui"
@@ -16,7 +14,6 @@ const (
 	fieldStart    kit.FieldID = "start"
 	fieldMouse    kit.FieldID = "mouse"
 	fieldIcons    kit.FieldID = "icons"
-	fieldFooter   kit.FieldID = "footer"
 	fieldRelease  kit.FieldID = "release_check"
 
 	choiceOn  kit.ChoiceID = "on"
@@ -59,8 +56,6 @@ func (m *model) generalSpec() (kit.FormSpec, error) {
 			labelled(string(choiceOff), textMouseOff)}, string(onOff(p.MouseEnabled))),
 		pick(fieldIcons, textFieldIcons, textHintIcons, []kit.Choice{labelled(uiprefs.IconsUnicode, textIconsUnicode),
 			labelled(uiprefs.IconsNerdFont, textIconsNerdFont), labelled(uiprefs.IconsNone, textIconsNone)}, p.Icons),
-		pick(fieldFooter, textFieldFooter, textHintFooter, []kit.Choice{labelled("1", textFooterOne), labelled("2", textFooterTwo)},
-			strconv.Itoa(max(p.FooterRows, 1))),
 		pick(fieldRelease, textFieldRelease, textHintRelease, []kit.Choice{labelled(string(choiceOn), kit.TextValueOn),
 			labelled(string(choiceOff), kit.TextValueOff)}, string(onOff(p.ReleaseCheck))),
 	}), nil
@@ -73,7 +68,6 @@ func (m *model) saveGeneral(v map[kit.FieldID]kit.FormValue) (tea.Cmd, error) {
 	next := m.prefs
 	next.Theme, next.Language, next.Start, next.Icons = choice(fieldTheme), choice(fieldLanguage), choice(fieldStart), choice(fieldIcons)
 	next.MouseEnabled = v[fieldMouse].Choice == choiceOn
-	next.FooterRows, _ = strconv.Atoi(choice(fieldFooter))
 	next.ReleaseCheck = v[fieldRelease].Choice == choiceOn
 	if err := uiprefs.Save(uiprefs.Path(m.dir), next, m.schema); err != nil {
 		return nil, err
@@ -97,6 +91,6 @@ func (m *model) saveGeneral(v map[kit.FieldID]kit.FormValue) (tea.Cmd, error) {
 	if next.Start != prev.Start {
 		saved = textSettingsStart
 	}
-	m.message = &kit.Message{Kind: kit.MessageResult, Text: m.text.Lookup(saved)}
+	m.say(kit.MessageResult, m.text.Lookup(saved))
 	return cmd, nil
 }

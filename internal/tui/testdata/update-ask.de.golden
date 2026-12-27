@@ -1,10 +1,10 @@
 ◆ qargus                                                         ● Update v0.1.1
 >  ▣ Übersicht  [▦ Projekte]  ◈ Tests   ▤ Code   ◎ Hosts   ⚙ Einstellungen      
 ────────────────────────────────────────────────────────────────────────────────
+ Projekt hinzufügen                                            Aktionen • Hilfe 
   Noch keine Projekte. Mit n fügst du eins hinzu.                               
                                                                                 
-                                                                                
-        ╔═ Update ═════════════════════════════════════════════════════╗        
+        ╔═ Update ═════════════════════════════════════════════════ × ═╗        
         ║ ⚠ qargus von v0.1.0 auf v0.1.1 aktualisieren?                ║        
         ║                                                              ║        
         ║ 2 andere qargus-Prozesse laufen mit der alten Version        ║        
@@ -13,12 +13,12 @@
         ║ startet dann neu. Ein von Hand gestarteter Dienst behält die ║        
         ║ alte Version.                                                ║        
         ║                                                              ║        
-        ║ [ Aktualisieren ]  [ enter Abbrechen ]                       ║        
-        ║ y Aktualisieren  esc/enter Abbrechen                         ║        
+        ║                             > Abbrechen <  [ Aktualisieren ] ║        
         ╚══════════════════════════════════════════════════════════════╝        
                                                                                 
                                                                                 
                                                                                 
                                                                                 
                                                                                 
-n Projekt hinzufügen  ? Hilfe  k Aktionen  m Menü  : Befehle  q Beenden         
+                                                                                
+                                                                                

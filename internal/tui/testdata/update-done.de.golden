@@ -1,10 +1,11 @@
 ◆ qargus                                                        ● Neustart nötig
 >  ▣ Übersicht  [▦ Projekte]  ◈ Tests   ▤ Code   ◎ Hosts   ⚙ Einstellungen      
 ────────────────────────────────────────────────────────────────────────────────
+ Projekt hinzufügen                                            Aktionen • Hilfe 
   Noch keine Projekte. Mit n fügst du eins hinzu.                               
                                                                                 
                                                                                 
-        ╔═ Update ═════════════════════════════════════════════════════╗        
+        ╔═ Update ═════════════════════════════════════════════════ × ═╗        
         ║ ⚠ qargus v0.1.1 ist installiert.                             ║        
         ║                                                              ║        
         ║ Diese Oberfläche läuft noch mit der alten Version. Beende    ║        
@@ -12,8 +13,7 @@
         ║ Version neu, sobald seine laufenden und wartenden Tests zu   ║        
         ║ Ende sind.                                                   ║        
         ║                                                              ║        
-        ║ [ Beenden ]  [ enter Schließen ]                             ║        
-        ║ y Beenden  esc/enter Schließen                               ║        
+        ║                                   > Schließen <  [ Beenden ] ║        
         ╚══════════════════════════════════════════════════════════════╝        
                                                                                 
                                                                                 
@@ -21,4 +21,4 @@
                                                                                 
                                                                                 
                                                                                 
-n Projekt hinzufügen  ? Hilfe  k Aktionen  m Menü  : Befehle  q Beenden         
+                                                                                

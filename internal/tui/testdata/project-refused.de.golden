@@ -1,24 +1,24 @@
-◆ qargus                                                            [esc] Zurück
+◆ qargus                                                                        
    ▣ Übersicht  [▦ Projekte]  ◈ Tests   ▤ Code   ◎ Hosts   ⚙ Einstellungen      
    Übersicht   Rezepte  (Einstellungen)                                         
 ────────────────────────────────────────────────────────────────────────────────
+ Zurück                                                        Aktionen • Hilfe 
   shop ─────────────────────────────────────────────────────────────────────────
-  …                                                                             
-                      ╭────────────────────────────────────────────────────────╮
-  Tags                │ leer                                                   │
-                      ╰────────────────────────────────────────────────────────╯
-                      ╔════════════════════════════════════════════════════════╗
-> Rezept              ║ _                                                      ║
-                      ╚════════════════════════════════════════════════════════╝
-                      Das Rezept, das für einen neuen Commit startet.           
-                      [!] Automatische Läufe brauchen ein Rezept. - Korrigiere  
-                      den Wert und speichere erneut.                            
-                      ╭────────────────────────────────────────────────────────╮
-  Abstand in Sekunden │ 60                                        Standard: 60 │
-                      ╰────────────────────────────────────────────────────────╯
-  …                                                                             
+                       ╭──────────────────────────────────────────────────────╮▕
+   Tags                │ leer                                                 │▕
+                       ╰──────────────────────────────────────────────────────╯▕
+                       ╔══════════════════════════════════════════════════════╗▕
+ > Rezept              ║ _                                                    ║▕
+                       ╚══════════════════════════════════════════════════════╝▕
+                       Das Rezept, das für einen neuen Commit startet.         ▐
+                       [!] Automatische Läufe brauchen ein Rezept. Korrigiere  ▐
+                       den Wert und speichere erneut.                          ▐
+                       ╭──────────────────────────────────────────────────────╮▐
+   Abstand in Sekunden │ 60                                      Standard: 60 │▕
+                       ╰──────────────────────────────────────────────────────╯▕
+                       ╭──────────────────────────────────────────────────────╮▕
+   Laufende ersetzen   │ aus                                                ▾ │▕
+                       ╰──────────────────────────────────────────────────────╯▕
+                                                                               ▕
                                                                                 
-                                                                                
-                                                                                
-[ F2 Speichern ]  [ esc Verwerfen ]                                             
-F2 Speichern  F4 Aktionen              tab Nächstes Feld  shift+tab Voriges Feld
+● 1 ungespeicherte Änderung                         [ Verwerfen ]  [ Speichern ]

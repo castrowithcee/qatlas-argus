@@ -1,10 +1,11 @@
 ◆ qargus                                                         ● Update v0.1.1
 >  ▣ Overview  [▦ Projects]  ◈ Tests   ▤ Code   ◎ Hosts   ⚙ Settings            
 ────────────────────────────────────────────────────────────────────────────────
+ add project                                                     actions • help 
   No projects yet. Press n to add one.                                          
                                                                                 
                                                                                 
-        ╔═ Update ═════════════════════════════════════════════════════╗        
+        ╔═ Update ═════════════════════════════════════════════════ × ═╗        
         ║ ⚠ Update qargus from v0.1.0 to v0.1.1?                       ║        
         ║                                                              ║        
         ║ 2 other qargus processes keep running the old version until  ║        
@@ -12,8 +13,7 @@
         ║ and waiting tests, then restarts. A service started by hand  ║        
         ║ keeps the old version.                                       ║        
         ║                                                              ║        
-        ║ [ Update ]  [ enter Cancel ]                                 ║        
-        ║ y Update  esc/enter Cancel                                   ║        
+        ║                                       > Cancel <  [ Update ] ║        
         ╚══════════════════════════════════════════════════════════════╝        
                                                                                 
                                                                                 
@@ -21,4 +21,4 @@
                                                                                 
                                                                                 
                                                                                 
-n add project  ? help  k actions  m menu  : commands  q quit                    
+                                                                                

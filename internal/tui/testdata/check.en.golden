@@ -1,7 +1,8 @@
-◆ qargus                                                              [esc] back
+◆ qargus                                                                        
    ▣ Overview   ▦ Projects   ◈ Tests  [▤ Code]  ◎ Hosts   ⚙ Settings            
    Files   History  (Check)                                                     
 ────────────────────────────────────────────────────────────────────────────────
+ exception • freeze • back                                       actions • help 
 Project:  shop                                                                  
 Check:    1 violations, 0 notices                                               
 Lists:    0 frozen, 0 exceptions                                                
@@ -21,4 +22,3 @@ Limits:   lines-code 3*, lines-test 1000, lines-markdown 300
                                                                                 
                                                                                 
                                                                                 
-E exception  F freeze  ? help  k actions  m menu  : commands  esc back  q quit  

@@ -1,24 +1,24 @@
 ◆ qargus                                                                        
-> ╔═ Hilfe ══════════════════════════════════════════════════════════════════╗  
-──║ Übersicht                                                                ║──
+> ╔═ Hilfe ══════════════════════════════════════════════════════════════ × ═╗  
+──║ Übersicht                                                               ▐║──
+ P║                                                                         ▐║e 
+  ║ Übersicht                                                               ▐║  
+  ║ Die Übersicht zeigt über alle Projekte dieses Geräts, was Aufmerksamkeit▐║  
+  ║ braucht. Sie ist die erste Seite, solange du in den Einstellungen keine ▐║  
+  ║ andere wählst.                                                          ▐║  
+  ║                                                                         ▐║──
+> ║ Gehe mit ↑ und ↓ durch die Zeilen. enter oder ein Klick öffnet die      ▐║  
+  ║ Stelle einer Zeile und markiert sie dort: einen Lauf in Tests, ein      ▐║  
+  ║ Projekt in Projekte, seine Prüfung in Code, einen Host in Hosts.        ▐║  
+  ║                                                                         ▕║  
+  ║ • Läuft: die laufenden Tests mit ihrer Zeit, dann die wartenden mit     ▕║  
+  ║   ihrem Platz in der Warteschlange.                                     ▕║  
+  ║ • Zuletzt fehlgeschlagen: die Rezepte, deren letzter beendeter Lauf     ▕║  
+  ║   fehlschlug. Ein Fehlschlag verschwindet, sobald das Rezept mit        ▕║  
+  ║   denselben Argumenten oder ohne Argumente bestanden hat. Ein           ▕║  
+  ║   bestandener Lauf mit anderen Argumenten lässt ihn stehen, weil er nur ▕║  
+  ║   einen Teil geprüft hat. Abgebrochene und verlorene Läufe zählen nicht.▕║  
   ║                                                                          ║  
-  ║ Übersicht                                                                ║  
-  ║ Die Übersicht zeigt über alle Projekte dieses Geräts, was Aufmerksamkeit ║  
-  ║ braucht. Sie ist die erste Seite, solange du in den Einstellungen keine  ║  
-  ║ andere wählst.                                                           ║──
-> ║                                                                          ║  
-  ║ Gehe mit ↑ und ↓ durch die Zeilen. enter oder ein Klick öffnet die       ║  
-  ║ Stelle einer Zeile und markiert sie dort: einen Lauf in Tests, ein       ║  
-  ║ Projekt in Projekte, seine Prüfung in Code, einen Host in Hosts.         ║  
-  ║                                                                          ║  
-  ║ • Läuft: die laufenden Tests mit ihrer Zeit, dann die wartenden mit      ║  
-  ║   ihrem Platz in der Warteschlange.                                      ║  
-  ║ • Zuletzt fehlgeschlagen: die Rezepte, deren letzter beendeter Lauf      ║  
-  ║   fehlschlug. Ein Fehlschlag verschwindet, sobald das Rezept mit         ║  
-  ║   denselben Argumenten oder ohne Argumente bestanden hat. Ein            ║  
-  ║   bestandener Lauf mit anderen Argumenten lässt ihn stehen, weil er nur  ║  
-  ║ Zeilen 1-17 von 34                                                       ║  
-  ║                                                                          ║  
-  ║ o Übersicht  / Suchen  ←/→ Thema  ↑/↓ Scrollen  esc/? Schließen          ║  
+  ║ o Übersicht  / Suchen  ←/→ Thema  esc/? Schließen                        ║  
   ╚══════════════════════════════════════════════════════════════════════════╝  
-enter öffnen  n Projekt hinzufügen  ? Hilfe  k Aktionen  m Menü  q Beenden      
+                                                                                

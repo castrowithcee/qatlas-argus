@@ -1,6 +1,7 @@
-◆ qargus                                                 ● 1 running  [esc] back
+◆ qargus                                                             ● 1 running
 >  ▣ Overview   ▦ Projects  [◈ Tests]  ▤ Code   ◎ Hosts   ⚙ Settings            
 ────────────────────────────────────────────────────────────────────────────────
+ back                                                            actions • help 
 Test:     shop › just check                                                     
 State:    failed · 01:35                                                        
 Exit:     1                                                                     
@@ -21,4 +22,3 @@ evil\abell
                                                                                 
                                                                                 
                                                                                 
-? help  k actions  m menu  : commands  esc back  q quit                         

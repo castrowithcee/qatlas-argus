@@ -5,6 +5,8 @@ import (
 	"io/fs"
 	"slices"
 
+	tea "charm.land/bubbletea/v2"
+
 	kit "github.com/castrowithcee/qatlas-kit/tui"
 	"github.com/castrowithcee/qatlas-kit/uiprefs"
 )
@@ -76,11 +78,23 @@ func (m *model) screens() []string {
 	return append(ids, m.page(), string(m.area))
 }
 
-// openHelp opens the help over the page.
-func (m *model) openHelp() { m.help = m.newHelp() }
+// openHelp opens the help over the page. It closes on back and on its own key, and the line of its text that points to
+// the action overview opens that.
+func (m *model) openHelp() {
+	h := m.newHelp()
+	if h == nil {
+		return
+	}
+	m.windows.Open(h, func(act kit.ActionID) (tea.Cmd, bool) {
+		if act == actActions {
+			m.openActions()
+		}
+		return nil, true
+	})
+}
 
 // newHelp is the help on the open windows, the uppermost first, and the page below them; nil where it cannot open,
-// and the message then says why.
+// and the toast then says why.
 func (m *model) newHelp(windows ...string) *kit.Help {
 	h, err := kit.NewHelp(kit.HelpSpec{
 		Pages: helpPages(), Lang: uiprefs.Language(m.prefs.Language),
@@ -94,15 +108,4 @@ func (m *model) newHelp(windows ...string) *kit.Help {
 	}
 	h.OpenScreen(append(windows, m.screens()...)...)
 	return h
-}
-
-// helpDone closes the help on back and on its own key, and opens the action overview its text points to.
-func (m *model) helpDone(act kit.ActionID) {
-	switch act {
-	case actActions:
-		m.help = nil
-		m.openActions()
-	case actBack, actHelp:
-		m.help = nil
-	}
 }

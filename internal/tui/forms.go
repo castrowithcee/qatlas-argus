@@ -43,7 +43,7 @@ type pageForm struct {
 	page   string
 	form   *kit.Form
 	opened map[kit.FieldID]kit.FormValue
-	// room is where the form was drawn last, and noted says that the message of the page repeats a refusal the
+	// room is where the form was drawn last, and noted says that the toast repeats a refusal the
 	// room does not show whole.
 	room  kit.Rect
 	noted bool
@@ -53,39 +53,46 @@ type pageForm struct {
 // and its problems.
 const tallForm = 40
 
-// formView draws the form in the room. Where it would ask for a larger terminal, the rows around the field in
-// focus are cut from a taller drawing, so every field stays in reach.
+// formView draws the form in the room. Where it would ask for a larger terminal, the rows from the field in focus on
+// are cut from a taller drawing, above the bar to save, so every field stays in reach.
 func (m *model) formView(f *kit.Form, room kit.Rect) (string, []kit.Target) {
 	view, targets := f.View(m.styles, room.Width, room.Height)
-	if len(targets) > 0 || room.Height <= 0 {
+	if room.Height <= 0 || fieldRow(f, targets) >= 0 {
 		return view, targets
 	}
 	view, targets = f.View(m.styles, room.Width, tallForm)
-	start := 0
-	if _, onButton := f.FocusedButton(); onButton {
-		start = tallForm
-	}
-	for _, t := range targets {
-		if strings.HasSuffix(t.Item, string(f.Focused())) && start == 0 {
-			start = t.Rect.Y
-		}
-	}
-	start = min(start, tallForm-room.Height)
-	return strings.Join(strings.Split(view, "\n")[start:start+room.Height], "\n"), clipTargets(kit.OffsetTargets(targets, 0, -start), room.Height)
+	bar := min(f.SaveBarRows(room.Width), room.Height)
+	rows, end := room.Height-bar, tallForm-bar
+	start := max(min(fieldRow(f, targets), end-rows), 0)
+	lines := strings.Split(view, "\n")
+	inBar := func(t kit.Target) bool { return t.Rect.Y >= end }
+	below := kit.OffsetTargets(slices.DeleteFunc(slices.Clone(targets), func(t kit.Target) bool { return !inBar(t) }), 0, rows-end)
+	above := clipTargets(kit.OffsetTargets(slices.DeleteFunc(targets, inBar), 0, -start), rows)
+	return strings.Join(slices.Concat(lines[start:start+rows], lines[end:]), "\n"), append(above, below...)
 }
 
-// noteRefusal repeats a refusal as the message of the page where the form has no room for it at its field.
+// fieldRow is the first row of the field in focus among the targets of a drawn form, -1 where it is out of sight.
+func fieldRow(f *kit.Form, targets []kit.Target) int {
+	i := slices.IndexFunc(targets, func(t kit.Target) bool { return strings.HasSuffix(t.Item, string(f.Focused())) })
+	if i < 0 {
+		return -1
+	}
+	return targets[i].Rect.Y
+}
+
+// noteRefusal repeats a refusal as a toast where the form has no room for it at its field.
 func (m *model) noteRefusal(problem kit.FormProblem) {
-	if _, targets := m.form.form.View(m.styles, m.form.room.Width, m.form.room.Height); len(targets) == 0 {
+	if _, targets := m.form.form.View(m.styles, m.form.room.Width, m.form.room.Height); fieldRow(m.form.form, targets) < 0 {
 		m.form.noted = true
-		m.message = &kit.Message{Kind: kit.MessageError, Text: problem.Cause}
+		m.say(kit.MessageError, problem.Cause)
 	}
 }
 
 // dropNote takes the repeated refusal off again.
 func (m *model) dropNote() {
 	if m.form != nil && m.form.noted {
-		m.form.noted, m.message = false, nil
+		m.form.noted = false
+		m.hush()
 	}
 }
 
@@ -157,23 +164,16 @@ func (m *model) formWorkspace(room kit.Rect) string {
 	f.SetFocused(m.zone == kit.ZoneRows)
 	m.form.room = room
 	view, targets := m.formView(f, room)
-	if !m.formDirty() {
-		targets = slices.DeleteFunc(targets, func(t kit.Target) bool { return t.Action == actSave })
-	}
 	m.workTargets = kit.OffsetTargets(targets, room.X, room.Y)
 	return view
 }
 
-// formHints are the keys the form names. Save is among them only while there is something to save.
-func (m *model) formHints(f *kit.Form) []kit.Hint {
-	hints := f.Hints()
-	if m.formDirty() {
-		return hints
+// saveBarRows are the rows the bar to save takes at the bottom of the open form, which the toast leaves free.
+func (m *model) saveBarRows() int {
+	if !m.formDirty() {
+		return 0
 	}
-	button, _ := f.FocusedButton()
-	return slices.DeleteFunc(hints, func(h kit.Hint) bool {
-		return h.Action == actSave || h.Action == actEnter && button == actSave
-	})
+	return m.form.form.SaveBarRows(m.width)
 }
 
 // formKey gives a key to the form. What it leaves goes on as the key of the page: up above the first field
@@ -191,11 +191,19 @@ func (m *model) formKey(f *kit.Form, msg tea.KeyPressMsg) tea.Cmd {
 	return m.leftByForm(action)
 }
 
-// formAct is formKey for a click on a key of the footer or the header. An open list of values would swallow the keys
-// of the page, so these go past the form.
+// act does what the key of action does, for a button of the bar and a row of the action overview.
+func (m *model) act(action kit.ActionID) tea.Cmd {
+	if f := m.focusedForm(); f != nil {
+		return m.formAct(f, action)
+	}
+	return m.run(action)
+}
+
+// formAct is formKey for an action without its key. An open list of values would swallow the keys of the page, so
+// these go past the form.
 func (m *model) formAct(f *kit.Form, action kit.ActionID) tea.Cmd {
 	m.dropNote()
-	if action != actBack && !slices.ContainsFunc(f.Hints(), func(h kit.Hint) bool { return h.Action == action }) {
+	if action != actBack && action != actEnter && !slices.ContainsFunc(f.Hints(), func(h kit.Hint) bool { return h.Action == action }) {
 		return m.run(action)
 	}
 	act, handled := f.Act(action)
@@ -277,7 +285,7 @@ func (m *model) saveForm() tea.Cmd {
 	}
 	f := m.form.form
 	fp, _ := formPageOf(m.page())
-	m.message = nil
+	m.hush()
 	cmd, err := fp.save(m, f.Values())
 	if err != nil {
 		problem := kit.FormProblem{Cause: err.Error(), NextStep: m.text.Lookup(textFormFix)}

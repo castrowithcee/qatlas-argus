@@ -1,6 +1,7 @@
 ◆ qargus                                                                        
 >  ▣ Übersicht  [▦ Projekte]  ◈ Tests   ▤ Code   ◎ Hosts   ⚙ Einstellungen      
 ────────────────────────────────────────────────────────────────────────────────
+ Projekt öffnen • Projekt hinzufügen • Projekt entfernen       Aktionen • Hilfe 
   NAME  PFAD                GIT                                                 
   ──────────────────────────────────────                                        
   blog  /home/example/blog                                                      
@@ -21,4 +22,3 @@ Pfad:     /home/example/shop
 Git:      main 1a2b3c4                                                          
 Runner:   just, make                                                            
                                                                                 
-enter Projekt öffnen  ? Hilfe  k Aktionen  m Menü  q Beenden                    

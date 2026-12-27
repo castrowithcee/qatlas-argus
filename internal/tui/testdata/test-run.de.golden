@@ -1,7 +1,8 @@
-◆ qargus                                                            [esc] Zurück
+◆ qargus                                                                        
    ▣ Übersicht  [▦ Projekte]  ◈ Tests   ▤ Code   ◎ Hosts   ⚙ Einstellungen      
    Übersicht  (Rezepte)  Einstellungen                                          
 ────────────────────────────────────────────────────────────────────────────────
+ Test abbrechen • Zurück                                       Aktionen • Hilfe 
 Test:     shop › just check                                                     
 Zustand:  läuft · 01:12                                                         
 Log:      /home/example/.qatlas/argus/logs/1a2b3c4d5e6f.log                     
@@ -21,4 +22,3 @@ evil\abell
                                                                                 
                                                                                 
                                                                                 
-x Test abbrechen  ? Hilfe  k Aktionen  m Menü  : Befehle  esc Zurück  q Beenden 

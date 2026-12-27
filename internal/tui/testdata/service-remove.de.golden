@@ -1,19 +1,20 @@
 ◆ qargus                                                                        
 >  ▣ Übersicht   ▦ Projekte   ◈ Tests   ▤ Code  [◎ Hosts]  ⚙ Einstellungen      
 ────────────────────────────────────────────────────────────────────────────────
+ Host verwenden • starten • einrichten • Host eintragen        Aktionen • Hilfe 
   NAME     ADRESSE  ZUSTAND         VERSION  LAUFEND  WARTEND                   
   ───────────────────────────────────────────────────────────                   
 > › Lokal           dieser Rechner                 0        0                   
                                                                                 
-                                                                                
-        ╔═ Dienst dieses Rechners ═════════════════════════════════════╗        
+        ╔═ Dienst dieses Rechners ═════════════════════════════════ × ═╗        
         ║ ⚠ Den Dienst dieses Rechners entfernen?                      ║        
         ║                                                              ║        
         ║ Ein laufender Dienst endet und bricht seine Tests ab.        ║        
         ║                                                              ║        
-        ║ [ Entfernen ]  [ enter Abbrechen ]                           ║        
-        ║ y Entfernen  esc/enter Abbrechen                             ║        
+        ║                                 > Abbrechen <  [!Entfernen ] ║        
         ╚══════════════════════════════════════════════════════════════╝        
+                                                                                
+                                                                                
                                                                                 
                                                                                 
                                                                                 
@@ -21,4 +22,3 @@ Dienst:   eingerichtet, läuft nicht
 Linger:   an, läuft auch ohne Anmeldung                                         
                                                                                 
                                                                                 
-enter Host verwenden  s starten  ? Hilfe  k Aktionen  m Menü  q Beenden         

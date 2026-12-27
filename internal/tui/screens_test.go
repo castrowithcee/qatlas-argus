@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -110,9 +111,7 @@ func (d *onDemand) drawn() *model {
 
 func (d *onDemand) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg.(type) {
-	case tea.MouseReleaseMsg:
-		return d, nil // the interface has no use for it
-	case tea.KeyPressMsg, tea.MouseClickMsg, tea.MouseWheelMsg:
+	case tea.KeyPressMsg, tea.MouseMsg:
 		d.drawn()
 	}
 	cmd := d.update(msg)
@@ -148,6 +147,8 @@ func (w world) start(t testing.TB, env tuitest.Env, open func(*model)) (*tuitest
 		}
 	}
 	t.Cleanup(stop)
+	standStill(m)
+	m.clicks.Now = nil // a second click of these tests is one of its own unless it comes as fast as by hand
 	m.standard = func() runs.Budget { return runs.Budget{MaxRuns: 4, Timeout: 15 * time.Minute} }
 	// Nothing here has to survive a power cut, and waiting for the disk takes most of the time on Windows.
 	if _, err := m.store.SQL().Exec("PRAGMA synchronous=OFF"); err != nil {
@@ -167,7 +168,7 @@ func (w world) start(t testing.TB, env tuitest.Env, open func(*model)) (*tuitest
 			if o, ok := as(tm).windows.Top().(*kit.ActionOverview); ok {
 				return o
 			}
-			return as(tm).actions
+			return nil
 		},
 		Look:  func(tm tea.Model) string { return as(tm).prefs.Theme + " " + as(tm).prefs.Language },
 		State: func(tm tea.Model) string { return clocks.ReplaceAllString(as(tm).view, "00:00") + as(tm).typed() },
@@ -199,7 +200,7 @@ func (m *model) shownHints() []kit.Hint {
 	if w, ok := m.windows.Top().(interface{ Hints() []kit.Hint }); ok {
 		return w.Hints()
 	}
-	return m.footerHints()
+	return m.barHints()
 }
 
 func (m *model) shownInput() kit.InputFocus {
@@ -377,32 +378,26 @@ func TestScreens(t *testing.T) {
 	tuitest.Check(t, app)
 }
 
-func TestAFormNamesSaveOnlyWithChanges(t *testing.T) {
-	offers := func(m *model) (hint, target bool) {
-		for _, h := range m.footerHints() {
-			hint = hint || h.Action == actSave
-		}
-		for y := range m.height {
-			for x := range m.width {
-				target = target || m.mouse.Handle(tea.MouseClickMsg{X: x, Y: y, Button: tea.MouseLeft}).Action == actSave
-			}
-		}
-		return hint, target
+func TestAFormOffersSaveOnlyWithChanges(t *testing.T) {
+	// Save stands in the action overview and as a button of the form.
+	offers := func(m *model) (row, button bool) {
+		rows, _ := m.overviewLists()
+		return slices.ContainsFunc(rows, func(r kit.ActionOverviewRow) bool { return r.Action == actSave }), contains(screen(m), "[ save ]")
 	}
 	for _, page := range []string{onGeneral, onBudget, onOptions} {
 		m := shopModel(t)
 		goTo(m, page, true)
 		m.refresh()
-		if hint, target := offers(m); hint || target {
-			t.Errorf("%s without changes: hint %v, click target %v", page, hint, target)
+		if row, button := offers(m); row || button {
+			t.Errorf("%s without changes: in the overview %v, a button %v", page, row, button)
 		}
-		key := tea.KeyPressMsg{Code: tea.KeyRight}
-		if page != onGeneral {
-			key = tea.KeyPressMsg{Code: '1', Text: "1"}
+		if page == onGeneral {
+			choose(t, m, fieldMouse, choiceOff)
+		} else {
+			press(m, "1")
 		}
-		m.Update(key)
-		if hint, target := offers(m); !hint || !target {
-			t.Errorf("%s with changes: hint %v, click target %v", page, hint, target)
+		if row, button := offers(m); !row || !button {
+			t.Errorf("%s with changes: in the overview %v, a button %v", page, row, button)
 		}
 	}
 }

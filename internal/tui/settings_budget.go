@@ -82,6 +82,6 @@ func (m *model) saveBudget(v map[kit.FieldID]kit.FormValue) (tea.Cmd, error) {
 	if _, err := m.local.SetBudget(ctx, changes); err != nil {
 		return nil, err
 	}
-	m.message = &kit.Message{Kind: kit.MessageResult, Text: m.text.Lookup(textBudgetSaved)}
+	m.say(kit.MessageResult, m.text.Lookup(textBudgetSaved))
 	return nil, nil
 }

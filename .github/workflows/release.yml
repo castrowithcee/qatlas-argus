@@ -111,7 +111,7 @@ jobs:
     name: release
     needs: [verify, tag]
     if: ${{ !cancelled() && needs.verify.result == 'success' && (inputs.dry_run || needs.tag.result == 'success') }}
-    uses: castrowithcee/qatlas-kit/.github/workflows/release.yml@ade50c41a8964f534323a9d64dee1b67ce50f286 # v0.52.0
+    uses: castrowithcee/qatlas-kit/.github/workflows/release.yml@c7af5ddf89e852e0cf63163312a1474718856cea # v0.64.0
     permissions:
       contents: write
     with:

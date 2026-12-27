@@ -64,8 +64,8 @@ func TestNothingIsSentWithTheSwitchOffOrInADevelopmentBuild(t *testing.T) {
 			settle(r.m, r.m.updateBackground())
 			settle(r.m, r.m.updateBackground())
 			act(r.m, "U")
-			if r.m.projects.dialog != nil || r.m.message == nil || r.m.message.Kind != kit.MessageWarning {
-				t.Fatalf("the key did not name its reason: %+v", r.m.message)
+			if r.m.projects.dialog != nil || r.m.toast.Kind != kit.MessageWarning {
+				t.Fatalf("the key did not name its reason: %+v", r.m.toast)
 			}
 			runCommand(r.m, "update")
 			settle(r.m, r.m.updateAction())
@@ -87,7 +87,7 @@ func TestSwitchingTheCheckOffHidesTheMarkAndOnChecksAgain(t *testing.T) {
 	}
 	// the last check is younger than a day, so switching on asks nothing and shows what is known
 	choose(t, r.m, fieldRelease, choiceOn)
-	_, cmd := r.m.Update(tea.KeyPressMsg{Code: tea.KeyF2})
+	_, cmd := r.m.Update(ctrlS)
 	settle(r.m, cmd)
 	if n := r.srv.Requests(); n != before || !strings.Contains(screen(r.m), "Update v0.1.1") {
 		t.Fatalf("requests %d, want %d:\n%s", n, before, screen(r.m))
@@ -96,7 +96,7 @@ func TestSwitchingTheCheckOffHidesTheMarkAndOnChecksAgain(t *testing.T) {
 	choose(t, r.m, fieldRelease, choiceOff)
 	save(r.m)
 	choose(t, r.m, fieldRelease, choiceOn)
-	_, cmd = r.m.Update(tea.KeyPressMsg{Code: tea.KeyF2})
+	_, cmd = r.m.Update(ctrlS)
 	settle(r.m, cmd)
 	if r.srv.Requests() <= before {
 		t.Fatal("switching on after a day did not check")
@@ -123,12 +123,12 @@ func TestAnErrorOfTheBackgroundIsSilentAndOneOfThePersonIsNamed(t *testing.T) {
 	r := newRig(t, "v0.1.0", signer, signer)
 	r.m.upd.updater = r.updater(t, "v0.1.0", "http://127.0.0.1:1/repos/example/qargus")
 	settle(r.m, r.m.updateBackground())
-	if r.m.message != nil || r.m.upd.latest != "" {
-		t.Fatalf("the background said %+v", r.m.message)
+	if r.m.toast.Text != "" || r.m.upd.latest != "" {
+		t.Fatalf("the background said %+v", r.m.toast)
 	}
 	act(r.m, "U")
-	if r.m.message == nil || r.m.message.Kind != kit.MessageError {
-		t.Fatalf("the person was told %+v", r.m.message)
+	if r.m.toast.Kind != kit.MessageError {
+		t.Fatalf("the person was told %+v", r.m.toast)
 	}
 }
 
@@ -139,7 +139,7 @@ func TestAHangingServerHoldsNeitherTheKeysNorTheEnd(t *testing.T) {
 	r.m.upd.timeout = testwait.Scaled(300 * time.Millisecond)
 	background := runInBackground(r.m.updateBackground())
 	press(r.m, "?")
-	if r.m.help == nil {
+	if helpOf(r.m) == nil {
 		t.Fatal("the keys wait for the check")
 	}
 	if msg, ok := within(t, "the time limit", background).(updateCheckedMsg); !ok || msg.err == nil {
@@ -214,8 +214,8 @@ func TestAWrongSignatureIsRefusedFromTheInterfaceAndChangesNothing(t *testing.T)
 	if string(before) != string(after) || r.steps(t) != "" || r.m.upd.done != nil || r.asked.Load() != 0 {
 		t.Fatal("an unverified release changed the installation")
 	}
-	if r.m.message == nil || r.m.message.Kind != kit.MessageError || !strings.Contains(r.m.message.Text, "unchanged") {
-		t.Fatalf("the failure was not named: %+v", r.m.message)
+	if r.m.toast.Kind != kit.MessageError || !strings.Contains(r.m.toast.Text, "unchanged") {
+		t.Fatalf("the failure was not named: %+v", r.m.toast)
 	}
 }
 

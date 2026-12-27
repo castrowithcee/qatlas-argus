@@ -1,6 +1,7 @@
 ◆ qargus                                                ● 2 running  ● 2 waiting
 >  ▣ Overview   ▦ Projects  [◈ Tests]  ▤ Code   ◎ Hosts   ⚙ Settings            
 ────────────────────────────────────────────────────────────────────────────────
+ show log                                                        actions • help 
 Budget:   2 tests at a time                                                     
 Per test: CPU no limit · memory 4096 MB · time 15m                              
 Running tests: 2                                                                
@@ -21,4 +22,3 @@ State:    running · 01:12
 Log:                                                                            
                                                                                 
                                                                                 
-enter show log  ? help  k actions  m menu  : commands  q quit                   

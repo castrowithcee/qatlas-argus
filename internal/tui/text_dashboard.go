@@ -40,7 +40,7 @@ func dashTexts(lang i18n.Lang) map[kit.TextID]string {
 		return map[kit.TextID]string{
 			textAreaOverview:    "Übersicht",
 			textDashEmpty:       "Noch keine Projekte. Ein Projekt ist ein Ordner, dessen Tests qargus startet und dessen Code es misst.",
-			textDashAdd:         "{new} Projekt hinzufügen",
+			textDashAdd:         "Projekt hinzufügen",
 			textDashError:       "Die Übersicht ist nicht lesbar: %s",
 			textDashMore:        "weitere Zeilen: %d darüber, %d darunter",
 			textDashRunning:     "Läuft",
@@ -68,7 +68,7 @@ func dashTexts(lang i18n.Lang) map[kit.TextID]string {
 	return map[kit.TextID]string{
 		textAreaOverview:    "Overview",
 		textDashEmpty:       "No projects yet. A project is a folder whose tests qargus runs and whose code it measures.",
-		textDashAdd:         "{new} add a project",
+		textDashAdd:         "add a project",
 		textDashError:       "The overview cannot be read: %s",
 		textDashMore:        "more lines: %d above, %d below",
 		textDashRunning:     "Running",

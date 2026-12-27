@@ -1,7 +1,8 @@
-◆ qargus                                                              [esc] back
+◆ qargus                                                                        
    ▣ Overview  [▦ Projects]  ◈ Tests   ▤ Code   ◎ Hosts   ⚙ Settings            
   (Overview)  Recipes   Settings                                                
 ────────────────────────────────────────────────────────────────────────────────
+ last run • back                                                 actions • help 
   Name:     shop                                                                
   Path:     /home/example/shop                                                  
   Git:      main 1a2b3c4                                                        
@@ -21,4 +22,3 @@
                                                                                 
                                                                                 
                                                                                 
-enter last run  ? help  k actions  m menu  : commands  esc back  q quit         

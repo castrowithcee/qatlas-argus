@@ -1,6 +1,7 @@
 ◆ qargus                                                              ● 1 laufen
 >  ▣ Übersicht   ▦ Projekte  [◈ Tests]  ▤ Code   ◎ Hosts   ⚙ Einstellungen      
 ────────────────────────────────────────────────────────────────────────────────
+ Log ansehen                                                   Aktionen • Hilfe 
 Budget:   8 Tests gleichzeitig                                                  
 Je Test:  CPU unbegrenzt · Speicher unbegrenzt · Zeit 15m                       
 Laufende Tests: 1                                                               
@@ -21,4 +22,3 @@ Zustand:  fehlgeschlagen · 01:35
 Commit:   0123456789abcdef0123456789abcdef01234567                              
 Exitcode: 1                                                                     
 Tests:    41 bestanden, 2 fehlgeschlagen, 1 übersprungen                        
-enter Log ansehen  ? Hilfe  k Aktionen  m Menü  : Befehle  q Beenden            

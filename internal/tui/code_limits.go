@@ -98,7 +98,7 @@ func (m *model) lowerFrozen() {
 		return
 	}
 	m.reloadCode()
-	m.message = &kit.Message{Kind: kit.MessageResult, Text: m.text.Lookup(textLowered, n.Lowered, n.Removed)}
+	m.say(kit.MessageResult, m.text.Lookup(textLowered, n.Lowered, n.Removed))
 }
 
 // limitAnswer acts on the answer to a dialog of the tab Check; a refusal stays in the dialog.

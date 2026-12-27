@@ -1,19 +1,20 @@
-◆ qargus                                                              [esc] back
+◆ qargus                                                                        
    ▣ Overview  [▦ Projects]  ◈ Tests   ▤ Code   ◎ Hosts   ⚙ Settings            
    Overview  (Recipes)  Settings                                                
 ────────────────────────────────────────────────────────────────────────────────
+ start test • back                                               actions • help 
   shop ─────────────────────────────────────────────────────────────────────────
   RECIPE  RUNNER  LAST RUN    DESCRIPTION                                       
   ────────────────────────────────────────────                                  
-> build ╔═ Start test ═════════════════════════════════════════════════╗        
+> build ╔═ Start test ═════════════════════════════════════════════ × ═╗        
   check ║ Arguments for build: target=all +files. Separate them with   ║        
   all   ║ spaces and put one that has spaces in quotes.                ║        
         ║                                                              ║        
         ║ all 'a b'_                                                   ║        
         ║                                                              ║        
-        ║ [ enter Start ]  [ Cancel ]                                  ║        
-        ║ enter Start  esc Cancel                                      ║        
+        ║                                        [ Cancel ]  > Start < ║        
         ╚══════════════════════════════════════════════════════════════╝        
+                                                                                
                                                                                 
                                                                                 
                                                                                 
@@ -21,4 +22,3 @@
 Arguments:   target=all +files                                                  
 Description: Build the shop                                                     
                                                                                 
-s start test  ? help  k actions  m menu  : commands  esc back  q quit           

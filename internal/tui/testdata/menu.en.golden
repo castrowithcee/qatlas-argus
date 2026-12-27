@@ -1,8 +1,8 @@
 ◆ qargus                                                ● 1 running  ● 1 waiting
 >  ▣ Overview  [▦ Projects]  ◈ Tests   ▤ Code   ◎ Hosts   ⚙ Settings            
-────────╔═ All areas ══════════════════════════════════════════════════╗────────
-  No pro║       PLACE                                                  ║        
-        ║       ───────────                                            ║        
+────────╔═ All areas ══════════════════════════════════════════════ × ═╗────────
+ add pro║       PLACE                                                  ║ • help 
+  No pro║       ───────────                                            ║        
         ║     Overview                                                 ║        
         ║ >   Projects                                                 ║        
         ║     Tests                                                    ║        
@@ -17,8 +17,8 @@
         ║       Data                                                   ║        
         ║                                                              ║        
         ║                                                              ║        
-        ║ enter choose  esc back                          ↑ up  ↓ down ║        
+        ║ enter choose  esc back                                       ║        
         ╚══════════════════════════════════════════════════════════════╝        
                                                                                 
                                                                                 
-n add project  ? help  k actions  m menu  : commands  q quit                    
+                                                                                

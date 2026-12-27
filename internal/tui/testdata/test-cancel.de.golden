@@ -1,18 +1,17 @@
-◆ qargus                                                            [esc] Zurück
+◆ qargus                                                                        
    ▣ Übersicht  [▦ Projekte]  ◈ Tests   ▤ Code   ◎ Hosts   ⚙ Einstellungen      
    Übersicht  (Rezepte)  Einstellungen                                          
 ────────────────────────────────────────────────────────────────────────────────
+ Test abbrechen • Zurück                                       Aktionen • Hilfe 
 Test:     shop › just check                                                     
 Zustand:  läuft · 01:12                                                         
 Log:      /home/example/.qatlas/argus/logs/1a2b3c4d5e6f.log                     
-                                                                                
-compilin╔═ Test abbrechen ═════════════════════════════════════════════╗        
-ok   sho║ ⚠ Den Test "check" abbrechen?                                ║        
-evil\abe║                                                              ║        
---- FAIL║ Alle Prozesse des Tests werden beendet.                      ║        
-        ║                                                              ║        
-        ║ [ Abbrechen ]  [ enter Weiterlaufen ]                        ║        
-        ║ y Abbrechen  esc/enter Weiterlaufen                          ║        
+        ╔═ Test abbrechen ═════════════════════════════════════════ × ═╗        
+compilin║ ⚠ Den Test "check" abbrechen?                                ║        
+ok   sho║                                                              ║        
+evil\abe║ Alle Prozesse des Tests werden beendet.                      ║        
+--- FAIL║                                                              ║        
+        ║                              > Weiterlaufen <  [!Abbrechen ] ║        
         ╚══════════════════════════════════════════════════════════════╝        
                                                                                 
                                                                                 
@@ -21,4 +20,5 @@ evil\abe║                                                              ║
                                                                                 
                                                                                 
                                                                                 
-x Test abbrechen  ? Hilfe  k Aktionen  m Menü  : Befehle  esc Zurück  q Beenden 
+                                                                                
+                                                                                

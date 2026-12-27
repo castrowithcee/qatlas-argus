@@ -245,7 +245,7 @@ func settingsStates() []pageState {
 	}
 }
 
-// pageStates are the pages with their essential states, for the tests of the footer and the action overview.
+// pageStates are the pages with their essential states, for the tests of the bar and the action overview.
 func pageStates() []pageState {
 	var all []pageState
 	for _, part := range [][]pageState{overviewStates(), projectStates(), openStates(), testsStates(), codeStates(), hostsStates(), settingsStates(), updateStates()} {
@@ -258,11 +258,11 @@ func pageStates() []pageState {
 // that is no refusal, and whether the key started a command.
 func outcome(m *model, cmd tea.Cmd) string {
 	var msg string
-	if m.message != nil && m.message.Kind != kit.MessageWarning {
-		msg = m.message.Text
+	if m.toast.Kind != kit.MessageWarning {
+		msg = m.toast.Text
 	}
 	return fmt.Sprint(cmd != nil, m.area, m.tab, m.host, m.projects.dialog != nil, m.test != nil, m.tests.log != nil,
-		m.code.sortBy, m.code.hist.base, m.menu != nil, m.help != nil, m.actions != nil, m.commandLine() != nil,
+		m.code.sortBy, m.code.hist.base, menuOf(m) != nil, helpOf(m) != nil, actionsOf(m) != nil, m.commandLine() != nil,
 		m.prefs.Theme, m.prefs.Language, m.zone, m.projects.open, formState(m), msg)
 }
 
@@ -304,8 +304,12 @@ func keyOf(a kit.Action) tea.KeyPressMsg {
 		return tea.KeyPressMsg{Code: tea.KeyEnter}
 	case "esc":
 		return tea.KeyPressMsg{Code: tea.KeyEscape}
+	case "delete":
+		return tea.KeyPressMsg{Code: tea.KeyDelete}
 	case "ctrl+r":
 		return tea.KeyPressMsg{Code: 'r', Mod: tea.ModCtrl}
+	case "ctrl+s":
+		return ctrlS
 	default:
 		return tea.KeyPressMsg{Code: rune(k[0]), Text: k}
 	}
@@ -364,12 +368,12 @@ func TestEnterOnTheProjectPagesIsNamedAfterWhatItDoes(t *testing.T) {
 		}
 		m.projects.recipeList.Select(c.row)
 		m.refresh()
-		footer := lastLine(m)
+		bar := barButtons(m)
 		press(m, "k")
 		for _, label := range []string{"open", "last run"} {
 			shown := c.want == label
-			if contains(footer, "enter "+label) != shown || contains(screen(m), "enter  "+label) != shown {
-				t.Errorf("%s: enter is %q %v, want %v; footer %q, overview:\n%s", c.name, label, !shown, shown, footer, screen(m))
+			if slices.Contains(bar, label) != shown || contains(screen(m), "enter  "+label) != shown {
+				t.Errorf("%s: enter is %q %v, want %v; bar %q, overview:\n%s", c.name, label, !shown, shown, bar, screen(m))
 			}
 		}
 	}

@@ -167,14 +167,14 @@ func TestCheckFreezeFillsOnlyAnEmptyListAndLowerShrinksIt(t *testing.T) {
 	}
 }
 
-// codeKeys are the keys of the tabs of Code, with what the footer and the overview say about each.
+// codeKeys are the keys of the tabs of Code, with what the bar and the overview say about each.
 var codeKeys = []struct{ key, hint, explain string }{
-	{"s", "s sort", "Changes the order of the files."},
-	{"b", "b compare base", "Marks the commit to compare with."},
-	{"E", "E exception", "Adds an exception for one file and rule."},
-	{"d", "d remove exception", "Removes an exception from the limits."},
-	{"F", "F freeze", "Freezes the current overruns."},
-	{"L", "L lower", "Lowers the frozen values to the current ones."},
+	{"s", "sort", "Changes the order of the files."},
+	{"b", "compare base", "Marks the commit to compare with."},
+	{"E", "exception", "Adds an exception for one file and rule."},
+	{"d", "remove exception", "Removes an exception from the limits."},
+	{"F", "freeze", "Freezes the current overruns."},
+	{"L", "lower", "Lowers the frozen values to the current ones."},
 }
 
 // codeState is a tab of Code in one state and the keys of codeKeys that do something there.
@@ -237,13 +237,13 @@ func TestEachTabOfCodeOffersWhatDoesSomethingNow(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			m := c.build(t)
 			m.Update(tea.WindowSizeMsg{Width: 200, Height: 50})
-			footer := lastLine(m)
+			bar := barButtons(m)
 			press(m, "k")
 			overview := screen(m)
 			for _, k := range codeKeys {
 				wants := slices.Contains(c.want, k.key)
-				if got := contains(footer, k.hint); got != wants {
-					t.Errorf("%q in the footer %v, want %v: %s", k.hint, got, wants, footer)
+				if got := slices.Contains(bar, k.hint); got != wants {
+					t.Errorf("%q in the bar %v, want %v: %q", k.hint, got, wants, bar)
 				}
 				if got := contains(overview, k.explain); got != wants {
 					t.Errorf("%q in the overview %v, want %v:\n%s", k.explain, got, wants, overview)

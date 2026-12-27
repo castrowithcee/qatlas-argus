@@ -1,18 +1,17 @@
-◆ qargus                                                              [esc] back
+◆ qargus                                                                        
    ▣ Overview  [▦ Projects]  ◈ Tests   ▤ Code   ◎ Hosts   ⚙ Settings            
    Overview  (Recipes)  Settings                                                
 ────────────────────────────────────────────────────────────────────────────────
+ cancel test • back                                              actions • help 
 Test:     shop › just check                                                     
 State:    running · 01:12                                                       
 Log:      /home/example/.qatlas/argus/logs/1a2b3c4d5e6f.log                     
-                                                                                
-compilin╔═ Cancel test ════════════════════════════════════════════════╗        
-ok   sho║ ⚠ Cancel the test "check"?                                   ║        
-evil\abe║                                                              ║        
---- FAIL║ All processes of the test are ended.                         ║        
-        ║                                                              ║        
-        ║ [ Cancel test ]  [ enter Keep running ]                      ║        
-        ║ y Cancel test  esc/enter Keep running                        ║        
+        ╔═ Cancel test ════════════════════════════════════════════ × ═╗        
+compilin║ ⚠ Cancel the test "check"?                                   ║        
+ok   sho║                                                              ║        
+evil\abe║ All processes of the test are ended.                         ║        
+--- FAIL║                                                              ║        
+        ║                            > Keep running <  [!Cancel test ] ║        
         ╚══════════════════════════════════════════════════════════════╝        
                                                                                 
                                                                                 
@@ -21,4 +20,5 @@ evil\abe║                                                              ║
                                                                                 
                                                                                 
                                                                                 
-x cancel test  ? help  k actions  m menu  : commands  esc back  q quit          
+                                                                                
+                                                                                

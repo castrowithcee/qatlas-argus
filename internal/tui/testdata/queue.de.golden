@@ -1,6 +1,7 @@
 ◆ qargus                                                  ● 2 laufen  ● 2 warten
 >  ▣ Übersicht   ▦ Projekte  [◈ Tests]  ▤ Code   ◎ Hosts   ⚙ Einstellungen      
 ────────────────────────────────────────────────────────────────────────────────
+ Log ansehen                                                   Aktionen • Hilfe 
 Budget:   2 Tests gleichzeitig                                                  
 Je Test:  CPU unbegrenzt · Speicher 4096 MB · Zeit 15m                          
 Laufende Tests: 2                                                               
@@ -21,4 +22,3 @@ Zustand:  läuft · 01:12
 Log:                                                                            
                                                                                 
                                                                                 
-enter Log ansehen  ? Hilfe  k Aktionen  m Menü  : Befehle  q Beenden            

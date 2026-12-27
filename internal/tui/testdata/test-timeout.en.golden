@@ -1,7 +1,8 @@
-◆ qargus                                                              [esc] back
+◆ qargus                                                                        
    ▣ Overview  [▦ Projects]  ◈ Tests   ▤ Code   ◎ Hosts   ⚙ Settings            
    Overview  (Recipes)  Settings                                                
 ────────────────────────────────────────────────────────────────────────────────
+ back                                                            actions • help 
 Test:     shop › just check                                                     
 State:    failed · 00:08                                                        
 Reason:   time limit reached                                                    
@@ -21,4 +22,3 @@ No output yet.
                                                                                 
                                                                                 
                                                                                 
-? help  k actions  m menu  : commands  esc back  q quit                         

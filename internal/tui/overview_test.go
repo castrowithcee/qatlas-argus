@@ -11,10 +11,18 @@ import (
 	"github.com/castrowithcee/qatlas-kit/uiprefs"
 )
 
-// lastLine is the footer of the screen.
-func lastLine(m *model) string {
-	lines := strings.Split(strings.TrimRight(screen(m), "\n"), "\n")
-	return strings.TrimSpace(lines[len(lines)-1])
+// barButtons are the labels in the action bar of the page.
+func barButtons(m *model) []string {
+	line := strings.Split(screen(m), "\n")[m.frame.Workspace(m.frameSpec()).Y-1]
+	var labels []string
+	for _, part := range strings.Split(line, "•") {
+		for _, label := range strings.Split(part, "  ") { // the room between both ends
+			if label = strings.TrimSpace(label); label != "" {
+				labels = append(labels, label)
+			}
+		}
+	}
+	return labels
 }
 
 func contains(s, sub string) bool { return strings.Contains(s, sub) }
@@ -33,12 +41,12 @@ func TestOverviewOpensWithKAndF4AndClosesAgain(t *testing.T) {
 		m := newTestModel(t)
 		invent(t, m)
 		m.Update(open)
-		if m.actions == nil || !contains(screen(m), "Adds a project by the path") || !contains(screen(m), "Opens the list of all pages") {
+		if actionsOf(m) == nil || !contains(screen(m), "Adds a project by the path") || !contains(screen(m), "Opens the list of all pages") {
 			t.Fatalf("%v did not open the overview:\n%s", open, screen(m))
 		}
 		for _, closing := range []tea.KeyPressMsg{{Code: tea.KeyEscape}, {Code: 'k', Text: "k"}, {Code: tea.KeyF4}} {
 			m.Update(closing)
-			if m.actions != nil {
+			if actionsOf(m) != nil {
 				t.Fatalf("%v did not close it", closing)
 			}
 			m.Update(open)
@@ -53,13 +61,13 @@ func TestOverviewRowRunsItsActionByEnterAndByClick(t *testing.T) {
 	m.refresh()
 	press(m, "k")
 	enter(m)
-	if m.actions != nil || m.page() != onProject {
+	if actionsOf(m) != nil || m.page() != onProject {
 		t.Fatalf("enter on the first row did not open the project:\n%s", screen(m))
 	}
 	openTab(m, "shop", tabRecipes, kit.ZoneRows)
 	press(m, "k")
 	click(t, m, "Starts the marked recipe", "")
-	if m.actions != nil || m.projects.testDialog != startDialog {
+	if actionsOf(m) != nil || m.projects.testDialog != startDialog {
 		t.Fatalf("a click on the row of start did not open its dialog:\n%s", screen(m))
 	}
 }
@@ -70,7 +78,7 @@ func TestOverviewClosesOnAClickBesideIt(t *testing.T) {
 	m.refresh()
 	press(m, "k")
 	m.Update(tea.MouseClickMsg{X: 0, Y: 0, Button: tea.MouseLeft})
-	if m.actions != nil {
+	if actionsOf(m) != nil {
 		t.Fatalf("the overview stayed open:\n%s", screen(m))
 	}
 }
@@ -82,15 +90,15 @@ func TestOverviewRowOfBackGoesBackWhileTheKeyOfBackOnlyCloses(t *testing.T) {
 	enter(m)
 	m.Update(tea.KeyPressMsg{Code: 'k', Text: "k"})
 	m.Update(tea.KeyPressMsg{Code: tea.KeyEscape})
-	if m.actions != nil || m.tests.log == nil {
-		t.Fatalf("esc: overview %v, log open %v", m.actions != nil, m.tests.log != nil)
+	if actionsOf(m) != nil || m.tests.log == nil {
+		t.Fatalf("esc: overview %v, log open %v", actionsOf(m) != nil, m.tests.log != nil)
 	}
 	m.prefs.MouseEnabled = true
 	m.refresh()
 	press(m, "k")
 	click(t, m, "Goes back one step", "")
-	if m.actions != nil || m.tests.log != nil {
-		t.Fatalf("the row of back: overview %v, log open %v", m.actions != nil, m.tests.log != nil)
+	if actionsOf(m) != nil || m.tests.log != nil {
+		t.Fatalf("the row of back: overview %v, log open %v", actionsOf(m) != nil, m.tests.log != nil)
 	}
 }
 
@@ -99,12 +107,12 @@ func TestOverviewKeepsTheKeysOfItsRows(t *testing.T) {
 	invent(t, m)
 	press(m, "k")
 	press(m, "n")
-	if m.actions != nil || m.projects.dialog == nil {
-		t.Fatalf("the key of a row did not run it: overview %v, dialog %v", m.actions != nil, m.projects.dialog != nil)
+	if actionsOf(m) != nil || m.projects.dialog == nil {
+		t.Fatalf("the key of a row did not run it: overview %v, dialog %v", actionsOf(m) != nil, m.projects.dialog != nil)
 	}
 }
 
-func TestFooterNamesNeitherThemeNorLanguageAndKeepsTheOverviewKey(t *testing.T) {
+func TestTheBarNamesNoSettingNoKeyAndEndsWithActionsAndHelp(t *testing.T) {
 	for _, st := range pageStates() {
 		for _, lang := range []string{"en", "de"} {
 			t.Run(st.name+" "+lang, func(t *testing.T) {
@@ -112,22 +120,16 @@ func TestFooterNamesNeitherThemeNorLanguageAndKeepsTheOverviewKey(t *testing.T) 
 				if lang == "de" {
 					inGerman(t, m)
 				}
-				footer := lastLine(m)
-				var keys []string
-				for _, g := range strings.Split(footer, "  ") {
-					if f := strings.Fields(g); len(f) > 0 {
-						keys = append(keys, f[0])
-					}
+				bar := barButtons(m)
+				if ends := map[string][]string{"en": {"actions", "help"}, "de": {"Aktionen", "Hilfe"}}[lang]; !slices.Equal(bar[max(len(bar)-2, 0):], ends) {
+					t.Errorf("the bar %q does not end with %q", bar, ends)
 				}
-				if slices.Contains(keys, "t") || slices.Contains(keys, "l") || contains(footer, "theme") || contains(footer, "Thema") {
-					t.Errorf("footer %q names theme or language", footer)
+				if text := strings.Join(bar, " "); contains(text, "theme") || contains(text, "Design") {
+					t.Errorf("the bar %q names a setting", bar)
 				}
-				if want := map[string]string{"en": "k actions", "de": "k Aktionen"}[lang]; !contains(footer, want) {
-					t.Errorf("footer %q has no %q", footer, want)
-				}
-				for _, want := range []string{"?", "m", "q"} {
-					if !slices.Contains(keys, want) {
-						t.Errorf("footer %q has no %q", footer, want)
+				for _, label := range bar {
+					if key, _, _ := strings.Cut(label, " "); len([]rune(key)) == 1 || key == "enter" || key == "esc" {
+						t.Errorf("the button %q shows a key", label)
 					}
 				}
 			})
