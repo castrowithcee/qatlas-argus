@@ -48,34 +48,45 @@ func recipeArgs(c *cobra.Command, args []string) error {
 	return nil
 }
 
+const testRunLong = "Run a recipe of the project through its task runner (just or make) in the project directory. The run id\n" +
+	"and the log path come first on standard error, then the output of the recipe as it runs; the summary of\n" +
+	"the run follows on standard output. Arguments after -- go to the task runner as a list, untouched by any\n" +
+	"shell of qargus, and are recorded and shown with the run. Ctrl+C cancels the run and ends all of its\n" +
+	"processes, as `qargus test cancel` does.\n" +
+	"qargus exits with the exit code of the recipe, and with 130 when the run was cancelled.\n\n" +
+	"The recipe gets variables of its run, such as QARGUS_RUN_SLUG and QARGUS_TMP (see `qargus help\n" +
+	"recipe-environment`).\n\n" +
+	"--commit <id> tests that commit instead of the project directory: the full ID (40 or 64 hex characters)\n" +
+	"of a commit that a branch or tag of the remote of the project holds (see `qargus project set --remote`).\n" +
+	"qargus fetches only branches and tags into a mirror of its own, checks the commit out into a directory of\n" +
+	"its own, runs the recipe there and removes the directory afterwards. The project is not changed. A commit\n" +
+	"that no branch or tag of the remote reaches is refused as invalid: only commits of the own repository run.\n\n" +
+	"--target <branch> tests the commit merged with the tip of that branch of the remote, as a pull request is\n" +
+	"tested, and needs --commit and Git 2.38 or later. The merge happens in the mirror only: nothing is pushed and\n" +
+	"neither the project nor a branch changes. A conflict ends the run as failed with the reason merge-conflict,\n" +
+	"and the log names the files. The run shows the target branch and its commit: a passed result holds for that\n" +
+	"state of the branch and can be out of date once the branch moves.\n\n" +
+	"--host <name> runs the recipe on a host instead of this machine (see `qargus host`)."
+
 func newTestRun(program *cobracli.Program, exit *int) *cobra.Command {
-	var commit string
+	var commit, target string
 	cmd := &cobra.Command{
 		Use:   "run <project> <recipe> [-- <argument>...]",
 		Short: "Run a recipe of a project in the foreground and record the run",
-		Long: "Run a recipe of the project through its task runner (just or make) in the project directory. The run id\n" +
-			"and the log path come first on standard error, then the output of the recipe as it runs; the summary of\n" +
-			"the run follows on standard output. Arguments after -- go to the task runner as a list, untouched by any\n" +
-			"shell of qargus, and are recorded and shown with the run. Ctrl+C cancels the run and ends all of its\n" +
-			"processes, as `qargus test cancel` does.\n" +
-			"qargus exits with the exit code of the recipe, and with 130 when the run was cancelled.\n\n" +
-			"The recipe gets variables of its run, such as QARGUS_RUN_SLUG and QARGUS_TMP (see `qargus help\n" +
-			"recipe-environment`).\n\n" +
-			"--commit <id> tests that commit instead of the project directory: the full ID (40 or 64 hex characters)\n" +
-			"of a commit that a branch or tag of the remote of the project holds (see `qargus project set --remote`).\n" +
-			"qargus fetches only branches and tags into a mirror of its own, checks the commit out into a directory of\n" +
-			"its own, runs the recipe there and removes the directory afterwards. The project is not changed. A commit\n" +
-			"that no branch or tag of the remote reaches is refused as invalid: only commits of the own repository run.\n\n" +
-			"--host <name> runs the recipe on a host instead of this machine (see `qargus host`).",
-		Args: recipeArgs,
+		Long:  testRunLong,
+		Args:  recipeArgs,
 		RunE: func(c *cobra.Command, args []string) error {
+			if target != "" && commit == "" {
+				return failure(fmt.Errorf("%w: --target needs --commit, the commit to merge with the branch", core.ErrInvalid))
+			}
+			req := runs.Request{Project: args[0], Recipe: args[1], Args: args[2:], Commit: commit, TargetBranch: target}
 			if host, ok := hostName(c); ok {
-				return remoteRun(c, program, exit, host, args[0], args[1], commit, args[2:])
+				return remoteRun(c, program, exit, host, req)
 			}
 			ctx, stop := signal.NotifyContext(c.Context(), os.Interrupt, syscall.SIGTERM, syscall.SIGHUP)
 			defer stop()
 			return withStore(func(s *core.Store) error {
-				h, err := runs.Start(ctx, s, runs.Request{Project: args[0], Recipe: args[1], Args: args[2:], Commit: commit})
+				h, err := runs.Start(ctx, s, req)
 				if err != nil {
 					return testFailure(err)
 				}
@@ -104,6 +115,7 @@ func newTestRun(program *cobracli.Program, exit *int) *cobra.Command {
 		},
 	}
 	cmd.Flags().StringVar(&commit, "commit", "", "full ID of a commit of the remote of the project to test instead of the project directory")
+	cmd.Flags().StringVar(&target, "target", "", "branch of the remote to merge the commit with before the test (needs --commit)")
 	return cmd
 }
 

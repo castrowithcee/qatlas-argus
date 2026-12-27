@@ -14,10 +14,10 @@
                        [!] Automatische Läufe brauchen ein Rezept. Korrigiere  ▐
                        den Wert und speichere erneut.                          ▐
                        ╭──────────────────────────────────────────────────────╮▐
-   Abstand in Sekunden │ 60                                      Standard: 60 │▕
+   Zielbranch          │ leer                                                 │▕
                        ╰──────────────────────────────────────────────────────╯▕
                        ╭──────────────────────────────────────────────────────╮▕
-   Laufende ersetzen   │ aus                                                ▾ │▕
+   Abstand in Sekunden │ 60                                      Standard: 60 │▕
                        ╰──────────────────────────────────────────────────────╯▕
                                                                                ▕
                                                                                 

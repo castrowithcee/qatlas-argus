@@ -95,6 +95,13 @@ It gets the environment of qargus plus these variables, which are data, never co
 - QARGUS_STATE: queued (only with --status-queued), running, passed, failed, cancelled or lost
 - QARGUS_EXIT_CODE: the exit code of the recipe, only when the run has ended and has one
 - QARGUS_DESCRIPTION: a short text with the recipe, the state and the duration
+- QARGUS_TARGET_BRANCH: the branch of the remote the commit was merged with, only for a run with a target
+  branch (qargus test run --commit --target, or target= in a watch rule)
+- QARGUS_TARGET_COMMIT: the full commit id of that branch, only with QARGUS_TARGET_BRANCH
+
+A run with a target branch tests the commit merged with that branch of the remote, which needs Git 2.38 or
+later. A conflict ends it with failed. The state is reported on QARGUS_COMMIT. A passed result holds for
+the state of the target branch named in QARGUS_TARGET_COMMIT and can be out of date once the branch moves.
 
 If it fails
 The program may run for 30 seconds, then it is ended. Its output goes into the log of the run, with

@@ -14,10 +14,10 @@
                        [!] Automatic runs need a recipe. Correct the value and ▐
                        save again.                                             ▐
                        ╭──────────────────────────────────────────────────────╮▐
-   Interval in seconds │ 60                                       default: 60 │▕
+   Target branch       │ empty                                                │▕
                        ╰──────────────────────────────────────────────────────╯▕
                        ╭──────────────────────────────────────────────────────╮▕
-   Replace running     │ off                                                ▾ │▕
+   Interval in seconds │ 60                                       default: 60 │▕
                        ╰──────────────────────────────────────────────────────╯▕
                                                                                ▕
                                                                                 

@@ -27,6 +27,13 @@ func TestDecodeRunsReadsStatusAndQueueEntries(t *testing.T) {
 	}
 }
 
+func TestDecodeRunReadsTheTarget(t *testing.T) {
+	r, err := DecodeRun(json.RawMessage(`{"id":"a1","started":"2026-01-02T03:04:05Z","target_branch":"main","target_commit":"fedcba9876543210"}`))
+	if err != nil || r.TargetBranch != "main" || r.TargetCommit != "fedcba9876543210" {
+		t.Fatalf("%+v, err %v", r, err)
+	}
+}
+
 func TestDecodeRunKeepsUnknownArgumentsApart(t *testing.T) {
 	for args, want := range map[string][]string{``: nil, `"args":null,`: nil, `"args":[],`: {}, `"args":["a b"],`: {"a b"}} {
 		r, err := DecodeRun(json.RawMessage(`{"id":"a1",` + args + `"started":"2026-01-02T03:04:05Z"}`))

@@ -84,7 +84,7 @@ func (h *remoteHandle) stream(ctx context.Context, req runs.Request) {
 		return
 	}
 	defer c.Close()
-	raw, err := c.Run(ctx, req.Project, req.Recipe, req.Commit, req.Args, func(m protocol.Message) {
+	raw, err := c.Run(ctx, req.Project, req.Recipe, req.Commit, req.TargetBranch, req.Args, func(m protocol.Message) {
 		if len(m.Run) > 0 {
 			h.take(m.Run)
 		}

@@ -15,6 +15,7 @@ const (
 	SettingWatchBranches      = "watch_branches"
 	SettingWatchTags          = "watch_tags"
 	SettingWatchRecipe        = "watch_recipe"
+	SettingWatchTarget        = "watch_target"
 	SettingWatchInterval      = "watch_interval"
 	SettingWatchCancelRunning = "watch_cancel_running"
 	SettingGitAccess          = "git_access"

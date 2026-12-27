@@ -12,6 +12,8 @@ import (
 	"net"
 	"time"
 
+	"github.com/castrowithcee/qatlas-kit/output"
+
 	"github.com/castrowithcee/qatlas-argus/internal/core"
 	"github.com/castrowithcee/qatlas-argus/internal/protocol"
 )
@@ -21,6 +23,8 @@ import (
 type Client struct {
 	conn net.Conn
 	in   *bufio.Reader
+	// version is the protocol version the connection speaks.
+	version int
 	// Hello is the answer of the service to the handshake: its range of protocol versions and its version.
 	Hello protocol.Message
 }
@@ -55,15 +59,29 @@ func DialAddress(ctx context.Context, address string) (*Client, error) {
 	return dial(ctx, network, addr)
 }
 
+// dial opens with the newest version of the protocol. A service that refuses it as newer than its own gets a second
+// connection that speaks the newest one it knows.
 func dial(ctx context.Context, network, addr string) (*Client, error) {
+	c, err := open(ctx, network, addr, protocol.MaxVersion)
+	if err != nil && c != nil && c.Hello.Max >= protocol.MinVersion && c.Hello.Max < protocol.MaxVersion {
+		c, err = open(ctx, network, addr, c.Hello.Max)
+	}
+	if err != nil {
+		return nil, err
+	}
+	return c, nil
+}
+
+// open connects and makes the handshake with the version. If only the handshake fails, it also returns the client,
+// closed, for the answer of the service.
+func open(ctx context.Context, network, addr string, version int) (*Client, error) {
 	var d net.Dialer
 	conn, err := d.DialContext(ctx, network, addr)
 	if err != nil {
 		return nil, fmt.Errorf("%w at %s: %w", ErrUnreachable, addr, err)
 	}
-	c := &Client{conn: conn, in: bufio.NewReaderSize(conn, protocol.MaxMessage)}
-	err = c.exchange(ctx, protocol.Request{Command: protocol.CmdHello, Protocol: protocol.MaxVersion}, func(m protocol.Message) (bool, error) {
-		c.Hello = m
+	c := &Client{conn: conn, in: bufio.NewReaderSize(conn, protocol.MaxMessage), version: version}
+	err = c.exchange(ctx, protocol.Request{Command: protocol.CmdHello, Protocol: version}, func(m protocol.Message) (bool, error) {
 		return true, expect(m, protocol.TypeHello)
 	})
 	if err != nil {
@@ -73,7 +91,7 @@ func dial(ctx context.Context, network, addr string) (*Client, error) {
 			// No answer to the handshake: something listens there that is not a qargus service, or it hangs.
 			err = fmt.Errorf("%w at %s: %w", ErrUnreachable, addr, err)
 		}
-		return nil, err
+		return c, err
 	}
 	return c, nil
 }
@@ -81,12 +99,33 @@ func dial(ctx context.Context, network, addr string) (*Client, error) {
 // Close ends the connection. A run the client started goes on.
 func (c *Client) Close() error { return c.conn.Close() }
 
-// Run starts the recipe of the project with args, in the checkout of commit unless it is empty, and returns the
-// run as it ended. on, when set, gets the
-// messages before the end: queued with the position, started, and log with each line.
-func (c *Client) Run(ctx context.Context, project, recipe, commit string, args []string, on func(protocol.Message)) (json.RawMessage, error) {
+// needs refuses what the service cannot do yet, as the connection speaks an earlier version of the protocol.
+func (c *Client) needs(version int, what string) error {
+	if c.version >= version {
+		return nil
+	}
+	return &protocol.Error{Code: string(output.CodeInvalidRequest),
+		Message:  fmt.Sprintf("the qargus service speaks protocol %d, but %s needs protocol %d", c.version, what, version),
+		NextStep: "Update qargus on the host of the service with `qargus update` and restart the service, or leave the option out."}
+}
+
+// Run starts the recipe of the project with args, in the checkout of commit unless it is empty, merged with the
+// branch target unless that is empty, and returns the run as it ended. on, when set, gets the messages before the
+// end: queued with the position, started, and log with each line. A service too old for commit or target gets no
+// request; the error is a *protocol.Error.
+func (c *Client) Run(ctx context.Context, project, recipe, commit, target string, args []string, on func(protocol.Message)) (json.RawMessage, error) {
+	if commit != "" {
+		if err := c.needs(2, "a test of a commit"); err != nil {
+			return nil, err
+		}
+	}
+	if target != "" {
+		if err := c.needs(3, "merging a commit with a target branch"); err != nil {
+			return nil, err
+		}
+	}
 	var run json.RawMessage
-	err := c.exchange(ctx, protocol.Request{Command: protocol.CmdRun, Project: project, Recipe: recipe, Args: args, Commit: commit},
+	err := c.exchange(ctx, protocol.Request{Command: protocol.CmdRun, Project: project, Recipe: recipe, Args: args, Commit: commit, TargetBranch: target},
 		func(m protocol.Message) (bool, error) {
 			if m.Type == protocol.TypeEnded {
 				run = m.Run
@@ -173,6 +212,9 @@ func (c *Client) exchange(ctx context.Context, req protocol.Request, each func(p
 		var m protocol.Message
 		if err := json.Unmarshal(line, &m); err != nil {
 			return fmt.Errorf("the service sent a message that is not JSON: %w", err)
+		}
+		if req.Command == protocol.CmdHello {
+			c.Hello = m
 		}
 		if m.Type == protocol.TypeError {
 			if m.Error == nil {

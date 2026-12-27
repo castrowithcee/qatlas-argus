@@ -50,6 +50,7 @@ func (m *model) ruleSlots(rules []core.WatchRule) []kit.FormField {
 			{core.SettingWatchBranches, textFieldBranches, textHintBranches, strings.Join(r.Branches, ",")},
 			{core.SettingWatchTags, textFieldTags, textHintTags, strings.Join(r.Tags, ",")},
 			{core.SettingWatchRecipe, textFieldWatchRecipe, textHintWatchRecipe, r.Recipe},
+			{core.SettingWatchTarget, textFieldTarget, textHintTarget, r.Target},
 		} {
 			fields = append(fields, kit.FormField{ID: kit.FieldID(ruleField(f.setting, slot)), Section: sectionWatch, Kind: kit.FieldText,
 				Label: f.label, Hint: f.hint, Value: kit.FormValue{Text: f.value}, Status: kit.FormStatus{Text: status, Style: kit.StyleHint}})
@@ -71,7 +72,8 @@ func typedRules(v map[kit.FieldID]kit.FormValue) (rules []core.WatchRule, slots 
 	bySlot := map[int]core.WatchRule{}
 	for slot := 0; has(slot); slot++ {
 		r := core.WatchRule{Branches: core.SplitPatterns(typed(v, ruleField(core.SettingWatchBranches, slot))),
-			Tags: core.SplitPatterns(typed(v, ruleField(core.SettingWatchTags, slot))), Recipe: typed(v, ruleField(core.SettingWatchRecipe, slot))}
+			Tags: core.SplitPatterns(typed(v, ruleField(core.SettingWatchTags, slot))), Recipe: typed(v, ruleField(core.SettingWatchRecipe, slot)),
+			Target: typed(v, ruleField(core.SettingWatchTarget, slot))}
 		if r.Empty() {
 			continue
 		}
@@ -102,7 +104,7 @@ func (m *model) ruleRefusal(err error, slots []int) error {
 	}
 	out := *refused
 	switch out.Setting {
-	case core.SettingWatchBranches, core.SettingWatchTags, core.SettingWatchRecipe:
+	case core.SettingWatchBranches, core.SettingWatchTags, core.SettingWatchRecipe, core.SettingWatchTarget:
 		if out.Rule < len(slots) {
 			out.Setting = ruleField(out.Setting, slots[out.Rule])
 		}

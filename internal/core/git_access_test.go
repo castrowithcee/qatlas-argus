@@ -257,9 +257,9 @@ func TestExpiringGitAccesses(t *testing.T) {
 	}
 }
 
-// TestDatabaseOfMigration0018TakesTheGitAccesses opens a database in the state before the accesses, with a
+// TestDatabaseBeforeGitAccessesIsMigrated opens a database in the state before the accesses, with a
 // project, and expects the current schema to take it over.
-func TestDatabaseOfMigration0018TakesTheGitAccesses(t *testing.T) {
+func TestDatabaseBeforeGitAccessesIsMigrated(t *testing.T) {
 	dir := useTempDir(t)
 	names, err := fs.Glob(migrationFiles, "migrations/*.sql")
 	if err != nil {
@@ -267,7 +267,7 @@ func TestDatabaseOfMigration0018TakesTheGitAccesses(t *testing.T) {
 	}
 	old := fstest.MapFS{}
 	for _, name := range names {
-		if base := strings.TrimPrefix(name, "migrations/"); base < "0019" {
+		if base := strings.TrimPrefix(name, "migrations/"); base < "0020" {
 			b, err := fs.ReadFile(migrationFiles, name)
 			if err != nil {
 				t.Fatal(err)

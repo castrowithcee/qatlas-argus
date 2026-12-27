@@ -65,7 +65,7 @@ func forPerson(fields []output.Field) []output.Field {
 		switch s, _ := f.Value.(string); f.Name {
 		case "notice":
 			fields[i].Value = text
-		case "commit":
+		case "commit", "target_commit":
 			if s != "" {
 				fields[i].Value = runs.CommitValue(runs.Run{Commit: s}, true)
 			}
@@ -104,6 +104,7 @@ func encodeRemoteRuns(c *cobra.Command, program *cobracli.Program, raw json.RawM
 		return err
 	}
 	rows := make([]output.Row, len(items))
+	has := map[string]bool{}
 	for i, item := range items {
 		fields, err := decodeFields(item)
 		if err != nil {
@@ -116,15 +117,30 @@ func encodeRemoteRuns(c *cobra.Command, program *cobracli.Program, raw json.RawM
 		for _, f := range fields {
 			rows[i][f.Name] = f.Value
 		}
-		if fieldValue(fields, "commit") != nil && slices.Equal(columns, runs.ListColumns) {
-			columns = append(slices.Clone(runs.ListColumns), "commit")
-		}
-		if fieldValue(fields, "origin") == runs.OriginPoll && !slices.Contains(columns, "origin") {
-			columns = append(slices.Clone(columns), "origin")
-		}
-		if why, _ := fieldValue(fields, "reason").(string); why != "" && !slices.Contains(columns, "reason") {
-			columns = append(slices.Clone(columns), "reason")
+		why, _ := fieldValue(fields, "reason").(string)
+		target, _ := fieldValue(fields, "target_branch").(string)
+		has["commit"] = has["commit"] || fieldValue(fields, "commit") != nil
+		has["target"] = has["target"] || target != ""
+		has["origin"] = has["origin"] || fieldValue(fields, "origin") == runs.OriginPoll
+		has["reason"] = has["reason"] || why != ""
+	}
+	return output.Encode(c.OutOrStdout(), program.Format(), output.Collection{Columns: remoteColumns(columns, has), Rows: rows})
+}
+
+// remoteColumns are the columns of a list of a host with those its runs have values for, in the order of runs.List.
+func remoteColumns(columns []string, has map[string]bool) []string {
+	list := slices.Equal(columns, runs.ListColumns)
+	columns = slices.Clone(columns)
+	if list && has["commit"] {
+		columns = append(columns, "commit")
+	}
+	if list && has["target"] {
+		columns = append(columns, "target_branch", "target_commit")
+	}
+	for _, name := range []string{"origin", "reason"} {
+		if has[name] {
+			columns = append(columns, name)
 		}
 	}
-	return output.Encode(c.OutOrStdout(), program.Format(), output.Collection{Columns: columns, Rows: rows})
+	return columns
 }

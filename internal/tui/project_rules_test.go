@@ -72,6 +72,22 @@ func TestARefusedRuleStaysAtItsField(t *testing.T) {
 	}
 }
 
+func TestARuleKeepsItsTargetBranch(t *testing.T) {
+	merged := fastRule
+	merged.Target = "main"
+	m := rulesModel(t, merged)
+	retype(t, m, "watch_recipe", "full")
+	save(m)
+	merged.Recipe = "full"
+	wantRules(t, m, merged)
+	retype(t, m, "watch_target", "a..b")
+	save(m)
+	if got := m.currentForm().Focused(); got != "watch_target" {
+		t.Errorf("focus %q:\n%s", got, screen(m))
+	}
+	wantRules(t, m, merged)
+}
+
 func TestGoldenRules(t *testing.T) {
 	for _, lang := range []struct{ code, pref string }{{"en", uiprefs.LanguageEnglish}, {"de", uiprefs.LanguageGerman}} {
 		m := newTestModel(t)
