@@ -21,6 +21,8 @@ jobs:
     env:
       TEST_SLOTS: "1"
       TEST_JOBS: "4"
+      # Four jobs do not fit the fallback of scripts/test-run, which is meant for two.
+      TEST_MEM: "6G"
       TEST_TIMEOUT: "15m"
       # Factor for every deadline of the tests (internal/testwait); a whole number, as the scenario counts with it.
       TEST_TIME_SCALE: "4"
