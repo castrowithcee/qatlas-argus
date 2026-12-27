@@ -42,6 +42,7 @@ var moveExplains = map[kit.ActionID]kit.TextID{
 	actSuggestUp:   textExplainSuggestUp,
 	actSuggestDown: textExplainSuggestDown,
 	actConfirm:     textExplainConfirm,
+	actNo:          textExplainNo,
 	actOutline:     textExplainOutline,
 }
 

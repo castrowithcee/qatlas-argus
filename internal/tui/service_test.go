@@ -20,8 +20,9 @@ type fakeService struct {
 	status daemon.Status
 	err    error
 	// unread is the failure of reading the state.
-	unread error
-	did    []string
+	unread    error
+	lingerErr error
+	did       []string
 }
 
 func (f *fakeService) Status(context.Context) (daemon.Status, error) { return f.status, f.unread }
@@ -31,6 +32,10 @@ func (f *fakeService) Start(context.Context) error                   { return f.
 func (f *fakeService) Stop(context.Context) error                    { return f.do("stop") }
 func (f *fakeService) Restart(context.Context) error                 { return f.do("restart") }
 func (f *fakeService) Remove(context.Context) error                  { return f.do("remove") }
+func (f *fakeService) EnableLinger(context.Context) error {
+	f.did = append(f.did, "linger")
+	return f.lingerErr
+}
 
 // serviceModel is the area Hosts with the service in the state st.
 func serviceModel(t *testing.T, st daemon.Status) (*model, *fakeService) {
@@ -112,7 +117,9 @@ func TestEachStateOfTheServiceOffersItsStepsAndNoOther(t *testing.T) {
 		{"unreadable", daemon.Status{}, errors.New("no bus"), []string{"install"}},
 	} {
 		for _, k := range serviceKeys {
-			m, f := serviceModel(t, c.status)
+			st := c.status
+			st.Linger = true // what setting up offers besides has a test of its own
+			m, f := serviceModel(t, st)
 			f.unread = c.unread
 			settle(m, m.readService())
 			m.Update(tea.WindowSizeMsg{Width: 200, Height: 40})

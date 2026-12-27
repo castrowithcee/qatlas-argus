@@ -2,10 +2,12 @@ package tui
 
 import (
 	"context"
+	"sync"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/castrowithcee/qatlas-kit/doctor/doctorview"
 	kit "github.com/castrowithcee/qatlas-kit/tui"
 	"github.com/castrowithcee/qatlas-kit/uiprefs"
 
@@ -57,6 +59,10 @@ type model struct {
 	// doctorHost is what the checks take from the machine; tests replace it.
 	doctorHost doctor.Host
 	self       *selfCheck
+	// terminal runs a step with the terminal handed over, see handOver; nil where there is none to hand over.
+	terminal func(func() error) error
+	// changing is held while this machine is changed.
+	changing sync.Mutex
 
 	areas   []area
 	themes  *kit.ThemeSet
@@ -197,10 +203,12 @@ func (m *model) rebuildText() error {
 	return nil
 }
 
-// close waits for an installation, ends a running test and a code check and releases the database.
+// close waits for an installation, also one of a repair, ends a running test and a code check and releases the database.
 func (m *model) close() error {
 	m.self.cancel()
 	m.closeUpdate()
+	m.changing.Lock()
+	defer m.changing.Unlock()
 	m.closeVault()
 	m.dash.stop()
 	m.stopTest()
@@ -233,6 +241,9 @@ func (m *model) Init() tea.Cmd {
 }
 
 func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	if step, ok := msg.(terminalMsg); ok {
+		return m, step.exec()
+	}
 	tip, tipChanged := m.tooltip.Update(m.mouse, msg)
 	if only, hoverChanged := m.pointerMoved(msg); only {
 		if tipChanged || hoverChanged {
@@ -347,7 +358,7 @@ func (m *model) key(msg tea.KeyPressMsg) tea.Cmd {
 	}
 	if v := m.shownDoctor(); v != nil {
 		if cmd, handled := v.Update(msg); handled {
-			return cmd
+			return m.asked(v, cmd)
 		}
 	}
 	if action, ok := m.pageKeys().Match(msg, kit.InputNavigation); ok {
@@ -401,7 +412,7 @@ func (m *model) run(action kit.ActionID) tea.Cmd {
 	case actUpdate:
 		return m.updateAction()
 	case actStart, actCancel, actSort, actMark, actException, actFreeze, actLower, actPrune, actCheckAccess,
-		actReload, actSearch:
+		actReload, actSearch, doctorview.ActionRepair:
 		return m.areaKey(action)
 	case actServiceStart, actServiceStop, actServiceRestart, actServiceSetup:
 		return m.serviceKey(action)

@@ -125,15 +125,30 @@ func TestTheSelfCheckRunsAgainOnlyAfterItsTime(t *testing.T) {
 func TestAnOlderRunThatEndsLaterKeepsTheNewerResult(t *testing.T) {
 	s := newSelfCheck()
 	older, newer := s.begin(), s.begin()
-	s.end(newer, nil, nil)
-	s.end(older, []kit.Finding{{Severity: kit.SeverityError}}, nil)
+	s.end(newer, nil, nil, nil)
+	s.end(older, nil, []kit.Finding{{Severity: kit.SeverityError}}, nil)
 	if n, busy := s.state(); n != 0 || busy {
 		t.Fatalf("%d problems, busy %v", n, busy)
 	}
-	s.end(s.begin(), []kit.Finding{{Severity: kit.SeverityWarning}, {Severity: kit.SeverityInfo}, {Severity: kit.SeverityUnchecked}, {Severity: kit.SeverityOK}}, nil)
-	s.end(s.begin(), nil, errors.New("cut"))
+	s.end(s.begin(), nil, []kit.Finding{{Severity: kit.SeverityWarning}, {Severity: kit.SeverityInfo}, {Severity: kit.SeverityUnchecked}, {Severity: kit.SeverityOK}}, nil)
+	s.end(s.begin(), nil, nil, errors.New("cut"))
 	if n, _ := s.state(); n != 1 {
 		t.Fatalf("%d problems, want only the warning, kept after a failed run", n)
+	}
+}
+
+func TestARunOfOneCheckReplacesThatCheckAlone(t *testing.T) {
+	problem := func(check string) kit.Finding { return kit.Finding{Check: check, Severity: kit.SeverityError} }
+	s := newSelfCheck()
+	s.end(s.begin(), nil, []kit.Finding{problem("git"), problem("linger"), problem("linger")}, nil)
+	older := s.begin()
+	s.end(s.begin(), []string{"linger"}, nil, nil)
+	if n, _ := s.state(); n != 1 {
+		t.Fatalf("%d problems, want the one of git", n)
+	}
+	s.end(older, nil, []kit.Finding{problem("git"), problem("linger")}, nil)
+	if n, _ := s.state(); n != 1 {
+		t.Fatalf("%d problems, an older run brought the repaired one back", n)
 	}
 }
 

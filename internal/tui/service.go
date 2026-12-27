@@ -2,6 +2,7 @@ package tui
 
 import (
 	"context"
+	"errors"
 	"strconv"
 	"strings"
 
@@ -9,6 +10,7 @@ import (
 
 	kit "github.com/castrowithcee/qatlas-kit/tui"
 
+	"github.com/castrowithcee/qatlas-argus/internal/core/provision"
 	"github.com/castrowithcee/qatlas-argus/internal/daemon"
 )
 
@@ -20,6 +22,7 @@ type userService interface {
 	Stop(ctx context.Context) error
 	Restart(ctx context.Context) error
 	Remove(ctx context.Context) error
+	EnableLinger(ctx context.Context) error
 }
 
 // serviceView is what the row of this device shows of its service. ops is nil where the system has none.
@@ -28,8 +31,10 @@ type serviceView struct {
 	checked bool
 	// busy is set while a read is under way, acting while an action is; only one of each runs at a time.
 	busy, acting bool
-	status       daemon.Status
-	err          error
+	// offered says that the open question of setting up offers to turn on lingering.
+	offered bool
+	status  daemon.Status
+	err     error
 }
 
 // serviceMsg ends a read or an action. acted tells them apart. ask is the action that waits for a yes.
@@ -40,14 +45,17 @@ type serviceMsg struct {
 	ask    kit.ActionID
 	// failed is the failure of the action; err is that of the read after it.
 	failed error
+	// lingerBy is the command a person runs where setting up left lingering off.
+	lingerBy string
 }
 
 // readService reads the state of the service in the background.
-func (m *model) readService() tea.Cmd { return m.serviceAct("", false) }
+func (m *model) readService() tea.Cmd { return m.serviceAct("", false, nil) }
 
 // serviceAct does the action in the background and reads the state after it. Unless sure, an action that needs a
 // yes only comes back with the question: removing always, stopping and restarting where they would cancel tests.
-func (m *model) serviceAct(action kit.ActionID, sure bool) tea.Cmd {
+// linger runs after an action that worked and returns the command that stays to be run; nil where none follows.
+func (m *model) serviceAct(action kit.ActionID, sure bool, linger func(context.Context) string) tea.Cmd {
 	v := &m.hosts.service
 	if v.ops == nil || v.acting || v.busy && action == "" {
 		return nil
@@ -58,8 +66,7 @@ func (m *model) serviceAct(action kit.ActionID, sure bool) tea.Cmd {
 		v.acting = true
 	}
 	ops := v.ops
-	do := map[kit.ActionID]func(context.Context) error{actServiceSetup: ops.Install, actServiceStart: ops.Start,
-		actServiceStop: ops.Stop, actServiceRestart: ops.Restart, actServiceRemove: ops.Remove}[action]
+	do := serviceStep(ops, action)
 	asks := !sure && (action == actServiceStop || action == actServiceRestart || action == actServiceRemove)
 	return func() tea.Msg {
 		ctx := context.Background()
@@ -71,11 +78,25 @@ func (m *model) serviceAct(action kit.ActionID, sure bool) tea.Cmd {
 				return msg
 			}
 		}
-		if do != nil {
-			msg.failed = do(ctx)
-		}
+		msg.take(ctx, do, linger)
 		msg.status, msg.err = ops.Status(ctx)
 		return msg
+	}
+}
+
+// serviceStep is what an action does; nil for a read.
+func serviceStep(ops userService, action kit.ActionID) func(context.Context) error {
+	return map[kit.ActionID]func(context.Context) error{actServiceSetup: ops.Install, actServiceStart: ops.Start,
+		actServiceStop: ops.Stop, actServiceRestart: ops.Restart, actServiceRemove: ops.Remove}[action]
+}
+
+// take does the action, and what follows it where it worked.
+func (msg *serviceMsg) take(ctx context.Context, do func(context.Context) error, linger func(context.Context) string) {
+	if do != nil {
+		msg.failed = do(ctx)
+	}
+	if linger != nil && msg.failed == nil {
+		msg.lingerBy = linger(ctx)
 	}
 }
 
@@ -88,6 +109,9 @@ func (m *model) serviceDone(msg serviceMsg) {
 		v.busy = false
 	}
 	v.checked, v.status, v.err = true, msg.status, msg.err
+	if msg.lingerBy != "" {
+		m.warn(m.text.Lookup(textServiceLingerStays, msg.lingerBy))
+	}
 	switch {
 	case msg.failed != nil:
 		m.fail(msg.failed)
@@ -107,7 +131,7 @@ func (m *model) serviceKey(step kit.ActionID) tea.Cmd {
 		m.askService(step)
 		return nil
 	}
-	return m.serviceAct(step, false)
+	return m.serviceAct(step, false, nil)
 }
 
 // askService asks before a step of the service: one question, which names the tests the step would cancel.
@@ -129,6 +153,13 @@ func (m *model) askService(step kit.ActionID) {
 		spec.Question, spec.Consequence = text(textServiceRemoveQuestion), text(textServiceRemoveConsequence)
 	}
 	spec.Answers = []kit.Answer{{Action: actConfirm, Label: label}, {Action: actBack, Label: no}}
+	v := &m.hosts.service
+	v.offered = step == actServiceSetup && v.checked && v.err == nil && !v.status.Linger
+	if v.offered {
+		spec.Consequence += " " + text(textServiceLingerOffer)
+		spec.Answers = []kit.Answer{{Action: actConfirm, Label: textServiceInstallLinger},
+			{Action: actNo, Label: textServiceInstallOnly}, {Action: actBack, Label: no}}
+	}
 	// Removing has no key of its own: the key that removes a row asks for it.
 	if spec.OpenedBy = step; step == actServiceRemove {
 		spec.OpenedBy = actRemove
@@ -139,15 +170,38 @@ func (m *model) askService(step kit.ActionID) {
 
 // serviceAnswer acts on the answer to the question of a step of the service.
 func (m *model) serviceAnswer(answer kit.ActionID) tea.Cmd {
-	pv := m.projects
-	if answer != actConfirm && answer != actBack {
+	pv, offered := m.projects, m.hosts.service.offered
+	if answer != actConfirm && answer != actBack && (answer != actNo || !offered) {
 		return nil
 	}
 	pv.dialog, pv.hostDialog = nil, noHostDialog
 	if answer == actBack {
 		return nil
 	}
-	return m.serviceAct(kit.ActionID(pv.removing), true)
+	var linger func(context.Context) string
+	if offered {
+		linger = m.lingerAfterSetup(answer == actConfirm)
+	}
+	return m.serviceAct(kit.ActionID(pv.removing), true, linger)
+}
+
+// lingerAfterSetup turns on lingering where the person asked for it and returns the command where it stays off.
+func (m *model) lingerAfterSetup(wanted bool) func(context.Context) string {
+	ops := m.hosts.service.ops
+	return func(ctx context.Context) string {
+		if !wanted {
+			return daemon.LingerCommand
+		}
+		err := m.change(func() error { return ops.EnableLinger(ctx) })
+		var failed *provision.Failed
+		switch {
+		case err == nil:
+			return ""
+		case errors.As(err, &failed):
+			return failed.ByHand
+		}
+		return daemon.LingerCommand
+	}
 }
 
 // serviceLines is the state of the service of this device: what the command line shows, in words.

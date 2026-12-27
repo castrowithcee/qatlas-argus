@@ -83,7 +83,7 @@ func (m *model) rowsClick(res kit.MouseResult) tea.Cmd {
 	}
 	if v := m.shownDoctor(); v != nil {
 		cmd, _ := v.Click(res)
-		return cmd
+		return m.asked(v, cmd)
 	}
 	if m.hasTabs() {
 		m.zone = kit.ZoneRows

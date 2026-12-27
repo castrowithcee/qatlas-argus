@@ -37,6 +37,10 @@ const (
 	textServiceRemoveConsequence kit.TextID = "argus.service.remove.consequence"
 	textServiceCancelQuestion    kit.TextID = "argus.service.cancel.question"
 	textServiceCancelConsequence kit.TextID = "argus.service.cancel.consequence"
+	textServiceLingerOffer       kit.TextID = "argus.service.linger.offer"
+	textServiceInstallLinger     kit.TextID = "argus.service.install.linger"
+	textServiceInstallOnly       kit.TextID = "argus.service.install.only"
+	textServiceLingerStays       kit.TextID = "argus.service.linger.stays"
 )
 
 // serviceTexts are the texts of the service in one language.
@@ -79,6 +83,10 @@ func serviceGerman() map[kit.TextID]string {
 		textServiceRemoveConsequence: "Ein laufender Dienst endet und bricht seine Tests ab.",
 		textServiceCancelQuestion:    "Das bricht laufende und wartende Tests des Dienstes ab: %d. Fortfahren?",
 		textServiceCancelConsequence: "Nur Tests des Dienstes enden. Tests aus einem Terminal laufen weiter.",
+		textServiceLingerOffer:       "Linger ist aus: Der Dienst endet mit deiner letzten Abmeldung. Es einzuschalten betrifft alle deine Benutzerdienste, sudo fragt eventuell nach dem Passwort.",
+		textServiceInstallLinger:     "Mit Linger",
+		textServiceInstallOnly:       "Ohne Linger",
+		textServiceLingerStays:       "Linger bleibt aus. Führe es selbst aus: %s",
 	}
 }
 
@@ -114,5 +122,9 @@ func serviceEnglish() map[kit.TextID]string {
 		textServiceRemoveConsequence: "A running service ends and cancels its tests.",
 		textServiceCancelQuestion:    "This cancels running and waiting tests of the service: %d. Continue?",
 		textServiceCancelConsequence: "Only tests of the service end. Tests from a terminal go on.",
+		textServiceLingerOffer:       "Linger is off: the service ends with your last logout. Turning it on affects all your user services, and sudo may ask for your password.",
+		textServiceInstallLinger:     "With linger",
+		textServiceInstallOnly:       "Without linger",
+		textServiceLingerStays:       "Linger stays off. Run it yourself: %s",
 	}
 }

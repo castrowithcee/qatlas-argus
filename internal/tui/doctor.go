@@ -13,7 +13,7 @@ import (
 )
 
 // The row of this device opens the findings of the checks of package doctor in place of the list, on the view of
-// the kit. It offers no repair.
+// the kit, which repairs a finding after a yes.
 
 // shownDoctor is the view of the findings on the open page; nil where the page does not show it.
 func (m *model) shownDoctor() *doctorview.View {
@@ -31,7 +31,9 @@ func (m *model) openDoctor() tea.Cmd {
 		return v.Run()
 	}
 	text := m.text
-	reg, err := doctor.New(m.doctorOptions())
+	options, runner := m.doctorOptions(), m.provisionRunner()
+	options.Repair = &runner
+	reg, err := doctor.New(options)
 	if err != nil {
 		m.fail(err)
 		return nil
@@ -39,12 +41,13 @@ func (m *model) openDoctor() tea.Cmd {
 	self := m.self
 	check := func(ctx context.Context, ids ...string) (report checks.Report, err error) {
 		seq := self.begin()
-		defer func() { self.end(seq, report.Findings, err) }()
+		defer func() { self.end(seq, ids, report.Findings, err) }()
 		return reg.Run(ctx, ids...)
 	}
-	v, err := doctorview.New(doctorview.Spec{Check: check, Keys: doctorview.Keys{Recheck: actReload, List: kit.ListKeys{
-		Up: actUp, Down: actDown, PageUp: actPageUp, PageDown: actPageDown, First: actFirst, Last: actLast,
-		Left: actLeft, Right: actRight, Enter: actEnter, Back: actBack, Search: actSearch}}}, m.keys, text)
+	spec := doctorview.Spec{Check: check, Repair: m.repair(text.Lookup(textRepairBusy)), Keys: doctorview.Keys{Recheck: actReload,
+		Repair: doctorview.ActionRepair, Confirm: actConfirm, Cancel: actNo, List: kit.ListKeys{Up: actUp, Down: actDown, PageUp: actPageUp, PageDown: actPageDown, First: actFirst, Last: actLast,
+			Left: actLeft, Right: actRight, Enter: actEnter, Back: actBack, Search: actSearch}}}
+	v, err := doctorview.New(spec, m.keys, text)
 	if err != nil {
 		m.fail(err)
 		return nil
@@ -75,7 +78,7 @@ func (m *model) checksKey(action kit.ActionID) tea.Cmd {
 	if !handled && action == actBack {
 		m.hosts.doctor = nil
 	}
-	return cmd
+	return m.asked(v, cmd)
 }
 
 // doctorMsg takes the end of a run of the checks, which is dropped once the view is left, and hands every other

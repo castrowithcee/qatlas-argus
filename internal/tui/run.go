@@ -25,13 +25,14 @@ func Run(out io.Writer, environ []string, updater *upgrade.Updater) error {
 		return err
 	}
 	m.upd.updater = updater
-	// A system without the service leaves it out of the interface.
-	if d, err := daemon.New(daemon.Host{}); err == nil {
-		m.hosts.service.ops = d
-	}
 	filter := kit.NewInputFilter(nil)
 	program := tea.NewProgram(m, tea.WithFilter(filter.Filter), tea.WithOutput(out), tea.WithEnvironment(environ))
 	filter.Attach(program.Send)
+	m.terminal = handOver(program.Send, m.self.ctx.Done())
+	// A system without the service leaves it out of the interface.
+	if d, err := daemon.New(daemon.Host{Runner: m.provisionRunner()}); err == nil {
+		m.hosts.service.ops = d
+	}
 	_, err = program.Run()
 	return errors.Join(err, m.close())
 }

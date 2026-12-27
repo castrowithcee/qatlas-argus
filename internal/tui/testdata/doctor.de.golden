@@ -4,8 +4,8 @@
  erneut prüfen • Suchen • Zurück                               Aktionen • Hilfe 
 Prüfung dieses Rechners                                                         
   ✗ Fehler 0 · ⚠ Warnung 2 · ? nicht geprüft 1 · i Info 1 · ✓ ok 10             
-  SCHWERE          GEGENSTAND                            BEREICH                
-  ───────────────────────────────────────────────────────────────               
+  SCHWERE          GEGENSTAND                            BEREICH   REPARATUR    
+  ──────────────────────────────────────────────────────────────────────────    
 > ⚠ Warnung        just                                  Rechner               ▐
   ⚠ Warnung        Benutzer-Manager von systemd          Dienst                ▐
   ? nicht geprüft  Benutzerdienst                        Dienst                ▐
