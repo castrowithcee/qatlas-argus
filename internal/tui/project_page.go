@@ -3,7 +3,6 @@ package tui
 import (
 	"context"
 	"strings"
-	"time"
 
 	"charm.land/lipgloss/v2"
 
@@ -87,7 +86,7 @@ func (m *model) reloadLast() {
 		m.fail(err)
 		return
 	}
-	v.last, v.failed, v.now = last, failed, time.Now()
+	v.last, v.failed, v.now = last, failed, m.now()
 	m.fillRecipes()
 }
 

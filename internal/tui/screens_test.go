@@ -103,6 +103,10 @@ func addWorldAccess(t *testing.T, s *core.Store) {
 	}
 }
 
+// screenTime is what the clock of every screen shows. tuitest compares two starts of one screen, so a clock that goes
+// on between them makes a difference; clocks does not hide a time that a window covers in part.
+var screenTime = epoch.Add(48 * time.Hour)
+
 // clocks are the times of runs that go on, the only part of a screen that moves by itself.
 var clocks = regexp.MustCompile(`\d\d:\d\d`)
 
@@ -160,6 +164,9 @@ func (w world) start(t testing.TB, env tuitest.Env, open func(*model)) (*tuitest
 	}
 	t.Cleanup(stop)
 	standStill(m)
+	m.now = func() time.Time { return screenTime }
+	// The start of the model read the overview by the real clock.
+	m.reloadDash()
 	m.clicks.Now = nil // a second click of these tests is one of its own unless it comes as fast as by hand
 	m.standard = func() runs.Budget { return runs.Budget{MaxRuns: 4, Timeout: 15 * time.Minute} }
 	// Nothing here has to survive a power cut, and waiting for the disk takes most of the time on Windows.
@@ -415,6 +422,33 @@ func TestScreens(t *testing.T) {
 			}})
 	}
 	tuitest.Check(t, app)
+}
+
+func TestEveryStartOfAScreenShowsTheSameTime(t *testing.T) {
+	w := newWorld(t)
+	for _, s := range []state{
+		{id: "messages", page: onOverview, set: withMessages},
+		{id: "tests", page: onTests},
+		{id: "recipes", page: onRecipes},
+	} {
+		_, m, stop := w.open(t, tuitest.Env{Width: minWidth, Height: minHeight, Language: i18n.English}, s)
+		shown := map[string]time.Time{"overview": m.dash.now}
+		switch s.page {
+		case onTests:
+			shown["tests"] = m.tests.now
+		case onRecipes:
+			shown["recipes"] = m.projects.now
+		}
+		for _, e := range m.inbox.Entries() {
+			shown[e.Title] = e.Time
+		}
+		for what, at := range shown {
+			if !at.Equal(screenTime) {
+				t.Errorf("%s: the time of %q is %v, want %v", s.id, what, at, screenTime)
+			}
+		}
+		stop()
+	}
 }
 
 func TestThePageGeneralNeverOffersSave(t *testing.T) {
