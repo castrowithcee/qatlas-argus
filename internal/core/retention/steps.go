@@ -44,7 +44,7 @@ func (j *job) deleteRun(ctx context.Context, id string) (bool, error) {
 	gone := false
 	err := j.s.Write(ctx, func(tx core.Tx) error {
 		res, err := tx.ExecContext(ctx, `DELETE FROM runs WHERE id = ? AND state NOT IN ('queued', 'running')
-			AND NOT (state = 'lost' AND cleanup_pending <> '')`, id)
+			AND NOT (state = 'lost' AND cleanup_pending <> '') AND repeat_pending = 0`, id)
 		if err != nil {
 			return err
 		}

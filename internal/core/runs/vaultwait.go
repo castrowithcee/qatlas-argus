@@ -17,10 +17,11 @@ import (
 // vaultEvery is how often a run that waits for the vault asks it; tests shorten it.
 var vaultEvery = 5 * time.Second
 
-// startValues returns the values for a new run. For an automatic run a locked vault is no error but the reason to wait.
+// startValues returns the values for a new run. For an automatic run a locked vault is no error but the reason to wait,
+// except for a repeat, as the failure is reported only after it.
 func startValues(ctx context.Context, s *core.Store, r *Run) ([]vault.Value, error) {
 	values, err := projectValues(ctx, s, r.ProjectID, r.Project)
-	if r.Origin == OriginPoll && errors.Is(err, vault.ErrLocked) {
+	if r.Origin == OriginPoll && r.RepeatOf == "" && errors.Is(err, vault.ErrLocked) {
 		r.Reason = ReasonVaultLocked
 		return nil, nil
 	}

@@ -48,10 +48,11 @@ type job struct {
 var steps = []func(*job, context.Context) error{(*job).runsAndLogs, (*job).mirrors, (*job).leftovers, (*job).caches}
 
 // protected is the condition for runs that are never removed: runs that wait or run, lost runs whose clean-up
-// recipe is still to run, and the latest run, and the latest ended run, of each project, runner, recipe and ref.
-const protected = `r.state IN ('queued', 'running') OR (r.state = 'lost' AND r.cleanup_pending <> '') OR r.id IN (
+// recipe is still to run, failed runs that wait for their repeat, and the latest run, and the latest ended run, of
+// each project, runner, recipe and ref, not counting repeats.
+const protected = `r.state IN ('queued', 'running') OR (r.state = 'lost' AND r.cleanup_pending <> '') OR r.repeat_pending = 1 OR r.id IN (
 	SELECT id FROM (SELECT v.id, ROW_NUMBER() OVER (PARTITION BY v.project_id, v.runner, v.recipe, COALESCE(v.ref, ''),
-		v.state IN ('queued', 'running') ORDER BY julianday(v.started_at) DESC, v.rowid DESC) AS n FROM runs v) WHERE n = 1)`
+		v.state IN ('queued', 'running') ORDER BY julianday(v.started_at) DESC, v.rowid DESC) AS n FROM runs v WHERE v.repeat_of = '') WHERE n = 1)`
 
 // Run cleans up the data of qargus as of now and notes the time. Lost runs are marked first, so a run whose
 // process has gone no longer counts as running.

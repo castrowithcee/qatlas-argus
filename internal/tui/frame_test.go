@@ -18,10 +18,14 @@ func openArea(m *model, id kit.AreaID) {
 	m.zone = kit.ZoneTabs // elsewhere the arrows step the tabs of an area
 	for range m.areas {
 		if m.area == id {
-			return
+			break
 		}
 		_, cmd := m.Update(tea.KeyPressMsg{Code: tea.KeyRight})
 		settle(m, cmd)
+	}
+	if id == areaTests {
+		m.zone = kit.ZoneRows // as after stepping down to the list
+		m.refresh()
 	}
 }
 
@@ -144,7 +148,7 @@ func TestMenuListsAllPagesAndChoosesOne(t *testing.T) {
 		t.Fatalf("esc: menu %v, area %q", menuOf(m) != nil, m.area)
 	}
 	press(m, "m")
-	for range 6 { // Tests, Code with its three tabs, Hosts
+	for range 8 { // Tests with its two tabs, Code with its three, Hosts
 		m.Update(tea.KeyPressMsg{Code: tea.KeyDown})
 	}
 	m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
@@ -158,6 +162,7 @@ func TestMenuChoosesByClickAndReachesATab(t *testing.T) {
 	withTabbedArea(m)
 	m.prefs.MouseEnabled = true
 	m.refresh()
+	m.Update(tea.WindowSizeMsg{Width: 80, Height: 40}) // room for every row of the menu
 	press(m, "m")
 	click(t, m, "Hosts", "║")
 	if menuOf(m) != nil || m.area != areaHosts {

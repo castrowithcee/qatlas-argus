@@ -10,6 +10,7 @@ Gehe mit {up} und {down} durch die Zeilen. {enter} oder ein Klick öffnet die St
 
 - **Läuft:** die laufenden Tests mit ihrer Zeit, dann die wartenden mit ihrem Platz in der Warteschlange.
 - **Zuletzt fehlgeschlagen:** die Rezepte, deren letzter beendeter Lauf fehlschlug. Ein Fehlschlag verschwindet, sobald das Rezept mit denselben Argumenten oder ohne Argumente bestanden hat. Ein bestandener Lauf mit anderen Argumenten lässt ihn stehen, weil er nur einen Teil geprüft hat. Abgebrochene und verlorene Läufe zählen nicht.
+- **Instabile Tests, letzte 7 Tage:** die Tests, die in den letzten sieben Tagen auf demselben Code scheiterten und bestanden. Eine Zeile öffnet sie im Reiter Instabil unter Tests. Der Abschnitt ist nur da, solange es einen gibt.
 - **Automatische Läufe:** die Projekte, deren Remote sich zuletzt nicht abfragen ließ. Sie bekommen keine automatischen Läufe, bis eine Abfrage gelingt. Der Abschnitt steht nur da, solange eine Abfrage fehlschlägt.
 - **Code über Grenzwert:** die Projekte mit Dateien oder Funktionen über einem Grenzwert und Projekte, deren Ordner fehlt. Der Code wird im Hintergrund gelesen, jede Minute, solange diese Seite offen ist.
 - **Hosts:** der Dienst dieses Geräts und jeder eingetragene Host mit seinem Zustand.

@@ -1,5 +1,6 @@
 ◆ qargus                                                              ● 1 laufen
->  ▣ Übersicht   ▦ Projekte  [◈ Tests]  ▤ Code   ◎ Hosts   ⚙ Einstellungen      
+   ▣ Übersicht   ▦ Projekte  [◈ Tests]  ▤ Code   ◎ Hosts   ⚙ Einstellungen      
+  (Läufe)  Instabil                                                             
 ────────────────────────────────────────────────────────────────────────────────
  Zurück                                                        Aktionen • Hilfe 
 Test:     shop › just check                                                     
@@ -14,7 +15,6 @@ compiling shop
 ok   shop/cart  0.4s                                                            
 evil\abell                                                                      
 --- FAIL: TestCheckout                                                          
-                                                                                
                                                                                 
                                                                                 
                                                                                 

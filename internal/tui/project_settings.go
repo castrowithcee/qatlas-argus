@@ -104,6 +104,11 @@ func (m *model) projectSpec() (kit.FormSpec, error) {
 				string(onOff(p.StatusQueued)))
 			q.Section = sectionTests
 			fields = append(fields, q)
+			again := pick(kit.FieldID(core.SettingRepeatFailed), textFieldRepeat, textHintRepeatFailed,
+				[]kit.Choice{labelled(string(choiceOn), kit.TextValueOn), labelled(string(choiceOff), kit.TextValueOff)},
+				string(onOff(p.RepeatFailed)))
+			again.Section = sectionTests
+			fields = append(fields, again)
 		}
 	}
 	fields = append(fields, kit.FormField{ID: core.SettingWatchCancelRunning, Section: sectionWatch, Kind: kit.FieldChoice,
@@ -158,6 +163,10 @@ func (m *model) projectChange(now, was map[kit.FieldID]kit.FormValue) (c core.Pr
 	if id := kit.FieldID(core.SettingStatusQueued); now[id].Choice != was[id].Choice {
 		on := now[id].Choice == choiceOn
 		c.StatusQueued = &on
+	}
+	if id := kit.FieldID(core.SettingRepeatFailed); now[id].Choice != was[id].Choice {
+		on := now[id].Choice == choiceOn
+		c.RepeatFailed = &on
 	}
 	if id := kit.FieldID(core.SettingGitAccess); now[id].Choice != was[id].Choice {
 		ref := ""

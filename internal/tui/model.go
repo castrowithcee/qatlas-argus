@@ -172,6 +172,9 @@ func (m *model) rebuildText() error {
 	if m.tests.list, err = newTestsList(m); err != nil {
 		return err
 	}
+	if m.tests.flakyList, err = newFlakyList(m); err != nil {
+		return err
+	}
 	if m.hosts.list, err = newHostsList(m); err != nil {
 		return err
 	}
@@ -185,6 +188,7 @@ func (m *model) rebuildText() error {
 	m.fillCode()
 	m.fillCheck()
 	m.fillTests()
+	m.fillFlaky()
 	m.reloadHistory()
 	m.fillHosts()
 	m.fillVault()

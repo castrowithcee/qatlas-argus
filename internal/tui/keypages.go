@@ -10,8 +10,10 @@ const (
 	onOverview = string(areaOverview)
 	onProjects = string(areaProjects)
 	onSettings = string(areaSettings)
-	onTests    = string(areaTests)
 	onHosts    = string(areaHosts)
+	// The pages of the area Tests, one per tab.
+	onTests = string(areaTests) + "/" + string(tabRuns)
+	onFlaky = string(areaTests) + "/" + string(tabFlaky)
 	// The pages of an open project.
 	onProject = onProjects + "/" + string(tabProject)
 	onRecipes = onProjects + "/" + string(tabRecipes)

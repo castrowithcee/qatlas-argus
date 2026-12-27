@@ -36,7 +36,7 @@ func newTestCommand(program *cobracli.Program, exit *int) *cobra.Command {
 		newQueueCommand(program), newLogCommand(program)
 	allowHost(run, cancel, status, queue, log)
 	cmd.AddCommand(run, cancel, newRecipesCommand(program), status, queue, newHistoryCommand(program), log,
-		newResultCommand(program), newBudgetCommand(program))
+		newResultCommand(program), newFlakyCommand(program), newBudgetCommand(program))
 	return cmd
 }
 
@@ -69,10 +69,16 @@ const testRunLong = "Run a recipe of the project through its task runner (just o
 	"neither the project nor a branch changes. A conflict ends the run as failed with the reason merge-conflict,\n" +
 	"and the log names the files. The run shows the target branch and its commit: a passed result holds for that\n" +
 	"state of the branch and can be out of date once the branch moves.\n\n" +
+	"--repeat runs a run that failed once more, to show whether the failure is flaky, and --repeat=false does not;\n" +
+	"without it the setting of the project counts (see `qargus project set --repeat-failed`), with --host the one\n" +
+	"of the host. It needs --commit. A repeat is only made when the recipe itself ended with an error, not after a\n" +
+	"cancel, a time limit or a merge conflict. The exit code and the state of the run stay those of the failure,\n" +
+	"also when the repeat passed, and the summary names the repeat.\n\n" +
 	"--host <name> runs the recipe on a host instead of this machine (see `qargus host`)."
 
 func newTestRun(program *cobracli.Program, exit *int) *cobra.Command {
 	var commit, target string
+	var repeat bool
 	cmd := &cobra.Command{
 		Use:   "run <project> <recipe> [-- <argument>...]",
 		Short: "Run a recipe of a project in the foreground and record the run",
@@ -83,6 +89,12 @@ func newTestRun(program *cobracli.Program, exit *int) *cobra.Command {
 				return failure(fmt.Errorf("%w: --target needs --commit, the commit to merge with the branch", core.ErrInvalid))
 			}
 			req := runs.Request{Project: args[0], Recipe: args[1], Args: args[2:], Commit: commit, TargetBranch: target}
+			if c.Flags().Changed("repeat") {
+				if commit == "" {
+					return failure(fmt.Errorf("%w: --repeat needs --commit, only a run of a commit can be repeated", core.ErrInvalid))
+				}
+				req.Repeat = &repeat
+			}
 			if host, ok := hostName(c); ok {
 				return remoteRun(c, program, exit, host, req)
 			}
@@ -118,6 +130,7 @@ func newTestRun(program *cobracli.Program, exit *int) *cobra.Command {
 		},
 	}
 	cmd.Flags().StringVar(&commit, "commit", "", "full ID of a commit of the remote of the project to test instead of the project directory")
+	cmd.Flags().BoolVar(&repeat, "repeat", false, "repeat the run once if it fails, overriding the project (needs --commit)")
 	cmd.Flags().StringVar(&target, "target", "", "branch of the remote to merge the commit with before the test (needs --commit)")
 	return cmd
 }

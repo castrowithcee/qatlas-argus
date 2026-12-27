@@ -51,6 +51,10 @@ func (m *model) setPage(id kit.AreaID, tab kit.TabID) {
 		m.dropResult()
 		m.closeAccessForm()
 		m.tab = tab
+		if id == areaTests {
+			m.tests.log = nil
+			m.reloadTests()
+		}
 		if tab == tabAccess {
 			m.reloadAccesses()
 		}

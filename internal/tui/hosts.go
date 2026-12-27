@@ -253,6 +253,7 @@ func (m *model) useHost() tea.Cmd {
 		m.useSource(h.Name, m.connect(h))
 	}
 	m.setArea(areaTests)
+	m.zone = kit.ZoneRows
 	m.fillHosts()
 	return m.sourceRefresh()
 }

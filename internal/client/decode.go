@@ -32,6 +32,9 @@ type runJSON struct {
 	Reason       string   `json:"reason"`
 	Notice       string   `json:"notice"`
 	Origin       string   `json:"origin"`
+	RepeatOf     string   `json:"repeat_of"`
+	Repeat       string   `json:"repeat"`
+	RepeatState  string   `json:"repeat_state"`
 	Variables    []string `json:"variables"`
 }
 
@@ -62,7 +65,9 @@ func DecodeRun(raw json.RawMessage) (runs.Run, error) {
 	}
 	r := runs.Run{ID: j.ID, Project: j.Project, Recipe: j.Recipe, Args: j.Args, Runner: j.Runner, State: runs.State(j.State),
 		ExitCode: j.ExitCode, Log: j.Log, Position: j.Position, Reason: j.Reason, Notice: j.Notice,
-		Origin: j.Origin, TargetBranch: j.TargetBranch, TargetCommit: j.TargetCommit, Variables: Variables(j.Variables)}
+		Origin: j.Origin, TargetBranch: j.TargetBranch, TargetCommit: j.TargetCommit,
+		RepeatOf: j.RepeatOf, Repeat: j.Repeat, RepeatState: runs.State(j.RepeatState),
+		Variables: Variables(j.Variables)}
 	if j.Commit != nil {
 		r.Commit = *j.Commit
 	}

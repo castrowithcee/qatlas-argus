@@ -2,7 +2,7 @@
 title: The log of a run
 order: 1
 keywords: [log, output, failed tests]
-screens: [tests/log]
+screens: [tests/runs/log]
 ---
 # The log of a run
 
