@@ -22,6 +22,7 @@ watch:
 service:
 service-update:
 settings:
+vault:
 '
 
 for f in "$(dirname "$0")"/sections/*.sh; do . "$f"; done

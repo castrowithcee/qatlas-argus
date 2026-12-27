@@ -185,12 +185,23 @@ func (m *model) accessRemoveAnswer(answer kit.ActionID) {
 	pv.dialog, pv.hostDialog = nil, noHostDialog
 }
 
-// settingsWorkspace draws the open tab of the Settings: the list of the Git accesses, else a form.
+// settingsWorkspace draws the open tab of the Settings: the list of the Git accesses, the vault, else a form.
 func (m *model) settingsWorkspace(room kit.Rect) string {
-	if m.onAccessList() {
+	switch {
+	case m.onAccessList():
 		return m.accessWorkspace(room)
+	case m.page() == onVault:
+		return m.vaultWorkspace(room)
 	}
 	return m.formWorkspace(room)
+}
+
+// settingsAction runs a key of a tab of the Settings that shows a list.
+func (m *model) settingsAction(action kit.ActionID) tea.Cmd {
+	if m.page() == onVault {
+		return m.vaultAction(action)
+	}
+	return m.accessAction(action)
 }
 
 // accessWorkspace is the list over everything about the marked access, with the outcome of its check.

@@ -76,6 +76,7 @@ func (m *model) commands() []kit.Command {
 		cmds = append(cmds, kit.Command{Name: commandWord(m.text.Lookup(r.name)), Kind: kit.CommandDo, Description: r.desc,
 			Action: r.action, Available: m.commandAvailable(r.action)})
 	}
+	cmds = append(cmds, m.vaultCommands()...)
 	return append(cmds, m.projectCommands()...)
 }
 
@@ -231,6 +232,9 @@ func (m *model) actionCommand(action kit.ActionID) tea.Cmd {
 			m.setPage(areaCode, tabCheck)
 		}
 		return nil
+	case cmdVaultAdd, cmdVaultEdit, cmdVaultReplace, cmdVaultRemove, cmdVaultUnlock, cmdVaultLock, cmdVaultLockAfter,
+		cmdVaultKeepOn, cmdVaultKeepOff, cmdVaultPassphrase, cmdVaultReset, cmdVaultRecovery, cmdVaultDelete:
+		return m.goThen(onVault, func() { m.setPage(areaSettings, tabVault) }, func() tea.Cmd { return m.vaultDo(action) })
 	case actServiceStart, actServiceStop, actServiceRestart, actServiceSetup, actServiceRemove:
 		return m.goThen(onHosts, func() { m.setArea(areaHosts) }, func() tea.Cmd {
 			m.hosts.list.Select(localItem)
@@ -266,4 +270,30 @@ func (m *model) goThen(page string, move func(), then func() tea.Cmd) tea.Cmd {
 		move()
 		return then()
 	})
+}
+
+// vaultCommands are the steps of the vault, which there are only once it exists.
+func (m *model) vaultCommands() []kit.Command {
+	if !m.vault.info.exists() {
+		return nil
+	}
+	var cmds []kit.Command
+	for _, step := range []kit.ActionID{cmdVaultAdd, cmdVaultEdit, cmdVaultReplace, cmdVaultRemove, cmdVaultUnlock, cmdVaultLock,
+		cmdVaultLockAfter, cmdVaultKeepOn, cmdVaultKeepOff, cmdVaultPassphrase, cmdVaultReset, cmdVaultRecovery, cmdVaultDelete} {
+		name := vaultRowTexts[step]
+		switch step {
+		case cmdVaultAdd:
+			name = textCmdVaultAdd
+		case cmdVaultReplace:
+			name = textCmdVaultReplace
+		case cmdVaultRemove:
+			name = textCmdVaultRemove
+		}
+		cmds = append(cmds, kit.Command{Name: commandWord(m.text.Lookup(name)), Kind: kit.CommandDo, Description: textCmdVaultDesc,
+			Action: step, Available: func(kit.Context) (bool, string) {
+				reason := m.vaultStepReason(step)
+				return reason == "", reason
+			}})
+	}
+	return cmds
 }

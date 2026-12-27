@@ -11,6 +11,7 @@ import (
 	"github.com/castrowithcee/qatlas-kit/selfupdate"
 	kit "github.com/castrowithcee/qatlas-kit/tui"
 
+	"github.com/castrowithcee/qatlas-argus/internal/core/vault"
 	"github.com/castrowithcee/qatlas-argus/internal/daemon"
 	"github.com/castrowithcee/qatlas-argus/internal/upgrade"
 )
@@ -131,6 +132,8 @@ func (m *model) updateMsg(msg tea.Msg) tea.Cmd {
 		m.updateChecked(msg)
 	case updateInstalledMsg:
 		m.updateInstalled(msg)
+	default:
+		return m.vaultMsg(msg)
 	}
 	return nil
 }
@@ -289,6 +292,7 @@ func (m *model) doneUpdate() {
 	default:
 		cons = append(cons, t.Lookup(textUpdateServiceNone))
 	}
+	cons = append(cons, m.vaultUpdateNotes(*u.done)...)
 	if u.done.TransitionErr != nil {
 		cons = append(cons, t.Lookup(textUpdateTransitions, u.done.TransitionErr.Error(), upgrade.MigrateCommand))
 	}
@@ -331,4 +335,18 @@ func (m *model) updateStateMarks() []kit.StatusMark {
 		return []kit.StatusMark{{Kind: kit.StatusWarn, Text: t.Lookup(textHeaderRestart), Rank: kit.MarkBeforeNormal, Action: actUpdate}}
 	}
 	return nil
+}
+
+// vaultUpdateNotes say what the update meant for an open vault.
+func (m *model) vaultUpdateNotes(o upgrade.Outcome) []string {
+	var notes []string
+	if o.VaultAffected() {
+		id := map[vault.UpdateOutcome]kit.TextID{vault.UpdateKept: textUpdateVaultKept, vault.UpdateReopens: textUpdateVaultReopens,
+			vault.UpdateLocked: textUpdateVaultLocked}[o.Vault]
+		notes = append(notes, m.text.Lookup(id))
+	}
+	if o.VaultErr != nil {
+		notes = append(notes, m.text.Lookup(textUpdateVaultFailed, o.VaultErr.Error()))
+	}
+	return notes
 }

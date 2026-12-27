@@ -49,7 +49,7 @@ func areas() []area {
 		{Area: kit.Area{ID: areaHosts, Title: textAreaHosts}, empty: textEmptyHosts, work: (*model).hostsWorkspace},
 		{Area: kit.Area{ID: areaSettings, Title: textAreaSettings, Tabs: []kit.Tab{
 			{ID: tabGeneral, Title: textTabGeneral}, {ID: tabBudget, Title: textTabBudget}, {ID: tabData, Title: textTabData},
-			{ID: tabAccess, Title: textTabAccess}}}, work: (*model).settingsWorkspace},
+			{ID: tabAccess, Title: textTabAccess}, {ID: tabVault, Title: textTabVault}}}, work: (*model).settingsWorkspace},
 	}
 }
 

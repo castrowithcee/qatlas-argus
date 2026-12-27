@@ -1,9 +1,8 @@
 ◆ qargus                                                ● 1 running  ● 1 waiting
->  ▣ Overview  [▦ Projects]  ◈ Tests   ▤ Code   ◎ Hosts   ⚙ Settings            
-────────╔═ All areas ══════════════════════════════════════════════ × ═╗────────
- add pro║       PLACE                                                  ║ • help 
-  No pro║       ────────────                                           ║        
-        ║     Overview                                                 ║        
+>  ▣ Ove╔═ All areas ══════════════════════════════════════════════ × ═╗        
+────────║       PLACE                                                  ║────────
+ add pro║       ────────────                                           ║ • help 
+  No pro║     Overview                                                 ║        
         ║ >   Projects                                                 ║        
         ║     Tests                                                    ║        
         ║   ▾ Code                                                     ║        
@@ -16,6 +15,7 @@
         ║       Test budget                                            ║        
         ║       Data                                                   ║        
         ║       Git accesses                                           ║        
+        ║       Vault                                                  ║        
         ║                                                              ║        
         ║                                                              ║        
         ║ enter choose  esc back                                       ║        
