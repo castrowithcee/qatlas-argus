@@ -168,7 +168,9 @@ func TestASettingThatCannotBeWrittenKeepsTheValueBefore(t *testing.T) {
 	if m.prefs.Icons != uiprefs.IconsUnicode || m.tooltip.Off || m.frameSpec().Icon == "" {
 		t.Fatalf("icons %q, tooltips off %v", m.prefs.Icons, m.tooltip.Off)
 	}
-	if m.currentForm().Values()[fieldTooltips].Choice != choiceOff || !strings.Contains(screen(m), "choose the value again") {
+	// The reason holds the path, so its lines break elsewhere on each system.
+	if m.currentForm().Values()[fieldTooltips].Choice != choiceOff || !strings.Contains(screen(m), "still in force: on") ||
+		!strings.Contains(screen(m), "[!] ") {
 		t.Fatalf("no reason at the field:\n%s", screen(m))
 	}
 }
