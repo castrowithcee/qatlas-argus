@@ -14,16 +14,23 @@ import (
 // main with the recipe show. It returns the commit and a commit only a fork holds.
 func commitProject(t *testing.T) (branch, foreign string) {
 	t.Helper()
+	branch, foreign, _, _ = commitProjectAt(t)
+	return branch, foreign
+}
+
+// commitProjectAt is commitProject with the clone the commits come from and the path of the remote.
+func commitProjectAt(t *testing.T) (branch, foreign, work, remote string) {
+	t.Helper()
 	if _, err := exec.LookPath("make"); err != nil {
 		t.Skip("make is not installed")
 	}
 	data := t.TempDir()
 	t.Setenv("QARGUS_DATA_DIR", filepath.Join(data, "data"))
-	work := t.TempDir()
+	work = t.TempDir()
 	testgit.Init(t, work)
 	testgit.Commit(t, work, "one", map[string]string{"Makefile": "show:\n\t@echo from-commit\n"})
 	branch = testgit.Head(t, work)
-	remote := filepath.Join(t.TempDir(), "remote.git")
+	remote = filepath.Join(t.TempDir(), "remote.git")
 	testgit.Run(t, work, "init", "-q", "--bare", remote)
 	testgit.Run(t, work, "push", "-q", remote, "main")
 	testgit.Commit(t, work, "fork only", map[string]string{"x.txt": "x"})
@@ -35,7 +42,7 @@ func commitProject(t *testing.T) (branch, foreign string) {
 	if code, _, errOut := run(t, "project", "add", dir); code != 0 {
 		t.Fatalf("add: %s", errOut)
 	}
-	return branch, foreign
+	return branch, foreign, work, remote
 }
 
 func jsonList(t *testing.T, args ...string) []map[string]any {

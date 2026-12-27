@@ -22,6 +22,12 @@ import (
 func hostSetup(t *testing.T) {
 	t.Helper()
 	makeProject(t)
+	serveHost(t)
+}
+
+// serveHost starts the service on a socket of the test and registers it as host "ci".
+func serveHost(t *testing.T) {
+	t.Helper()
 	rt := shortDir(t)
 	t.Setenv("XDG_RUNTIME_DIR", rt)
 	ctx, cancel := context.WithCancel(context.Background())
@@ -138,6 +144,12 @@ func TestHostCommandsMatchLocal(t *testing.T) {
 	if code, out, _ := run(t, "--host", "ci", "--output", "json", "test", "run", "shop", "green", "--commit", strings.Repeat("a", 40)); code == 0 {
 		t.Fatalf("a commit of no remote ran: %q", out)
 	}
+}
+
+func TestHostTargetRunMatchesLocal(t *testing.T) {
+	feature, _ := targetProject(t)
+	serveHost(t)
+	same(t, "test", "run", "shop", "show", "--commit", feature, "--target", "main")
 }
 
 func TestHostRunCancelsOnInterrupt(t *testing.T) {
