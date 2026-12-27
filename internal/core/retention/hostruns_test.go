@@ -1,7 +1,6 @@
 package retention
 
 import (
-	"os"
 	"testing"
 	"time"
 )
@@ -46,10 +45,7 @@ func TestDueRunOnAHostStaysUntilTheHistoryPeriod(t *testing.T) {
 	f.hostRun("h1", "test", "running", 100)
 	f.hostRun("h2", "test", "running", 80)
 	log := f.hostRun("h3", "test", "queued", 100)
-	f.hold("h3")
-	if err := os.Rename(f.path("runs"), f.path("host-runs")); err != nil {
-		t.Fatal(err)
-	}
+	f.holdIn("host-runs", "h3")
 	f.clean()
 	if f.rows("host_runs", "id = 'h1'") != 0 || f.rows("host_runs", "id = 'h2' AND log_due = 1") != 1 {
 		t.Fatal("a due run goes with the history and not before")
