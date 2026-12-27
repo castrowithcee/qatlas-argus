@@ -94,7 +94,7 @@ func (m *model) reloadTests() {
 	v := m.tests
 	ctx := context.Background()
 	var err error
-	v.err, v.now = "", time.Now()
+	v.err, v.now = "", m.now()
 	var active, queue, past []runs.Run
 	caps := m.source.Caps()
 	if caps.Budget {

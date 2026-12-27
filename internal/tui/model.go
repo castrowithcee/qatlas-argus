@@ -97,7 +97,7 @@ type model struct {
 	// toast is what just happened, and toasting says that a tick for it is on its way.
 	toast    kit.Toast
 	toasting bool
-	// now is the clock of the toast and of the double click; tests replace it.
+	// now is the clock of every time a page shows, of the toast and of the double click; tests replace it.
 	now     func() time.Time
 	mouse   *kit.MouseMap
 	clicks  kit.Clicks
