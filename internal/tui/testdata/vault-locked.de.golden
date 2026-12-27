@@ -1,0 +1,24 @@
+◆ qargus                                                       ● Tresor gesperrt
+   ▣ Übersicht   ▦ Projekte   ◈ Tests   ▤ Code   ◎ Hosts  [⚙ Einstellungen]     
+   Allgemein   Testbudget   Daten  (Tresor)                                     
+────────────────────────────────────────────────────────────────────────────────
+ Tresor entsperren • Wert anlegen • Zurück                     Aktionen • Hilfe 
+      NAME                               ANGABEN                                
+      ───────────────────────────────────────────────────────────────────────── 
+  ▾ Tresor                                                                      
+>     Stand                              gesperrt                               
+      Sperrzeit                          12h                                    
+      Bleibt entsperrt                   nein                                   
+      Passphrase ändern                                                         
+      Passphrase zurücksetzen                                                   
+      Neuer Wiederherstellungsschlüssel                                         
+      Tresor löschen                                                            
+  ▾ Einträge                                                                    
+      mail                               MAIL_TOKEN  alle Projekte              
+      payments                           PAY_KEY  shop, entferntes Projekt (go… 
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                

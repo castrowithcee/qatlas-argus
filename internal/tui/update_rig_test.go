@@ -3,6 +3,7 @@ package tui
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -16,8 +17,11 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"golang.org/x/crypto/ssh"
 
+	"github.com/castrowithcee/qatlas-argus/internal/core"
+	"github.com/castrowithcee/qatlas-argus/internal/core/vault"
 	"github.com/castrowithcee/qatlas-argus/internal/daemon"
 	"github.com/castrowithcee/qatlas-argus/internal/protocol"
+	"github.com/castrowithcee/qatlas-argus/internal/release"
 	"github.com/castrowithcee/qatlas-argus/internal/releasefake"
 	"github.com/castrowithcee/qatlas-argus/internal/testwait"
 	"github.com/castrowithcee/qatlas-argus/internal/upgrade"
@@ -36,8 +40,20 @@ func TestMain(m *testing.M) {
 		}
 		os.Exit(0)
 	}
+	// The vault process of a test is this binary with the arguments of the hidden command.
+	if len(os.Args) > 2 && os.Args[1] == vault.ServeCommand && os.Args[2] == vault.ServeVerb {
+		dir, err := core.DataDir()
+		if err == nil {
+			err = vault.New(dir).Serve(context.Background(), vault.ServeOptions{Version: "v1.1.0", Keys: release.TrustedKeys()})
+		}
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		os.Exit(0)
+	}
 	// A started interface waits for its first ticks, so the tests keep them short.
-	tickInterval, hostsInterval = time.Millisecond, time.Millisecond
+	tickInterval, hostsInterval, vaultEvery = time.Millisecond, time.Millisecond, time.Millisecond
 	os.Exit(m.Run())
 }
 

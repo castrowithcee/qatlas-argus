@@ -29,8 +29,10 @@ type pageText struct{ label, explain kit.TextID }
 // pageTexts are the texts of an action on the pages that name it differently. An action with such a text on a
 // page counts as an action of that page, as the key of enter does, which has no page of its own.
 var pageTexts = map[kit.ActionID]map[string]pageText{
-	actAdd:    {onOverview: {textHintAdd, textExplainAddProject}, onProjects: {textHintAdd, textExplainAddProject}, onHosts: {textHintAddHost, textExplainAddHost}},
-	actRemove: {onProjects: {textHintRemove, textExplainRemoveProject}, onHosts: {textHintRemoveHost, textExplainRemoveHost}, onCheck: {textKeyUnexcept, textExplainUnexcept}},
+	actAdd: {onOverview: {textHintAdd, textExplainAddProject}, onProjects: {textHintAdd, textExplainAddProject}, onHosts: {textHintAddHost, textExplainAddHost},
+		onVault: {textHintAddValue, textExplainAddValue}},
+	actRemove: {onProjects: {textHintRemove, textExplainRemoveProject}, onHosts: {textHintRemoveHost, textExplainRemoveHost}, onCheck: {textKeyUnexcept, textExplainUnexcept},
+		onVault: {textHintRemoveValue, textExplainRemoveValue}},
 	actEnter: {onOverview: {"", textExplainOpenRow}, onTests: {textHintLog, textExplainLog}, onHosts: {textHintUse, textExplainUse},
 		onProjects: {textHintProject, textExplainProject}, onProject: {textHintLastRun, textExplainProjectRun},
 		onRecipes: {textHintLastRun, textExplainRecipeRun},
@@ -48,6 +50,9 @@ func (m *model) pageTextOf(id kit.ActionID) pageText {
 		return pageText{textKeyServiceRemove, textExplainServiceRemove}
 	}
 	page := m.page()
+	if id == actEnter && page == onVault {
+		return m.vaultEnterText()
+	}
 	if id == actEnter && m.zone != kit.ZoneRows && (page == onProject || page == onRecipes) {
 		return pageText{explain: textExplainStepDown}
 	}
@@ -221,6 +226,9 @@ func (m *model) canInHosts(id kit.ActionID) bool {
 
 // canInSettings: enter steps the focus or acts in the focused field, save writes what the form holds changed.
 func (m *model) canInSettings(id kit.ActionID) bool {
+	if m.page() == onVault {
+		return m.canInVault(id)
+	}
 	switch id {
 	case actEnter:
 		return true

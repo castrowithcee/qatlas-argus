@@ -81,8 +81,22 @@ func (m *model) pageWheel(res kit.MouseResult) {
 	}
 }
 
+// codeList is the list of the open tab of the area Code.
+func (m *model) codeList() *kit.List {
+	switch m.tab {
+	case tabCheck:
+		return m.code.check.list
+	case tabHistory:
+		return m.code.hist.list
+	}
+	return m.code.list
+}
+
 // openList is the list the open page shows; nil where it shows none.
 func (m *model) openList() *kit.List {
+	if m.page() == onVault && m.vault.info.exists() {
+		return m.vault.list
+	}
 	switch {
 	case m.area == areaProjects && m.projects.open == "":
 		return m.projects.list
@@ -92,12 +106,8 @@ func (m *model) openList() *kit.List {
 		return m.tests.list
 	case m.area == areaHosts:
 		return m.hosts.list
-	case m.area == areaCode && m.tab == tabCheck:
-		return m.code.check.list
-	case m.area == areaCode && m.tab == tabHistory:
-		return m.code.hist.list
 	case m.area == areaCode:
-		return m.code.list
+		return m.codeList()
 	}
 	return nil
 }

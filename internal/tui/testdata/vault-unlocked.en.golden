@@ -1,0 +1,24 @@
+◆ qargus                                                                        
+   ▣ Overview   ▦ Projects   ◈ Tests   ▤ Code   ◎ Hosts  [⚙ Settings]           
+   General   Test budget   Data  (Vault)                                        
+────────────────────────────────────────────────────────────────────────────────
+ Lock vault • add value • back                                   actions • help 
+      NAME                                DETAILS                               
+      ───────────────────────────────────────────────────────────────────────── 
+  ▾ Vault                                                                       
+>     State                               unlocked, locks at 14:30              
+      Locks after                         12h                                   
+      Stays unlocked                      no                                    
+      Change passphrase                                                         
+      Reset passphrase with recovery key                                        
+      New recovery key                                                          
+      Delete vault                                                              
+  ▾ Entries                                                                     
+      mail                                MAIL_TOKEN  all projects              
+      payments                            PAY_KEY  shop, removed project (gone… 
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                

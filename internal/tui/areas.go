@@ -47,7 +47,8 @@ func areas() []area {
 			{ID: tabFiles, Title: textTabFiles}, {ID: tabHistory, Title: textTabHistory}, {ID: tabCheck, Title: textTabCheck}}}, work: (*model).codeWorkspace},
 		{Area: kit.Area{ID: areaHosts, Title: textAreaHosts}, empty: textEmptyHosts, work: (*model).hostsWorkspace},
 		{Area: kit.Area{ID: areaSettings, Title: textAreaSettings, Tabs: []kit.Tab{
-			{ID: tabGeneral, Title: textTabGeneral}, {ID: tabBudget, Title: textTabBudget}, {ID: tabData, Title: textTabData}}}, work: (*model).formWorkspace},
+			{ID: tabGeneral, Title: textTabGeneral}, {ID: tabBudget, Title: textTabBudget}, {ID: tabData, Title: textTabData},
+			{ID: tabVault, Title: textTabVault}}}, work: (*model).settingsWorkspace},
 	}
 }
 

@@ -23,6 +23,7 @@ import (
 	"github.com/castrowithcee/qatlas-argus/internal/core"
 	"github.com/castrowithcee/qatlas-argus/internal/core/code"
 	"github.com/castrowithcee/qatlas-argus/internal/core/runs"
+	"github.com/castrowithcee/qatlas-argus/internal/core/vault"
 	"github.com/castrowithcee/qatlas-argus/internal/testgit"
 	"github.com/castrowithcee/qatlas-argus/internal/testwait"
 	"github.com/castrowithcee/qatlas-argus/internal/upgrade"
@@ -175,7 +176,7 @@ func (w world) start(t testing.TB, env tuitest.Env, open func(*model)) (*tuitest
 		State: func(tm tea.Model) string { return clocks.ReplaceAllString(as(tm).view, "00:00") + as(tm).typed() },
 		Ticks: func(msg tea.Msg) bool {
 			switch msg.(type) {
-			case testsTickMsg, hostsTickMsg, testTickMsg:
+			case testsTickMsg, hostsTickMsg, testTickMsg, vaultTickMsg:
 				return true
 			}
 			return false
@@ -210,6 +211,8 @@ func (m *model) shownInput() kit.InputFocus {
 		return w.Input()
 	case *kit.CommandLine:
 		return kit.InputText
+	case *kit.Form:
+		return w.Input()
 	}
 	return m.input()
 }
@@ -304,6 +307,10 @@ func screenStates() []state {
 		{id: "settings/general/form", page: onGeneral, rows: true, window: true, screen: formScreen(onGeneral)},
 		{id: "settings/budget/form", page: onBudget, rows: true, window: true, screen: formScreen(onBudget)},
 		{id: "settings/data/form", page: onData, rows: true, window: true, screen: formScreen(onData)},
+		{id: "settings/vault/entries", page: onVault, set: lockedVault, screen: onVault},
+		{id: "settings/vault/form", page: onVault, set: lockedVault, keys: []string{"n"}, window: true, screen: dialogVaultForm.screen()},
+		{id: "settings/vault/recovery", page: onVault, set: newRecoveryKey, window: true, screen: dialogVaultRecovery.screen()},
+		{id: "settings/vault/lock", page: onVault, set: askToLock, window: true, screen: dialogVaultLock.screen()},
 		{id: "update/ask", page: onOverview, set: askForUpdate, window: true, screen: dialogAskUpdate.screen()},
 		{id: "update/done", page: onOverview, set: updateIsDone, window: true, screen: dialogUpdateDone.screen()},
 	}
@@ -349,6 +356,18 @@ func askForUpdate(t testing.TB, m *model) {
 func updateIsDone(_ testing.TB, m *model) {
 	m.upd.done, m.upd.doneVersion = &upgrade.Outcome{}, "v0.1.1"
 	m.doneUpdate()
+}
+
+func lockedVault(_ testing.TB, m *model) { showVault(m, vault.StateLocked) }
+
+func newRecoveryKey(_ testing.TB, m *model) {
+	showVault(m, vault.StateUnlocked)
+	m.showRecoveryKey("AGE-SECRET-KEY-1INVENTEDINVENTEDINVENTEDINVENTEDINVENTEDINVENTEDINVENTED00")
+}
+
+func askToLock(_ testing.TB, m *model) {
+	showVault(m, vault.StateUnlocked)
+	m.askVaultLock()
 }
 
 // open starts the interface and leads it to the screen s.
