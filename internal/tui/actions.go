@@ -35,7 +35,7 @@ var pageTexts = map[kit.ActionID]map[string]pageText{
 		onVault: {textHintAddValue, textExplainAddValue}},
 	actRemove: {onAccess: {textHintRemoveAccess, textExplainRemoveAccess}, onProjects: {textHintRemove, textExplainRemoveProject}, onHosts: {textHintRemoveHost, textExplainRemoveHost}, onCheck: {textKeyUnexcept, textExplainUnexcept},
 		onVault: {textHintRemoveValue, textExplainRemoveValue}},
-	actEnter: {onAccess: {textHintChangeAccess, textExplainChangeAccess}, onOverview: {"", textExplainOpenRow}, onTests: {textHintLog, textExplainLog}, onHosts: {textHintUse, textExplainUse},
+	actEnter: {onAccess: {textHintChangeAccess, textExplainChangeAccess}, onOverview: {"", textExplainOpenRow}, onTests: {textHintLog, textExplainLog}, onFlaky: {textHintLog, textExplainFlakyRun}, onHosts: {textHintUse, textExplainUse},
 		onProjects: {textHintProject, textExplainProject}, onProject: {textHintLastRun, textExplainProjectRun},
 		onRecipes: {textHintLastRun, textExplainRecipeRun},
 		onFiles:   {"", textExplainStepDown}, onHistory: {"", textExplainStepDown}, onCheck: {"", textExplainStepDown},
@@ -59,7 +59,7 @@ func (m *model) pageTextOf(id kit.ActionID) pageText {
 	if id == actEnter && page == onAccess && m.access.editing {
 		return pageText{explain: textExplainForm}
 	}
-	if id == actEnter && m.zone != kit.ZoneRows && (page == onProject || page == onRecipes) {
+	if id == actEnter && m.zone != kit.ZoneRows && (page == onProject || page == onRecipes || page == onTests || page == onFlaky) {
 		return pageText{explain: textExplainStepDown}
 	}
 	return pageTexts[id][page]
@@ -129,7 +129,7 @@ func (m *model) canBack() bool {
 	case areaProjects:
 		return m.projects.open != ""
 	case areaTests:
-		return m.tests.log != nil
+		return m.tests.log != nil || m.zone == kit.ZoneRows
 	case areaHosts:
 		return m.doctorShown()
 	case areaCode:
@@ -181,10 +181,14 @@ func (m *model) canInRecipes(id kit.ActionID) bool {
 }
 
 func (m *model) canInTests(id kit.ActionID) bool {
+	if m.tab == tabFlaky {
+		_, marked := m.markedFlaky()
+		return id == actEnter && (m.zone != kit.ZoneRows || marked)
+	}
 	r, marked := m.markedRun()
 	switch id {
 	case actEnter:
-		return m.tests.log == nil && marked
+		return m.zone != kit.ZoneRows || m.tests.log == nil && marked
 	case actStart:
 		return m.host != ""
 	case actCancel:

@@ -1,7 +1,8 @@
 ◆ qargus                                  host: build1  ● 1 running  ● 1 waiting
->  ▣ Overview   ▦ Projects  [◈ Tests]  ▤ Code   ◎ Hosts   ⚙ Settings            
+   ▣ Overview   ▦ Projects  [◈ Tests]  ▤ Code   ◎ Hosts   ⚙ Settings            
+  (Runs)  Flaky                                                                 
 ────────────────────────────────────────────────────────────────────────────────
- show log • start test • cancel test                             actions • help 
+ show log • start test • cancel test • back                      actions • help 
 Source:   build1                                                                
 Running tests: 1                                                                
 Waiting: 1                                                                      
@@ -10,7 +11,6 @@ Waiting: 1
   ─────────────────────────────────────────────────────────────────             
 > shop     check                      running           01:00                   
   blog     build (arguments unknown)  waiting, place 1  02:00                   
-                                                                                
                                                                                 
                                                                                 
                                                                                 

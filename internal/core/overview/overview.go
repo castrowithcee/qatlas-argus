@@ -21,9 +21,14 @@ type Quick struct {
 	Waiting []runs.Run
 	// Failed are the recipes whose last run with a verdict failed, the newest end first.
 	Failed []Failure
+	// Flaky are the tests that turned out flaky within FlakyPeriod, the latest failure first.
+	Flaky []runs.Flaky
 	// Expiring are the Git accesses whose credentials expire within 14 days or have expired, by name.
 	Expiring []core.GitAccess
 }
+
+// FlakyPeriod is how long the overview points at a flaky test after its last failure.
+const FlakyPeriod = 7 * 24 * time.Hour
 
 // WatchFailed are the watched projects whose last query of the remote failed; their Watch.Error says why.
 func (q Quick) WatchFailed() []core.Project {
@@ -68,6 +73,9 @@ func Read(ctx context.Context, s *core.Store) (Quick, error) {
 	for _, r := range failed {
 		res, _ := runs.Result(ctx, s, r.ID) // the counts are a plus: a failure shows without them
 		q.Failed = append(q.Failed, Failure{Run: r, Result: res})
+	}
+	if q.Flaky, err = runs.FlakyTests(ctx, s, runs.FlakyFilter{Since: time.Now().Add(-FlakyPeriod)}); err != nil {
+		return Quick{}, err
 	}
 	if q.Expiring, err = s.ExpiringGitAccesses(ctx, time.Now()); err != nil {
 		return Quick{}, err

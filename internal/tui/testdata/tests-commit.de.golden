@@ -1,7 +1,8 @@
 ◆ qargus                                                              ● 1 laufen
->  ▣ Übersicht   ▦ Projekte  [◈ Tests]  ▤ Code   ◎ Hosts   ⚙ Einstellungen      
+   ▣ Übersicht   ▦ Projekte  [◈ Tests]  ▤ Code   ◎ Hosts   ⚙ Einstellungen      
+  (Läufe)  Instabil                                                             
 ────────────────────────────────────────────────────────────────────────────────
- Log ansehen                                                   Aktionen • Hilfe 
+ Log ansehen • Zurück                                          Aktionen • Hilfe 
 Budget:   8 Tests gleichzeitig                                                  
 Je Test:  CPU unbegrenzt · Speicher unbegrenzt · Zeit 15m                       
 Laufende Tests: 1                                                               
@@ -14,7 +15,6 @@ Frühere Läufe: 3
 > shop     check @ 0123456789ab         fehlgeschlagen  01:35     1             
   blog     build                        bestanden       00:03     0             
   blog     build (Argumente unbekannt)  verloren        01:00                   
-                                                                                
                                                                                 
                                                                                 
 Test:     shop › just check                                                     

@@ -2,7 +2,7 @@
 title: Tests of a host
 order: 2
 keywords: [host, remote, start, cancel]
-screens: [tests/host]
+screens: [tests/runs/host]
 ---
 # Tests of a host
 

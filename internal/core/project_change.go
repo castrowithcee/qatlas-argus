@@ -46,6 +46,7 @@ type ProjectChange struct {
 	StatusQueued                 *bool
 	Ports                        *int
 	CleanupRecipe                *string
+	RepeatFailed                 *bool
 	// GitAccess is the ID or name of the Git access to assign; empty takes the assignment off.
 	GitAccess *string
 	Watch     WatchChange
@@ -86,8 +87,14 @@ func (p *Project) change(ctx context.Context, tx Tx, c ProjectChange) error {
 			return err
 		}
 	}
-	if c.StatusQueued != nil {
-		if err := p.setStatusQueued(ctx, tx, *c.StatusQueued); err != nil {
+	for _, set := range []struct {
+		value *bool
+		write func(context.Context, Tx, bool) error
+	}{{c.StatusQueued, p.setStatusQueued}, {c.RepeatFailed, p.setRepeatFailed}} {
+		if set.value == nil {
+			continue
+		}
+		if err := set.write(ctx, tx, *set.value); err != nil {
 			return err
 		}
 	}
