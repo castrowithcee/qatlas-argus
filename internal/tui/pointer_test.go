@@ -425,7 +425,7 @@ func TestTheMenuAndTheActionsTakeClicksInTheSmallestTerminal(t *testing.T) {
 		t.Fatalf("the click did not close the menu:\n%s", screen(m))
 	}
 	press(m, "m")
-	click(t, m, "    Tests", "")
+	click(t, m, "      Runs", "")
 	if menuOf(m) != nil || m.area != areaTests {
 		t.Fatalf("the click in the menu led to %s:\n%s", standing(m), screen(m))
 	}

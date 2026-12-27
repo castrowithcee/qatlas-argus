@@ -6,7 +6,7 @@
 ^(internal/core/|internal/cli/(result|project|test)|e2e/sections/results) results
 ^(internal/core/|internal/cli/(queue|budget|test)|internal/tui/|e2e/sections/queue|e2e/projects/) queue
 ^internal/(service|client|protocol)/ basics
-^(internal/core/|internal/cli/(test|project)|internal/service/|e2e/(sections/commit|statushook/)) commit
+^(internal/core/|internal/cli/(test|project|flaky)|internal/service/|e2e/(sections/commit|statushook/)) commit
 ^(internal/core/(git|project|overview/)|internal/cli/(git_access|project|overview)|e2e/sections/git-access) git-access
 ^(internal/cli/(host|remote)|internal/client/|internal/service/|internal/core/host|e2e/sections/host) host
 ^(internal/service/|internal/core/(watch|project_watch)|internal/core/runs/poll|internal/cli/project|e2e/sections/watch) watch

@@ -42,7 +42,8 @@ func newResultCommand(program *cobracli.Program) *cobra.Command {
 					{Name: "recipe", Value: r.Recipe}, {Name: "args", Value: runs.ArgsValue(r, text)},
 					{Name: "state", Value: string(r.State)},
 					{Name: "commit", Value: runs.CommitValue(r, text)}}, runs.TargetFields(r, text)...)
-				fields = append(append(fields, runs.OriginField(r)), runs.ResultFields(res)...)
+				fields = append(append(fields, runs.OriginField(r)), runs.RepeatFields(r)...)
+				fields = append(fields, runs.ResultFields(res)...)
 				return output.Encode(c.OutOrStdout(), program.Format(), output.Object{Fields: fields})
 			})
 		},

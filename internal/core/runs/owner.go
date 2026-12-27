@@ -16,8 +16,9 @@ const (
 	ServiceUnit    = ServiceProgram + ".service"
 )
 
-// OwnedBy counts the queued and running runs that belong to the process pid, whichever data directory it uses. It
-// reads the locks the process holds from /proc, so it works on Linux only. A process that has ended owns none.
+// OwnedBy counts the queued and running runs that belong to the process pid, and the failed ones that wait for their
+// repeat, whichever data directory it uses. It reads the locks the process holds from /proc, so it works on Linux
+// only. A process that has ended owns none.
 func OwnedBy(pid int) (int, error) {
 	proc := filepath.Join("/proc", strconv.Itoa(pid))
 	fds, err := os.ReadDir(filepath.Join(proc, "fd"))

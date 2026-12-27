@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/castrowithcee/qatlas-argus/internal/core"
+	"github.com/castrowithcee/qatlas-argus/internal/core/runs"
 	"github.com/castrowithcee/qatlas-kit/filelock"
 )
 
@@ -375,5 +376,31 @@ func TestInvalidSettingsChangeNothing(t *testing.T) {
 	}
 	if info, _ := Read(ctx, f.s); info.LogDays != 14 || info.HistoryDays != 30 {
 		t.Fatalf("a failed change changed settings: %+v", info)
+	}
+}
+
+func TestRepeatsDoNotProtectAndPendingOnesStay(t *testing.T) {
+	f := newFixture(t)
+	f.run("first", "test", "", "failed", 200)
+	f.run("again", "test", "", "passed", 200)
+	f.run("waits", "slow", "", "failed", 200)
+	f.run("later", "slow", "", "passed", 5)
+	f.exec(`UPDATE runs SET repeat_of = 'first' WHERE id = 'again'`)
+	f.exec(`UPDATE runs SET repeat_pending = 1 WHERE id = 'waits'`)
+	f.hold("waits")
+	f.clean()
+	// The failed run is the latest of its recipe, which its repeat never is.
+	if f.rows("runs", "id IN ('first', 'waits', 'later')") != 3 || f.rows("runs", "id = 'again'") != 0 {
+		t.Fatal("the repeat stays or a run it depends on is gone")
+	}
+	if r, err := runs.Get(context.Background(), f.s, "first"); err != nil || r.Repeat != "" {
+		t.Fatalf("run %+v, err %v", r, err)
+	}
+	f.exec(`UPDATE runs SET repeat_of = 'gone' WHERE id = 'later'`)
+	if r, err := runs.Get(context.Background(), f.s, "later"); err != nil || r.RepeatOf != "gone" {
+		t.Fatalf("run %+v, err %v", r, err)
+	}
+	if got, err := runs.FlakyTests(context.Background(), f.s, runs.FlakyFilter{}); err != nil || len(got) != 0 {
+		t.Fatalf("flaky %+v, err %v", got, err)
 	}
 }
