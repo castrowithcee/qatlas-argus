@@ -39,15 +39,15 @@ section_host() {
 		[ "$(host_mask "$remote")" = "$(host_mask "$local_out")" ] || fail "$recipe: $remote differs from $local_out"
 		case $remote in *'"log":"'"$host_data"*) ;; *) fail "$recipe: the run did not happen on the host: $remote" ;; esac
 		case $remote in *'"host":"build"'*'"local_id":"'*) ;; *) fail "$recipe: host or local id is missing: $remote" ;; esac
-		case $local_out in *'"host":null,"host_run":null'*) ;; *) fail "$recipe: a local run names a host: $local_out" ;; esac
+		case $local_out in *'"host":'*) fail "$recipe: a local run names a host: $local_out" ;; esac
 	done
 	kept=$(printf '%s' "$remote" | sed -n 's/.*"local_id":"\([0-9a-f]*\)".*/\1/p')
 	host_stop
 
 	out=$("$qargus" --output json test history host-demo --recipe red) || fail "history of the run on the host"
-	case $out in *'"id":"'"$kept"'"'*'"state":"failed"'*'"host":"build"'*) ;; *) fail "history with the host off: $out" ;; esac
+	case $out in *'"id":"'"$kept"'"'*'"state":"failed"'*'"exit_code":1'*'"host":"build"'*) ;; *) fail "history with the host off: $out" ;; esac
 	out=$("$qargus" --output json test result "$kept") || fail "result of the run on the host"
-	case $out in *'"state":"failed"'*'"exit_code":1'*'"host":"build"'*) ;; *) fail "result with the host off: $out" ;; esac
+	case $out in *'"state":"failed"'*'"host":"build"'*) ;; *) fail "result with the host off: $out" ;; esac
 	out=$("$qargus" test log "$kept") || fail "log of the run on the host"
 	case $out in *'demo build broken'*) ;; *) fail "log with the host off: $out" ;; esac
 }
