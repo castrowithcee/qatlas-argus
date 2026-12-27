@@ -15,6 +15,11 @@ const (
 	textHintHistoryDays  kit.TextID = "argus.dataform.historyhint"
 	textFieldCacheDays   kit.TextID = "argus.dataform.cache"
 	textHintCacheDays    kit.TextID = "argus.dataform.cachehint"
+	textFieldFilesMB     kit.TextID = "argus.dataform.files"
+	textHintFilesMB      kit.TextID = "argus.dataform.fileshint"
+	textUsedFirst        kit.TextID = "argus.usage.first"
+	textUsedRest         kit.TextID = "argus.usage.rest"
+	textUsedMeasuring    kit.TextID = "argus.usage.measuring"
 	textDataSaved        kit.TextID = "argus.dataform.saved"
 	textKeyPrune         kit.TextID = "argus.key.prune"
 	textExplainPrune     kit.TextID = "argus.explain.prune"
@@ -35,11 +40,16 @@ func dataTexts(lang i18n.Lang) map[kit.TextID]string {
 			textHintHistoryDays:  "Tage, bis ein Lauf mit seinen Ergebnissen gelöscht wird.",
 			textFieldCacheDays:   "Cache",
 			textHintCacheDays:    "Tage ohne Lauf, bis der Cache eines Projekts gelöscht wird.",
-			textDataSaved:        "Die Fristen sind gespeichert.",
+			textFieldFilesMB:     "Dateien je Lauf (MB)",
+			textHintFilesMB:      "MB je Lauf. Darüber gehen die größten zuerst.",
+			textUsedFirst:        "Belegt in MB: Summe %s · Logs %s · Dateien der Läufe %s",
+			textUsedRest:         "  Caches %s · Kopien der Repos %s · Datenbank %s",
+			textUsedMeasuring:    "Belegter Platz: wird berechnet …",
+			textDataSaved:        "Die Einstellungen sind gespeichert.",
 			textKeyPrune:         "bereinigen",
 			textExplainPrune:     "Räumt die Daten dieses Rechners jetzt auf und zeigt, was gelöscht wurde.",
 			textLogGone:          "Das Log wurde nach seiner Frist gelöscht.",
-			textCleaned:          "Aufgeräumt. Gelöscht: %d Logs, %d Läufe, %d Spiegel, %d Checkouts, %d Temp-Ordner, %d Caches. Frei geworden: %s.",
+			textCleaned:          "Aufgeräumt. Gelöscht: %d Logs, %d Läufe, %d Spiegel, %d Checkouts, %d Temp-Ordner, %d Caches, %d Dateiordner von Läufen. Frei geworden: %s.",
 			textCleanedSkipped:   "%d gesperrt, beim nächsten Mal erneut.",
 		}
 	}
@@ -52,11 +62,16 @@ func dataTexts(lang i18n.Lang) map[kit.TextID]string {
 		textHintHistoryDays:  "Days until a run with its results is deleted.",
 		textFieldCacheDays:   "Cache",
 		textHintCacheDays:    "Days without a run until the cache of a project is deleted.",
-		textDataSaved:        "The periods are saved.",
+		textFieldFilesMB:     "Files per run (MB)",
+		textHintFilesMB:      "MB per run. Above that the largest go first.",
+		textUsedFirst:        "Space used in MB: total %s · logs %s · files of runs %s",
+		textUsedRest:         "  caches %s · repository copies %s · database %s",
+		textUsedMeasuring:    "Space used: calculating …",
+		textDataSaved:        "The settings are saved.",
 		textKeyPrune:         "prune",
 		textExplainPrune:     "Cleans up the data of this machine now and shows what was deleted.",
 		textLogGone:          "The log was deleted after its retention period.",
-		textCleaned:          "Cleaned up. Deleted: %d logs, %d runs, %d mirrors, %d checkouts, %d temp directories, %d caches. Freed: %s.",
+		textCleaned:          "Cleaned up. Deleted: %d logs, %d runs, %d mirrors, %d checkouts, %d temp directories, %d caches, %d run file folders. Freed: %s.",
 		textCleanedSkipped:   "%d locked, tried again next time.",
 	}
 }

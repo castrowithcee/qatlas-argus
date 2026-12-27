@@ -10,6 +10,7 @@ import (
 
 	kit "github.com/castrowithcee/qatlas-kit/tui"
 
+	"github.com/castrowithcee/qatlas-argus/internal/core"
 	"github.com/castrowithcee/qatlas-argus/internal/core/retention"
 )
 
@@ -22,6 +23,7 @@ var dataFields = []struct {
 	{retention.SettingLogs, textFieldLogDays, textHintLogDays},
 	{retention.SettingHistory, textFieldHistoryDays, textHintHistoryDays},
 	{retention.SettingCache, textFieldCacheDays, textHintCacheDays},
+	{retention.SettingFiles, textFieldFilesMB, textHintFilesMB},
 }
 
 // dataText is the value of a setting as it is typed and as the core takes it.
@@ -31,18 +33,20 @@ func dataText(i retention.Info, setting string) string {
 		return strconv.Itoa(i.LogDays)
 	case retention.SettingCache:
 		return strconv.Itoa(i.CacheDays)
+	case retention.SettingFiles:
+		return strconv.Itoa(i.FilesMB)
 	}
 	return strconv.Itoa(i.HistoryDays)
 }
 
-// dataSpec is the form of the page Data: the periods of this device, read from its own store, and the default
+// dataSpec is the form of the page Data: the settings of this device, read from its own store, with the default
 // beside each value.
 func (m *model) dataSpec() (kit.FormSpec, error) {
 	info, err := retention.Read(context.Background(), m.store)
 	if err != nil {
 		return kit.FormSpec{}, err
 	}
-	std := retention.Info{LogDays: retention.DefaultLogDays, HistoryDays: retention.DefaultHistoryDays, CacheDays: retention.DefaultCacheDays}
+	std := retention.Info{LogDays: retention.DefaultLogDays, HistoryDays: retention.DefaultHistoryDays, CacheDays: retention.DefaultCacheDays, FilesMB: retention.DefaultFilesMB}
 	var fields []kit.FormField
 	for _, f := range dataFields {
 		fields = append(fields, kit.FormField{ID: kit.FieldID(f.setting), Kind: kit.FieldText, Label: f.label, Hint: f.hint,
@@ -96,9 +100,10 @@ func (m *model) pruneKey() tea.Cmd {
 // cleaned shows what the clean-up removed and how much space it freed; a failure comes after what was done.
 func (m *model) cleaned(msg cleanedMsg) {
 	m.cleaning = false
+	m.usageWanted = true
 	d := msg.res.Deleted
 	text := m.text.Lookup(textCleaned, d[retention.KindLogs], d[retention.KindRuns], d[retention.KindMirrors],
-		d[retention.KindCheckouts], d[retention.KindTemp], d[retention.KindCaches], retention.FormatBytes(msg.res.Bytes))
+		d[retention.KindCheckouts], d[retention.KindTemp], d[retention.KindCaches], d[retention.KindFiles], core.FormatBytes(msg.res.Bytes))
 	if msg.res.Skipped > 0 {
 		text += " " + m.text.Lookup(textCleanedSkipped, msg.res.Skipped)
 	}

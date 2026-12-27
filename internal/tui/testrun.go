@@ -24,6 +24,7 @@ type testView struct {
 	handle  runHandle
 	run     runs.Run
 	elapsed time.Duration
+	files   runs.FileList
 	lines   []string
 }
 
@@ -216,6 +217,7 @@ func (m *model) readTest() {
 	if lines, err := m.local.Tail(context.Background(), tv.run, 200); err == nil {
 		tv.lines = lines
 	}
+	tv.files = m.runFiles(tv.run, tv.files)
 }
 
 // stopTest cancels a running test and waits for its end, so quitting leaves no process behind.

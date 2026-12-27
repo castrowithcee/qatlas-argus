@@ -188,7 +188,11 @@ func (m *model) saveBarRows() int {
 	if !m.formDirty() {
 		return 0
 	}
-	return m.form.form.SaveBarRows(m.width)
+	rows := m.form.form.SaveBarRows(m.width)
+	if m.page() == onData {
+		rows += usageRows(m.form.room.Height + usageLineCount)
+	}
+	return rows
 }
 
 // formKey gives a key to the form. What it leaves goes on as the key of the page: up above the first field
