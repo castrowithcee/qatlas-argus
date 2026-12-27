@@ -162,8 +162,7 @@ func (s *Service) status(ctx context.Context, u *userservice.Service) (Status, e
 		st.Version, st.Restarting, st.ByHand = hello.Version, hello.Restarting, !k.Running
 	}
 	// loginctl does not know a user who neither is logged in nor lingers.
-	out, err := s.h.Run(ctx, "loginctl", "show-user", strconv.Itoa(os.Getuid()), "--property=Linger")
-	st.Linger = err == nil && strings.TrimSpace(string(out)) == "Linger=yes"
+	st.Linger, _ = runs.Linger(ctx, s.h.Run)
 	if k.Running {
 		if st.Tests, err = s.h.Tests(k.PID); err != nil {
 			return Status{}, fmt.Errorf("cannot read the tests of the service: %w", err)

@@ -51,6 +51,12 @@ func RunWith(args []string, stdout, stderr io.Writer, interactive func() error) 
 	root.AddCommand(newProjectCommand(program), newHostCommand(program), newGitAccessCommand(program), newTestCommand(program, &runExit),
 		newCodeCommand(program), newOverviewCommand(program), newServeCommand(program), newServiceCommand(program), newVersionCommand(program), newManpageCommand(program),
 		newUpdateCommand(program), newRetentionCommand(program), newVaultCommand(program))
+	doctorCommand, err := newDoctorCommand(program)
+	if err != nil {
+		_, _ = io.WriteString(stderr, "qargus: "+err.Error()+"\n")
+		return 1
+	}
+	root.AddCommand(doctorCommand)
 	if code := program.Execute(args, stdout, stderr); code != 0 {
 		return code
 	}

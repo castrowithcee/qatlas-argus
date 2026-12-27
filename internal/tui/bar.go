@@ -12,6 +12,11 @@ import (
 func (m *model) barHints() []kit.Hint {
 	var hints []kit.Hint
 	f := m.focusedForm()
+	if v := m.shownDoctor(); v != nil {
+		// Back stays in the narrowest bar, as on every page; the list names it too.
+		hints := slices.DeleteFunc(v.Hints(), func(h kit.Hint) bool { return h.Action == actBack })
+		return append(hints, kit.Hint{Action: actBack, Label: kit.TextKeyBack, Kind: kit.HintAlways})
+	}
 	if f != nil {
 		if hints = f.Hints(); f.Unfolded() {
 			return hints // back closes the open list

@@ -21,6 +21,7 @@ var explains = map[kit.ActionID]kit.TextID{
 	actException:   textExplainException, actFreeze: textExplainFreeze, actLower: textExplainLower,
 	actServiceStart: textExplainServiceStart, actServiceStop: textExplainServiceStop,
 	actServiceRestart: textExplainServiceRestart, actServiceSetup: textExplainServiceSetup,
+	actReload: textExplainDevice,
 }
 
 // pageText is what an action says on one page where its short name or sentence in the table is too general.
@@ -129,6 +130,8 @@ func (m *model) canBack() bool {
 		return m.projects.open != ""
 	case areaTests:
 		return m.tests.log != nil
+	case areaHosts:
+		return m.doctorShown()
 	case areaCode:
 		return m.zone == kit.ZoneRows
 	case areaSettings:
@@ -218,9 +221,14 @@ func (m *model) canInCode(id kit.ActionID) bool {
 }
 
 func (m *model) canInHosts(id kit.ActionID) bool {
+	if v := m.hosts.doctor; v != nil {
+		return id == actReload && !v.Busy()
+	}
 	switch id {
 	case actEnter, actAdd:
 		return true
+	case actReload:
+		return m.onLocalRow()
 	case actRemove:
 		return !m.onLocalRow() || m.serviceReason(actServiceRemove) == ""
 	case actServiceStart, actServiceStop, actServiceRestart, actServiceSetup:
