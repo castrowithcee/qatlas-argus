@@ -13,7 +13,7 @@ Jede Seite steht unter denselben Zeilen: dem Header, den Bereichen, einer zweite
 
 **Header:** Neben dem Namen steht die laufende Version. Ist ein neueres Release bekannt, steht an ihrer Stelle der Hinweis „Update v1.4.0 → v1.5.0“, und {update} oder ein Klick darauf installiert es nach einer Rückfrage. Rechts steht nur, was gerade zählt: der verwendete Host, laufende und wartende Tests, zuletzt fehlgeschlagene Rezepte, eine nicht lesbare Quelle, eine Installation oder ein fälliger Neustart und die Anzahl der Meldungen. Ein Klick auf einen Zustand öffnet seine Stelle.
 
-**Maus:** Ein Klick markiert eine Zeile, ein Doppelklick wirkt wie {enter}. Auf der Übersicht und beim letzten Lauf eines Projekts öffnet ein Klick. Das Mausrad bewegt die Markierung oder rollt den Text unter dem Zeiger, und Bildlaufleisten lassen sich ziehen. In den Einstellungen schaltest du die Maus aus.
+**Maus:** Ein Klick markiert eine Zeile, ein Doppelklick wirkt wie {enter}. Auf der Übersicht und beim letzten Lauf eines Projekts öffnet ein Klick. Das Mausrad bewegt die Markierung oder rollt den Text unter dem Zeiger, und Bildlaufleisten lassen sich ziehen. Was sich anklicken lässt, leuchtet unter dem Zeiger auf, und ruht er auf einer Schaltfläche, steht dort, was sie tut, samt ihrer Taste. Ein Rechtsklick, alt+Klick oder langes Drücken auf eine Zeile markiert sie und zeigt, was mit ihr gerade möglich ist; jede dieser Aktionen steht auch in der Liste unter {keys}. In den Einstellungen schaltest du die Maus, nur den Rechtsklick oder die Tooltips aus.
 
 **Tasten:** {save} speichert ein Formular, {delete} oder d entfernt das Markierte. In einer Rückfrage stehen die Antworten unten rechts, die Hauptantwort zuletzt.
 

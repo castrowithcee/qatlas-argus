@@ -385,24 +385,30 @@ func TestScreens(t *testing.T) {
 	tuitest.Check(t, app)
 }
 
+func TestThePageGeneralNeverOffersSave(t *testing.T) {
+	m := shopModel(t)
+	goTo(m, onGeneral, true)
+	choose(t, m, fieldMouse, choiceOff)
+	rows, _ := m.overviewLists()
+	if slices.ContainsFunc(rows, func(r kit.ActionOverviewRow) bool { return r.Action == actSave }) || contains(screen(m), "save") {
+		t.Fatalf("save is offered:\n%s", screen(m))
+	}
+}
+
 func TestAFormOffersSaveOnlyWithChanges(t *testing.T) {
 	// Save stands in the action overview and as a button of the form.
 	offers := func(m *model) (row, button bool) {
 		rows, _ := m.overviewLists()
 		return slices.ContainsFunc(rows, func(r kit.ActionOverviewRow) bool { return r.Action == actSave }), contains(screen(m), "[ save ]")
 	}
-	for _, page := range []string{onGeneral, onBudget, onOptions} {
+	for _, page := range []string{onBudget, onOptions} {
 		m := shopModel(t)
 		goTo(m, page, true)
 		m.refresh()
 		if row, button := offers(m); row || button {
 			t.Errorf("%s without changes: in the overview %v, a button %v", page, row, button)
 		}
-		if page == onGeneral {
-			choose(t, m, fieldMouse, choiceOff)
-		} else {
-			press(m, "1")
-		}
+		press(m, "1")
 		if row, button := offers(m); !row || !button {
 			t.Errorf("%s with changes: in the overview %v, a button %v", page, row, button)
 		}

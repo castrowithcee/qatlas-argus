@@ -53,7 +53,7 @@ func focusField(t *testing.T, m *model, id kit.FieldID) *kit.Form {
 // choose picks a value of a choice field in its list, from the first one on.
 func choose(t *testing.T, m *model, id kit.FieldID, value kit.ChoiceID) {
 	t.Helper()
-	f := focusField(t, m, id)
+	focusField(t, m, id)
 	const most = 64
 	for i := range most {
 		pressKey(m, tea.KeyEnter)
@@ -65,7 +65,8 @@ func choose(t *testing.T, m *model, id kit.FieldID, value kit.ChoiceID) {
 			pressKey(m, tea.KeyDown)
 		}
 		pressKey(m, tea.KeyEnter)
-		if f.Values()[id].Choice == value {
+		// a change of the language opens the form again
+		if m.currentForm().Values()[id].Choice == value {
 			return
 		}
 	}
@@ -99,25 +100,22 @@ func reopen(t *testing.T, dir string) *model {
 
 func sameSettings(a, b uiprefs.Prefs) bool { return reflect.DeepEqual(a, b) }
 
-// saveChangedGeneral changes every field of the page General but the start page and saves.
-func saveChangedGeneral(t *testing.T, m *model) {
+// changeGeneral changes every field of the page General but the start page and the switches of the pointer.
+func changeGeneral(t *testing.T, m *model) {
 	t.Helper()
 	openSettings(m, tabGeneral, kit.ZoneRows)
 	choose(t, m, fieldLanguage, uiprefs.LanguageGerman)
 	choose(t, m, fieldTheme, "nord")
+	pressKey(m, tea.KeyEscape) // the list of themes stays open
 	choose(t, m, fieldMouse, choiceOff)
 	choose(t, m, fieldIcons, uiprefs.IconsNone)
-	if m.prefs.Language != uiprefs.LanguageEnglish || !m.prefs.MouseEnabled {
-		t.Fatal("a change took effect before it was saved")
-	}
-	save(m)
 }
 
-func TestGeneralAppliesAtOnceAfterSaving(t *testing.T) {
+func TestGeneralAppliesWithoutSaving(t *testing.T) {
 	m := newTestModel(t)
-	saveChangedGeneral(t, m)
-	if !strings.Contains(screen(m), "Gespeichert.") || !strings.Contains(screen(m), "Einstellungen") {
-		t.Fatalf("not applied at once:\n%s", screen(m))
+	changeGeneral(t, m)
+	if !strings.Contains(screen(m), "Einstellungen") || m.currentForm().Focused() != fieldIcons {
+		t.Fatalf("not applied at once, or the focus is lost:\n%s", screen(m))
 	}
 	if m.formDirty() || m.View().MouseMode != tea.MouseModeNone {
 		t.Fatalf("dirty %v, mouse mode %v", m.formDirty(), m.View().MouseMode)
@@ -128,24 +126,52 @@ func TestGeneralAppliesAtOnceAfterSaving(t *testing.T) {
 	}
 }
 
-func TestTheResultOfSavingStaysOnItsPage(t *testing.T) {
-	for _, zone := range []kit.FocusZone{kit.ZoneSubtabs, kit.ZoneTabs} {
-		m := newTestModel(t)
-		saveChangedGeneral(t, m)
-		m.zone = zone
-		pressKey(m, tea.KeyRight)
-		if m.page() == onGeneral || strings.Contains(screen(m), "Gespeichert.") {
-			t.Fatalf("page %q:\n%s", m.page(), screen(m))
-		}
-	}
-}
-
 func TestGeneralSettingsSurviveARestart(t *testing.T) {
 	dir := t.TempDir()
 	m := reopen(t, dir)
-	saveChangedGeneral(t, m)
-	if again := reopen(t, dir); !sameSettings(again.prefs, m.prefs) || again.prefs.Theme != "nord" {
+	changeGeneral(t, m)
+	if again := reopen(t, dir); !sameSettings(again.prefs, m.prefs) || again.prefs.Theme != "nord" || again.prefs.MouseEnabled {
 		t.Fatalf("after a restart %+v, want %+v", again.prefs, m.prefs)
+	}
+}
+
+func TestTheSwitchesOfThePointerApplyAndStay(t *testing.T) {
+	dir := t.TempDir()
+	m := reopen(t, dir)
+	openSettings(m, tabGeneral, kit.ZoneRows)
+	choose(t, m, fieldTooltips, choiceOff)
+	choose(t, m, fieldRightClick, choiceOff)
+	if !m.tooltip.Off || !m.clicks.NoRightClick {
+		t.Fatalf("tooltips off %v, right click off %v", m.tooltip.Off, m.clicks.NoRightClick)
+	}
+	// Another setting keeps both.
+	choose(t, m, fieldIcons, uiprefs.IconsNone)
+	again := reopen(t, dir)
+	if !again.tooltip.Off || !again.clicks.NoRightClick || again.prefs.Icons != uiprefs.IconsNone {
+		t.Fatalf("after a restart: tooltips off %v, right click off %v, %+v", again.tooltip.Off, again.clicks.NoRightClick, again.prefs)
+	}
+}
+
+func TestASettingThatCannotBeWrittenKeepsTheValueBefore(t *testing.T) {
+	m := newTestModel(t)
+	openSettings(m, tabGeneral, kit.ZoneRows)
+	// A directory in the place of the file cannot be written on any system.
+	path := uiprefs.Path(m.dir)
+	if err := os.RemoveAll(path); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(path, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	choose(t, m, fieldIcons, uiprefs.IconsNone)
+	choose(t, m, fieldTooltips, choiceOff)
+	if m.prefs.Icons != uiprefs.IconsUnicode || m.tooltip.Off || m.frameSpec().Icon == "" {
+		t.Fatalf("icons %q, tooltips off %v", m.prefs.Icons, m.tooltip.Off)
+	}
+	// The reason holds the path, so its lines break elsewhere on each system.
+	if m.currentForm().Values()[fieldTooltips].Choice != choiceOff || !strings.Contains(screen(m), "still in force: on") ||
+		!strings.Contains(screen(m), "[!] ") {
+		t.Fatalf("no reason at the field:\n%s", screen(m))
 	}
 }
 
@@ -169,7 +195,6 @@ func TestLanguageSystemFollowsTheDevice(t *testing.T) {
 	m := newTestModel(t)
 	openSettings(m, tabGeneral, kit.ZoneRows)
 	choose(t, m, fieldLanguage, uiprefs.LanguageSystem)
-	save(m)
 	if !strings.Contains(screen(m), area) {
 		t.Fatalf("the screen does not follow the system language, no %q:\n%s", area, screen(m))
 	}
@@ -184,8 +209,7 @@ func TestStartPageAppliesFromTheNextStart(t *testing.T) {
 	m := reopen(t, dir)
 	openSettings(m, tabGeneral, kit.ZoneRows)
 	choose(t, m, fieldStart, kit.ChoiceID(areaHosts))
-	save(m)
-	if m.area != areaSettings || !strings.Contains(screen(m), "from the next start") {
+	if m.area != areaSettings || !strings.Contains(screen(m), "applies from the next") {
 		t.Fatalf("area %q:\n%s", m.area, screen(m))
 	}
 	if again := reopen(t, dir); again.area != areaHosts {
@@ -283,12 +307,21 @@ func TestSettingsOfV04LoadUnchanged(t *testing.T) {
 	}
 }
 
-func dirtyGeneral(t *testing.T) *model {
+func dirtyBudget(t *testing.T) *model {
 	t.Helper()
 	m := newTestModel(t)
-	openSettings(m, tabGeneral, kit.ZoneRows)
-	choose(t, m, fieldMouse, choiceOff)
+	openSettings(m, tabBudget, kit.ZoneRows)
+	retype(t, m, "runs", "3")
 	return m
+}
+
+func storedRuns(t *testing.T, m *model) int {
+	t.Helper()
+	info, err := runs.ReadBudget(context.Background(), m.store)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return info.MaxRuns
 }
 
 func TestLeavingWithChangesAsksOnEveryWay(t *testing.T) {
@@ -298,26 +331,25 @@ func TestLeavingWithChangesAsksOnEveryWay(t *testing.T) {
 		do   func(t *testing.T, m *model) tea.Cmd
 		page string
 	}{
-		{"tab line right", kit.ZoneTabs, func(t *testing.T, m *model) tea.Cmd { return upd(m, tea.KeyPressMsg{Code: tea.KeyRight}) }, "settings/general"},
-		{"tab line left", kit.ZoneTabs, func(t *testing.T, m *model) tea.Cmd { return upd(m, tea.KeyPressMsg{Code: tea.KeyLeft}) }, "settings/general"},
-		{"sub-tab line right", kit.ZoneSubtabs, func(t *testing.T, m *model) tea.Cmd { return upd(m, tea.KeyPressMsg{Code: tea.KeyRight}) }, "settings/general"},
+		{"tab line right", kit.ZoneTabs, func(t *testing.T, m *model) tea.Cmd { return upd(m, tea.KeyPressMsg{Code: tea.KeyRight}) }, "settings/budget"},
+		{"tab line left", kit.ZoneTabs, func(t *testing.T, m *model) tea.Cmd { return upd(m, tea.KeyPressMsg{Code: tea.KeyLeft}) }, "settings/budget"},
+		{"sub-tab line right", kit.ZoneSubtabs, func(t *testing.T, m *model) tea.Cmd { return upd(m, tea.KeyPressMsg{Code: tea.KeyRight}) }, "settings/budget"},
 		{"menu", kit.ZoneSubtabs, func(t *testing.T, m *model) tea.Cmd {
 			press(m, "m")
 			pressKey(m, tea.KeyDown)
 			return upd(m, tea.KeyPressMsg{Code: tea.KeyEnter})
-		}, "settings/general"},
-		{"click on an area", kit.ZoneSubtabs, func(t *testing.T, m *model) tea.Cmd { click(t, m, "Tests", "Settings"); return nil }, "settings/general"},
-		{"click on a tab", kit.ZoneSubtabs, func(t *testing.T, m *model) tea.Cmd { click(t, m, "Test budget", "General"); return nil }, "settings/general"},
-		{"quit", kit.ZoneSubtabs, func(t *testing.T, m *model) tea.Cmd { return upd(m, tea.KeyPressMsg{Code: 'q', Text: "q"}) }, "settings/general"},
-		{"quit from the form", kit.ZoneRows, func(t *testing.T, m *model) tea.Cmd { return upd(m, tea.KeyPressMsg{Code: 'q', Text: "q"}) }, "settings/general"},
-		{"force quit", kit.ZoneRows, func(t *testing.T, m *model) tea.Cmd { return upd(m, tea.KeyPressMsg{Code: 'c', Mod: tea.ModCtrl}) }, "settings/general"},
-		{"esc", kit.ZoneRows, func(t *testing.T, m *model) tea.Cmd { return upd(m, tea.KeyPressMsg{Code: tea.KeyEscape}) }, "settings/general"},
-		{"esc on a line", kit.ZoneSubtabs, func(t *testing.T, m *model) tea.Cmd { return upd(m, tea.KeyPressMsg{Code: tea.KeyEscape}) }, "settings/general"},
-		{"discard button", kit.ZoneSubtabs, func(t *testing.T, m *model) tea.Cmd { click(t, m, "discard", ""); return nil }, "settings/general"},
+		}, "settings/budget"},
+		{"click on an area", kit.ZoneSubtabs, func(t *testing.T, m *model) tea.Cmd { click(t, m, "Tests", "Settings"); return nil }, "settings/budget"},
+		{"click on a tab", kit.ZoneSubtabs, func(t *testing.T, m *model) tea.Cmd { click(t, m, "General", "Test budget"); return nil }, "settings/budget"},
+		{"quit", kit.ZoneSubtabs, func(t *testing.T, m *model) tea.Cmd { return upd(m, tea.KeyPressMsg{Code: 'q', Text: "q"}) }, "settings/budget"},
+		{"force quit", kit.ZoneSubtabs, func(t *testing.T, m *model) tea.Cmd { return upd(m, tea.KeyPressMsg{Code: 'c', Mod: tea.ModCtrl}) }, "settings/budget"},
+		{"esc", kit.ZoneRows, func(t *testing.T, m *model) tea.Cmd { return upd(m, tea.KeyPressMsg{Code: tea.KeyEscape}) }, "settings/budget"},
+		{"esc on a line", kit.ZoneSubtabs, func(t *testing.T, m *model) tea.Cmd { return upd(m, tea.KeyPressMsg{Code: tea.KeyEscape}) }, "settings/budget"},
+		{"discard button", kit.ZoneSubtabs, func(t *testing.T, m *model) tea.Cmd { click(t, m, "discard", ""); return nil }, "settings/budget"},
 	}
 	for _, w := range ways {
 		t.Run(w.name, func(t *testing.T) {
-			m := dirtyGeneral(t)
+			m := dirtyBudget(t)
 			m.zone = w.zone
 			m.refresh()
 			if cmd := w.do(t, m); cmd != nil || m.projects.dialog == nil || m.leaving == nil || m.page() != w.page || !m.formDirty() {
@@ -336,8 +368,8 @@ func TestLeavingWithChangesAsksOnEveryWay(t *testing.T) {
 			m.refresh()
 			w.do(t, m)
 			_, cmd := m.Update(tea.KeyPressMsg{Code: 'y', Text: "y"})
-			if m.projects.dialog != nil || m.formDirty() || !m.prefs.MouseEnabled {
-				t.Fatalf("discard: dialog %v, dirty %v, mouse %v", m.projects.dialog != nil, m.formDirty(), m.prefs.MouseEnabled)
+			if m.projects.dialog != nil || m.formDirty() || storedRuns(t, m) == 3 {
+				t.Fatalf("discard: dialog %v, dirty %v", m.projects.dialog != nil, m.formDirty())
 			}
 			if strings.Contains(w.name, "quit") != (cmd != nil) {
 				t.Fatalf("discard: quit command %v", cmd != nil)
@@ -448,6 +480,9 @@ func TestSettingsKeysOfTheFormAreFreeOnOtherPages(t *testing.T) {
 	m := newTestModel(t)
 	for _, a := range m.areas {
 		m.area, m.tab = a.ID, a.firstTab()
+		if a.ID == areaSettings {
+			m.tab = tabBudget // General has nothing to save
+		}
 		_, ok := m.pageKeys().Match(ctrlS, kit.InputNavigation)
 		if ok != (a.ID == areaSettings) {
 			t.Errorf("save on %s: %v", a.ID, ok)

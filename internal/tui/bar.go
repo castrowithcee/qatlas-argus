@@ -21,16 +21,20 @@ func (m *model) barHints() []kit.Hint {
 		if !m.pageSpecific(a) || f != nil && slices.Contains([]kit.ActionID{actEnter, actSave}, a.ID) {
 			continue
 		}
-		label := a.Help
-		if l := m.pageTextOf(a.ID).label; l != "" {
-			label = l
-		}
-		hints = append(hints, kit.Hint{Action: a.ID, Label: label, Priority: m.barPlace(a.ID)})
+		hints = append(hints, kit.Hint{Action: a.ID, Label: m.label(a), Priority: m.barPlace(a.ID)})
 	}
 	if m.canBack() {
 		hints = append(hints, kit.Hint{Action: actBack, Label: kit.TextKeyBack, Kind: kit.HintAlways})
 	}
 	return hints
+}
+
+// label is the short name of a on the open page.
+func (m *model) label(a kit.Action) kit.TextID {
+	if l := m.pageTextOf(a.ID).label; l != "" {
+		return l
+	}
+	return a.Help
 }
 
 // barPlace orders the actions of a page in the bar, the lowest first; those of one place keep the order of the key
