@@ -20,6 +20,14 @@ func DisableSSHAgent() error {
 	return os.Unsetenv(sshAgentEnv)
 }
 
+type noAgentKey struct{}
+
+// WithoutSSHAgent keeps the SSH agent from the Git commands that reach a remote under ctx, as the service runs
+// them, without changing the process.
+func WithoutSSHAgent(ctx context.Context) context.Context {
+	return context.WithValue(ctx, noAgentKey{}, true)
+}
+
 // gitRemote is Git for a command that reaches a remote of the project, which may run in another directory such
 // as the mirror. SSH never asks either; the SSH command set for the project applies in every directory.
 func gitRemote(ctx context.Context, project, dir string, args ...string) (string, error) {
@@ -29,8 +37,13 @@ func gitRemote(ctx context.Context, project, dir string, args ...string) (string
 		base = strings.TrimSpace(out)
 	}
 	env := []string{"SSH_ASKPASS_REQUIRE=never"}
+	noAgent := sshAgentOff.Load()
+	if ctx.Value(noAgentKey{}) != nil {
+		noAgent = true
+		env = append(env, sshAgentEnv+"=")
+	}
 	if base != "" || os.Getenv("GIT_SSH") == "" {
-		env = append(env, "GIT_SSH_COMMAND="+sshCommand(base, sshAgentOff.Load()))
+		env = append(env, "GIT_SSH_COMMAND="+sshCommand(base, noAgent))
 	}
 	return gitEnv(ctx, dir, env, args...)
 }

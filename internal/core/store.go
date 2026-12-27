@@ -32,9 +32,15 @@ func DataDir() (string, error) {
 	return filepath.Join(home, ".qatlas", "argus"), nil
 }
 
+// database is what a Store needs of its database: the kit's, or a read-only handle.
+type database interface {
+	SQL() *sql.DB
+	Close() error
+}
+
 // Store is the open qargus database.
 type Store struct {
-	db  *sqlite.DB
+	db  database
 	dir string
 }
 
