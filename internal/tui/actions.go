@@ -16,7 +16,7 @@ import (
 var explains = map[kit.ActionID]kit.TextID{
 	actMenu:  textExplainMenu,
 	actStart: textExplainStart, actCancel: textExplainCancel, actSort: textExplainSort,
-	actMark: textExplainMark, actPrune: textExplainPrune,
+	actMark: textExplainMark, actPrune: textExplainPrune, actRemoveAll: textExplainRemoveAll,
 	actException: textExplainException, actFreeze: textExplainFreeze, actLower: textExplainLower,
 	actServiceStart: textExplainServiceStart, actServiceStop: textExplainServiceStop,
 	actServiceRestart: textExplainServiceRestart, actServiceSetup: textExplainServiceSetup,
@@ -88,7 +88,7 @@ func (m *model) possible() []kit.Action {
 // here is not possible, so a key that only answers a dialog stays out of the bar and the overview.
 func (m *model) can(id kit.ActionID) bool {
 	switch id {
-	case actQuit, actHelp, actMenu, actCommand:
+	case actQuit, actHelp, actMenu, actCommand, actInbox:
 		return true
 	case actUpdate:
 		return m.updateReason() == ""

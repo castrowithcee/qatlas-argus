@@ -4,7 +4,7 @@ keywords: [Update, Release, installieren]
 ---
 # Ein neueres Release installieren
 
-{update} oder ein Klick auf Update im Header sucht ein neueres Release und stellt dann diese Frage. Sie nennt die installierte und die neue Version und was die Installation bedeutet.
+{update} oder ein Klick auf den Hinweis zum neueren Release neben dem Namen im Header sucht ein neueres Release und stellt dann diese Frage. Sie nennt die installierte und die neue Version und was die Installation bedeutet.
 
 - **Aktualisieren** ({confirm}) lädt das Release, prüft seine Signatur und ersetzt das Programm. qargus bleibt währenddessen nutzbar.
 - **Abbrechen** ({back}) installiert nichts.

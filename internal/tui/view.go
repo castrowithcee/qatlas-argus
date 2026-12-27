@@ -25,8 +25,9 @@ func (m *model) frameSpec() kit.FrameSpec {
 	return kit.FrameSpec{
 		Width: m.width, Height: m.height,
 		Product: m.text.Lookup(textProduct), Icon: iconsFor(m.prefs.Icons).logo,
-		Status: m.headerMarks(),
-		Areas:  iconAreas(m.shownAreas(), m.prefs.Icons), ActiveArea: m.area, ActiveTab: m.tab,
+		Version: m.headerVersion(),
+		Status:  m.headerMarks(),
+		Areas:   iconAreas(m.shownAreas(), m.prefs.Icons), ActiveArea: m.area, ActiveTab: m.tab,
 		Focus: m.zone, Input: m.input(),
 		Toast: m.toast, Now: m.now(), ToastClearance: m.saveBarRows(), Footer: m.barHints(),
 	}

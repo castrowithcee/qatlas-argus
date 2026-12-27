@@ -2,6 +2,7 @@ package tui
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -277,6 +278,7 @@ func screenStates() []state {
 	return []state{
 		{id: "overview/empty", page: onOverview, set: noProjects, screen: onOverview + "/empty"},
 		{id: "commands", page: onOverview, keys: []string{":"}, window: true, screen: commandsScreen},
+		{id: "messages", page: onOverview, set: withMessages, keys: []string{"M"}, window: true, screen: messagesScreen},
 		{id: "projects/add", page: onProjects, keys: []string{"n"}, window: true, screen: dialogAddProject.screen()},
 		{id: "projects/remove", page: onProjects, keys: []string{"d"}, window: true, screen: dialogRemoveProject.screen()},
 		{id: "projects/recipes/start", page: onRecipes, rows: true, set: withParams, keys: []string{"s"}, window: true, screen: dialogStartTest.screen()},
@@ -320,6 +322,11 @@ func noProjects(t testing.TB, m *model) {
 func withParams(_ testing.TB, m *model) {
 	m.projects.recipes[m.projects.open] = core.Recipes{Recipes: []core.Recipe{{Source: "make", Name: "test", Params: "target=all +files"}}}
 	m.fillRecipes()
+}
+
+func withMessages(_ testing.TB, m *model) {
+	m.warn("the settings file has an unknown key")
+	m.fail(errors.New("reading the runs failed: database is locked"))
 }
 
 func withRun(_ testing.TB, m *model) {

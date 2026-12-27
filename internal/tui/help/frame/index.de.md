@@ -11,7 +11,7 @@ Jede Seite steht unter denselben Zeilen: dem Header, den Bereichen, einer zweite
 - {keys} listet die Aktionen, die gerade möglich sind, jede mit Taste und einem Satz. {search} filtert sie, {enter} führt eine aus.
 - Die Leiste oben nennt die wichtigsten davon und den Rückweg. Was nicht hineinpasst, steht in dieser Liste.
 
-**Header:** Rechts zeigt er nur, was gerade zählt: den verwendeten Host, laufende und wartende Tests, zuletzt fehlgeschlagene Rezepte, eine nicht lesbare Quelle und ein neueres Release. Ein Klick auf einen Zustand öffnet seine Stelle.
+**Header:** Neben dem Namen steht die laufende Version. Ist ein neueres Release bekannt, steht an ihrer Stelle der Hinweis „Update v1.4.0 → v1.5.0“, und {update} oder ein Klick darauf installiert es nach einer Rückfrage. Rechts steht nur, was gerade zählt: der verwendete Host, laufende und wartende Tests, zuletzt fehlgeschlagene Rezepte, eine nicht lesbare Quelle, eine Installation oder ein fälliger Neustart und die Anzahl der Meldungen. Ein Klick auf einen Zustand öffnet seine Stelle.
 
 **Maus:** Ein Klick markiert eine Zeile, ein Doppelklick wirkt wie {enter}. Auf der Übersicht und beim letzten Lauf eines Projekts öffnet ein Klick. Das Mausrad bewegt die Markierung oder rollt den Text unter dem Zeiger, und Bildlaufleisten lassen sich ziehen. In den Einstellungen schaltest du die Maus aus.
 
@@ -19,6 +19,6 @@ Jede Seite steht unter denselben Zeilen: dem Header, den Bereichen, einer zweite
 
 **Textfelder:** ctrl+a wählt alles aus, ctrl+c kopiert, ctrl+x schneidet aus, ctrl+v fügt ein, was in qargus kopiert wurde, ctrl+z nimmt zurück und ctrl+y stellt wieder her. Umschalt mit den Pfeilen wählt aus, die Maus auch. Beim Tippen tut ctrl+c ohne Auswahl nichts. Sonst beendet es qargus.
 
-**Meldungen:** Was gerade passiert ist, erscheint kurz und verschwindet von selbst. Ein Klick schließt es.
+**Meldungen:** Was gerade passiert ist, erscheint kurz und verschwindet von selbst. Ein Klick schließt es. Ein Fehlschlag bleibt danach in den Meldungen, ebenso eine Warnung, die zu keiner Seite gehört, ein Erfolg nicht. {messages} oder ein Klick auf ihre Anzahl im Header öffnet sie; nach einem Neustart sind sie weg.
 
 `qargus --help` listet die Befehle.
