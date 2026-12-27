@@ -4,7 +4,7 @@ keywords: [Tresor, Geheimnis, Passwort, Token, Schlüssel, Passphrase, Wiederher
 ---
 # Tresor
 
-Der Tresor ist freiwillig. Er bewahrt geheime Werte für Tests, etwa Testpasswörter und Testschlüssel, verschlüsselt auf diesem Gerät auf. Hier gehören nur Werte für Tests hinein, nie Werte aus Produktivsystemen. Er gehört zu diesem Gerät, auch während du einen Host ansiehst.
+Der Tresor ist freiwillig. Er bewahrt geheime Werte für Tests, etwa Testpasswörter und Testschlüssel, und die Tokens der Git-Zugänge verschlüsselt auf diesem Gerät auf. Hier gehören nur Testwerte und Git-Tokens hinein, keine Werte aus Produktion. Git-Tokens verwaltest du unter Einstellungen, Git-Zugänge. Wird der Tresor gelöscht, verschwinden auch sie. Er gehört zu diesem Gerät, auch während du einen Host ansiehst.
 
 {new} legt einen Wert an, und der erste legt den Tresor mit einer Passphrase an. Ein Eintrag hat einen eindeutigen Namen, eine Umgebungsvariable, einen Kommentar und die Projekte, für die er gilt, oder alle Projekte. Kein Bildschirm zeigt je einen gespeicherten Wert.
 

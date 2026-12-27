@@ -1,10 +1,29 @@
 package helptopics
 
 const privateRepositories = `The qargus service uses no SSH agent. To query and fetch a private repository it uses a Git access: a
-named server, optionally some paths on it, and a credential helper of Git. qargus then fetches over
-HTTPS, also for a remote with an SSH address. It stores no token: Git asks the helper for it.
+named server, optionally some paths on it, and where the token comes from. qargus then fetches over
+HTTPS, also for a remote with an SSH address. The token comes from one of two sources:
+- a credential helper of Git, which keeps the token itself. qargus never sees it;
+- the vault of qargus, which keeps it encrypted (see qargus help test-values).
 
-Add an access
+Token in the vault
+    qargus git-access add --name work --server github.com --token
+The token is typed hidden, never given as an argument or variable. The first token or test value
+creates the vault. qargus git-access set work --token replaces it, --remove-token takes it out, and
+--helper switches to a helper; --token on an access with a helper switches the other way. Removing
+the access removes its token. Each of these needs the passphrase of the vault, and list and show
+only say whether a token is stored.
+
+Use a token that may only read, and only the repositories needed. The user name sent with it is
+x-access-token, which GitHub and GitLab accept; set --user where a server wants another one, such as
+your account name. The token is bound to the server of the access: a new address needs the token
+again, and redirects are never followed.
+
+While the vault is locked, queries through such an access pause with a message at the project and
+nothing is missed; a run by hand that needs the token stops with vault-locked. Every query with a
+token counts as a use of the vault, so queries that come more often than its lock time keep it open.
+
+Add an access with a credential helper
 Only a person at a terminal can add, change or remove one. Sign in with the program first, as qargus
 never asks for a password. The service has to find the program in its search path (see
 qargus service status); run qargus service install again after installing one.
@@ -40,9 +59,10 @@ qargus git-access check <access> or check --project <project> tries them.
 Redirects are never followed. Where HTTPS has another host or port than the remote, such as a port of
 its own, give --address https://host:port.
 
-The token
-Use a token that can only read the repositories, and set --expires so the overview warns you 14 days
-before. Tests run as the same user as qargus: they can ask the same credential helper and get the token.
+The expiry
+Set --expires so the overview warns you 14 days before the token ends. Tests run as the same user as
+qargus: they can ask the same credential helper and get the token. The vault does not protect against
+a targeted attack by a program of that user either.
 
 Agents may list, show and check the accesses and assign an existing one to a project. They do not see
-the helper.`
+the helper, and of a token only whether one is stored.`

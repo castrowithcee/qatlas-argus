@@ -30,6 +30,12 @@ func TestMain(m *testing.M) {
 	if len(os.Args) > 2 && os.Args[1] == vault.ServeCommand && os.Args[2] == vault.ServeVerb {
 		os.Exit(vaultChild())
 	}
+	if len(os.Args) > 2 && os.Args[1] == core.GitCredentialCommand {
+		if core.AnswerGitCredential(context.Background(), os.Args[2], os.Stdin, os.Stdout) != nil {
+			os.Exit(1)
+		}
+		os.Exit(0)
+	}
 	if out := os.Getenv(statusOutEnv); out != "" {
 		os.Exit(statusChild(out))
 	}

@@ -1,0 +1,24 @@
+◆ qargus                                                                        
+   ▣ Übersicht   ▦ Projekte   ◈ Tests   ▤ Code   ◎ Hosts  [⚙ Einstellungen]     
+   Allgemein   Testbudget   Daten  (Git-Zugänge)  Tresor                        
+────────────────────────────────────────────────────────────────────────────────
+ ändern ╔═ Token des Git-Zugangs ══════════════════════════════════ × ═╗• Hilfe 
+  NAME  ║ Die Eingabe wird nie angezeigt.                              ║        
+  ──────║                                                              ║        
+> work  ║ ⚠ Hier gehören nur Testwerte und Git-Tokens hinein, keine    ║        
+        ║ Werte aus Produktion.                                        ║        
+        ║              ╔═════════════════════════════════════════════╗ ║        
+        ║ > Token      ║ _                                           ║ ║        
+        ║              ╚═════════════════════════════════════════════╝ ║        
+        ║              Ein Token, das die Repositorys nur lesen darf,  ║        
+        ║              reicht.                                         ║        
+        ║              ╭─────────────────────────────────────────────╮ ║        
+        ║   Passphrase │ leer                                        │ ║        
+        ║              ╰─────────────────────────────────────────────╯ ║        
+        ║                                                              ║        
+        ║                                        [ Abbrechen ]  [ ok ] ║        
+        ╚══════════════════════════════════════════════════════════════╝        
+                                                                                
+                                                                                
+  ID:  a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1                                         
+  Token kommt aus:  Tresor, kein Token hinterlegt                               

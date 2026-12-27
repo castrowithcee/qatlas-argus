@@ -12,6 +12,7 @@ import (
 	"github.com/castrowithcee/qatlas-kit/output"
 
 	"github.com/castrowithcee/qatlas-argus/internal/core"
+	"github.com/castrowithcee/qatlas-argus/internal/core/vault"
 )
 
 func newProjectCommand(program *cobracli.Program) *cobra.Command {
@@ -33,6 +34,7 @@ func withStore(run func(s *core.Store) error) error {
 		return err
 	}
 	defer s.Close()
+	s.UseGitTokens(vault.New(s.Dir()))
 	return run(s)
 }
 

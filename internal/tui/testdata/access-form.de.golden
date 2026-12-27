@@ -3,8 +3,8 @@
    Allgemein   Testbudget   Daten  (Git-Zugänge)  Tresor                        
 ────────────────────────────────────────────────────────────────────────────────
  Zurück                                                        Aktionen • Hilfe 
-Neuer Git-Zugang. qargus speichert kein Token, der Credential Helper liefert    
-es.                                                                             
+Neuer Git-Zugang. Das Token kommt aus einem Credential Helper oder aus dem      
+Tresor.                                                                         
                                                                                 
                      ╔════════════════════════════════════════════════════════╗▐
  > Name              ║ _                                                      ║▐

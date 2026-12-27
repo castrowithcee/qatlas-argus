@@ -12,8 +12,8 @@ import (
 	"unicode/utf8"
 )
 
-// GitAccess is a named way to reach the repositories of one Git server over HTTPS. The password never passes
-// through qargus: Git asks the credential helper of the access for it.
+// GitAccess is a named way to reach the repositories of one Git server over HTTPS. Its token comes from a credential
+// helper, which Git asks and qargus does not see, or from the vault.
 type GitAccess struct {
 	// ID is random and stays for good; a project refers to it.
 	ID      string
@@ -23,12 +23,15 @@ type GitAccess struct {
 	Server string
 	// Paths are the paths on the server the access is for, such as "acme" or "customer/shop"; none means all.
 	Paths []string
-	// Helper is the value of credential.helper for Git. Only a person may see it: a surface does not give it to
-	// an agent, and no message of the core has it.
+	// Source is where the token comes from; empty means GitSourceHelper for a new access.
+	Source GitSource
+	// Helper is the value of credential.helper for Git, empty for GitSourceVault. Only a person may see it: a surface
+	// does not give it to an agent, and no message of the core has it.
 	Helper string
 	// Address is https://host or https://host:port where that differs from Server; empty means https://Server.
 	Address string
-	// User is the user name the helper is asked for; empty leaves the choice to the helper.
+	// User is the user name the helper is asked for; empty leaves the choice to the helper. With a token in the vault it
+	// is the user name for the server; empty means GitTokenUser.
 	User string
 	// Expires is the day the credentials expire, as YYYY-MM-DD, or empty.
 	Expires   string
@@ -41,6 +44,7 @@ const (
 	GitAccessComment = "comment"
 	GitAccessServer  = "server"
 	GitAccessPaths   = "paths"
+	GitAccessSource  = "source"
 	GitAccessHelper  = "helper"
 	GitAccessAddress = "address"
 	GitAccessUser    = "user"
@@ -64,13 +68,19 @@ var (
 // normalize brings all values into their stored form or refuses one with a SettingError. No refusal repeats a
 // value that may hold a password.
 func (a *GitAccess) normalize() error {
+	if a.Source == "" {
+		a.Source = GitSourceHelper
+	}
+	if a.Source != GitSourceHelper && a.Source != GitSourceVault {
+		return refuse(GitAccessSource, fmt.Errorf("%w: the token of a Git access comes from a helper or from the vault", ErrInvalid))
+	}
 	for _, set := range []struct {
 		setting string
 		value   *string
 		check   func(string) (string, error)
 	}{
 		{GitAccessName, &a.Name, checkAccessName}, {GitAccessComment, &a.Comment, checkAccessComment},
-		{GitAccessServer, &a.Server, checkServer}, {GitAccessHelper, &a.Helper, checkHelper},
+		{GitAccessServer, &a.Server, checkServer}, {GitAccessHelper, &a.Helper, a.checkHelper},
 		{GitAccessAddress, &a.Address, checkAddress}, {GitAccessUser, &a.User, checkUser},
 		{GitAccessExpires, &a.Expires, checkExpires},
 	} {
@@ -121,7 +131,13 @@ func checkServer(host string) (string, error) {
 	return host, nil
 }
 
-func checkHelper(helper string) (string, error) {
+func (a *GitAccess) checkHelper(helper string) (string, error) {
+	if a.Source == GitSourceVault {
+		if helper != "" {
+			return "", fmt.Errorf("%w: a Git access with its token in the vault has no credential helper", ErrInvalid)
+		}
+		return "", nil
+	}
 	if helper == "" || !plainText(helper, maxAccessValue) {
 		return "", fmt.Errorf("%w: a Git access needs a credential helper on one line, as credential.helper of Git takes it", ErrInvalid)
 	}
@@ -204,8 +220,8 @@ func checkPaths(list []string) ([]string, error) {
 	return out, nil
 }
 
-// base is the server part of the addresses the access is used for.
-func (a GitAccess) base() string {
+// Origin is the one server the access and its token are for, as https://host or https://host:port.
+func (a GitAccess) Origin() string {
 	if a.Address != "" {
 		return a.Address
 	}

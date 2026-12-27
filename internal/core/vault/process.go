@@ -24,6 +24,9 @@ const (
 	// opValues sends the values of the project whose ID is the request. It is a long operation, because the values of
 	// one project may exceed the size of a short answer.
 	opValues = "values"
+	// opGitToken sends the token of one Git access for one server. It is a long operation too, so that it
+	// holds up no other request.
+	opGitToken = "git-token"
 	// valuesDrain is how long an answer under way may go on when the vault is handed over to a new program.
 	valuesDrain = 5 * time.Second
 

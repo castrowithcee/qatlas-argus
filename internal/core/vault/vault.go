@@ -1,5 +1,6 @@
-// Package vault keeps secret values for tests in an encrypted vault of this machine and assigns them to projects. It
-// is voluntary: without a vault nothing here creates a file or starts a process.
+// Package vault keeps secret values for tests in an encrypted vault of this machine and assigns them to projects. Apart
+// from them it keeps the tokens of Git accesses, which no run ever gets. It is voluntary: without a vault nothing here
+// creates a file or starts a process.
 //
 // The vault is a directory of the data directory. Its document holds the values and the settings, encrypted by the
 // kit's package vault. Beside it lies a list of the entries without their values, in plain text and readable only by
@@ -12,7 +13,8 @@
 //
 // Every function that changes values, assignments or settings takes the passphrase and checks it, also while the vault
 // is open: an open vault and the machine key prove no person. Functions overwrite the secrets passed to them before
-// they return. Only Values returns stored values, for the environment of a run, and no error quotes one.
+// they return. Only Values returns stored values, for the environment of a run, and only GitToken a token, for the fetch
+// of its access. No error quotes one.
 package vault
 
 import (
@@ -68,7 +70,7 @@ func (v *Vault) Dir() string { return filepath.Join(v.data, vaultDirName) }
 func (v *Vault) MachineKeyPath() string { return filepath.Join(v.data, machineKeyName) }
 
 func (v *Vault) kitOptions() kitvault.Options {
-	return kitvault.Options{Dir: v.Dir(), Schemas: []int{documentSchema}, WorkFactor: workFactor, RetryFiles: true,
+	return kitvault.Options{Dir: v.Dir(), Schemas: documentSchemas, WorkFactor: workFactor, RetryFiles: true,
 		Files: kitvault.Files{Key: keyFileName, RecoveryKey: "recovery.age", MachineKey: "machine.age",
 			Bridge: "bridge.age", PreviousKey: "previous.age", Recipient: "recipient.txt", Document: "document.age",
 			Pending: "pending"}}

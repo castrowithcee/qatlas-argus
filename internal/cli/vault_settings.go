@@ -175,8 +175,8 @@ func newVaultRecoveryKey(program *cobracli.Program) *cobra.Command {
 func newVaultDelete(program *cobracli.Program) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "delete",
-		Short: "Delete the vault with all values (a person at a terminal)",
-		Long:  "Delete the vault, its values, its machine key and its process. It cannot be undone.",
+		Short: "Delete the vault with all values and Git tokens (a person at a terminal)",
+		Long:  "Delete the vault, its values, its Git tokens, its machine key and its process. It cannot be undone.",
 		Args:  vaultArgs(0),
 	}
 	gate := program.AddGate(cmd, cobracli.Gates{Question: true})
@@ -185,7 +185,7 @@ func newVaultDelete(program *cobracli.Program) *cobra.Command {
 		if err != nil {
 			return err
 		}
-		return gate.Run(cobracli.Request{Question: "Delete the vault with all its values? This cannot be undone."}, func() error {
+		return gate.Run(cobracli.Request{Question: "Delete the vault with all its values and Git tokens? This cannot be undone."}, func() error {
 			passphrase, err := askPassphrase(c.ErrOrStderr())
 			if err != nil {
 				return err

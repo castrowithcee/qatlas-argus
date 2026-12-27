@@ -3,7 +3,7 @@
    Allgemein   Testbudget   Daten   Git-Zugänge  (Tresor)                       
 ────────────────────────────────────────────────────────────────────────────────
  Speichern                                                     Aktionen • Hilfe 
-⚠ Hier gehören nur Werte für Tests hinein, nie Werte aus Produktivsystemen.     
+⚠ Hier gehören nur Testwerte und Git-Tokens hinein, keine Werte aus Produktion. 
                    ╔══════════════════════════════════════════════════════════╗▐
 > Name             ║ _                                                        ║▐
                    ╚══════════════════════════════════════════════════════════╝▐

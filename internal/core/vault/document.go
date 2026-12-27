@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"time"
 
 	"github.com/castrowithcee/qatlas-kit/configfile"
@@ -13,8 +14,19 @@ import (
 	kitvault "github.com/castrowithcee/qatlas-kit/vault"
 )
 
-// documentSchema is the version of the encrypted document and of the plain list.
-const documentSchema = 1
+// The versions of the encrypted document. One with Git tokens has a version of its own, because an earlier release reads
+// the document without them and would drop them with its next change; it refuses this one instead.
+const (
+	documentSchema       = 1
+	documentSchemaTokens = 2
+)
+
+// listSchema is the version of the plain list. An earlier release never writes the list of a document with Git tokens, so
+// it may go on showing the entries.
+const listSchema = 1
+
+// documentSchemas are the versions this program reads.
+var documentSchemas = []int{documentSchema, documentSchemaTokens}
 
 // DefaultLockAfter is how long a new vault stays open without use.
 const DefaultLockAfter = 12 * time.Hour
@@ -36,7 +48,8 @@ func (s settings) lockAfter() time.Duration { return time.Duration(s.LockAfterSe
 type document struct {
 	Schema int `json:"schema"`
 	settings
-	Entries []secretEntry `json:"entries"`
+	Entries   []secretEntry `json:"entries"`
+	GitTokens []gitToken    `json:"git_tokens,omitempty"`
 }
 
 type secretEntry struct {
@@ -48,7 +61,8 @@ type secretEntry struct {
 type list struct {
 	Schema int `json:"schema"`
 	settings
-	Entries []Entry `json:"entries"`
+	Entries   []Entry        `json:"entries"`
+	GitTokens []gitTokenInfo `json:"git_tokens,omitempty"`
 }
 
 func (d *document) entries() []Entry {
@@ -64,11 +78,17 @@ func (d *document) wipe() {
 	for _, e := range d.Entries {
 		clear(e.Value)
 	}
-	d.Entries = nil
+	for _, t := range d.GitTokens {
+		clear(t.Value)
+	}
+	d.Entries, d.GitTokens = nil, nil
 }
 
 func (d *document) encode() ([]byte, error) {
 	d.Schema = documentSchema
+	if len(d.GitTokens) > 0 {
+		d.Schema = documentSchemaTokens
+	}
 	data, err := json.Marshal(d)
 	if err != nil {
 		return nil, errors.New("the vault document cannot be written")
@@ -79,7 +99,7 @@ func (d *document) encode() ([]byte, error) {
 // decodeDocument reads the document. Its error never quotes the bytes. The caller wipes the result.
 func decodeDocument(data []byte) (*document, error) {
 	d := &document{}
-	if json.Unmarshal(data, d) != nil || d.Schema != documentSchema || d.LockAfterSeconds <= 0 {
+	if json.Unmarshal(data, d) != nil || !slices.Contains(documentSchemas, d.Schema) || d.LockAfterSeconds <= 0 {
 		d.wipe()
 		return nil, errDocument
 	}
@@ -115,7 +135,7 @@ func (v *Vault) store(kv *kitvault.Vault, d *document) error {
 func (v *Vault) listPath() string { return filepath.Join(v.Dir(), listFileName) }
 
 func (v *Vault) writeList(d *document) error {
-	data, err := json.MarshalIndent(list{Schema: documentSchema, settings: d.settings, Entries: d.entries()}, "", "  ")
+	data, err := json.MarshalIndent(list{Schema: listSchema, settings: d.settings, Entries: d.entries(), GitTokens: d.gitTokens()}, "", "  ")
 	if err != nil {
 		return err
 	}
@@ -129,7 +149,7 @@ func (v *Vault) readList() (list, error) {
 		return err
 	}, fileretry.Options{Transient: fileretry.Transient})
 	var l list
-	if err != nil || json.Unmarshal(data, &l) != nil || l.Schema != documentSchema {
+	if err != nil || json.Unmarshal(data, &l) != nil || l.Schema != listSchema {
 		return list{}, errList
 	}
 	return l, nil
