@@ -8,7 +8,7 @@ Zustand, Zeit und Exitcode des Laufs, seine fehlgeschlagenen Tests, sofern sie g
 
 - {back} führt zurück zur Liste der Tests.
 
-Ein Lauf auf einem Host nennt den Host. Sein Log ist die Kopie, die dieses Gerät führt.
+Ein Lauf auf einem Host nennt den Host. Sein Log ist die Kopie, die dieses Gerät führt. Dort steht auch, ob Dateien auf dem Host liegen. {test.fetch} holt sie in den Ordner des Laufs auf diesem Gerät, übertragen wird nur auf deine Anforderung.
 
 Die Zeile Log nennt die Datei mit der ganzen Ausgabe. Dateien, die das Rezept aufgehoben hat, stehen nach dem Ende des Laufs mit ihrem Ordner da. `qargus help recipe-environment` erklärt, wie ein Rezept Dateien aufhebt.
 

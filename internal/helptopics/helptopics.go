@@ -105,7 +105,8 @@ including TMPDIR, TEMP and TMP.
   reports; qargus creates it before the recipe starts and removes it again if it stays empty. It is kept and
   deleted with the log of the run. If it takes more than 200 MB after the run (change this with qargus
   retention set --files <MB>), qargus removes the largest files first and notes it on the run. qargus never
-  opens these files and follows no symbolic link in the folder
+  opens these files and follows no symbolic link in the folder. The files of a run on a host stay there until
+  qargus test fetch <run> brings them to this machine, within this limit of this machine
 - QARGUS_CACHE: a cache directory of the project, readable only by you, that stays between runs; qargus
   creates it at the first run. Concurrent runs of one project share it, so use it for caches of tools that
   allow concurrent access, such as the Go build cache or the npm cache, never as a working directory like

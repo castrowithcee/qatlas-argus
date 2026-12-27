@@ -9,12 +9,13 @@ func (j *job) removeRunFiles(id string) {
 	}
 }
 
-// runFiles removes what lies among the folders of the runs and belongs to none. A run has its row before its
-// folder is made, so the folder of a run that waits or runs is never taken.
+// runFiles removes what lies among the folders of the runs and belongs to none, of this machine or of a host. A run
+// has its row before its folder is made, so the folder of a run that waits or runs is never taken.
 func (j *job) runFiles(ctx context.Context) error {
 	for _, name := range j.s.RunFileEntries() {
 		var n int
-		if err := j.s.SQL().QueryRowContext(ctx, `SELECT count(*) FROM runs WHERE id = ?`, name).Scan(&n); err != nil {
+		if err := j.s.SQL().QueryRowContext(ctx, `SELECT (SELECT count(*) FROM runs WHERE id = ?)
+			+ (SELECT count(*) FROM host_runs WHERE id = ?)`, name, name).Scan(&n); err != nil {
 			return err
 		}
 		if n == 0 {

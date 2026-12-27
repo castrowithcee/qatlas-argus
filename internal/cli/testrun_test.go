@@ -18,7 +18,7 @@ import (
 const testMakefile = "green:\n\t@echo all good\n\nred:\n\t@echo broken >&2; exit 3\n\nslow:\n\t@sleep 60\n"
 
 // makeProject adds the project "shop" with testMakefile; it skips the test without make and sleep.
-func makeProject(t *testing.T) {
+func makeProject(t *testing.T) string {
 	t.Helper()
 	for _, tool := range []string{"make", "sleep"} {
 		if _, err := exec.LookPath(tool); err != nil {
@@ -32,6 +32,7 @@ func makeProject(t *testing.T) {
 	if code, _, errOut := run(t, "project", "add", dir); code != 0 {
 		t.Fatalf("add: %s", errOut)
 	}
+	return dir
 }
 
 func decodeRun(t *testing.T, out string) map[string]any {

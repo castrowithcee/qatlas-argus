@@ -71,7 +71,7 @@ func (c *Client) beside(ctx context.Context, s *core.Store, r runs.Run) error {
 	}
 	defer other.Close()
 	if other.instance() != r.HostInstance {
-		return errOtherHost
+		return ErrOtherHost
 	}
 	return other.fetch(ctx, s, r)
 }
@@ -137,8 +137,8 @@ func isNotFound(err error) bool {
 	return errors.As(err, &perr) && perr.Code == string(output.CodeNotFound)
 }
 
-// errOtherHost is why a run is not looked for at an address: another data directory answers there.
-var errOtherHost = errors.New("another qargus service than the one of the run answers there")
+// ErrOtherHost is why a run is not looked for at an address: another data directory answers there.
+var ErrOtherHost = errors.New("another qargus service than the one of the run answers there")
 
 // reach connects to the host of the run. The address the run was started over comes first, then the one its name has
 // now. Whoever answers has to be the service the run was started on; for a run of a service that named none, only the
@@ -167,7 +167,7 @@ func reach(ctx context.Context, s *core.Store, r runs.Run) (*Client, error) {
 		c, derr := DialAddress(ctx, a)
 		if derr == nil && r.HostInstance != "" && c.instance() != r.HostInstance {
 			_ = c.Close()
-			derr = fmt.Errorf("%s: %w", a, errOtherHost)
+			derr = fmt.Errorf("%s: %w", a, ErrOtherHost)
 		}
 		if derr == nil {
 			return c, nil

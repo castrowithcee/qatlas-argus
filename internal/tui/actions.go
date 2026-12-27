@@ -17,6 +17,7 @@ var explains = map[kit.ActionID]kit.TextID{
 	actStart: textExplainStart, actCancel: textExplainCancel, actSort: textExplainSort,
 	actMark: textExplainMark, actPrune: textExplainPrune, actRemoveAll: textExplainRemoveAll,
 	actCheckAccess: textExplainCheckAccess,
+	actFetch:       textExplainFetch,
 	actException:   textExplainException, actFreeze: textExplainFreeze, actLower: textExplainLower,
 	actServiceStart: textExplainServiceStart, actServiceStop: textExplainServiceStop,
 	actServiceRestart: textExplainServiceRestart, actServiceSetup: textExplainServiceSetup,
@@ -194,6 +195,9 @@ func (m *model) canInTests(id kit.ActionID) bool {
 		return m.host != "" || marked && m.hostedRepeatable(r)
 	case actCancel:
 		return marked && m.cancellable(r)
+	case actFetch:
+		r, shown := m.shownRun()
+		return shown && m.canFetch(r)
 	}
 	return false
 }

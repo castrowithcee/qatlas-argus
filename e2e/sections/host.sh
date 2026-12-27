@@ -42,6 +42,7 @@ section_host() {
 		case $local_out in *'"host":'*) fail "$recipe: a local run names a host: $local_out" ;; esac
 	done
 	kept=$(printf '%s' "$remote" | sed -n 's/.*"local_id":"\([0-9a-f]*\)".*/\1/p')
+	host_files
 	host_stop
 
 	out=$("$qargus" --output json test history host-demo --recipe red) || fail "history of the run on the host"
@@ -50,6 +51,26 @@ section_host() {
 	case $out in *'"state":"failed"'*'"host":"build"'*) ;; *) fail "result with the host off: $out" ;; esac
 	out=$("$qargus" test log "$kept") || fail "log of the run on the host"
 	case $out in *'demo build broken'*) ;; *) fail "log with the host off: $out" ;; esac
+}
+
+# host_files runs a recipe on the host that keeps a file, and fetches it: nothing is here before, the same bytes after.
+host_files() {
+	printf '\nshot:\n    @printf "png-data" >"$QARGUS_FILES/shot.png"\n' >>"$work/host-demo/justfile"
+	out=$("$qargus" --output json --host build test run host-demo shot 2>/dev/null) || fail "test run shot on the host: $out"
+	case $out in *'"files_dir":'*) fail "the folder of the host passes as one of this machine: $out" ;; esac
+	case $out in *'"host_files":1'*'"host_files_fetched":false'*) ;; *) fail "the file of the host is not shown: $out" ;; esac
+	id=$(printf '%s' "$out" | sed -n 's/.*"local_id":"\([0-9a-f]*\)".*/\1/p')
+	there=$(printf '%s' "$out" | sed -n 's/.*"id":"\([0-9a-f]*\)".*/\1/p')
+	out=$("$qargus" --output json test result "$id") || fail "test result $id"
+	case $out in *'"files_dir":'*) fail "a file is here before the fetch: $out" ;; esac
+	case $out in *'"host_files_command":"qargus test fetch '"$id"'"'*) ;; *) fail "before the fetch: $out" ;; esac
+	out=$("$qargus" --output json test fetch "$id" 2>/dev/null) || fail "test fetch $id: $out"
+	case $out in *'"fetched_files":1'*) ;; *) fail "test fetch: $out" ;; esac
+	here=$(printf '%s' "$out" | sed -n 's/.*"files_dir":"\([^"]*\)".*/\1/p')
+	case $here in */files/"$id") ;; *) fail "the folder of the fetched files: $here" ;; esac
+	cmp "$here/shot.png" "$host_data/files/$there/shot.png" || fail "the fetched file differs"
+	out=$("$qargus" --output json test result "$id") || fail "result after the fetch"
+	case $out in *'"name":"shot.png"'*'"host_files_fetched":true'*) ;; *) fail "result after the fetch: $out" ;; esac
 }
 
 # host_mask hides what differs between two runs: id, times, duration, log path and the host.

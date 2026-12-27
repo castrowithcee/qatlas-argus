@@ -106,7 +106,7 @@ func Summary(r Run, res *results.Result, files FileList, now time.Time, text boo
 	fields = append(append(fields, RepeatFields(r)...),
 		output.Field{Name: "notice", Value: notice}, output.Field{Name: "notice_text", Value: NoticeText(r.Notice)})
 	fields = append(append(fields, HostFields(r)...), ResultFields(res)...)
-	return output.Object{Fields: append(fields, FileFields(r, files, text)...)}
+	return output.Object{Fields: append(append(fields, FileFields(r, files, text)...), HostFileFields(r, text)...)}
 }
 
 // ResultFields are the fields of a result; they are null where the run has none.

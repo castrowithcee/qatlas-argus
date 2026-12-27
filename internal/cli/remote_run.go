@@ -66,7 +66,7 @@ func endRemoteRun(c *cobra.Command, program *cobracli.Program, exit *int, s *cor
 		r.ExitCode = &n
 	}
 	*exit = runExit(r)
-	err = encodeHostedRun(c, program, fields, host, ran.Local.ID)
+	err = encodeHostedRun(c, program, fields, host, ran.Local)
 	// As after a local run: a machine that only starts runs on hosts keeps their logs within limits too.
 	_, _, _ = retention.RunDaily(c.Context(), s, time.Now())
 	return err

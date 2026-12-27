@@ -154,16 +154,26 @@ func encodeFields(c *cobra.Command, program *cobracli.Program, fields []output.F
 }
 
 // encodeHostedRun prints a run that was started on the host from here: what the host sent, the name of the host and, as
-// local_id, the ID of the run in the history of this machine.
-func encodeHostedRun(c *cobra.Command, program *cobracli.Program, fields []output.Field, host, localID string) error {
+// local_id, the ID of the run in the history of this machine. The files the host named are on the host, so the fields
+// files_* stay empty and host_files* say what is known of them.
+func encodeHostedRun(c *cobra.Command, program *cobracli.Program, fields []output.Field, host string, kept runs.Run) error {
 	var local any
-	if localID != "" {
-		local = localID
+	if kept.ID != "" {
+		local = kept.ID
 	}
 	fields = slices.DeleteFunc(fields, func(f output.Field) bool {
-		return f.Name == "host" || f.Name == "host_run" || f.Name == "local_id"
+		return f.Name == "host" || f.Name == "host_run" || f.Name == "local_id" || strings.HasPrefix(f.Name, "host_files")
 	})
-	return encodeFields(c, program, append(fields, output.Field{Name: "host", Value: host}, output.Field{Name: "local_id", Value: local}))
+	// A host that works on the data directory of this machine leaves the entry without a host: its files are here.
+	if kept.ID == "" || kept.Host != "" {
+		for i := range fields {
+			if fields[i].Name == "files" || strings.HasPrefix(fields[i].Name, "files_") {
+				fields[i].Value = nil
+			}
+		}
+	}
+	fields = append(fields, output.Field{Name: "host", Value: host}, output.Field{Name: "local_id", Value: local})
+	return encodeFields(c, program, append(fields, runs.HostFileFields(kept, program.Format() != output.FormatJSON)...))
 }
 
 // encodeRemoteRuns prints a list of runs of a host as the command line prints it locally, with columns as the

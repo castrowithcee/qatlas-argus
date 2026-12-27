@@ -1,0 +1,24 @@
+◆ qargus                                                                        
+   ▣ Übersicht   ▦ Projekte  [◈ Tests]  ▤ Code   ◎ Hosts   ⚙ Einstellungen      
+  (Läufe)  Instabil                                                             
+────────────────────────────────────────────────────────────────────────────────
+ Log ansehen • Test starten • Dateien holen • Zurück           Aktionen • Hilfe 
+Budget:   8 Tests gleichzeitig                                                  
+Je Test:  CPU unbegrenzt · Speicher unbegrenzt · Zeit 15m                       
+Laufende Tests: 0                                                               
+Wartend: 0                                                                      
+Frühere Läufe: 1                                                                
+                                                                                
+  PROJEKT  REZEPT              ZUSTAND    DAUER  EXIT  GESTARTET                
+  ─────────────────────────────────────────────────────────────────────         
+> shop     check (auf build1)  bestanden  01:35     0  2026-01-02 03:04         
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+Test:     shop › just check                                                     
+Zustand:  bestanden · 01:35                                                     
+Host:     build1                                                                
+Am Host:  3 Dateien, 2.0 MB, noch nicht geholt                                  
+Exitcode: 0                                                                     
+Log:      /home/example/.qatlas/argus/logs/1a2b3c4d5e6f.log                     

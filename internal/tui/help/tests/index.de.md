@@ -12,6 +12,6 @@ Die Tests aller Projekte: zuerst die laufenden, dann die wartenden mit ihrem Pla
 
 Ein Test wartet, solange das Budget ausgeschöpft ist, und startet dann von selbst. Starte einen Test auf der Seite Rezepte seines Projekts. Solange ein Host verwendet wird, zeigt die Liste stattdessen die Tests dieses Hosts.
 
-Die Liste dieses Geräts enthält auch die Läufe, die es auf einem Host gestartet hat, mit dem Namen des Hosts. Ein Lauf, dessen Ergebnis noch fehlt, ist ausstehend. Bei einem markierten Lauf eines Hosts bricht {test.cancel} ihn dort ab, solange er nicht beendet ist, und {test.start} startet ihn erneut auf demselben Host.
+Die Liste dieses Geräts enthält auch die Läufe, die es auf einem Host gestartet hat, mit dem Namen des Hosts. Ein Lauf, dessen Ergebnis noch fehlt, ist ausstehend. Bei einem markierten Lauf eines Hosts bricht {test.cancel} ihn dort ab, solange er nicht beendet ist, und {test.start} startet ihn erneut auf demselben Host. {test.fetch} holt die Dateien, die er dort hinterlassen hat.
 
 `qargus test --help` nennt die Befehle für Tests.

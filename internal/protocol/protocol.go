@@ -2,6 +2,7 @@
 // line. The client opens with a hello that names its protocol version; the service answers with the range it
 // speaks and its own version, or with the error incompatible and closes. Then the client sends one request after
 // the other, and the service answers each with messages up to one that ends it: ended, run, runs, done or error.
+// The answers to test.files and test.fetch come in several messages of type files or data before their done.
 // The run and runs of a message carry the same JSON the command line prints for the same command.
 package protocol
 
@@ -17,11 +18,12 @@ import (
 
 // MinVersion and MaxVersion are the range of protocol versions this build speaks. Version 2 adds the commit of
 // test.run, version 3 its target branch and version 4 its repeat; version 5 adds test.show, the ID of the data
-// directory in the answer to hello and the names of the failed tests with the end of a run; version 6 adds project.find.
-// A client that opened with an earlier version neither sends nor gets them.
+// directory in the answer to hello and the names of the failed tests with the end of a run; version 6 adds project.find,
+// version 7 test.files and test.fetch for the files of a run. A client that opened with an earlier version neither
+// sends nor gets them.
 const (
 	MinVersion = 1
-	MaxVersion = 6
+	MaxVersion = 7
 )
 
 // The commands of a request.
@@ -34,6 +36,8 @@ const (
 	CmdLog    = "test.log"
 	CmdShow   = "test.show"
 	CmdFind   = "project.find"
+	CmdFiles  = "test.files"
+	CmdFetch  = "test.fetch"
 )
 
 // The types of a message. Queued, started and log come while a test.run goes on, log also for test.log.
@@ -45,6 +49,8 @@ const (
 	TypeEnded   = "ended"
 	TypeRun     = "run"
 	TypeRuns    = "runs"
+	TypeFiles   = "files"
+	TypeData    = "data"
 	TypeDone    = "done"
 	TypeError   = "error"
 )
@@ -82,8 +88,11 @@ type Request struct {
 	// Repeat overrides for this run whether a failed run on a commit is repeated once, for test.run since version 4;
 	// without it the setting of the project on the host counts.
 	Repeat *bool `json:"repeat,omitempty"`
-	// Run is the id of a run, for test.cancel, test.log and test.show, which gives a run also after its end.
+	// Run is the id of a run, for test.cancel, test.log, test.show, which gives a run also after its end, test.files
+	// and test.fetch.
 	Run string `json:"run,omitempty"`
+	// File is the path of a file below the folder of the run, with "/", as test.files names it, for test.fetch.
+	File string `json:"file,omitempty"`
 	// Tail and Follow are for test.log, as --tail and --follow of the command line.
 	Tail   int  `json:"tail,omitempty"`
 	Follow bool `json:"follow,omitempty"`
@@ -112,8 +121,23 @@ type Message struct {
 	// Runs is a list of runs as the command line prints it, for runs.
 	Runs json.RawMessage `json:"runs,omitempty"`
 	// Text is a line of the log with its newline; a long line comes in parts.
-	Text  string `json:"text,omitempty"`
+	Text string `json:"text,omitempty"`
+	// Files are a part of the files of a run, for files.
+	Files []File `json:"files,omitempty"`
+	// Data is a part of a file, for data.
+	Data []byte `json:"data,omitempty"`
+	// Size is the number of bytes of the file, and Sum its SHA-256 in hex, for the done of test.fetch. For the done of
+	// test.files, Count and Size are the files left out as their names are no valid text.
+	Size  int64  `json:"size,omitempty"`
+	Sum   string `json:"sum,omitempty"`
+	Count int    `json:"count,omitempty"`
 	Error *Error `json:"error,omitempty"`
+}
+
+// File is a file of a run: its path below the folder with "/", and its size.
+type File struct {
+	Name  string `json:"name"`
+	Bytes int64  `json:"bytes"`
 }
 
 // Error is the error of a request, with a stable code and the next step for the person or agent.

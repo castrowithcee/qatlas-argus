@@ -5,6 +5,8 @@ package tui
 import (
 	"bufio"
 	"context"
+	"crypto/sha256"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"net"
@@ -27,6 +29,9 @@ import (
 type hostFake struct {
 	path string
 	hold chan struct{}
+	// files are what an ended run left on the fake; it ends none before release is closed, if set.
+	files   map[string]string
+	release chan struct{}
 
 	mu       sync.Mutex
 	commands []string
@@ -105,7 +110,19 @@ func (f *hostFake) serve(c net.Conn) {
 		case protocol.CmdCancel:
 			say(`{"type":"run","run":%s}`, strings.Replace(endedRun, `"passed","exit_code":0`, `"cancelled"`, 1))
 		case protocol.CmdShow:
-			say(`{"type":"run","run":%s}`, endedRun)
+			say(`{"type":"run","run":%s}`, f.ended())
+		case protocol.CmdFiles:
+			for name, data := range f.files {
+				say(`{"type":"files","files":[{"name":%q,"bytes":%d}]}`, name, len(data))
+			}
+			say(`{"type":"done"}`)
+		case protocol.CmdFetch:
+			data := f.files[req.File]
+			say(`{"type":"data","data":%q}`, base64.StdEncoding.EncodeToString([]byte(data)))
+			if f.release != nil {
+				<-f.release
+			}
+			say(`{"type":"done","size":%d,"sum":"%x"}`, len(data), sha256.Sum256([]byte(data)))
 		case protocol.CmdRun:
 			say(`{"type":"queued","run":%s}`, strings.Replace(fakeRun, `"running"`, `"queued"`, 1))
 			say(`{"type":"started","run":%s}`, fakeRun)
@@ -113,6 +130,18 @@ func (f *hostFake) serve(c net.Conn) {
 			say(`{"type":"ended","run":%s}`, endedRun)
 		}
 	}
+}
+
+// ended is the ended run with what it left in its folder.
+func (f *hostFake) ended() string {
+	if len(f.files) == 0 {
+		return endedRun
+	}
+	size := 0
+	for _, data := range f.files {
+		size += len(data)
+	}
+	return strings.TrimSuffix(endedRun, "}") + fmt.Sprintf(`,"files_count":%d,"files_bytes":%d}`, len(f.files), size)
 }
 
 func sprintLine(format string, args ...any) string { return fmt.Sprintf(format, args...) + "\n" }

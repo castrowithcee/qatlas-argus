@@ -35,7 +35,8 @@ func newRetentionCommand(program *cobracli.Program) *cobra.Command {
 			"The service cleans up when it starts and then hourly, at most once a day. Without a service, `qargus test\n" +
 			"run` cleans up after it has ended, at most once a day. `qargus retention prune` cleans up at once.\n" +
 			"Without a setting, logs are kept for 14 days, the history for 90 days and a cache for 30 days, and the\n" +
-			"files of one run may take 200 MB (--files).",
+			"files of one run may take 200 MB (--files). Files fetched from a run on a host (`qargus test fetch`) keep to the\n" +
+			"size limit and the periods of this machine.",
 	}
 	cmd.AddCommand(newRetentionShow(program), newRetentionSet(program), newRetentionPrune(program))
 	return cmd

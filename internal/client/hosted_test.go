@@ -41,6 +41,10 @@ type host struct {
 	state string
 	log   string
 	asked []string
+	// files are those of theRun; extra is sent after each, and cut ends the connection within one.
+	files map[string]string
+	extra string
+	cut   bool
 }
 
 func (h *host) set(f func()) { h.mu.Lock(); defer h.mu.Unlock(); f() }
@@ -75,9 +79,10 @@ func (h *host) serve(t *testing.T, s *core.Store, name string) core.Host {
 	return reg
 }
 
-func runOf(state string) json.RawMessage {
+func runOf(state string, fields ...string) json.RawMessage {
+	files := strings.Join(fields, "")
 	return json.RawMessage(fmt.Sprintf(`{"id":%q,"project":"shop","recipe":"check","runner":"make","state":%q,"exit_code":3,"log":"/etc/passwd",
-		"started":"2026-01-01T10:00:00Z","ended":"2026-01-01T10:00:02Z","duration_ms":1500,"passed":2,"failed":1,"skipped":0,"format":"junit"}`, theRun, state))
+		"started":"2026-01-01T10:00:00Z","ended":"2026-01-01T10:00:02Z","duration_ms":1500,"passed":2,"failed":1,"skipped":0,"format":"junit"%s}`, theRun, state, files))
 }
 
 func (h *host) answer(c net.Conn) {
@@ -87,12 +92,29 @@ func (h *host) answer(c net.Conn) {
 		var req protocol.Request
 		_ = json.Unmarshal(in.Bytes(), &req)
 		h.mu.Lock()
-		more := h.one(req, func(m protocol.Message) { _ = out.Encode(m) })
+		send := func(m protocol.Message) { _ = out.Encode(m) }
+		var more bool
+		if h.serves(req) {
+			more = h.fileAnswer(req, send)
+		} else {
+			more = h.one(req, send)
+		}
 		h.mu.Unlock()
 		if !more {
 			return
 		}
 	}
+}
+
+func (h *host) filesFields() string {
+	if len(h.files) == 0 {
+		return ""
+	}
+	n := 0
+	for _, data := range h.files {
+		n += len(data)
+	}
+	return fmt.Sprintf(`,"files_count":%d,"files_bytes":%d`, len(h.files), n)
 }
 
 func (h *host) one(req protocol.Request, send func(protocol.Message)) bool {
@@ -157,7 +179,7 @@ func (h *host) run(send func(protocol.Message), failures []results.Failure) bool
 		return false
 	}
 	send(protocol.Message{Type: protocol.TypeLog, Text: "two\n"})
-	send(protocol.Message{Type: protocol.TypeEnded, Run: runOf("failed"), Failures: failures})
+	send(protocol.Message{Type: protocol.TypeEnded, Run: runOf("failed", h.filesFields()), Failures: failures})
 	return true
 }
 
@@ -316,10 +338,10 @@ func TestOnlyTheHostOfTheRunSettlesIt(t *testing.T) {
 	other := &host{max: 5, instance: otherInstance, state: "passed", log: "foreign\n"}
 	reg2 := other.serve(t, s, "ci")
 	catchUp(t, s, reg2)
-	if _, err := Settle(ctx, s, mustGet(t, s, id)); !errors.Is(err, errOtherHost) {
+	if _, err := Settle(ctx, s, mustGet(t, s, id)); !errors.Is(err, ErrOtherHost) {
 		t.Fatalf("another host of the name: %v", err)
 	}
-	if _, err := CancelOnHost(ctx, s, mustGet(t, s, id)); !errors.Is(err, errOtherHost) {
+	if _, err := CancelOnHost(ctx, s, mustGet(t, s, id)); !errors.Is(err, ErrOtherHost) {
 		t.Fatalf("a cancel on another host: %v", err)
 	}
 	// The address of the first host now leads to another machine, which has a run of the same ID or none.
@@ -329,7 +351,7 @@ func TestOnlyTheHostOfTheRunSettlesIt(t *testing.T) {
 	for _, state := range []string{"passed", ""} {
 		h.set(func() { h.instance, h.state = otherInstance, state })
 		catchUp(t, s, reg)
-		if _, err := Settle(ctx, s, mustGet(t, s, id)); !errors.Is(err, errOtherHost) {
+		if _, err := Settle(ctx, s, mustGet(t, s, id)); !errors.Is(err, ErrOtherHost) {
 			t.Fatalf("another host at the address: %v", err)
 		}
 	}

@@ -110,6 +110,11 @@ type Run struct {
 	// FilesRemoved and FilesRemovedBytes are the files the size limit removed from the folder of the run.
 	FilesRemoved      int
 	FilesRemovedBytes int64
+	// SentFiles and SentBytes are what a host said the folder of the run holds; only set for a run it sent.
+	SentFiles int
+	SentBytes int64
+	// HostFiles is what is known of the files of a run on a host; only set for an entry of this machine.
+	HostFiles HostFilesState
 	// repeatPending is set from the end of a failed run until its repeat has ended too.
 	repeatPending bool
 	// Notice is a stable code, NoticeLimitsUnavailable for a run whose limits of CPU and memory could not be
