@@ -31,7 +31,9 @@ func (sv *server) do(ctx context.Context, req protocol.Request, version int, out
 		if err != nil {
 			return out.fail(failure(err))
 		}
-		return sv.sendEnded(ctx, out, protocol.TypeRun, r)
+		return sv.sendEnded(ctx, out, protocol.TypeRun, r, version)
+	case protocol.CmdShow:
+		return sv.testShow(ctx, req, version, out)
 	case protocol.CmdStatus:
 		list, err := runs.Active(ctx, sv.store)
 		return sendList(out, runs.List(list, time.Now(), false), err)
@@ -71,7 +73,7 @@ func (sv *server) testRun(ctx context.Context, req protocol.Request, version int
 		return out.fail(failure(err))
 	}
 	if r := h.Run(); r.State == runs.Queued {
-		if err := sendRun(out, protocol.TypeQueued, r, nil, runs.FileList{}); err != nil {
+		if err := sendRun(out, protocol.TypeQueued, r); err != nil {
 			return err
 		}
 		select {
@@ -81,7 +83,7 @@ func (sv *server) testRun(ctx context.Context, req protocol.Request, version int
 	}
 	select {
 	case <-h.Begun():
-		if err := sendRun(out, protocol.TypeStarted, h.Run(), nil, runs.FileList{}); err != nil {
+		if err := sendRun(out, protocol.TypeStarted, h.Run()); err != nil {
 			return err
 		}
 	default:
@@ -98,12 +100,36 @@ func (sv *server) testRun(ctx context.Context, req protocol.Request, version int
 		return out.fail(failure(err))
 	}
 	// The end is sent also while the service stops, which ends ctx.
-	return sv.sendEnded(context.WithoutCancel(ctx), out, protocol.TypeEnded, r)
+	return sv.sendEnded(context.WithoutCancel(ctx), out, protocol.TypeEnded, r, version)
+}
+
+// testShow sends a run of this machine in whatever state, also one that ended long ago.
+func (sv *server) testShow(ctx context.Context, req protocol.Request, version int, out sender) error {
+	if version < 5 {
+		return out.fail(invalid("unknown command %q in protocol %d; it needs protocol 5", req.Command, version))
+	}
+	r, err := runs.GetOwn(ctx, sv.store, req.Run)
+	if err != nil {
+		return out.fail(failure(err))
+	}
+	if !runs.Settled(sv.store, r) {
+		m, err := runMessage(protocol.TypeRun, r, nil, runs.FileList{})
+		if err != nil {
+			return out.fail(failure(err))
+		}
+		m.Open = true
+		return out.send(m)
+	}
+	return sv.sendEnded(ctx, out, protocol.TypeRun, r, version)
 }
 
 func (sv *server) testLog(ctx context.Context, req protocol.Request, out sender) error {
 	if req.Run == "" || req.Tail < 0 {
 		return out.fail(invalid("%s needs the run and a tail that is not negative", req.Command))
+	}
+	// A run this machine started on a host is none of its own.
+	if _, err := runs.GetOwn(ctx, sv.store, req.Run); err != nil {
+		return out.fail(failure(err))
 	}
 	lw := &logWriter{out: out}
 	err := runs.WriteLog(ctx, sv.store, req.Run, req.Tail, req.Follow, lw)
@@ -119,22 +145,34 @@ func (sv *server) testLog(ctx context.Context, req protocol.Request, out sender)
 	return out.send(protocol.Message{Type: protocol.TypeDone})
 }
 
-// sendEnded sends a run with its result.
-func (sv *server) sendEnded(ctx context.Context, out sender, typ string, r runs.Run) error {
+// sendEnded sends a run with its result, for a client of the protocol version.
+func (sv *server) sendEnded(ctx context.Context, out sender, typ string, r runs.Run, version int) error {
 	res, err := runs.Result(ctx, sv.store, r.ID)
 	if err != nil {
 		return out.fail(failure(err))
 	}
 	files, _ := runs.Files(ctx, sv.store, r.ID)
-	return sendRun(out, typ, r, res, files)
-}
-
-func sendRun(out sender, typ string, r runs.Run, res *results.Result, files runs.FileList) error {
-	b, err := encode(runs.Summary(r, res, files, time.Now(), false))
+	m, err := runMessage(typ, r, res, files)
 	if err != nil {
 		return out.fail(failure(err))
 	}
-	return out.send(protocol.Message{Type: typ, Run: b})
+	if version >= 5 && res != nil {
+		m.Failures = res.Failures
+	}
+	return out.send(m)
+}
+
+func runMessage(typ string, r runs.Run, res *results.Result, files runs.FileList) (protocol.Message, error) {
+	b, err := encode(runs.Summary(r, res, files, time.Now(), false))
+	return protocol.Message{Type: typ, Run: b}, err
+}
+
+func sendRun(out sender, typ string, r runs.Run) error {
+	m, err := runMessage(typ, r, nil, runs.FileList{})
+	if err != nil {
+		return out.fail(failure(err))
+	}
+	return out.send(m)
 }
 
 func sendList(out sender, list output.Collection, err error) error {

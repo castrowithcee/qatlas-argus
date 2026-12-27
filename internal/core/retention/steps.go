@@ -82,7 +82,8 @@ func (j *job) runsAndLogs(ctx context.Context) error {
 	for _, p := range older(filepath.Join(j.s.Dir(), "logs"), "*.log", j.now.Add(-max(j.cfg.LogPeriod(), grace))) {
 		var n int
 		id := strings.TrimSuffix(filepath.Base(p), ".log")
-		if err := j.s.SQL().QueryRowContext(ctx, `SELECT count(*) FROM runs WHERE id = ?`, id).Scan(&n); err != nil {
+		if err := j.s.SQL().QueryRowContext(ctx, `SELECT (SELECT count(*) FROM runs WHERE id = ?)
+			+ (SELECT count(*) FROM host_runs WHERE id = ?)`, id, id).Scan(&n); err != nil {
 			return err
 		}
 		if n == 0 {

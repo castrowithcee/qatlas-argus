@@ -12,14 +12,16 @@ import (
 	"path/filepath"
 
 	"github.com/castrowithcee/qatlas-argus/internal/core"
+	"github.com/castrowithcee/qatlas-argus/internal/core/results"
 )
 
 // MinVersion and MaxVersion are the range of protocol versions this build speaks. Version 2 adds the commit of
-// test.run, version 3 its target branch and version 4 its repeat; a client that opened with an earlier version cannot
-// send them.
+// test.run, version 3 its target branch and version 4 its repeat; version 5 adds test.show, the ID of the data
+// directory in the answer to hello and the names of the failed tests with the end of a run. A client that opened with an
+// earlier version neither sends nor gets them.
 const (
 	MinVersion = 1
-	MaxVersion = 4
+	MaxVersion = 5
 )
 
 // The commands of a request.
@@ -30,6 +32,7 @@ const (
 	CmdStatus = "test.status"
 	CmdQueue  = "test.queue"
 	CmdLog    = "test.log"
+	CmdShow   = "test.show"
 )
 
 // The types of a message. Queued, started and log come while a test.run goes on, log also for test.log.
@@ -71,7 +74,7 @@ type Request struct {
 	// Repeat overrides for this run whether a failed run on a commit is repeated once, for test.run since version 4;
 	// without it the setting of the project on the host counts.
 	Repeat *bool `json:"repeat,omitempty"`
-	// Run is the id of a run, for test.cancel and test.log.
+	// Run is the id of a run, for test.cancel, test.log and test.show, which gives a run also after its end.
 	Run string `json:"run,omitempty"`
 	// Tail and Follow are for test.log, as --tail and --follow of the command line.
 	Tail   int  `json:"tail,omitempty"`
@@ -89,8 +92,15 @@ type Message struct {
 	// Restarting is set in the answer to hello while the service finishes its runs before it restarts after an
 	// update; it refuses test.run then.
 	Restarting bool `json:"restarting,omitempty"`
+	// Instance answers hello since version 5: the random ID of the data directory of the service, by which a client
+	// knows the host of a run again.
+	Instance string `json:"instance,omitempty"`
 	// Run is a run with the fields of `qargus test run --output json`, for queued, started, ended and run.
 	Run json.RawMessage `json:"run,omitempty"`
+	// Open is set for run as an answer to test.show while the run, or the repeat of it, goes on.
+	Open bool `json:"open,omitempty"`
+	// Failures names failed tests of the run, for ended and run since version 5.
+	Failures []results.Failure `json:"failures,omitempty"`
 	// Runs is a list of runs as the command line prints it, for runs.
 	Runs json.RawMessage `json:"runs,omitempty"`
 	// Text is a line of the log with its newline; a long line comes in parts.

@@ -143,10 +143,27 @@ func encodeRemoteRun(c *cobra.Command, program *cobracli.Program, raw json.RawMe
 	if err != nil {
 		return err
 	}
+	return encodeFields(c, program, fields)
+}
+
+func encodeFields(c *cobra.Command, program *cobracli.Program, fields []output.Field) error {
 	if program.Format() != output.FormatJSON {
 		fields = forPerson(fields)
 	}
 	return output.Encode(c.OutOrStdout(), program.Format(), output.Object{Fields: fields})
+}
+
+// encodeHostedRun prints a run that was started on the host from here: what the host sent, the name of the host and, as
+// local_id, the ID of the run in the history of this machine.
+func encodeHostedRun(c *cobra.Command, program *cobracli.Program, fields []output.Field, host, localID string) error {
+	var local any
+	if localID != "" {
+		local = localID
+	}
+	fields = slices.DeleteFunc(fields, func(f output.Field) bool {
+		return f.Name == "host" || f.Name == "host_run" || f.Name == "local_id"
+	})
+	return encodeFields(c, program, append(fields, output.Field{Name: "host", Value: host}, output.Field{Name: "local_id", Value: local}))
 }
 
 // encodeRemoteRuns prints a list of runs of a host as the command line prints it locally, with columns as the

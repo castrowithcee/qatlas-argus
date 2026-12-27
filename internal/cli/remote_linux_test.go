@@ -53,12 +53,15 @@ func serveHost(t *testing.T) {
 
 var (
 	volatileJSON = regexp.MustCompile(`"(id|started|ended|duration_ms|log|since)":("[^"]*"|[0-9]+)`)
-	digits       = regexp.MustCompile(`"[0-9a-f]{12}"|[0-9a-f]{12}|[0-9]+|\s+`)
+	// hostFields are where a run was started; they tell a run on a host from one of this machine.
+	hostFields = regexp.MustCompile(`(?im)[,;|]?"?\b(host|host_run|local_id)\b"?[ :=]+("[^"]*"|\w+)`)
+	digits     = regexp.MustCompile(`"[0-9a-f]{12}"|[0-9a-f]{12}|[0-9]+|\s+`)
 )
 
 // mask drops what differs between two runs of the same recipe: ids, times, durations and log paths. Other
-// formats lose all numbers and the width of the columns, JSON keeps the exit code.
+// formats lose all numbers and the width of the columns, JSON keeps the exit code. The fields of the host go too.
 func mask(format, out string) string {
+	out = hostFields.ReplaceAllString(out, "")
 	if format == "json" {
 		return volatileJSON.ReplaceAllString(out, "$1")
 	}

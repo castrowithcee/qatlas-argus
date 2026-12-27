@@ -69,6 +69,13 @@ func (s *Store) AddHost(ctx context.Context, name, address string) (Host, error)
 	return h, err
 }
 
+// Instance is the random ID of this data directory. It stays the same whatever name and address others reach it by.
+func (s *Store) Instance(ctx context.Context) (string, error) {
+	var id string
+	err := s.db.SQL().QueryRowContext(ctx, `SELECT id FROM instance`).Scan(&id)
+	return id, err
+}
+
 // RemoveHost drops the entry of the host.
 func (s *Store) RemoveHost(ctx context.Context, name string) (Host, error) {
 	h, err := s.FindHost(ctx, name)

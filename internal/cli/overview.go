@@ -23,7 +23,7 @@ import (
 // section empty.
 var overviewColumns = []string{"section", "id", "project", "recipe", "args", "state", "position", "started", "ended", "duration_ms",
 	"reason", "passed", "failed", "skipped", "count", "violations", "name", "address", "version", "expires", "days_left", "error",
-	"severity", "subject", "cause", "next_step"}
+	"severity", "subject", "cause", "next_step", "host"}
 
 func newOverviewCommand(program *cobracli.Program) *cobra.Command {
 	return &cobra.Command{
@@ -31,8 +31,10 @@ func newOverviewCommand(program *cobracli.Program) *cobra.Command {
 		Short: "Show what needs attention across all projects and hosts",
 		Long: "List, over all projects of this machine, what the terminal interface shows on its page Overview. Every row has a\n" +
 			"section: running and waiting (test runs of this machine, a waiting one with its position, or with the\n" +
-			"reason vault-locked while it waits for the vault), failed (the\n" +
-			"recipes with an open failure and its arguments, with the counts of failed tests where they were read), flaky\n" +
+			"reason vault-locked while it waits for the vault, and those a qargus here follows on a host, with the host and\n" +
+			"the position there), failed (the\n" +
+			"recipes with an open failure and its arguments, with the counts of failed tests where they were read, and with\n" +
+			"the host for a run started on one), flaky\n" +
 			"(tests that failed and passed on the same commit within the last seven days, with the failed run as id, the\n" +
 			"count and, as ended, the last failure, see `qargus test flaky`), watch\n" +
 			"(watched projects whose last query of the remote failed, with the state failed and the message as error; they\n" +
@@ -50,7 +52,8 @@ func newOverviewCommand(program *cobracli.Program) *cobra.Command {
 			"--host.\n\n" +
 			"A failure is gone once the same recipe has passed with the same arguments or without any, which by custom\n" +
 			"runs everything. A pass with other arguments leaves it, as it tested only a part. A run you cancelled or that\n" +
-			"was lost says nothing, so the run before it counts. The arguments of a run are unknown if it was recorded before\n" +
+			"was lost says nothing, so the run before it counts. Each host counts apart from this machine: a pass on one\n" +
+			"does not clear a failure on the other. The arguments of a run are unknown if it was recorded before\n" +
 			"qargus kept them: args is then null in JSON and " + runs.UnknownArgs + " in the other formats. Such runs count as runs\n" +
 			"with the same arguments, but never as runs without any.",
 		Args: cobra.NoArgs,
@@ -119,7 +122,7 @@ func overviewRows(ctx context.Context, s *core.Store, text bool) ([]output.Row, 
 		return nil, err
 	}
 	rows = append(rows, serviceRow(ctx))
-	for _, h := range probeHosts(ctx, hosts) {
+	for _, h := range probeHosts(ctx, s, hosts) {
 		h["section"], h["state"] = "host", h["status"]
 		delete(h, "status")
 		rows = append(rows, h)
@@ -183,7 +186,7 @@ func accessRows(expiring []core.GitAccess, now time.Time) []output.Row {
 func runRow(section string, r runs.Run, now time.Time, text bool) output.Row {
 	return output.Row{"section": section, "id": r.ID, "project": r.Project, "recipe": r.Recipe,
 		"args": runs.ArgsValue(r, text), "state": string(r.State), "started": r.Started.Format(time.RFC3339),
-		"duration_ms": r.Duration(now).Milliseconds()}
+		"duration_ms": r.Duration(now).Milliseconds(), "host": runs.HostFields(r)[0].Value}
 }
 
 // serviceRow is the service of this machine; what keeps it from being read is its state.
