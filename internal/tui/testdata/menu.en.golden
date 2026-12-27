@@ -1,9 +1,8 @@
-◆ qargus                                                ● 1 running  ● 1 waiting
->  ▣ Ove╔═ All areas ══════════════════════════════════════════════ × ═╗        
-────────║       PLACE                                                  ║────────
- add pro║       ────────────                                           ║ • help 
-  No pro║     Overview                                                 ║        
-        ║ >   Projects                                                 ║        
+◆ qargus╔═ All areas ══════════════════════════════════════════════ × ═╗ waiting
+>  ▣ Ove║       PLACE                                                  ║        
+────────║       ────────────                                           ║────────
+ add pro║     Overview                                                 ║ • help 
+  No pro║ >   Projects                                                 ║        
         ║   ▾ Tests                                                    ║        
         ║       Runs                                                   ║        
         ║       Flaky                                                  ║        
@@ -17,6 +16,7 @@
         ║       Test budget                                            ║        
         ║       Data                                                   ║        
         ║       Git accesses                                           ║        
+        ║       Vault                                                  ║        
         ║                                                              ║        
         ║                                                              ║        
         ║ enter choose  esc back                                       ║        

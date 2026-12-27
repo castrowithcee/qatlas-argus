@@ -1,9 +1,8 @@
-◆ qargus                                                  ● 1 laufen  ● 1 warten
->  ▣ Übe╔═ Alle Bereiche ══════════════════════════════════════════ × ═╗en      
-────────║       ZIEL                                                   ║────────
- Projekt║       ───────────                                            ║• Hilfe 
-  Noch k║     Übersicht                                                ║        
-        ║ >   Projekte                                                 ║        
+◆ qargus╔═ Alle Bereiche ══════════════════════════════════════════ × ═╗1 warten
+>  ▣ Übe║       ZIEL                                                   ║en      
+────────║       ───────────                                            ║────────
+ Projekt║     Übersicht                                                ║• Hilfe 
+  Noch k║ >   Projekte                                                 ║        
         ║   ▾ Tests                                                    ║        
         ║       Läufe                                                  ║        
         ║       Instabil                                               ║        
@@ -17,6 +16,7 @@
         ║       Testbudget                                             ║        
         ║       Daten                                                  ║        
         ║       Git-Zugänge                                            ║        
+        ║       Tresor                                                 ║        
         ║                                                              ║        
         ║                                                              ║        
         ║ enter Auswählen  esc Zurück                                  ║        

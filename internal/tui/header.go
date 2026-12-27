@@ -34,6 +34,7 @@ func (m *model) headerMarks() []kit.StatusMark {
 		marks = append(marks, kit.StatusMark{Kind: kit.StatusFail, Text: m.text.Lookup(textHeaderFailed, failed),
 			Short: []string{strconv.Itoa(failed)}, Rank: kit.MarkAlways, Action: openFailed})
 	}
+	marks = append(marks, m.vaultMark()...)
 	if m.sourceProblem() {
 		marks = append(marks, kit.StatusMark{Kind: kit.StatusWarn, Text: m.text.Lookup(textHeaderProblem), Rank: kit.MarkBeforeNormal, Action: openSource})
 	}
@@ -68,6 +69,8 @@ func (m *model) atMark(mark kit.ActionID) bool {
 	case openSource:
 		id, _ := m.hosts.list.Selected()
 		return m.area == areaHosts && id == m.sourceItem()
+	case openVault:
+		return m.page() == onVault
 	case openTests:
 		return m.area == areaTests && m.tab == tabRuns && m.tests.log == nil
 	case openFailed:
@@ -89,6 +92,8 @@ func (m *model) openMark(mark kit.ActionID) tea.Cmd {
 	case actInbox:
 		m.openMessages()
 		return nil
+	case openVault:
+		return m.goThen(onVault, func() { m.setPage(areaSettings, tabVault) }, func() tea.Cmd { return nil })
 	case openSource:
 	case openTests:
 		page, row = areaTests, func() { m.tests.log, m.zone = nil, kit.ZoneRows }

@@ -31,12 +31,12 @@ const (
 
 // actionPages are the pages of the actions that do not act on every page.
 var actionPages = map[kit.ActionID][]string{
-	actAdd:            {onOverview, onProjects, onHosts, onAccess},
-	actRemove:         {onProjects, onHosts, onCheck, onAccess, messagesScreen},
+	actAdd:            {onOverview, onProjects, onHosts, onAccess, onVault},
+	actRemove:         {onProjects, onHosts, onCheck, onAccess, onVault, messagesScreen},
 	actRemoveAll:      {messagesScreen},
 	actStart:          {onRecipes, onTests},
 	actCancel:         {onRecipes, onTests},
-	actSave:           {onBudget, onData, onAccess, onOptions},
+	actSave:           {onBudget, onData, onAccess, onOptions, onVault},
 	actPrune:          {onData},
 	actCheckAccess:    {onAccess, onOptions},
 	actSort:           {onFiles},

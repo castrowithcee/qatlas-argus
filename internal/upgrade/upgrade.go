@@ -15,6 +15,7 @@ import (
 
 	"github.com/castrowithcee/qatlas-kit/selfupdate"
 
+	"github.com/castrowithcee/qatlas-argus/internal/core/vault"
 	"github.com/castrowithcee/qatlas-argus/internal/daemon"
 	"github.com/castrowithcee/qatlas-argus/internal/release"
 )
@@ -38,12 +39,15 @@ type Config struct {
 	Keys       func() []ssh.PublicKey
 	Executable func() (string, error)
 	Daemon     daemon.Host
+	// DataDir holds the vault an installation carries over; empty means none.
+	DataDir string
 }
 
 // Updater looks for releases and installs one.
 type Updater struct {
-	client *selfupdate.Client
-	daemon daemon.Host
+	client  *selfupdate.Client
+	daemon  daemon.Host
+	dataDir string
 }
 
 // New builds the updater for the running program.
@@ -55,7 +59,7 @@ func New(c Config) (*Updater, error) {
 	if resolved, err := filepath.EvalSymlinks(exe); err == nil {
 		exe = resolved
 	}
-	return &Updater{daemon: c.Daemon, client: &selfupdate.Client{
+	return &Updater{daemon: c.Daemon, dataDir: c.DataDir, client: &selfupdate.Client{
 		RepositoryAPI:  strings.TrimRight(c.API(), "/"),
 		CurrentVersion: c.Version,
 		MinimumVersion: MinimumVersion,
@@ -117,7 +121,14 @@ type Outcome struct {
 	ServiceErr error
 	// TransitionErr is set where the program is installed but the transitions of its release did not all run.
 	TransitionErr error
+	// Vault says what the installation meant for an open vault; also set when the installation failed.
+	Vault vault.UpdateOutcome
+	// VaultErr is why an open vault was not carried over, where that was a failure.
+	VaultErr error
 }
+
+// VaultAffected reports whether the installation concerned an open vault.
+func (o Outcome) VaultAffected() bool { return o.Vault != "" && o.Vault != vault.UpdateNone }
 
 // Install downloads and verifies target, which changes nothing, then replaces the program and runs the
 // transitions of its release, and tells the service. ctx ends the download only: once the files are replaced
@@ -132,14 +143,22 @@ func (u *Updater) Install(ctx context.Context, target selfupdate.Target, transit
 	// The client is copied, so the writer stays with this installation.
 	client := *u.client
 	client.TransitionStderr = transitions
+	var carry *vault.Update
+	if u.dataDir != "" {
+		carry = vault.New(u.dataDir).NewUpdate()
+		client.BeforeReplace, client.AfterReplace = carry.BeforeReplace, carry.AfterReplace
+	}
 	result, err := client.InstallPrepared(ctx, prepared)
 	var out Outcome
+	if carry != nil {
+		out.Vault, out.VaultErr = carry.Finish()
+	}
 	var te *selfupdate.TransitionError
 	switch {
 	case errors.As(err, &te) && !te.Reverted && result.Updated:
 		out.TransitionErr = te.Err
 	case err != nil:
-		return Outcome{}, err
+		return out, err
 	}
 	if out.Service, err = daemon.Updated(ctx, u.daemon, u.client.Executable); err != nil {
 		out.Service, out.ServiceErr = ServiceNotAsked, err

@@ -38,6 +38,7 @@ type model struct {
 	code     *codeView
 	access   *accessView
 	dash     *dashView
+	vault    *vaultView
 	prefs    uiprefs.Prefs
 	upd      updateView
 	schema   uiprefs.Schema
@@ -114,7 +115,7 @@ func newModel(dir string, profile kit.ColorProfile, charset kit.CharsetMode) (*m
 		return nil, err
 	}
 	m := &model{dir: dir, store: store, source: localSource{store}, local: localSource{store}, probe: probeHost, connect: newRemoteSource, standard: runs.DefaultBudget,
-		hosts: &hostsView{status: map[string]hostStatus{}}, access: newAccessView(), projects: &projectsView{recipes: map[string]core.Recipes{}}, code: &codeView{sortBy: 1, hist: &historyView{}, check: &checkView{}}, tests: &testsView{}, dash: newDashView(store), prefs: prefs, upd: newUpdateView(), schema: schema, areas: as, themes: themes, keys: keys, profile: profile,
+		hosts: &hostsView{status: map[string]hostStatus{}}, access: newAccessView(), projects: &projectsView{recipes: map[string]core.Recipes{}}, code: &codeView{sortBy: 1, hist: &historyView{}, check: &checkView{}}, tests: &testsView{}, dash: newDashView(store), vault: newVaultView(dir, store), prefs: prefs, upd: newUpdateView(), schema: schema, areas: as, themes: themes, keys: keys, profile: profile,
 		charset: charset, area: kit.AreaID(prefs.Start), zone: kit.ZoneTabs, now: time.Now}
 	m.clicks.Now = func() time.Time { return m.now() }
 	m.clicks.NoRightClick, m.tooltip.Off = !prefs.RightClick, !tooltips
@@ -174,6 +175,9 @@ func (m *model) rebuildText() error {
 	if m.hosts.list, err = newHostsList(m); err != nil {
 		return err
 	}
+	if m.vault.list, err = newVaultList(m); err != nil {
+		return err
+	}
 	if m.access.list, err = newAccessList(m); err != nil {
 		return err
 	}
@@ -184,6 +188,7 @@ func (m *model) rebuildText() error {
 	m.fillFlaky()
 	m.reloadHistory()
 	m.fillHosts()
+	m.fillVault()
 	m.reloadAccesses()
 	return nil
 }
@@ -191,6 +196,7 @@ func (m *model) rebuildText() error {
 // close waits for an installation, ends a running test and a code check and releases the database.
 func (m *model) close() error {
 	m.closeUpdate()
+	m.closeVault()
 	m.dash.stop()
 	m.stopTest()
 	m.leaveHostRuns()
@@ -208,7 +214,7 @@ func (m *model) restyle() {
 }
 
 func (m *model) Init() tea.Cmd {
-	cmds := []tea.Cmd{testsTick(), hostsTick(), m.probeHosts(), m.updateStart()}
+	cmds := []tea.Cmd{testsTick(), hostsTick(), m.probeHosts(), m.updateStart(), vaultTick(), m.readVault()}
 	if m.showsService() {
 		cmds = append(cmds, m.readService())
 	}
@@ -243,9 +249,12 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 // update changes the state without drawing it.
 func (m *model) update(msg tea.Msg) tea.Cmd {
-	before := m.area
+	before, page := m.area, m.page()
 	cmd := tea.Batch(m.handle(msg), m.applied)
 	m.applied = nil
+	if m.page() == onVault && page != onVault {
+		cmd = tea.Batch(cmd, m.readVault())
+	}
 	if m.showsService() && m.area != before {
 		cmd = tea.Batch(cmd, m.readService())
 	}
@@ -429,7 +438,7 @@ func (m *model) projectsAction(action kit.ActionID) tea.Cmd {
 	case areaHosts:
 		return m.hostsAction(action)
 	case areaSettings:
-		return m.accessAction(action)
+		return m.settingsAction(action)
 	case areaProjects:
 		m.projectsMove(action)
 	}
@@ -450,7 +459,7 @@ func (m *model) areaKey(action kit.ActionID) tea.Cmd {
 		case areaCode:
 			m.codeAction(action)
 		case areaSettings:
-			return m.accessAction(action)
+			return m.settingsAction(action)
 		default:
 			return m.testAction(action)
 		}

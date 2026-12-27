@@ -162,6 +162,7 @@ func TestMenuChoosesByClickAndReachesATab(t *testing.T) {
 	withTabbedArea(m)
 	m.prefs.MouseEnabled = true
 	m.refresh()
+	m.Update(tea.WindowSizeMsg{Width: 80, Height: 40}) // room for every row of the menu
 	press(m, "m")
 	click(t, m, "Hosts", "║")
 	if menuOf(m) != nil || m.area != areaHosts {

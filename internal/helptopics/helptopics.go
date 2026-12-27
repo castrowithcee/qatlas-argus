@@ -22,6 +22,10 @@ func All() []helptopics.Topic {
 		Short: "Variables a recipe gets from its run, for names and files of its own",
 		Text:  recipeEnvironment,
 	}, {
+		Name:  "test-values",
+		Short: "Secret values for tests, and what the vault protects",
+		Text:  vaultTopic,
+	}, {
 		Name:  "ports",
 		Short: "Free ports for each run",
 		Text:  Ports,
@@ -38,6 +42,29 @@ More help:
 - qargus --help: all commands and help topics
 - qargus <command> --help: one command
 - qargus help <topic>: one help topic`
+
+const vaultTopic = `qargus can keep secret values for tests, such as the password of a test mailbox, in an encrypted
+vault of this machine. The vault is voluntary and is created with the first value:
+
+    qargus vault add --name mail --variable MAIL_PASSWORD --all-projects
+
+Each entry has a name, a comment, an environment variable and the projects it is for. In one
+project a variable has one value; an entry of a project goes before one for all projects. No
+command shows a stored value, and values are only typed, hidden, at a terminal. Every change needs
+a person at a terminal and the passphrase, also while the vault is unlocked, and is refused with
+--agent. A forgotten passphrase is reset with the recovery key, which is shown once.
+
+Unlocked, a background process holds the vault open until it locks after 12 hours without use
+(qargus vault lock-after). With qargus vault keep-unlocked on, a machine key in the data directory
+opens it without you, also after a restart. This user and the administrators of this machine can
+read that file, and a backup of the whole data directory holds vault and key. qargus vault lock
+and keep-unlocked off remove the key.
+
+What the vault protects, and what it does not: tests run as your user. The vault protects copies
+and backups that hold no machine key, and keeps values from being shown by accident. It does not
+protect against a targeted attack by a program that runs as your user. Names, comments and
+assignments lie beside the vault in plain text, so a copy of the vault reveals them, but not the
+values.`
 
 const recipeEnvironment = `qargus starts every recipe with the environment of qargus plus these variables, which are data,
 never code. A variable of qargus with one of these names is replaced; all others stay as they are,
