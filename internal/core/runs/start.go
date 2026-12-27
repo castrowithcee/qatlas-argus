@@ -29,6 +29,9 @@ type Request struct {
 	// Commit is the full ID of a commit of the project's remote to test in a directory of its own; empty runs in
 	// the project directory.
 	Commit string
+	// TargetBranch is a branch of the remote to merge the commit with before the test; empty tests the commit
+	// alone. TargetCommit is the state of that branch to use, a commit on it; empty means its tip.
+	TargetBranch, TargetCommit string
 	// Origin is OriginManual (also when empty) or OriginPoll.
 	Origin string
 	// Ref is the full name of the branch an automatic run is for; empty for any other run. A new run with a Ref
@@ -46,6 +49,9 @@ func Start(ctx context.Context, s *core.Store, req Request) (*Handle, error) {
 	}
 	if !p.Overview().Exists {
 		return nil, fmt.Errorf("%w: the directory %q of the project is missing", core.ErrInvalid, p.Path)
+	}
+	if req.TargetBranch != "" && req.Commit == "" || req.TargetCommit != "" && req.TargetBranch == "" {
+		return nil, fmt.Errorf("%w: a target branch needs a commit to merge with it, and a commit of that branch needs the branch", core.ErrInvalid)
 	}
 	if req.Commit != "" {
 		return startCommit(ctx, s, p, req)
@@ -132,13 +138,21 @@ type Handle struct {
 // is held before the row exists, so no other process ever sees the run without its owner. A run that has to wait
 // is started by its own goroutine; Start returns at once with the run queued.
 func start(ctx context.Context, s *core.Store, r Run, dir string, argv []string) (*Handle, error) {
-	return startWith(ctx, s, r, func(*Run) (string, []string, error) { return dir, argv, nil })
+	return startWith(ctx, s, r, func(*Run) (plan, error) { return plan{dir: dir, argv: argv}, nil })
+}
+
+// plan is what a run needs to start once it is queued.
+type plan struct {
+	dir  string
+	argv []string
+	// conflict, when set, is why the commit does not merge with the target branch; the run then fails unstarted.
+	conflict string
 }
 
 // startWith is start for a run whose directory and command are only known once it has its ID: prepare gets the
-// run, may set its recipe and runner, and returns the directory and the command. It leaves nothing behind when
+// run, may set its recipe, runner and target, and returns the directory and the command. It leaves nothing behind when
 // it fails.
-func startWith(ctx context.Context, s *core.Store, r Run, prepare func(*Run) (string, []string, error)) (*Handle, error) {
+func startWith(ctx context.Context, s *core.Store, r Run, prepare func(*Run) (plan, error)) (*Handle, error) {
 	if err := MarkLost(ctx, s); err != nil {
 		return nil, err
 	}
@@ -152,19 +166,19 @@ func startWith(ctx context.Context, s *core.Store, r Run, prepare func(*Run) (st
 		r.Origin = OriginManual
 	}
 	r.Log = filepath.Join(s.Dir(), "logs", id+".log")
-	dir, argv, err := prepare(&r)
+	todo, err := prepare(&r)
 	if err != nil {
 		return nil, err
 	}
-	h := &Handle{s: s, run: r, dir: dir, argv: argv, stopped: make(chan struct{}), done: make(chan struct{}),
+	h := &Handle{s: s, run: r, dir: todo.dir, argv: todo.argv, stopped: make(chan struct{}), done: make(chan struct{}),
 		abort: make(chan struct{}), begun: make(chan struct{})}
 	if err := h.open(); err != nil {
 		h.release()
 		return nil, err
 	}
 	err = s.Write(ctx, func(tx core.Tx) error {
-		_, err := tx.ExecContext(ctx, `INSERT INTO runs (id, project_id, recipe, runner, started_at, queued_at, state, log_path, commit_id, origin, args, ref)
-			VALUES (?, ?, ?, ?, ?, ?, 'queued', ?, ?, ?, ?, NULLIF(?, ''))`, r.ID, r.ProjectID, r.Recipe, r.Runner, stamp(r.Started), stamp(r.Started), r.Log, r.Commit, r.Origin, encodeArgs(r.Args), r.Ref)
+		_, err := tx.ExecContext(ctx, `INSERT INTO runs (id, project_id, recipe, runner, started_at, queued_at, state, log_path, commit_id, origin, args, ref, target_branch, target_commit)
+			VALUES (?, ?, ?, ?, ?, ?, 'queued', ?, ?, ?, ?, NULLIF(?, ''), ?, ?)`, r.ID, r.ProjectID, r.Recipe, r.Runner, stamp(r.Started), stamp(r.Started), r.Log, r.Commit, r.Origin, encodeArgs(r.Args), r.Ref, r.TargetBranch, r.TargetCommit)
 		if err != nil {
 			return err
 		}
@@ -176,6 +190,10 @@ func startWith(ctx context.Context, s *core.Store, r Run, prepare func(*Run) (st
 		return nil, err
 	}
 	h.reportAsync()
+	if todo.conflict != "" {
+		h.failMerge(todo.conflict)
+		return h, nil
+	}
 	granted, err := h.tryGrant(ctx)
 	if err != nil {
 		_, rerr := h.record(Failed, nil, nil)

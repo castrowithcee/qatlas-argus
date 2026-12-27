@@ -12,11 +12,11 @@ Limits for code                                                                �
  > Lines per code file      ║ _                     default: 500 · lines-code ║▕
                             ╚═════════════════════════════════════════════════╝▕
                             The highest value allowed, off switches the rule   ▕
-                            off.                                               ▐
+                            off.                                               ▕
                             ╭─────────────────────────────────────────────────╮▐
    Lines per test file      │ empty                default: 1000 · lines-test │▐
                             ╰─────────────────────────────────────────────────╯▐
-                            ╭─────────────────────────────────────────────────╮▕
+                            ╭─────────────────────────────────────────────────╮▐
    Lines per Markdown file  │ empty             default: 300 · lines-markdown │▕
                             ╰─────────────────────────────────────────────────╯▕
                                                                                ▕

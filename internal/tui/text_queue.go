@@ -19,6 +19,7 @@ const (
 	textTestNotice       kit.TextID = "argus.test.notice"
 	textReasonTimeout    kit.TextID = "argus.reason.timeout"
 	textReasonSuperseded kit.TextID = "argus.reason.superseded"
+	textReasonConflict   kit.TextID = "argus.reason.mergeconflict"
 )
 
 // queueTexts are the texts of the budget and the queue in one language.
@@ -33,6 +34,7 @@ func queueTexts(lang i18n.Lang) map[kit.TextID]string {
 			textTestNotice:       "Hinweis:  %s",
 			textReasonTimeout:    "Zeitüberschreitung",
 			textReasonSuperseded: "durch einen neueren Commit ersetzt",
+			textReasonConflict:   "Konflikt beim Zusammenführen mit dem Zielbranch",
 			textNoticeCleanup:    "Das Aufräumrezept des Projekts ist gescheitert oder hat seine Zeitgrenze erreicht.",
 			textNoticeLimits:     "Die Grenzen für CPU und Speicher greifen bei diesem Test nicht.",
 			textNoticeStatus:     "Der Statusbefehl des Projekts ist gescheitert oder hat seine Zeitgrenze erreicht.",
@@ -48,6 +50,7 @@ func queueTexts(lang i18n.Lang) map[kit.TextID]string {
 		textTestNotice:       "Notice:   %s",
 		textReasonTimeout:    "time limit reached",
 		textReasonSuperseded: "replaced by a newer commit",
+		textReasonConflict:   "merge conflict with the target branch",
 		textNoticeCleanup:    "The cleanup recipe of the project failed or ran into its time limit.",
 		textNoticeLimits:     "The limits of CPU and memory do not apply to this test.",
 		textNoticeStatus:     "The status command of the project failed or ran into its time limit.",

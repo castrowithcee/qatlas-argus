@@ -230,7 +230,7 @@ func TestPollStoppedDuringTheStartTriesTheCommitAgain(t *testing.T) {
 			ctx, cancel := context.WithCancel(context.Background())
 			defer cancel()
 			calls := 0
-			_ = r.s.PollRemote(ctx, "shop", func(_, _, _ string) error {
+			_ = r.s.PollRemote(ctx, "shop", func(_, _, _, _ string) error {
 				calls++
 				cancel()
 				return cause

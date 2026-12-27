@@ -1,6 +1,7 @@
 # commit: a run of a commit pushed to the remote of the project runs in its own directory, shows the commit in
 # JSON and leaves the project as it was, and a commit that only a foreign clone holds is refused as invalid. A status command set
-# for the project is called for the run of a commit.
+# for the project is called for the run of a commit. With a target branch a commit that passes on its own but breaks
+# with that branch fails.
 section_commit() {
 	remote=$work/commit-remote.git
 	dir=$work/commit-demo
@@ -36,7 +37,40 @@ section_commit() {
 	out=$("$qargus" --output json test run commit-demo show --commit "$foreign" 2>&1) || code=$?
 	[ "$code" -ne 0 ] || fail "a commit of a foreign clone ran: $out"
 	case $out in *invalid*) ;; *) fail "a commit of a foreign clone was not refused as invalid: $out" ;; esac
+	commit_target
 	commit_status
+}
+
+# commit_target: feature adds a.txt and main adds b.txt, and the recipe check fails only where both are. The run of
+# the commit of feature passes on its own and fails merged with main; the project and the remote stay as they are.
+commit_target() {
+	work_clone=$work/commit-target
+	git clone -q -b main "$url" "$work_clone" || fail "git clone"
+	printf 'show:\n\t@echo from-commit\ncheck:\n\t@test ! -e a.txt || test ! -e b.txt\n' >"$work_clone/Makefile"
+	git -C "$work_clone" $git_user commit -q -a -m "check" || fail "git commit check"
+	git -C "$work_clone" push -q origin main || fail "git push check"
+	git -C "$work_clone" checkout -q -b feature || fail "git checkout feature"
+	: >"$work_clone/a.txt"
+	git -C "$work_clone" add a.txt
+	git -C "$work_clone" $git_user commit -q -m "a" || fail "git commit a"
+	git -C "$work_clone" push -q origin feature || fail "git push feature"
+	feature=$(git -C "$work_clone" rev-parse HEAD)
+	git -C "$work_clone" checkout -q main || fail "git checkout main"
+	: >"$work_clone/b.txt"
+	git -C "$work_clone" add b.txt
+	git -C "$work_clone" $git_user commit -q -m "b" || fail "git commit b"
+	git -C "$work_clone" push -q origin main || fail "git push b"
+	tip=$(git -C "$work_clone" rev-parse HEAD)
+
+	before=$(git ls-remote "$url")
+	out=$("$qargus" --output json test run commit-demo check --commit "$feature" 2>/dev/null) || fail "the commit on its own failed: $out"
+	code=0
+	out=$("$qargus" --output json test run commit-demo check --commit "$feature" --target main 2>/dev/null) || code=$?
+	[ "$code" -ne 0 ] || fail "the merged commit passed: $out"
+	case $out in *'"state":"failed"'*'"target_branch":"main","target_commit":"'"$tip"'"'*) ;; *) fail "test run --target: $out" ;; esac
+	[ "$(git ls-remote "$url")" = "$before" ] || fail "the remote changed"
+	[ -z "$(git -C "$dir" status --porcelain)" ] || fail "the project is not clean after the merged run"
+	[ "$(git -C "$dir" rev-parse HEAD)" = "$sha" ] || fail "the branch of the project moved"
 }
 
 # commit_status: a status command set with project set is called with running at the start and with passed and the

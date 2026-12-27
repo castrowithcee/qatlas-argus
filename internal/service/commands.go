@@ -43,16 +43,27 @@ func (sv *server) do(ctx context.Context, req protocol.Request, version int, out
 	return out.fail(invalid("the handshake is done"))
 }
 
+// checkRun refuses a test.run without what it needs or with a field the protocol version of the client lacks.
+func checkRun(req protocol.Request, version int) *protocol.Error {
+	switch {
+	case req.Project == "" || req.Recipe == "":
+		return invalid("%s needs the project and the recipe", req.Command)
+	case req.Commit != "" && version < 2:
+		return invalid("unknown field %q for %s in protocol %d; a commit needs protocol 2", "commit", req.Command, version)
+	case req.TargetBranch != "" && version < 3:
+		return invalid("unknown field %q for %s in protocol %d; a target branch needs protocol 3", "target_branch", req.Command, version)
+	}
+	return nil
+}
+
 // testRun starts the run and sends its place in the queue, its start, its log and its end. A client that goes
 // away ends only the sending; the run goes on.
 func (sv *server) testRun(ctx context.Context, req protocol.Request, version int, out sender) error {
-	if req.Project == "" || req.Recipe == "" {
-		return out.fail(invalid("%s needs the project and the recipe", req.Command))
+	if err := checkRun(req, version); err != nil {
+		return out.fail(err)
 	}
-	if req.Commit != "" && version < 2 {
-		return out.fail(invalid("unknown field %q for %s in protocol %d; a commit needs protocol 2", "commit", req.Command, version))
-	}
-	h, err := sv.start(ctx, runs.Request{Project: req.Project, Recipe: req.Recipe, Args: req.Args, Commit: req.Commit})
+	h, err := sv.start(ctx, runs.Request{Project: req.Project, Recipe: req.Recipe, Args: req.Args, Commit: req.Commit,
+		TargetBranch: req.TargetBranch})
 	if err != nil {
 		return out.fail(failure(err))
 	}

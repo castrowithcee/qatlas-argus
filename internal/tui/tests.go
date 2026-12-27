@@ -278,6 +278,9 @@ func (m *model) runHeader(r runs.Run, elapsed time.Duration) string {
 	if r.Commit != "" {
 		lines = append(lines, m.text.Lookup(textTestCommit, r.Commit))
 	}
+	if r.TargetBranch != "" {
+		lines = append(lines, m.text.Lookup(textTestTarget, r.TargetBranch, r.TargetCommit))
+	}
 	if r.Origin == runs.OriginPoll {
 		lines = append(lines, m.text.Lookup(textTestOrigin, m.text.Lookup(textOriginPoll)))
 	}
@@ -289,6 +292,8 @@ func (m *model) runHeader(r runs.Run, elapsed time.Duration) string {
 		lines = append(lines, m.text.Lookup(textTestReason, m.text.Lookup(textReasonTimeout)))
 	case runs.ReasonSuperseded:
 		lines = append(lines, m.text.Lookup(textTestReason, m.text.Lookup(textReasonSuperseded)))
+	case runs.ReasonMergeConflict:
+		lines = append(lines, m.text.Lookup(textTestReason, m.text.Lookup(textReasonConflict)))
 	}
 	if r.Notice != "" {
 		lines = append(lines, m.text.Lookup(textTestNotice, m.noticeText(r.Notice)))

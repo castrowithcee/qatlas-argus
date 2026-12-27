@@ -206,8 +206,8 @@ func TestHandshakeAndRefusals(t *testing.T) {
 	setup(t)
 	serve(t)
 	w := connect(t)
-	if m := w.ask(`{"command":"hello","protocol":3}`); !refused(m, "incompatible", "protocol 1 to 2") ||
-		m.Min != 1 || m.Max != 2 || m.Version != "test" || !w.closed() {
+	if m := w.ask(`{"command":"hello","protocol":4}`); !refused(m, "incompatible", "protocol 1 to 3") ||
+		m.Min != 1 || m.Max != 3 || m.Version != "test" || !w.closed() {
 		t.Fatalf("newer client: %+v", m)
 	}
 	w = connect(t)
@@ -215,7 +215,7 @@ func TestHandshakeAndRefusals(t *testing.T) {
 		t.Fatalf("no handshake: %+v", m)
 	}
 	w = connect(t)
-	if m := w.ask(`{"command":"hello","protocol":1}`); m.Type != protocol.TypeHello || m.Min != 1 || m.Max != 2 || m.Version != "test" {
+	if m := w.ask(`{"command":"hello","protocol":1}`); m.Type != protocol.TypeHello || m.Min != 1 || m.Max != 3 || m.Version != "test" {
 		t.Fatalf("hello: %+v", m)
 	}
 	checkRefusals(t, w)

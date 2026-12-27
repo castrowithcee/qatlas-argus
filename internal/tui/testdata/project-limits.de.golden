@@ -12,11 +12,11 @@ Grenzwerte für Code                                                            
  > Zeilen je Codedatei     ║ _                     Standard: 500 · lines-code ║▕
                            ╚══════════════════════════════════════════════════╝▕
                            Der höchste erlaubte Wert, off schaltet die Regel   ▕
-                           ab.                                                 ▐
+                           ab.                                                 ▕
                            ╭──────────────────────────────────────────────────╮▐
    Zeilen je Testdatei     │ leer                 Standard: 1000 · lines-test │▐
                            ╰──────────────────────────────────────────────────╯▐
-                           ╭──────────────────────────────────────────────────╮▕
+                           ╭──────────────────────────────────────────────────╮▐
    Zeilen je Markdown      │ leer              Standard: 300 · lines-markdown │▕
                            ╰──────────────────────────────────────────────────╯▕
                                                                                ▕

@@ -42,7 +42,7 @@ func TestRestartWaitsForRunningAndWaitingRuns(t *testing.T) {
 
 	c := dial(t)
 	var perr *protocol.Error
-	if _, err := c.Run(ctx, "shop", "green", "", nil, nil); !errors.As(err, &perr) ||
+	if _, err := c.Run(ctx, "shop", "green", "", "", nil, nil); !errors.As(err, &perr) ||
 		!strings.Contains(perr.Message, "restarts after an update") || !strings.Contains(perr.NextStep, "after the restart") {
 		t.Fatalf("a new run while the service waits: %v", err)
 	}

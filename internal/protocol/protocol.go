@@ -15,10 +15,10 @@ import (
 )
 
 // MinVersion and MaxVersion are the range of protocol versions this build speaks. Version 2 adds the commit of
-// test.run; a client that opened with version 1 cannot send it.
+// test.run and version 3 its target branch; a client that opened with an earlier version cannot send them.
 const (
 	MinVersion = 1
-	MaxVersion = 2
+	MaxVersion = 3
 )
 
 // The commands of a request.
@@ -65,6 +65,8 @@ type Request struct {
 	Args    []string `json:"args,omitempty"`
 	// Commit is the full ID of a commit of the remote of the project to test, for test.run since version 2.
 	Commit string `json:"commit,omitempty"`
+	// TargetBranch is a branch of that remote to merge the commit with before the test, for test.run since version 3.
+	TargetBranch string `json:"target_branch,omitempty"`
 	// Run is the id of a run, for test.cancel and test.log.
 	Run string `json:"run,omitempty"`
 	// Tail and Follow are for test.log, as --tail and --follow of the command line.

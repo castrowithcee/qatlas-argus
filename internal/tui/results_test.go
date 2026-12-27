@@ -5,6 +5,8 @@ import (
 	"testing"
 
 	"github.com/charmbracelet/x/ansi"
+
+	"github.com/castrowithcee/qatlas-argus/internal/core/runs"
 )
 
 func TestTestsShowTheStoredResult(t *testing.T) {
@@ -35,5 +37,18 @@ func TestPollOriginShowsInTests(t *testing.T) {
 	m.tests.list.Select("a5")
 	if it, _ := m.tests.list.Current(); !strings.Contains(it.Cells[1], "(poll)") {
 		t.Fatalf("origin missing in the list: %v", it.Cells)
+	}
+}
+
+func TestTargetBranchAndConflictShowInTheRun(t *testing.T) {
+	m := newTestModel(t)
+	inventQueue(m)
+	r := m.tests.runs[4]
+	r.TargetBranch, r.TargetCommit, r.Reason = "main", strings.Repeat("a", 40), runs.ReasonMergeConflict
+	h := m.runHeader(r, 0)
+	for _, want := range []string{"Target:   main at " + r.TargetCommit, "merge conflict with the target branch"} {
+		if !strings.Contains(h, want) {
+			t.Fatalf("%q missing:\n%s", want, h)
+		}
 	}
 }
