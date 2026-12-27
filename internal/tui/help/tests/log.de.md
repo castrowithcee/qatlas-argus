@@ -8,6 +8,6 @@ Zustand, Zeit und Exitcode des Laufs, seine fehlgeschlagenen Tests, sofern sie g
 
 - {back} führt zurück zur Liste der Tests.
 
-Die Zeile Log nennt die Datei mit der ganzen Ausgabe.
+Die Zeile Log nennt die Datei mit der ganzen Ausgabe. Dateien, die das Rezept aufgehoben hat, stehen nach dem Ende des Laufs mit ihrem Ordner da. `qargus help recipe-environment` erklärt, wie ein Rezept Dateien aufhebt.
 
 `qargus test log --help` gibt ein Log aus.

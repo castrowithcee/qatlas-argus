@@ -85,7 +85,7 @@ func TestRecipesGetTheValueAndTheLogDoesNot(t *testing.T) {
 	if err != nil || !slices.Equal(r.Variables, []string{"TEST_KEY"}) || !slices.Equal(stored.Variables, r.Variables) {
 		t.Fatalf("variables %q, stored %q, %v", r.Variables, stored.Variables, err)
 	}
-	if shown := fmt.Sprint(Summary(stored, nil, time.Now(), false)); !strings.Contains(shown, "{variables [TEST_KEY]}") || strings.Contains(shown, secret) {
+	if shown := fmt.Sprint(Summary(stored, nil, FileList{}, time.Now(), false)); !strings.Contains(shown, "{variables [TEST_KEY]}") || strings.Contains(shown, secret) {
 		t.Fatalf("summary %s", shown)
 	}
 	wantNowhere(t, s, secret)

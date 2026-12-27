@@ -12,6 +12,7 @@ import (
 	"github.com/castrowithcee/qatlas-kit/output"
 
 	"github.com/castrowithcee/qatlas-argus/internal/client"
+	"github.com/castrowithcee/qatlas-argus/internal/core"
 	"github.com/castrowithcee/qatlas-argus/internal/core/runs"
 )
 
@@ -39,7 +40,7 @@ func decodeFields(raw json.RawMessage) ([]output.Field, error) {
 				v, _ = n.Float64()
 			}
 		}
-		if key == "args" && v != nil {
+		if (key == "args" || key == "files") && v != nil {
 			// As runs.ArgsValue: the output would drop an empty list, which then reads as unknown.
 			v, _ = json.Marshal(v)
 			v = json.RawMessage(v.([]byte))
@@ -75,6 +76,26 @@ func fieldValue(fields []output.Field, name string) any {
 	return nil
 }
 
+// filesForPerson is the value of a field of the files of a run in the form a person reads it.
+func filesForPerson(f output.Field, fields []output.Field) any {
+	if n, ok := f.Value.(int64); ok {
+		return core.FormatBytes(n)
+	}
+	raw, ok := f.Value.(json.RawMessage)
+	var list []runs.File
+	if !ok || json.Unmarshal(raw, &list) != nil {
+		return f.Value
+	}
+	n := len(list)
+	if count, ok := fieldValue(fields, "files_count").(int64); ok {
+		n = int(count)
+	}
+	for i := range list {
+		list[i].Name = runs.CleanName(list[i].Name) // a host is not trusted to have done it
+	}
+	return runs.FilesText(list, n)
+}
+
 // forPerson gives a run of the protocol, which carries the JSON of the command line, the form the command line
 // prints for a person, as runs.Summary does: the notice as text, the commit in short form and the arguments in
 // one line. A run without arguments in its JSON, as an older service sends it, has unknown ones.
@@ -95,6 +116,8 @@ func forPerson(fields []output.Field) []output.Field {
 			}
 		case "notice":
 			fields[i].Value = text
+		case "files", "files_bytes", "files_removed_bytes":
+			fields[i].Value = filesForPerson(f, fields)
 		case "commit", "target_commit":
 			if s != "" {
 				fields[i].Value = runs.CommitValue(runs.Run{Commit: s}, true)

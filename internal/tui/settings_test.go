@@ -324,6 +324,15 @@ func storedRuns(t *testing.T, m *model) int {
 	return info.MaxRuns
 }
 
+// isQuit reports whether cmd quits; a way that opens the page Data asks for a measurement instead.
+func isQuit(cmd tea.Cmd) bool {
+	if cmd == nil {
+		return false
+	}
+	_, quit := cmd().(tea.QuitMsg)
+	return quit
+}
+
 func TestLeavingWithChangesAsksOnEveryWay(t *testing.T) {
 	ways := []struct {
 		name string
@@ -371,8 +380,8 @@ func TestLeavingWithChangesAsksOnEveryWay(t *testing.T) {
 			if m.projects.dialog != nil || m.formDirty() || storedRuns(t, m) == 3 {
 				t.Fatalf("discard: dialog %v, dirty %v", m.projects.dialog != nil, m.formDirty())
 			}
-			if strings.Contains(w.name, "quit") != (cmd != nil) {
-				t.Fatalf("discard: quit command %v", cmd != nil)
+			if quits := isQuit(cmd); strings.Contains(w.name, "quit") != quits {
+				t.Fatalf("discard: quit command %v", quits)
 			}
 		})
 	}

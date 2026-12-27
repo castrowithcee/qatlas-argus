@@ -1,12 +1,15 @@
 package runs
 
 import (
+	"encoding/json"
+	"fmt"
 	"slices"
 	"strings"
 	"time"
 
 	"github.com/castrowithcee/qatlas-kit/output"
 
+	"github.com/castrowithcee/qatlas-argus/internal/core"
 	"github.com/castrowithcee/qatlas-argus/internal/core/results"
 )
 
@@ -70,8 +73,8 @@ func exitValue(r Run) any {
 
 // Summary is the run with its result, as a test run ends; the result fields are null where the run has none.
 // text gives the notice as its English text, the commit in short form and the arguments in one line, for a
-// person, instead of the code, the full ID and the list.
-func Summary(r Run, res *results.Result, now time.Time, text bool) output.Object {
+// person, instead of the code, the full ID and the list. files is what the folder of the run holds.
+func Summary(r Run, res *results.Result, files FileList, now time.Time, text bool) output.Object {
 	var ended any
 	if !r.Ended.IsZero() {
 		ended = shown(r.Ended)
@@ -93,7 +96,8 @@ func Summary(r Run, res *results.Result, now time.Time, text bool) output.Object
 		output.Field{Name: "reason", Value: r.Reason}, output.Field{Name: "ref", Value: r.Ref})
 	fields = append(append(fields, RepeatFields(r)...),
 		output.Field{Name: "notice", Value: notice}, output.Field{Name: "notice_text", Value: NoticeText(r.Notice)})
-	return output.Object{Fields: append(fields, ResultFields(res)...)}
+	fields = append(fields, ResultFields(res)...)
+	return output.Object{Fields: append(fields, FileFields(r, files, text)...)}
 }
 
 // ResultFields are the fields of a result; they are null where the run has none.
@@ -170,4 +174,40 @@ func QueueList(list []Run, short bool) output.Collection {
 		columns = append(slices.Clone(columns), "reason")
 	}
 	return output.Collection{Columns: columns, Rows: rows}
+}
+
+// FileFields are the fields of the files of a run; they are null where the run has none. text gives the list and
+// the sizes in the form a person reads them.
+func FileFields(r Run, list FileList, text bool) []output.Field {
+	f := []output.Field{{Name: "files_dir"}, {Name: "files"}, {Name: "files_count"}, {Name: "files_bytes"},
+		{Name: "files_removed"}, {Name: "files_removed_bytes"}}
+	if list.Dir != "" {
+		f[0].Value, f[2].Value, f[3].Value = list.Dir, int64(list.Count), list.Bytes
+		if len(list.Files) > 0 {
+			raw, _ := json.Marshal(list.Files)
+			f[1].Value = json.RawMessage(raw)
+		}
+		if text {
+			f[1].Value, f[3].Value = FilesText(list.Files, list.Count), core.FormatBytes(list.Bytes)
+		}
+	}
+	if r.FilesRemoved > 0 {
+		f[4].Value, f[5].Value = int64(r.FilesRemoved), r.FilesRemovedBytes
+		if text {
+			f[5].Value = core.FormatBytes(r.FilesRemovedBytes)
+		}
+	}
+	return f
+}
+
+// FilesText is the listed files of count files in one line.
+func FilesText(files []File, count int) string {
+	parts := make([]string, len(files))
+	for i, f := range files {
+		parts[i] = f.Name + " (" + core.FormatBytes(f.Bytes) + ")"
+	}
+	if more := count - len(files); more > 0 {
+		parts = append(parts, fmt.Sprintf("and %d more", more))
+	}
+	return strings.Join(parts, ", ")
 }

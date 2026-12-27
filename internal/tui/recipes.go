@@ -123,7 +123,7 @@ func (m *model) hidden(rec core.Recipe) bool {
 // the detail of the marked recipe.
 func (m *model) recipesWorkspace(o core.Overview, room kit.Rect) string {
 	if t := m.shownTest(); t != nil {
-		return m.runScreen(room, t.run, t.elapsed, t.lines)
+		return m.runScreen(room, t.run, t.elapsed, t.files, t.lines)
 	}
 	title, rest := m.projectTitle(o, room)
 	detail := m.recipeDetail(rest)

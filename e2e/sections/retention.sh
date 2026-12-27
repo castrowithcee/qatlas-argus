@@ -2,7 +2,8 @@
 # of a recipe with its log. The runs cannot age in a test, so the clean-up counts from a time far ahead, which
 # QARGUS_CLEAN_NOW sets for this one command. The section has a data directory of its own, so the clean-up leaves
 # the runs of the other sections alone. It also checks the cache of a project: two runs see the same one, and
-# `retention prune --cache` leaves it empty.
+# `retention prune --cache` leaves it empty. The files a recipe writes into QARGUS_FILES go with the log of their
+# run, and `retention show` names the space the data takes.
 section_retention() {
 	dir=$work/retention-demo
 	mkdir -p "$dir"
@@ -47,6 +48,7 @@ section_retention() {
 	case $out in *'"caches":1,'*) ;; *) fail "emptying the cache: $out" ;; esac
 	out=$(retention_cache_log) || fail "run after the cache was emptied"
 	[ "$out" = empty ] || fail "the cache is not empty after it was emptied: $out"
+	retention_files
 	unset QARGUS_DATA_DIR
 }
 
@@ -56,4 +58,23 @@ retention_cache_log() {
 	id=$(printf '%s' "$out" | sed -n 's/.*"id":"\([0-9a-f]*\)".*/\1/p')
 	[ -n "$id" ] || return 1
 	"$qargus" test log "$id"
+}
+
+# retention_files runs a recipe twice that writes a file, and cleans up far ahead: the folder of the older run
+# goes with its log, that of the latest stays.
+retention_files() {
+	printf 'shot:\n\t@echo png >"$$QARGUS_FILES/shot.png"\n' >>"$dir/Makefile"
+	out=$("$qargus" --output json test run retention-demo shot 2>/dev/null) || fail "first run that writes a file"
+	shot_old=$(printf '%s' "$out" | sed -n 's/.*"id":"\([0-9a-f]*\)".*/\1/p')
+	out=$("$qargus" --output json test run retention-demo shot 2>/dev/null) || fail "second run that writes a file"
+	shot_new=$(printf '%s' "$out" | sed -n 's/.*"id":"\([0-9a-f]*\)".*/\1/p')
+	[ -f "$QARGUS_DATA_DIR/files/$shot_old/shot.png" ] || fail "no file of the older run: $shot_old"
+
+	out=$("$qargus" --output json retention show) || fail "retention show with files"
+	case $out in *'"used_files_bytes":0,'*) fail "retention show counts no files: $out" ;; esac
+	case $out in *'"used_logs_bytes":'*'"used_files_bytes":'*'"used_total_bytes":'*) ;; *) fail "retention show names no space: $out" ;; esac
+
+	QARGUS_CLEAN_NOW=2099-01-01T00:00:00Z "$qargus" retention prune >/dev/null || fail "prune of the files"
+	[ ! -e "$QARGUS_DATA_DIR/files/$shot_old" ] || fail "the files of the older run are left after its log: $shot_old"
+	[ -f "$QARGUS_DATA_DIR/files/$shot_new/shot.png" ] || fail "the files of the latest run are gone: $shot_new"
 }

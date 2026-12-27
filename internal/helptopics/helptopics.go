@@ -97,6 +97,11 @@ including TMPDIR, TEMP and TMP.
 - QARGUS_COMMIT: the full commit id, only with qargus test run --commit
 - QARGUS_TMP: a temporary directory of this run, readable only by you; qargus creates it before the recipe
   starts and removes it when the run ends, whatever the state
+- QARGUS_FILES: a folder of this run, readable only by you, for files worth keeping, such as screenshots and
+  reports; qargus creates it before the recipe starts and removes it again if it stays empty. It is kept and
+  deleted with the log of the run. If it takes more than 200 MB after the run (change this with qargus
+  retention set --files <MB>), qargus removes the largest files first and notes it on the run. qargus never
+  opens these files and follows no symbolic link in the folder
 - QARGUS_CACHE: a cache directory of the project, readable only by you, that stays between runs; qargus
   creates it at the first run. Concurrent runs of one project share it, so use it for caches of tools that
   allow concurrent access, such as the Go build cache or the npm cache, never as a working directory like
@@ -112,7 +117,20 @@ Use the variables with a default, so the recipe works without qargus too:
 
     COMPOSE_PROJECT_NAME=${QARGUS_RUN_SLUG:-myproject}
     scratch=${QARGUS_TMP:-/tmp}
-    GOCACHE=${QARGUS_CACHE:-$HOME/.cache}/go`
+    GOCACHE=${QARGUS_CACHE:-$HOME/.cache}/go
+
+Playwright keeps screenshots, traces and the report of a failed run with this playwright.config.ts; without
+qargus it writes to test-results and playwright-report as usual:
+
+    import { defineConfig } from '@playwright/test';
+
+    const files = process.env.QARGUS_FILES || '.';
+
+    export default defineConfig({
+      outputDir: files + '/test-results',
+      reporter: [['list'], ['html', { open: 'never', outputFolder: files + '/playwright-report' }]],
+      use: { screenshot: 'only-on-failure', trace: 'retain-on-failure' },
+    });`
 
 const statusCommand = `A project can have a status command: a program that qargus calls with the state of every run on a
 commit, so a code platform can show the result next to the commit, as it does for a CI.

@@ -67,6 +67,7 @@ type testsView struct {
 // logView is the end of the log of one run.
 type logView struct {
 	run   runs.Run
+	files runs.FileList
 	lines []string
 }
 
@@ -177,6 +178,10 @@ func (m *model) readLog() {
 	if r, err := m.source.Get(context.Background(), l.run.ID); err == nil {
 		l.run = r
 	}
+	// A run on a host has no files here.
+	if m.host == "" {
+		l.files = m.runFiles(l.run, l.files)
+	}
 	lines, err := m.source.Tail(context.Background(), l.run, logLines)
 	switch {
 	case err == nil:
@@ -263,7 +268,7 @@ func (m *model) testsWorkspace(room kit.Rect) string {
 		return m.flakyWorkspace(room)
 	}
 	if v.log != nil {
-		return m.runScreen(room, v.log.run, v.log.run.Duration(v.now), v.log.lines)
+		return m.runScreen(room, v.log.run, v.log.run.Duration(v.now), v.log.files, v.log.lines)
 	}
 	if v.err != "" {
 		return m.testsHead() + "\n\n" + kit.Escape(m.text.Lookup(textCodeError, v.err))
@@ -316,16 +321,19 @@ func (m *model) runHeader(r runs.Run, elapsed time.Duration) string {
 	return escapeLines(append(lines, m.text.Lookup(textTestLog, r.Log)))
 }
 
-// runScreen shows a run and the end of its log.
-func (m *model) runScreen(room kit.Rect, r runs.Run, elapsed time.Duration, log []string) string {
+// runScreen shows a run, its files and the end of its log.
+func (m *model) runScreen(room kit.Rect, r runs.Run, elapsed time.Duration, files runs.FileList, log []string) string {
 	head := m.runHeader(r, elapsed) + "\n"
 	if res := m.resultLines(r, true); len(res) > 1 {
 		head += escapeLines(res[1:]) + "\n"
 	}
+	if f := m.fileLines(r, files); len(f) > 0 {
+		head += escapeLines(f) + "\n"
+	}
 	if len(log) == 0 {
 		log = []string{m.text.Lookup(textTestNoOutput)}
 	}
-	log = log[max(len(log)-(room.Height-strings.Count(head, "\n")-1), 0):]
+	log = log[len(log)-min(max(room.Height-strings.Count(head, "\n")-1, 0), len(log)):]
 	lines := []string{head}
 	for _, l := range log {
 		lines = append(lines, ansi.Truncate(logLine(l), room.Width, "…"))

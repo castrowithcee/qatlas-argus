@@ -188,6 +188,7 @@ func cleanupLostRun(ctx context.Context, s *core.Store, id string) {
 	} else if err := runCleanup(ctx, p, name, dir, env, budgetLimits(ctx, s), log); err != nil {
 		fail("the cleanup recipe %s failed: %v", name, err)
 	}
+	settleFiles(ctx, s, id, log)
 	_ = removeTmp(s, id)
 	if _, err := os.Stat(s.WorkDir(id)); err == nil {
 		_ = s.RemoveCheckout(context.Background(), r.ProjectID, s.WorkDir(id))

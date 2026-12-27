@@ -129,3 +129,23 @@ func TestPruneCacheEmptiesOnlyTheCacheOfTheProject(t *testing.T) {
 		t.Fatal("an unknown project was accepted")
 	}
 }
+
+func TestRetentionShowsTheSpaceTakenAndTheSizeLimitOfFiles(t *testing.T) {
+	makeProject(t)
+	run(t, "test", "run", "shop", "green")
+	code, out, errOut := run(t, "--output", "json", "retention", "show")
+	for _, field := range []string{`"files_mb":200`, `"used_logs_bytes":`, `"used_files_bytes":`, `"used_caches_bytes":`, `"used_repos_bytes":`, `"used_database_bytes":`, `"used_total_bytes":`} {
+		if code != 0 || !strings.Contains(out, field) {
+			t.Fatalf("show: %s missing, code %d, out %q, err %q", field, code, out, errOut)
+		}
+	}
+	if code, out, errOut = run(t, "retention", "show"); code != 0 || !strings.Contains(out, "USED_TOTAL") {
+		t.Fatalf("show as text: code %d, out %q, err %q", code, out, errOut)
+	}
+	if code, out, _ = run(t, "--output", "json", "retention", "set", "--files", "5"); code != 0 || !strings.Contains(out, `"files_mb":5`) {
+		t.Fatalf("set: code %d, out %q", code, out)
+	}
+	if code, _, _ = run(t, "retention", "set", "--files", "0"); code == 0 {
+		t.Fatal("0 MB accepted")
+	}
+}

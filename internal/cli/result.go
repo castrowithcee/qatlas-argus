@@ -22,6 +22,7 @@ func newResultCommand(program *cobracli.Program) *cobra.Command {
 			"skipped. qargus reads JUnit XML files that match the pattern set with `qargus project set <name> --junit\n" +
 			"<pattern>` and were written during the run, and `go test -json` events in the log. Where both are found\n" +
 			"the JUnit files count. A run without either shows no numbers; its state still follows the exit code.\n" +
+			"The fields files_* name the folder of the files the run kept (see `qargus help recipe-environment`).\n" +
 			"The variables of the vault the run got are listed by name, never with a value.\n" +
 			"--failures lists the failed tests with their package or class instead, at most " + strconv.Itoa(results.MaxFailures) + " of them.",
 		Args: cobra.ExactArgs(1),
@@ -45,6 +46,11 @@ func newResultCommand(program *cobracli.Program) *cobra.Command {
 					{Name: "commit", Value: runs.CommitValue(r, text)}}, runs.TargetFields(r, text)...)
 				fields = append(append(fields, runs.OriginField(r), runs.VariablesField(r, text)), runs.RepeatFields(r)...)
 				fields = append(fields, runs.ResultFields(res)...)
+				files, err := runs.Files(c.Context(), s, r.ID)
+				if err != nil {
+					return testFailure(err)
+				}
+				fields = append(fields, runs.FileFields(r, files, text)...)
 				return output.Encode(c.OutOrStdout(), program.Format(), output.Object{Fields: fields})
 			})
 		},

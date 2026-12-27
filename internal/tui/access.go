@@ -232,6 +232,8 @@ func (m *model) settingsWorkspace(room kit.Rect) string {
 		return m.accessWorkspace(room)
 	case m.page() == onVault:
 		return m.vaultWorkspace(room)
+	case m.page() == onData:
+		return m.dataWorkspace(room)
 	}
 	return m.formWorkspace(room)
 }

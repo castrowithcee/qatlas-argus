@@ -197,5 +197,5 @@ func summary(t *testing.T, s *core.Store, id string) any {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return cliJSON(t, runs.Summary(r, res, time.Now(), false))
+	return cliJSON(t, runs.Summary(r, res, runs.FileList{}, time.Now(), false))
 }

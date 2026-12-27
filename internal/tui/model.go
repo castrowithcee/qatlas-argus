@@ -55,6 +55,10 @@ type model struct {
 	// cleaning is set while a clean-up of the data runs in the background.
 	cleaning    bool
 	workTargets []kit.Target
+	// usage is the space the data takes, nil until measured; measuring while a measurement runs, usageWanted
+	// while another one is due, and onUsage while the page that shows it is open.
+	usage                           *core.Usage
+	measuring, usageWanted, onUsage bool
 	// standard is the budget while nothing is set; tests replace it, as it depends on the machine.
 	standard func() runs.Budget
 	// doctorHost is what the checks take from the machine; tests replace it.
@@ -254,6 +258,7 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, tip
 	}
 	cmd := tea.Batch(tip, m.update(msg))
+	cmd = tea.Batch(cmd, m.measureUsage())
 	// What a text field copied or cut goes to the clipboard of the terminal too.
 	if text, ok := m.keys.TakeCopy(); ok {
 		cmd = tea.Batch(cmd, tea.SetClipboard(text))
@@ -323,7 +328,7 @@ func (m *model) handlePage(msg tea.Msg) tea.Cmd {
 		return m.hostsMsg(msg)
 	case hostStartedMsg, hostActionMsg, sourceReadMsg, serviceMsg:
 		return m.hostRunMsg(msg)
-	case cleanedMsg, accessCheckedMsg:
+	case cleanedMsg, accessCheckedMsg, usageMsg:
 		m.jobDone(msg)
 	case codeCheckedMsg:
 		m.codeChecked(msg.status)
@@ -344,6 +349,8 @@ func (m *model) jobDone(msg tea.Msg) {
 		m.cleaned(msg)
 	case accessCheckedMsg:
 		m.accessChecked(msg)
+	case usageMsg:
+		m.measured(msg)
 	}
 }
 
