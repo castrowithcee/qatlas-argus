@@ -7,6 +7,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/castrowithcee/qatlas-kit/doctor/doctorview"
 	kit "github.com/castrowithcee/qatlas-kit/tui"
 	"github.com/castrowithcee/qatlas-kit/uiprefs"
 )
@@ -20,7 +21,7 @@ func helpPages() fs.FS {
 	if err != nil {
 		panic(err) // the folder is embedded above, so it exists
 	}
-	return pages
+	return newHelpTree(pages)
 }
 
 // commandsScreen is the screen ID of the command line.
@@ -36,6 +37,7 @@ var helpStates = []struct {
 	{onRecipes, onRecipes + "/run", func(m *model) bool { return m.shownTest() != nil }},
 	{onTests, onTests + "/log", func(m *model) bool { return m.tests.log != nil }},
 	{onTests, onTests + "/host", func(m *model) bool { return m.host != "" }},
+	{onHosts, doctorview.ScreenID, (*model).doctorShown},
 }
 
 // formScreen is the screen ID of the form of a page.

@@ -3,6 +3,8 @@ package tui
 import (
 	"slices"
 
+	tea "charm.land/bubbletea/v2"
+
 	kit "github.com/castrowithcee/qatlas-kit/tui"
 )
 
@@ -88,3 +90,57 @@ func (m *model) page() string { return pageName(m.area, m.tab) }
 
 // pageKeys is the key table as the open page sees it.
 func (m *model) pageKeys() *kit.Keymap { return m.keys.Page(m.page()) }
+
+// areaKey hands a key of one area to that area; each ignores it elsewhere.
+func (m *model) areaKey(action kit.ActionID) tea.Cmd {
+	if m.area == areaHosts {
+		return m.checksKey(action)
+	}
+	switch action {
+	case actSort, actMark, actException, actFreeze, actLower:
+		m.codeAction(action)
+	case actPrune:
+		return m.pruneKey()
+	case actCheckAccess:
+		return m.checkAccess()
+	case actBack:
+		switch m.area {
+		case areaCode:
+			m.codeAction(action)
+		case areaSettings:
+			return m.settingsAction(action)
+		default:
+			return m.testAction(action)
+		}
+	default:
+		return m.testAction(action)
+	}
+	return nil
+}
+
+// testAction runs the keys of a test run in the areas Projects and Tests.
+func (m *model) testAction(action kit.ActionID) tea.Cmd {
+	if m.area == areaTests {
+		switch action {
+		case actBack:
+			m.testsAction(action)
+		case actStart:
+			m.openHostStart()
+		case actCancel:
+			m.openHostCancel()
+		}
+		return nil
+	}
+	if m.area != areaProjects {
+		return nil
+	}
+	switch action {
+	case actStart:
+		return m.openStart()
+	case actCancel:
+		m.openCancel()
+	case actBack:
+		m.projectBack()
+	}
+	return nil
+}

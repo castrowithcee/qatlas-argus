@@ -9,6 +9,7 @@ Dieses Gerät und jeder eingetragene Host mit Zustand, Version und der Zahl der 
 - {enter} auf einer Zeile verwendet sie: Tests zeigt dann die Tests dieses Hosts. Wähle die Zeile dieses Geräts, um zurückzukehren.
 - {new} trägt einen Host ein.
 - {delete} auf einem Host entfernt seinen Eintrag.
+- {reload} auf Lokal prüft diesen Rechner, seinen Dienst und die Projekte und listet jeden Befund mit Ursache und nächstem Schritt. {reload} prüft erneut, {back} führt zurück.
 
 Ein Host, der nicht antwortet, ist nicht erreichbar. Einer mit einem anderen Protokoll ist nicht kompatibel: Aktualisiere qargus auf der älteren Seite.
 

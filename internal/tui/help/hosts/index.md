@@ -11,6 +11,7 @@ This device, named Local, and every registered host with its state, its version 
 - {enter} on a row uses it: Tests then shows the tests of that host. Choose Local to return to this device.
 - {new} registers a host.
 - {delete} on a host removes its entry.
+- {reload} on Local checks this device, its service and the projects and lists every finding with its cause and next step. {reload} checks again and {back} returns.
 
 A host that does not answer is not reachable. One that speaks another protocol is incompatible: update qargus on the older side.
 
