@@ -110,7 +110,8 @@ vault_kill() {
 	tag=${work##*/}
 	case $(uname -s) in
 	MINGW* | MSYS* | CYGWIN*)
-		powershell -NoProfile -Command "Get-Process qargus -ErrorAction SilentlyContinue | Where-Object { \$_.Path -like '*\\$tag\\vault\\bin\\qargus.exe' } | ForEach-Object { Stop-Process -Id \$_.Id -Force; \$_.WaitForExit() }" ||
+		# Get-Process with a name that no process has makes powershell exit with 1, although there is nothing to end.
+		powershell -NoProfile -Command "\$ErrorActionPreference = 'Stop'; Get-Process | Where-Object { \$_.ProcessName -eq 'qargus' -and \$_.Path -like '*\\$tag\\vault\\bin\\qargus.exe' } | ForEach-Object { Stop-Process -Id \$_.Id -Force; \$_.WaitForExit() }" ||
 			fail "the vault process could not be ended" ;;
 	*)
 		pkill -f "$tag/vault/bin/qargus vault serve" || return 0
