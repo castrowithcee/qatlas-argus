@@ -221,17 +221,25 @@ func TestAStopGivesTheCommitBack(t *testing.T) {
 func TestALostWaitGivesTheCommitBack(t *testing.T) {
 	for _, c := range []struct {
 		name, reason string
+		state        State
+		pid          any
 		cancel, runs int
-	}{{"waited for the vault", ReasonVaultLocked, 0, 1}, {"was to be cancelled", ReasonVaultLocked, 1, 0}, {"waited for a place", "", 0, 1},
-		{"was to be cancelled in the queue", "", 1, 0}} {
+	}{
+		{"waited for the vault", ReasonVaultLocked, Queued, nil, 0, 1},
+		{"was to be cancelled", ReasonVaultLocked, Queued, nil, 1, 0},
+		{"waited for a place", "", Queued, nil, 0, 1},
+		{"was to be cancelled in the queue", "", Queued, nil, 1, 0},
+		{"had its place but no process", "", Running, nil, 0, 1},
+		{"ran", "", Running, 1 << 30, 0, 0},
+	} {
 		t.Run(c.name, func(t *testing.T) {
 			r, _ := vaultSetup(t, newSecret())
 			ctx := context.Background()
 			p, err := r.s.FindProject(ctx, "shop")
 			must(t, err)
-			_, err = r.s.SQL().Exec(`INSERT INTO runs (id, project_id, recipe, runner, started_at, state, log_path, commit_id, origin, watched_ref, reason, cancel_requested)
-				VALUES ('gone', ?, 'show', 'make', '2026-01-02T03:04:05Z', 'queued', ?, ?, 'poll', 'refs/heads/main', NULLIF(?, ''), ?)`,
-				p.ID, filepath.Join(r.s.Dir(), "gone.log"), testgit.Head(t, r.work), c.reason, c.cancel)
+			_, err = r.s.SQL().Exec(`INSERT INTO runs (id, project_id, recipe, runner, started_at, state, log_path, commit_id, origin, watched_ref, reason, cancel_requested, pid)
+				VALUES ('gone', ?, 'show', 'make', '2026-01-02T03:04:05Z', ?, ?, ?, 'poll', 'refs/heads/main', NULLIF(?, ''), ?, ?)`,
+				p.ID, string(c.state), filepath.Join(r.s.Dir(), "gone.log"), testgit.Head(t, r.work), c.reason, c.cancel, c.pid)
 			must(t, err)
 			if run, err := Get(ctx, r.s, "gone"); err != nil || run.State != Lost || run.Reason != c.reason {
 				t.Fatalf("run %s, err %v", show(run), err)
@@ -240,6 +248,23 @@ func TestALostWaitGivesTheCommitBack(t *testing.T) {
 				t.Fatalf("%d runs, want %d", len(got), c.runs)
 			}
 		})
+	}
+}
+
+// TestAStopBetweenThePlaceAndTheProcessGivesTheCommitBack stops the owner right after the budget granted the place.
+func TestAStopBetweenThePlaceAndTheProcessGivesTheCommitBack(t *testing.T) {
+	r, v := vaultSetup(t, newSecret())
+	v.set(nil)
+	startOther(t, r.s, "slow")
+	h := r.next(t, "refs/heads/main")
+	_, err := r.s.SQL().Exec(`UPDATE runs SET state = 'running' WHERE id = ?`, h.Run().ID)
+	must(t, err)
+	h.CancelWith(ReasonServiceStopped)
+	if run, err := h.Wait(); err != nil || run.State != Cancelled || run.Reason != ReasonServiceStopped {
+		t.Fatalf("run %s, err %v", show(run), err)
+	}
+	if got := r.start(t); len(got) != 1 || got[0].Run().Commit != h.Run().Commit {
+		t.Fatalf("%d runs after the stop", len(got))
 	}
 }
 

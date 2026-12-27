@@ -39,11 +39,12 @@ func Poll(ctx context.Context, s *core.Store, project string) ([]*Handle, error)
 }
 
 // giveBack lets the next query of the remote find the commit of an automatic run again, if the run still waits, for the
-// vault or for a place, and nobody asked for its cancel. Nothing changes where the ref has a newer commit by now. It
-// runs in the transaction that ends the run because its owner stopped or is gone, before that end is written.
+// vault or for a place, or got its place but no process yet, and nobody asked for its cancel. Nothing changes where the
+// ref has a newer commit by now. It runs in the transaction that ends the run because its owner stopped or is gone,
+// before that end is written.
 func giveBack(ctx context.Context, tx core.Tx, id string) error {
 	_, err := tx.ExecContext(ctx, `DELETE FROM watch_seen WHERE (project_id, ref, commit_id) IN
 		(SELECT project_id, watched_ref, commit_id FROM runs
-			WHERE id = ? AND state = 'queued' AND cancel_requested = 0)`, id)
+			WHERE id = ? AND (state = 'queued' OR (state = 'running' AND pid IS NULL)) AND cancel_requested = 0)`, id)
 	return err
 }
