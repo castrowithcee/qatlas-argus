@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/castrowithcee/qatlas-argus/internal/core"
 )
@@ -113,5 +114,22 @@ func TestCheckStatesAreIndependent(t *testing.T) {
 	}
 	if got := CheckAll(cancelled, s, []core.Project{ok}); len(got) != 0 {
 		t.Fatalf("a cancelled CheckAll went on: %+v", got)
+	}
+}
+
+func TestReadNamesFlakyTestsOfTheLastSevenDays(t *testing.T) {
+	s := openStore(t)
+	p := addProject(t, s, "shop", nil)
+	for commit, days := range map[string]int{"new": 6, "old": 8} {
+		at := time.Now().AddDate(0, 0, -days).UTC().Format(time.RFC3339)
+		insertRun(t, s, commit+"1", p, commit, "failed", at)
+		insertRun(t, s, commit+"2", p, commit, "passed", at)
+		if _, err := s.SQL().Exec(`UPDATE runs SET commit_id = recipe, args = '[]', exit_code = state = 'failed'`); err != nil {
+			t.Fatal(err)
+		}
+	}
+	q, err := Read(context.Background(), s)
+	if err != nil || len(q.Flaky) != 1 || q.Flaky[0].Failed.ID != "new1" || q.Flaky[0].Passed != "new2" {
+		t.Fatalf("%+v, err %v", q.Flaky, err)
 	}
 }

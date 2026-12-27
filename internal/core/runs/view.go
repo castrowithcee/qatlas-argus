@@ -76,6 +76,8 @@ func Summary(r Run, res *results.Result, now time.Time, text bool) output.Object
 	fields = append(fields, TargetFields(r, text)...)
 	fields = append(fields, OriginField(r), output.Field{Name: "position", Value: int64(r.Position)},
 		output.Field{Name: "reason", Value: r.Reason}, output.Field{Name: "ref", Value: r.Ref},
+		output.Field{Name: "repeat_of", Value: r.RepeatOf}, output.Field{Name: "repeat", Value: r.Repeat},
+		output.Field{Name: "repeat_state", Value: string(r.RepeatState)},
 		output.Field{Name: "notice", Value: notice}, output.Field{Name: "notice_text", Value: NoticeText(r.Notice)})
 	return output.Object{Fields: append(fields, ResultFields(res)...)}
 }
@@ -102,7 +104,8 @@ func OriginField(r Run) output.Field { return output.Field{Name: "origin", Value
 
 // List is a list of runs with ListColumns, and the column commit after them when a run of the list has one, the
 // columns target_branch and target_commit when one was merged with a target branch, the column origin when a run of
-// the list started on its own and the column reason when one has a reason, so a list without them stays as it was. short gives the commits in short form and the arguments as text, for tables.
+// the list started on its own, the column reason when one has a reason and the column repeat_of when one repeats a
+// failed run, so a list without them stays as it was. short gives the commits in short form and the arguments as text, for tables.
 func List(list []Run, now time.Time, short bool) output.Collection {
 	columns := ListColumns
 	for _, extra := range []struct {
@@ -113,6 +116,7 @@ func List(list []Run, now time.Time, short bool) output.Collection {
 		{[]string{"target_branch", "target_commit"}, func(r Run) bool { return r.TargetBranch != "" }},
 		{[]string{"origin"}, func(r Run) bool { return r.Origin == OriginPoll }},
 		{[]string{"reason"}, func(r Run) bool { return r.Reason != "" }},
+		{[]string{"repeat_of"}, func(r Run) bool { return r.RepeatOf != "" }},
 	} {
 		if slices.ContainsFunc(list, extra.in) {
 			columns = append(slices.Clone(columns), extra.columns...)
@@ -122,7 +126,8 @@ func List(list []Run, now time.Time, short bool) output.Collection {
 	for i, r := range list {
 		rows[i] = output.Row{"id": r.ID, "project": r.Project, "recipe": r.Recipe, "args": ArgsValue(r, short),
 			"runner": r.Runner, "state": string(r.State), "exit_code": exitValue(r), "started": shown(r.Started),
-			"duration_ms": r.Duration(now).Milliseconds(), "log": r.Log, "commit": CommitValue(r, short), "origin": originOf(r), "reason": r.Reason}
+			"duration_ms": r.Duration(now).Milliseconds(), "log": r.Log, "commit": CommitValue(r, short), "origin": originOf(r), "reason": r.Reason,
+			"repeat_of": r.RepeatOf}
 		for _, f := range TargetFields(r, short) {
 			rows[i][f.Name] = f.Value
 		}

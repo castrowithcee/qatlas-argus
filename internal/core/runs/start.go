@@ -37,6 +37,11 @@ type Request struct {
 	// Ref is the full name of the branch an automatic run is for; empty for any other run. A new run with a Ref
 	// and OriginPoll cancels the older ones of its project, ref and recipe.
 	Ref string
+	// Repeat overrides for this run whether a failed run on a commit is repeated once; nil takes the setting of the
+	// project. A run in the project directory is never repeated, as its code may change meanwhile.
+	Repeat *bool
+	// repeatOf is the failed run this one repeats.
+	repeatOf string
 }
 
 // Start runs the recipe through its task runner in the project directory, or with a commit in a checkout of that
@@ -52,6 +57,9 @@ func Start(ctx context.Context, s *core.Store, req Request) (*Handle, error) {
 	}
 	if req.TargetBranch != "" && req.Commit == "" || req.TargetCommit != "" && req.TargetBranch == "" {
 		return nil, fmt.Errorf("%w: a target branch needs a commit to merge with it, and a commit of that branch needs the branch", core.ErrInvalid)
+	}
+	if req.Repeat != nil && *req.Repeat && req.Commit == "" {
+		return nil, fmt.Errorf("%w: only a run of a commit can be repeated when it fails", core.ErrInvalid)
 	}
 	if req.Commit != "" {
 		return startCommit(ctx, s, p, req)
@@ -128,6 +136,7 @@ type Handle struct {
 	stopped    chan struct{}
 	// reported is closed when the last status call begun for the run has ended; nil before the first.
 	reported chan struct{}
+	repeat   repeat
 
 	done  chan struct{}
 	final Run
@@ -147,6 +156,8 @@ type plan struct {
 	argv []string
 	// conflict, when set, is why the commit does not merge with the target branch; the run then fails unstarted.
 	conflict string
+	// repeat is whether the run is repeated once when its recipe fails.
+	repeat bool
 }
 
 // startWith is start for a run whose directory and command are only known once it has its ID: prepare gets the
@@ -171,14 +182,14 @@ func startWith(ctx context.Context, s *core.Store, r Run, prepare func(*Run) (pl
 		return nil, err
 	}
 	h := &Handle{s: s, run: r, dir: todo.dir, argv: todo.argv, stopped: make(chan struct{}), done: make(chan struct{}),
-		abort: make(chan struct{}), begun: make(chan struct{})}
+		abort: make(chan struct{}), begun: make(chan struct{}), repeat: repeat{wanted: todo.repeat}}
 	if err := h.open(); err != nil {
 		h.release()
 		return nil, err
 	}
 	err = s.Write(ctx, func(tx core.Tx) error {
-		_, err := tx.ExecContext(ctx, `INSERT INTO runs (id, project_id, recipe, runner, started_at, queued_at, state, log_path, commit_id, origin, args, ref, target_branch, target_commit)
-			VALUES (?, ?, ?, ?, ?, ?, 'queued', ?, ?, ?, ?, NULLIF(?, ''), ?, ?)`, r.ID, r.ProjectID, r.Recipe, r.Runner, stamp(r.Started), stamp(r.Started), r.Log, r.Commit, r.Origin, encodeArgs(r.Args), r.Ref, r.TargetBranch, r.TargetCommit)
+		_, err := tx.ExecContext(ctx, `INSERT INTO runs (id, project_id, recipe, runner, started_at, queued_at, state, log_path, commit_id, origin, args, ref, target_branch, target_commit, repeat_of)
+			VALUES (?, ?, ?, ?, ?, ?, 'queued', ?, ?, ?, ?, NULLIF(?, ''), ?, ?, ?)`, r.ID, r.ProjectID, r.Recipe, r.Runner, stamp(r.Started), stamp(r.Started), r.Log, r.Commit, r.Origin, encodeArgs(r.Args), r.Ref, r.TargetBranch, r.TargetCommit, r.RepeatOf)
 		if err != nil {
 			return err
 		}
@@ -356,13 +367,17 @@ func (h *Handle) open() error {
 	return err
 }
 
-// release closes the log and gives up the lock and removes the checkout and the temporary directory of the run;
-// the run is recorded by then.
-func (h *Handle) release() {
+// removeDirs removes the checkout and the temporary directory of the run.
+func (h *Handle) removeDirs() {
 	_ = removeTmp(h.s, h.run.ID)
 	if h.run.Commit != "" {
 		_ = h.s.RemoveCheckout(context.Background(), h.run.ProjectID, h.dir)
 	}
+}
+
+// release closes the log and gives up the lock and removes the directories of the run; the run is recorded by then.
+func (h *Handle) release() {
+	h.removeDirs()
 	if h.log != nil {
 		_ = h.log.Close()
 	}
@@ -383,10 +398,11 @@ func (h *Handle) Run() Run {
 // Begun is closed when the process of the run has started; it stays open for a run that ends in the queue.
 func (h *Handle) Begun() <-chan struct{} { return h.begun }
 
-// Done is closed when the run has ended and its result is recorded.
+// Done is closed when the run has ended and its result is recorded; for a run that is repeated, after the repeat.
 func (h *Handle) Done() <-chan struct{} { return h.done }
 
-// Wait waits for the end of the run and returns it as recorded.
+// Wait waits for Done and returns the run as recorded. A failed run stays failed whatever its repeat, which the run
+// names, gave.
 func (h *Handle) Wait() (Run, error) {
 	<-h.done
 	return h.final, h.err
@@ -426,28 +442,46 @@ func (h *Handle) watch() {
 	res := h.collect(h.cmd.Dir)
 	// The cleanup runs in the place of the run, so its ports and its place stay taken until it has ended.
 	h.cleanup()
-	h.final, h.err = h.record(state, exit, res)
+	if state == Failed && !timedOut && code > 0 && h.repeat.wanted {
+		h.final, h.err = h.recordRepeated(exit, res)
+	} else {
+		h.final, h.err = h.record(state, exit, res)
+	}
 	h.release()
 	close(h.done)
 }
 
-// record stores the end of the run. It does not use the context of the caller, which a signal may have ended.
+// record stores the end of the run and reports it to the status command.
 func (h *Handle) record(state State, code *int, res *results.Result) (Run, error) {
+	if err := h.store(state, code, res, false); err != nil {
+		return h.run, err
+	}
+	h.reportEnd(h.ended(state, code))
+	return getRun(context.Background(), h.s.SQL(), h.run.ID)
+}
+
+// store stores the end of the run, and that its repeat is due with repeat. It does not use the context of the
+// caller, which a signal may have ended.
+func (h *Handle) store(state State, code *int, res *results.Result, repeat bool) error {
 	ctx := context.Background()
 	h.mu.Lock()
 	reason := h.reason
 	h.mu.Unlock()
-	err := h.s.Write(ctx, func(tx core.Tx) error {
-		_, err := tx.ExecContext(ctx, `UPDATE runs SET state = ?, ended_at = ?, exit_code = ?, reason = NULLIF(?, '') WHERE id = ?`,
-			string(state), stamp(time.Now()), code, reason, h.run.ID)
+	return h.s.Write(ctx, func(tx core.Tx) error {
+		_, err := tx.ExecContext(ctx, `UPDATE runs SET state = ?, ended_at = ?, exit_code = ?, reason = NULLIF(?, ''), repeat_pending = ? WHERE id = ?`,
+			string(state), stamp(time.Now()), code, reason, repeat, h.run.ID)
 		if err != nil {
 			return err
 		}
 		return saveResult(ctx, tx, h.run.ID, res)
 	})
-	if err != nil {
-		return h.run, err
-	}
-	h.reportEnd(state, code)
-	return getRun(ctx, h.s.SQL(), h.run.ID)
+}
+
+// ended is the run as it ends now.
+func (h *Handle) ended(state State, code *int) Run {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	r := h.run
+	r.State, r.ExitCode, r.Ended, r.Reason = state, code, time.Now(), h.reason
+	return r
 }

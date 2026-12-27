@@ -15,6 +15,7 @@ import (
 	"github.com/castrowithcee/qatlas-kit/output"
 
 	"github.com/castrowithcee/qatlas-argus/internal/core"
+	"github.com/castrowithcee/qatlas-argus/internal/core/runs"
 	"github.com/castrowithcee/qatlas-argus/internal/protocol"
 )
 
@@ -109,23 +110,29 @@ func (c *Client) needs(version int, what string) error {
 		NextStep: "Update qargus on the host of the service with `qargus update` and restart the service, or leave the option out."}
 }
 
-// Run starts the recipe of the project with args, in the checkout of commit unless it is empty, merged with the
-// branch target unless that is empty, and returns the run as it ended. on, when set, gets the messages before the
-// end: queued with the position, started, and log with each line. A service too old for commit or target gets no
-// request; the error is a *protocol.Error.
-func (c *Client) Run(ctx context.Context, project, recipe, commit, target string, args []string, on func(protocol.Message)) (json.RawMessage, error) {
-	if commit != "" {
+// Run starts what req asks for, of which the protocol carries the project, the recipe, the arguments, the commit, the
+// target branch and the repeat, and returns the run as it ended; for a failed run that is repeated this comes after
+// the repeat. on, when set, gets the messages before the end: queued with the position, started, and log with each
+// line. A service too old for a part of req gets no request; the error is a *protocol.Error.
+func (c *Client) Run(ctx context.Context, req runs.Request, on func(protocol.Message)) (json.RawMessage, error) {
+	if req.Commit != "" {
 		if err := c.needs(2, "a test of a commit"); err != nil {
 			return nil, err
 		}
 	}
-	if target != "" {
+	if req.TargetBranch != "" {
 		if err := c.needs(3, "merging a commit with a target branch"); err != nil {
 			return nil, err
 		}
 	}
+	if req.Repeat != nil {
+		if err := c.needs(4, "the choice to repeat a failed run"); err != nil {
+			return nil, err
+		}
+	}
 	var run json.RawMessage
-	err := c.exchange(ctx, protocol.Request{Command: protocol.CmdRun, Project: project, Recipe: recipe, Args: args, Commit: commit, TargetBranch: target},
+	err := c.exchange(ctx, protocol.Request{Command: protocol.CmdRun, Project: req.Project, Recipe: req.Recipe, Args: req.Args,
+		Commit: req.Commit, TargetBranch: req.TargetBranch, Repeat: req.Repeat},
 		func(m protocol.Message) (bool, error) {
 			if m.Type == protocol.TypeEnded {
 				run = m.Run

@@ -84,6 +84,15 @@ type Run struct {
 	// Ref is the full name of the branch, such as refs/heads/main, a run of the automatic runs was started for;
 	// empty for every other run.
 	Ref string
+	// RepeatOf is the ID of the failed run this run repeats; empty for every other run. That run may be deleted.
+	RepeatOf string
+	// Repeat is the ID of the run that repeated this failed one, and RepeatState its state; both are empty for a run
+	// that was not repeated. State and ExitCode stay those of the failure: a repeat that passed only shows that it is
+	// probably flaky.
+	Repeat      string
+	RepeatState State
+	// repeatPending is set from the end of a failed run until its repeat has ended too.
+	repeatPending bool
 	// Notice is a stable code, NoticeLimitsUnavailable for a run whose limits of CPU and memory could not be
 	// enforced, NoticeStatusCommandFailed for a failed status command; empty otherwise, and the first one that
 	// arises stays. NoticeText gives its English text.
@@ -148,8 +157,9 @@ func stamp(t time.Time) string { return t.UTC().Format(time.RFC3339Nano) }
 
 const selectRun = `SELECT r.id, r.project_id, COALESCE(p.name, ''), r.recipe, r.runner, r.started_at,
 	COALESCE(r.ended_at, ''), r.exit_code, r.state, COALESCE(r.pid, 0), r.log_path,
-	COALESCE(r.reason, ''), COALESCE(r.notice, ''), r.commit_id, r.origin, r.args, COALESCE(r.ref, ''), r.target_branch, r.target_commit
-	FROM runs r LEFT JOIN projects p ON p.id = r.project_id`
+	COALESCE(r.reason, ''), COALESCE(r.notice, ''), r.commit_id, r.origin, r.args, COALESCE(r.ref, ''), r.target_branch, r.target_commit,
+	r.repeat_of, r.repeat_pending, COALESCE(again.id, ''), COALESCE(again.state, '')
+	FROM runs r LEFT JOIN projects p ON p.id = r.project_id LEFT JOIN runs again ON again.repeat_of = r.id`
 
 type rowQuerier interface {
 	QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row
@@ -171,7 +181,7 @@ func scanRun(row interface{ Scan(...any) error }) (Run, error) {
 	var args sql.NullString
 	if err := row.Scan(&r.ID, &r.ProjectID, &r.Project, &r.Recipe, &r.Runner, &started, &ended, &code, &r.State,
 		&r.PID, &r.Log, &r.Reason, &r.Notice, &r.Commit, &r.Origin, &args, &r.Ref,
-		&r.TargetBranch, &r.TargetCommit); err != nil {
+		&r.TargetBranch, &r.TargetCommit, &r.RepeatOf, &r.repeatPending, &r.Repeat, &r.RepeatState); err != nil {
 		return Run{}, err
 	}
 	r.Started, _ = time.Parse(time.RFC3339Nano, started)
@@ -200,8 +210,16 @@ func Get(ctx context.Context, s *core.Store, id string) (Run, error) {
 
 func lockPath(s *core.Store, id string) string { return filepath.Join(s.Dir(), "runs", id+".lock") }
 
-// MarkLost sets every queued or running run whose owner has ended to Lost; it gives up its place in the queue.
+// MarkLost sets every queued or running run whose owner has ended to Lost; it gives up its place in the queue. It
+// also ends the wait of a failed run for its repeat where the owner has ended.
 func MarkLost(ctx context.Context, s *core.Store) error {
+	if err := markLost(ctx, s); err != nil {
+		return err
+	}
+	return settleRepeats(ctx, s)
+}
+
+func markLost(ctx context.Context, s *core.Store) error {
 	rows, err := s.SQL().QueryContext(ctx, `SELECT id, project_id FROM runs WHERE state IN ('queued', 'running')`)
 	if err != nil {
 		return err
@@ -255,7 +273,9 @@ func MarkLost(ctx context.Context, s *core.Store) error {
 			_ = s.RemoveCheckout(ctx, projects[id], s.WorkDir(id))
 		}
 	}
-	reportLost(s, marked)
+	for _, id := range marked {
+		reportOrphan(s, id)
+	}
 	return nil
 }
 
@@ -296,7 +316,11 @@ func cancelWait(ctx context.Context, s *core.Store, id string) time.Duration {
 	return d
 }
 
-// Cancel asks the owner of a queued or running run to cancel it, waits until the run has ended and returns it.
+// open reports whether there is still something to cancel: the run waits or runs, or the repeat of it does.
+func (r Run) open() bool { return r.State == Running || r.State == Queued || r.repeatPending }
+
+// Cancel asks the owner of a queued or running run to cancel it, waits until the run has ended and returns it. For a
+// failed run whose repeat has not ended it cancels the repeat; the run stays failed.
 func Cancel(ctx context.Context, s *core.Store, id string) (Run, error) {
 	if err := MarkLost(ctx, s); err != nil {
 		return Run{}, err
@@ -306,7 +330,7 @@ func Cancel(ctx context.Context, s *core.Store, id string) (Run, error) {
 		if err != nil {
 			return err
 		}
-		if r.State != Running && r.State != Queued {
+		if !r.open() {
 			return fmt.Errorf("%w: run %s has already ended as %s", ErrNotRunning, id, r.State)
 		}
 		_, err = tx.ExecContext(ctx, `UPDATE runs SET cancel_requested = 1 WHERE id = ?`, id)
@@ -319,7 +343,7 @@ func Cancel(ctx context.Context, s *core.Store, id string) (Run, error) {
 	end := time.Now().Add(wait)
 	for {
 		r, err := Get(ctx, s, id)
-		if err != nil || (r.State != Running && r.State != Queued) {
+		if err != nil || !r.open() {
 			return r, err
 		}
 		if time.Now().After(end) {

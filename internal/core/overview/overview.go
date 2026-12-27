@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"os"
+	"time"
 
 	"github.com/castrowithcee/qatlas-argus/internal/core"
 	"github.com/castrowithcee/qatlas-argus/internal/core/code"
@@ -20,7 +21,12 @@ type Quick struct {
 	Waiting []runs.Run
 	// Failed are the recipes whose last run with a verdict failed, the newest end first.
 	Failed []Failure
+	// Flaky are the tests that turned out flaky within FlakyPeriod, the latest failure first.
+	Flaky []runs.Flaky
 }
+
+// FlakyPeriod is how long the overview points at a flaky test after its last failure.
+const FlakyPeriod = 7 * 24 * time.Hour
 
 // WatchFailed are the watched projects whose last query of the remote failed; their Watch.Error says why.
 func (q Quick) WatchFailed() []core.Project {
@@ -65,6 +71,9 @@ func Read(ctx context.Context, s *core.Store) (Quick, error) {
 	for _, r := range failed {
 		res, _ := runs.Result(ctx, s, r.ID) // the counts are a plus: a failure shows without them
 		q.Failed = append(q.Failed, Failure{Run: r, Result: res})
+	}
+	if q.Flaky, err = runs.FlakyTests(ctx, s, runs.FlakyFilter{Since: time.Now().Add(-FlakyPeriod)}); err != nil {
+		return Quick{}, err
 	}
 	return q, nil
 }

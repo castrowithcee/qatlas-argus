@@ -13,7 +13,7 @@ import (
 // With a target branch it is the checkout of the merge; a commit that does not merge gets a run that fails at once.
 func startCommit(ctx context.Context, s *core.Store, p core.Project, req Request) (*Handle, error) {
 	commit := strings.ToLower(req.Commit)
-	return startWith(ctx, s, Run{ProjectID: p.ID, Project: p.Name, Args: req.Args, Commit: commit, Origin: req.Origin, Ref: req.Ref}, func(r *Run) (plan, error) {
+	return startWith(ctx, s, Run{ProjectID: p.ID, Project: p.Name, Args: req.Args, Commit: commit, Origin: req.Origin, Ref: req.Ref, RepeatOf: req.repeatOf}, func(r *Run) (plan, error) {
 		dir := s.WorkDir(r.ID)
 		merge, err := checkoutFor(ctx, s, p, commit, req, dir)
 		if err != nil {
@@ -38,7 +38,7 @@ func startCommit(ctx context.Context, s *core.Store, p core.Project, req Request
 		}
 		r.Recipe, r.Runner = rec.Name, rec.Source
 		r.TargetBranch, r.TargetCommit = req.TargetBranch, merge.Target
-		return plan{dir, argv, merge.Conflict}, nil
+		return plan{dir: dir, argv: argv, conflict: merge.Conflict, repeat: wantsRepeat(p, req)}, nil
 	})
 }
 

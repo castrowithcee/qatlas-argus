@@ -6,11 +6,16 @@ import "time"
 // grace period, on Windows the end of its job object. It returns at once; Wait reports the end.
 func (h *Handle) Cancel() { h.CancelWith("") }
 
-// CancelWith is Cancel that records reason, such as ReasonServiceStopped, with the cancelled run.
+// CancelWith is Cancel that records reason, such as ReasonServiceStopped, with the cancelled run. Once the run has
+// ended it cancels the repeat of it, also one that has not begun.
 func (h *Handle) CancelWith(reason string) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	if h.exited || h.cancelling {
+	if h.exited {
+		h.repeat.cancel(reason)
+		return
+	}
+	if h.cancelling {
 		return
 	}
 	h.cancelling, h.reason = true, reason

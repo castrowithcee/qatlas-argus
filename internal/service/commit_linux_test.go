@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/castrowithcee/qatlas-argus/internal/core/runs"
 	"github.com/castrowithcee/qatlas-argus/internal/protocol"
 	"github.com/castrowithcee/qatlas-argus/internal/testgit"
 )
@@ -37,11 +38,11 @@ func TestRunOfCommitInProtocolTwo(t *testing.T) {
 	serve(t)
 	c := dial(t)
 	var log strings.Builder
-	raw, err := c.Run(context.Background(), "lib", "show", strings.ToUpper(commit), "", nil, func(m protocol.Message) { log.WriteString(m.Text) })
+	raw, err := c.Run(context.Background(), runs.Request{Project: "lib", Recipe: "show", Commit: strings.ToUpper(commit)}, func(m protocol.Message) { log.WriteString(m.Text) })
 	if err != nil || field(raw, "commit") != commit || field(raw, "state") != "passed" || !strings.Contains(log.String(), "from-commit") {
 		t.Fatalf("run %s: %v, log %q", raw, err, log.String())
 	}
-	if _, err := c.Run(context.Background(), "lib", "show", strings.Repeat("0", 40), "", nil, nil); !isCode(err, "invalid-request") {
+	if _, err := c.Run(context.Background(), runs.Request{Project: "lib", Recipe: "show", Commit: strings.Repeat("0", 40)}, nil); !isCode(err, "invalid-request") {
 		t.Fatalf("unknown commit: %v", err)
 	}
 }
@@ -66,11 +67,11 @@ func TestRunWithTargetInProtocolThree(t *testing.T) {
 	commit := addRemoteProject(t)
 	serve(t)
 	c := dial(t)
-	raw, err := c.Run(context.Background(), "lib", "show", commit, "main", nil, nil)
+	raw, err := c.Run(context.Background(), runs.Request{Project: "lib", Recipe: "show", Commit: commit, TargetBranch: "main"}, nil)
 	if err != nil || field(raw, "target_branch") != "main" || field(raw, "target_commit") != commit || field(raw, "state") != "passed" {
 		t.Fatalf("run %s: %v", raw, err)
 	}
-	if _, err := c.Run(context.Background(), "lib", "show", commit, "missing", nil, nil); !isCode(err, "invalid-request") {
+	if _, err := c.Run(context.Background(), runs.Request{Project: "lib", Recipe: "show", Commit: commit, TargetBranch: "missing"}, nil); !isCode(err, "invalid-request") {
 		t.Fatalf("unknown target branch: %v", err)
 	}
 	w := connect(t)
