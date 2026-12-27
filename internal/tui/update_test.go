@@ -40,7 +40,7 @@ func clickMark(t *testing.T, m *model, text string) tea.Cmd {
 
 func TestTheHeaderShowsANewerReleaseAndNothingOtherwise(t *testing.T) {
 	r := found(t)
-	wantScreen(t, r.m, "Update v0.1.1")
+	wantScreen(t, r.m, "Update v0.1.0 → v0.1.1")
 	if r.srv.Requests() == 0 {
 		t.Fatal("no request went to the release server")
 	}
@@ -82,14 +82,14 @@ func TestSwitchingTheCheckOffHidesTheMarkAndOnChecksAgain(t *testing.T) {
 	openSettings(r.m, tabGeneral, kit.ZoneRows)
 	choose(t, r.m, fieldRelease, choiceOff)
 	save(r.m)
-	if strings.Contains(screen(r.m), "Update v0.1.1") || r.m.prefs.ReleaseCheck {
+	if strings.Contains(screen(r.m), "Update v0.1.0 → v0.1.1") || r.m.prefs.ReleaseCheck {
 		t.Fatalf("the mark stays with the switch off:\n%s", screen(r.m))
 	}
 	// the last check is younger than a day, so switching on asks nothing and shows what is known
 	choose(t, r.m, fieldRelease, choiceOn)
 	_, cmd := r.m.Update(ctrlS)
 	settle(r.m, cmd)
-	if n := r.srv.Requests(); n != before || !strings.Contains(screen(r.m), "Update v0.1.1") {
+	if n := r.srv.Requests(); n != before || !strings.Contains(screen(r.m), "Update v0.1.0 → v0.1.1") {
 		t.Fatalf("requests %d, want %d:\n%s", n, before, screen(r.m))
 	}
 	r.m.upd.last = time.Now().Add(-25 * time.Hour)
@@ -163,7 +163,7 @@ func TestAHangingServerHoldsNeitherTheKeysNorTheEnd(t *testing.T) {
 // askToInstall clicks the mark and lets the check run until the question is open.
 func askToInstall(t *testing.T, r *rig) {
 	t.Helper()
-	settle(r.m, clickMark(t, r.m, "Update v0.1.1"))
+	settle(r.m, clickMark(t, r.m, "Update v0.1.0 → v0.1.1"))
 	wantScreen(t, r.m, "Update qargus from v0.1.0 to v0.1.1?", "A service that is set up")
 }
 

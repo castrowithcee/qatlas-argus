@@ -22,6 +22,7 @@ const (
 	actRemove    = kit.ActionDelete
 	actSave      = kit.ActionSave
 	actUpdate    = kit.ActionUpdate
+	actInbox     = kit.ActionInbox
 
 	actLeft        kit.ActionID = "left"
 	actRight       kit.ActionID = "right"
@@ -47,6 +48,8 @@ const (
 	actFreeze      kit.ActionID = "check.freeze"
 	actLower       kit.ActionID = "check.lower"
 	actPrune       kit.ActionID = "prune"
+	// actRemoveAll acts in the window of the messages only.
+	actRemoveAll kit.ActionID = "messages.clear"
 
 	// The steps of the service of this device. Removing has no key of its own: d removes what the marked row stands for.
 	actServiceStart   kit.ActionID = "service.start"
@@ -103,6 +106,8 @@ func keyTable() []kit.Action {
 		act(actServiceSetup, kit.LevelLetter, textKeyServiceSetup, "u"),
 		named(std[actRemove], textKeyRemove),
 		act(actOutline, kit.LevelHelp, kit.TextHelpOutline, "o"),
+		kit.InboxAction(kit.LevelLetter, "M"),
+		act(actRemoveAll, kit.LevelLetter, kit.TextInboxRemoveAll, "X"),
 	)
 	for i := range table {
 		table[i].Pages = actionPages[table[i].ID]

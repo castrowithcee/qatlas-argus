@@ -16,6 +16,7 @@ const (
 	textCmdOpenProject kit.TextID = "argus.cmd.openproject"
 	textCmdProjectGone kit.TextID = "argus.cmd.projectgone"
 
+	textCmdMessagesName kit.TextID = "argus.cmd.messages.name"
 	textCmdAddName      kit.TextID = "argus.cmd.add.name"
 	textCmdAddDesc      kit.TextID = "argus.cmd.add.desc"
 	textCmdStartName    kit.TextID = "argus.cmd.start.name"
@@ -69,6 +70,7 @@ func commandGerman() map[kit.TextID]string {
 		textCmdOpenProject: "Öffne zuerst ein Projekt in Projekte.",
 		textCmdProjectGone: "Das Projekt ist nicht mehr eingetragen.",
 
+		textCmdMessagesName: "meldungen",
 		textCmdAddName:      "neues projekt",
 		textCmdAddDesc:      "Fügt ein Projekt über den Pfad seines Ordners hinzu.",
 		textCmdStartName:    "test starten",
@@ -115,6 +117,7 @@ func commandEnglish() map[kit.TextID]string {
 		textCmdOpenProject: "Open a project in Projects first.",
 		textCmdProjectGone: "The project is no longer registered.",
 
+		textCmdMessagesName: "messages",
 		textCmdAddName:      "add project",
 		textCmdAddDesc:      "Adds a project by the path of its folder.",
 		textCmdStartName:    "start test",

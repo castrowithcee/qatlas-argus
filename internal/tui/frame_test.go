@@ -87,7 +87,7 @@ func TestAreasAreFixedAndHostsNeedsNoHost(t *testing.T) {
 
 func TestEveryPageOfTheKeyTableExists(t *testing.T) {
 	m := newTestModel(t)
-	known := pages(m.areas)
+	known := append(pages(m.areas), messagesScreen)
 	for id, on := range actionPages {
 		for _, page := range on {
 			if !slices.Contains(known, page) {

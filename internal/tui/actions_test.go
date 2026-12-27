@@ -262,7 +262,7 @@ func outcome(m *model, cmd tea.Cmd) string {
 		msg = m.toast.Text
 	}
 	return fmt.Sprint(cmd != nil, m.area, m.tab, m.host, m.projects.dialog != nil, m.test != nil, m.tests.log != nil,
-		m.code.sortBy, m.code.hist.base, menuOf(m) != nil, helpOf(m) != nil, actionsOf(m) != nil, m.commandLine() != nil,
+		m.code.sortBy, m.code.hist.base, menuOf(m) != nil, helpOf(m) != nil, actionsOf(m) != nil, m.commandLine() != nil, topOf[kit.InboxView](m) != nil,
 		m.prefs.Theme, m.prefs.Language, m.zone, m.projects.open, formState(m), msg)
 }
 

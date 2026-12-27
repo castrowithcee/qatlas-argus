@@ -4,7 +4,8 @@ import kit "github.com/castrowithcee/qatlas-kit/tui"
 
 // The pages of the key table, as pageName names them. An action with pages acts there only and its key is free
 // on every other page; an action without pages acts on every page. The moves, the answers of a dialog and the
-// other standard actions of the kit stay without pages.
+// other standard actions of the kit stay without pages. messagesScreen is the window of the messages, which has keys of
+// its own like a page.
 const (
 	onOverview = string(areaOverview)
 	onProjects = string(areaProjects)
@@ -28,7 +29,8 @@ const (
 // actionPages are the pages of the actions that do not act on every page.
 var actionPages = map[kit.ActionID][]string{
 	actAdd:            {onOverview, onProjects, onHosts},
-	actRemove:         {onProjects, onHosts, onCheck},
+	actRemove:         {onProjects, onHosts, onCheck, messagesScreen},
+	actRemoveAll:      {messagesScreen},
 	actStart:          {onRecipes, onTests},
 	actCancel:         {onRecipes, onTests},
 	actSave:           {onGeneral, onBudget, onData, onOptions},
