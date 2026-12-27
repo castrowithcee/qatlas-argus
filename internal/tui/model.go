@@ -249,6 +249,9 @@ func (m *model) update(msg tea.Msg) tea.Cmd {
 // handle gives input to the open window, where there is one, and everything else to handlePage. A click on the toast
 // reaches neither.
 func (m *model) handle(msg tea.Msg) tea.Cmd {
+	if _, press := msg.(tea.MouseClickMsg); press {
+		m.dash.pressed = "" // only the release of this press may open a row
+	}
 	if bareMotion(msg) || m.closesToast(msg) {
 		return nil
 	}

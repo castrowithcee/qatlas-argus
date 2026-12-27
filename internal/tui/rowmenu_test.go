@@ -88,6 +88,11 @@ func TestALongPressOnTheOverviewAsksForTheMenuAndAShortOneOpens(t *testing.T) {
 	checkMenu(t, m)
 	pressKey(m, tea.KeyEscape)
 	pass(m, time.Minute)
+	m.Update(tea.MouseClickMsg{X: 5, Y: y - 1, Button: tea.MouseLeft})
+	if m.Update(tea.MouseReleaseMsg{X: 5, Y: y, Button: tea.MouseLeft}); m.area != areaOverview {
+		t.Fatal("a press beside the row opened the row of the long press before")
+	}
+	pass(m, time.Minute)
 	if hold(0, 0); m.area != areaOverview {
 		t.Fatal("a release beside the row opened it")
 	}
