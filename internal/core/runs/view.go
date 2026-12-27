@@ -2,6 +2,7 @@ package runs
 
 import (
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/castrowithcee/qatlas-kit/output"
@@ -46,6 +47,20 @@ func TargetFields(r Run, text bool) []output.Field {
 	return f
 }
 
+// VariablesField is the names of the variables of the vault the run got: a list, in one line as text, and null for
+// none, so that no empty field appears.
+func VariablesField(r Run, text bool) output.Field {
+	f := output.Field{Name: "variables"}
+	switch {
+	case len(r.Variables) == 0:
+	case text:
+		f.Value = strings.Join(r.Variables, " ")
+	default:
+		f.Value = r.Variables
+	}
+	return f
+}
+
 func exitValue(r Run) any {
 	if r.ExitCode != nil {
 		return *r.ExitCode
@@ -74,7 +89,7 @@ func Summary(r Run, res *results.Result, now time.Time, text bool) output.Object
 		{Name: "commit", Value: CommitValue(r, text)},
 	}
 	fields = append(fields, TargetFields(r, text)...)
-	fields = append(fields, OriginField(r), output.Field{Name: "position", Value: int64(r.Position)},
+	fields = append(fields, OriginField(r), VariablesField(r, text), output.Field{Name: "position", Value: int64(r.Position)},
 		output.Field{Name: "reason", Value: r.Reason}, output.Field{Name: "ref", Value: r.Ref})
 	fields = append(append(fields, RepeatFields(r)...),
 		output.Field{Name: "notice", Value: notice}, output.Field{Name: "notice_text", Value: NoticeText(r.Notice)})
@@ -134,7 +149,9 @@ func List(list []Run, now time.Time, short bool) output.Collection {
 	return output.Collection{Columns: columns, Rows: rows}
 }
 
-// QueueList is the queue as Queue returns it, with QueueColumns. short gives the arguments as text, for tables.
+// QueueList is the queue as Queue returns it, with QueueColumns and the column reason after them when a run of the list
+// waits for the vault. short gives the arguments as text and no position for a run that waits for the vault, for
+// tables.
 func QueueList(list []Run, short bool) output.Collection {
 	columns := QueueColumns
 	if slices.ContainsFunc(list, func(r Run) bool { return r.RepeatOf != "" }) {
@@ -143,8 +160,14 @@ func QueueList(list []Run, short bool) output.Collection {
 	rows := make([]output.Row, len(list))
 	for i, r := range list {
 		rows[i] = output.Row{"position": int64(r.Position), "id": r.ID, "project": r.Project, "recipe": r.Recipe,
-			"args": ArgsValue(r, short), "state": string(r.State), "since": shown(r.Started),
+			"args": ArgsValue(r, short), "state": string(r.State), "since": shown(r.Started), "reason": r.Reason,
 			"repeat_of": r.RepeatOf}
+		if short && r.AwaitsVault() {
+			rows[i]["position"] = nil
+		}
+	}
+	if slices.ContainsFunc(list, func(r Run) bool { return r.Reason != "" }) {
+		columns = append(slices.Clone(columns), "reason")
 	}
 	return output.Collection{Columns: columns, Rows: rows}
 }

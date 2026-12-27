@@ -33,8 +33,11 @@ func (m *model) argsCell(r runs.Run) string {
 	return ansi.Truncate(kit.Escape(m.argsText(r)), argsCellWidth, "…")
 }
 
-// stateText names the state of a run; a queued run names its place.
+// stateText names the state of a run; a queued run names its place, or that it waits for the vault.
 func (m *model) stateText(r runs.Run) string {
+	if r.AwaitsVault() {
+		return m.text.Lookup(textStateVault)
+	}
 	if r.State == runs.Queued {
 		return m.text.Lookup(textStateQueued, r.Position)
 	}
@@ -68,6 +71,13 @@ func (m *model) budgetHead() []string {
 		m.text.Lookup(textBudgetLimits, m.limitText(b.CPUPercent, "%"), m.limitText(b.MemoryMB, " MB"), whole(b.Timeout)),
 	}
 }
+
+var reasonTexts = map[string]kit.TextID{runs.ReasonTimeout: textReasonTimeout, runs.ReasonSuperseded: textReasonSuperseded,
+	runs.ReasonMergeConflict: textReasonConflict, runs.ReasonServiceStopped: textReasonStopped,
+	runs.ReasonVaultLocked: textReasonVaultLocked, runs.ReasonVaultFailed: textReasonVaultFailed}
+
+// variablesWidth is the most a head of a run shows of the names of its variables.
+const variablesWidth = 160
 
 var noticeTexts = map[string]kit.TextID{runs.NoticeLimitsUnavailable: textNoticeLimits,
 	runs.NoticeStatusCommandFailed: textNoticeStatus, runs.NoticeCleanupFailed: textNoticeCleanup}

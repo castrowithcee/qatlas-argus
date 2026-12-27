@@ -125,7 +125,7 @@ func TestALockIsNotUndoneByACallAtTheSameTime(t *testing.T) {
 }
 
 // A change reaches the running process, which stays the same. What a process holds after a reload is seen in a server of
-// this test alone, because no operation of the real one returns a value.
+// this test alone, whose document it can read as a whole.
 func TestReloadTakesTheStoredDocument(t *testing.T) {
 	v := newVault(t)
 	ctx := testContext(t)

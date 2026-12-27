@@ -11,6 +11,10 @@ func (h *Handle) Cancel() { h.CancelWith("") }
 func (h *Handle) CancelWith(reason string) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
+	h.cancelLocked(reason)
+}
+
+func (h *Handle) cancelLocked(reason string) {
 	if h.exited {
 		h.repeat.cancel(reason)
 		return

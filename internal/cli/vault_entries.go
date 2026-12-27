@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strconv"
 
 	"github.com/spf13/cobra"
 
@@ -102,7 +103,8 @@ func newVaultAdd(program *cobracli.Program) *cobra.Command {
 		Short: "Add a value, creating the vault with the first one (a person at a terminal)",
 		Long: "Add an entry; its value is typed hidden, one line. The first one creates the vault: it asks for a\n" +
 			"passphrase twice and whether to keep the vault unlocked, and shows the recovery key once. Only values\n" +
-			"for tests belong in the vault.",
+			"for tests belong in the vault. A value shorter than " + strconv.Itoa(shortValueBytes) + " bytes is stored, but stays\n" +
+			"readable in the log of a run.",
 		Args: vaultArgs(0),
 		RunE: func(c *cobra.Command, _ []string) error {
 			if err := vaultPersonOnly(program); err != nil {
@@ -136,6 +138,7 @@ func newVaultAdd(program *cobracli.Program) *cobra.Command {
 			if err != nil {
 				return err
 			}
+			warnShortValue(c.ErrOrStderr(), value)
 			e, err := v.Add(c.Context(), passphrase, d, value)
 			if err := keptFailure(c.ErrOrStderr(), err); err != nil {
 				return err
@@ -160,6 +163,7 @@ func createVault(c *cobra.Command, program *cobracli.Program, v *vault.Vault, d 
 		return err
 	}
 	defer clear(value)
+	warnShortValue(w, value)
 	keepNotice(w, v)
 	answer, err := askLine(w, "Keep the vault unlocked? [y/N] ")
 	if err != nil {
@@ -238,8 +242,9 @@ func newVaultReplace(program *cobracli.Program) *cobra.Command {
 	return &cobra.Command{
 		Use:   "replace <entry>",
 		Short: "Replace the value of an entry (a person at a terminal)",
-		Long:  "Replace the value of the entry, given by ID or name. The new value is typed hidden, one line.",
-		Args:  vaultArgs(1),
+		Long: "Replace the value of the entry, given by ID or name. The new value is typed hidden, one line. A value\n" +
+			"shorter than " + strconv.Itoa(shortValueBytes) + " bytes stays readable in the log of a run.",
+		Args: vaultArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
 			v, e, err := entryForChange(program, args[0])
 			if err != nil {
@@ -254,6 +259,7 @@ func newVaultReplace(program *cobracli.Program) *cobra.Command {
 			if err != nil {
 				return err
 			}
+			warnShortValue(c.ErrOrStderr(), value)
 			e, err = v.ReplaceValue(c.Context(), passphrase, e.ID, value)
 			if err := keptFailure(c.ErrOrStderr(), err); err != nil {
 				return err

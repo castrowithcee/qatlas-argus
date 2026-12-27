@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/castrowithcee/qatlas-argus/internal/core"
+	"github.com/castrowithcee/qatlas-argus/internal/core/vault"
 )
 
 // cleanupTimeout is how long the cleanup recipe of a project may run before its process tree is ended; tests
@@ -31,9 +32,9 @@ func endTree(t *tree) {
 }
 
 // runCleanup runs the recipe name of the project in dir with env, under lim, in a process tree of its own that
-// is ended after cleanupTimeout or when ctx ends. Its output goes to log. The recipe is looked up in dir, so it
-// is one the project has there.
-func runCleanup(ctx context.Context, p core.Project, name, dir string, env []string, lim Limits, log io.Writer) error {
+// is ended after cleanupTimeout or when ctx ends. Its output goes to log, which hides the values of the vault in env.
+// The recipe is looked up in dir, so it is one the project has there.
+func runCleanup(ctx context.Context, p core.Project, name, dir string, env []string, lim Limits, log *runLog) error {
 	q := p
 	q.Path = dir
 	rec, err := findRecipe(ctx, q, name)
@@ -46,7 +47,12 @@ func runCleanup(ctx context.Context, p core.Project, name, dir string, env []str
 	}
 	argv, _ = limitArgv(argv, lim)
 	cmd := exec.Command(argv[0], argv[1:]...)
-	cmd.Dir, cmd.Env, cmd.Stdout, cmd.Stderr = dir, env, log, log
+	cmd.Dir, cmd.Env = dir, env
+	out, err := log.connect(cmd)
+	if err != nil {
+		return err
+	}
+	defer out.end()
 	t, err := startTree(cmd, lim)
 	if err != nil {
 		return err
@@ -139,6 +145,18 @@ func CleanupLost(ctx context.Context, s *core.Store, projectID string) {
 
 func cleanupLostRun(ctx context.Context, s *core.Store, id string) {
 	name := cleanupPending(ctx, s, id)
+	r, err := getRun(ctx, s.SQL(), id)
+	if err != nil {
+		return
+	}
+	p, known := projectOf(ctx, s, r.ProjectID)
+	var values []vault.Value
+	if known {
+		// A cleanup that cannot get its values stays noted, for one of the next calls.
+		if values, err = projectValues(ctx, s, p.ID, p.Name); err != nil {
+			return
+		}
+	}
 	// The change that clears the note is the claim: only the process whose change matched runs the recipe.
 	res, err := s.SQL().ExecContext(ctx, `UPDATE runs SET cleanup_pending = '' WHERE id = ? AND cleanup_pending <> ''`, id)
 	if err != nil || name == "" {
@@ -147,36 +165,28 @@ func cleanupLostRun(ctx context.Context, s *core.Store, id string) {
 	if n, _ := res.RowsAffected(); n == 0 {
 		return
 	}
-	r, err := getRun(ctx, s.SQL(), id)
-	if err != nil {
-		return
-	}
 	// The log is opened without O_APPEND, as for a run: the shells of just and make on Windows cannot write to a
 	// handle that only appends.
-	log, err := os.OpenFile(r.Log, os.O_WRONLY|os.O_CREATE, 0o600)
-	if err != nil {
-		log = nil
+	log := &runLog{}
+	log.mask.Store(maskOf(values))
+	if f, err := os.OpenFile(r.Log, os.O_WRONLY|os.O_CREATE, 0o600); err == nil {
+		_, _ = f.Seek(0, io.SeekEnd)
+		log.file = f
 	}
-	var w io.Writer = io.Discard
-	if log != nil {
-		_, _ = log.Seek(0, io.SeekEnd)
-		w = log
-	}
-	say := func(format string, a ...any) { _, _ = fmt.Fprintf(w, "qargus: "+format+"\n", a...) }
+	defer log.Close()
+	env := withValues(runEnv(s, r, savedPorts(ctx, s, id)), values)
+	say := func(format string, a ...any) { _, _ = fmt.Fprintf(log, "qargus: "+format+"\n", a...) }
 	fail := func(format string, a ...any) {
 		say(format, a...)
 		setNoticeIfNone(s, id, NoticeCleanupFailed)
 	}
 	say("the run was lost; its cleanup recipe %s runs now", name)
-	if p, ok := projectOf(ctx, s, r.ProjectID); !ok {
+	if !known {
 		fail("the project of the run was removed, so its cleanup recipe does not run")
 	} else if dir, err := cleanupDir(s, p, r, say); err != nil {
 		fail("the cleanup recipe %s did not run: %v", name, err)
-	} else if err := runCleanup(ctx, p, name, dir, runEnv(s, r, savedPorts(ctx, s, id)), budgetLimits(ctx, s), w); err != nil {
+	} else if err := runCleanup(ctx, p, name, dir, env, budgetLimits(ctx, s), log); err != nil {
 		fail("the cleanup recipe %s failed: %v", name, err)
-	}
-	if log != nil {
-		_ = log.Close()
 	}
 	_ = removeTmp(s, id)
 	if _, err := os.Stat(s.WorkDir(id)); err == nil {

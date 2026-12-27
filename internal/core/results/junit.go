@@ -10,10 +10,10 @@ import (
 // ParseJUnit counts the test cases of a JUnit XML document. Nested suites are walked, and only test cases are
 // counted, so the totals that suites carry as attributes cannot count a test twice. A case with a failure or an
 // error element failed, one with a skipped element was skipped. The document is read through a bound; Go's
-// decoder resolves no external entity and no DTD.
-func ParseJUnit(r io.Reader) (Result, error) {
+// decoder resolves no external entity and no DTD. The names of failed tests pass through hide.
+func ParseJUnit(r io.Reader, hide func(string) string) (Result, error) {
 	dec := xml.NewDecoder(io.LimitReader(r, MaxFileSize+1))
-	var p junitParser
+	p := junitParser{hide: hide}
 	for {
 		tok, err := dec.Token()
 		if errors.Is(err, io.EOF) {
@@ -37,6 +37,7 @@ func ParseJUnit(r io.Reader) (Result, error) {
 
 // junitParser walks the tokens of a document: the names of the open suites and the open test case.
 type junitParser struct {
+	hide   func(string) string
 	res    Result
 	suites []string
 	cur    *junitCase
@@ -51,7 +52,7 @@ func (p *junitParser) token(tok xml.Token) error {
 		case t.Name.Local == "testsuite" && len(p.suites) > 0:
 			p.suites = p.suites[:len(p.suites)-1]
 		case t.Name.Local == "testcase" && p.cur != nil:
-			p.cur.count(&p.res)
+			p.cur.count(&p.res, p.hide)
 			p.cur = nil
 		}
 	}
@@ -87,10 +88,10 @@ type junitCase struct {
 	failed, skipped bool
 }
 
-func (c junitCase) count(r *Result) {
+func (c junitCase) count(r *Result, hide func(string) string) {
 	switch {
 	case c.failed:
-		r.addFailure(c.suite, c.name)
+		r.addFailure(hide(c.suite), hide(c.name))
 	case c.skipped:
 		r.Skipped++
 	default:
