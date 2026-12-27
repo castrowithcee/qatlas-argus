@@ -250,5 +250,5 @@ func clock(d time.Duration) string {
 
 var stateTexts = map[runs.State]kit.TextID{
 	runs.Running: textStateRunning, runs.Passed: textStatePassed, runs.Failed: textStateFailed,
-	runs.Cancelled: textStateCancelled, runs.Lost: textStateLost,
+	runs.Cancelled: textStateCancelled, runs.Lost: textStateLost, runs.Pending: textStatePending,
 }

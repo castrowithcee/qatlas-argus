@@ -2,6 +2,7 @@ package tui
 
 import (
 	"errors"
+	"strings"
 	"time"
 
 	kit "github.com/castrowithcee/qatlas-kit/tui"
@@ -81,9 +82,9 @@ func (m *model) dashRows() []dashRow {
 
 func (m *model) runLabel(r runs.Run) string {
 	if r.Project == "" {
-		return m.recipeText(r) // the project was removed since
+		return m.recipeText(r) + m.onHostText(r) // the project was removed since
 	}
-	return r.Project + " " + m.styles.Glyph(kit.GlyphPathSeparator) + " " + m.recipeText(r)
+	return r.Project + " " + m.styles.Glyph(kit.GlyphPathSeparator) + " " + m.recipeText(r) + m.onHostText(r)
 }
 
 func (m *model) runRows() []dashRow {
@@ -108,10 +109,23 @@ func (m *model) failedRows() []dashRow {
 		if res := f.Result; res != nil && res.Failed > 0 {
 			word = m.text.Lookup(textDashFailedTests, res.Failed, res.Passed+res.Failed+res.Skipped)
 		}
-		rows = append(rows, dashRow{key: "failed:" + f.Run.ProjectID + ":" + m.recipeText(f.Run), label: m.runLabel(f.Run), word: word,
+		rows = append(rows, dashRow{key: m.failedKey(f.Run), label: m.runLabel(f.Run), word: word,
 			note: m.ago(m.dash.now.Sub(f.Run.Ended)), tone: kit.StyleFail, open: func() { m.openRun(f.Run.ID) }})
 	}
 	return rows
+}
+
+// failedKey is the identity of a failure: its project, recipe and host. A project that only the host knows has no
+// ID here, so its name stands for it.
+func (m *model) failedKey(r runs.Run) string {
+	key := "failed:" + r.ProjectID + ":" + m.recipeText(r)
+	if r.Host == "" {
+		return key
+	}
+	if r.ProjectID == "" {
+		key = "failed:" + r.Project + ":" + m.recipeText(r)
+	}
+	return strings.Join([]string{key, r.Host, r.HostInstance}, "@")
 }
 
 // watchRows are the projects whose last query of the remote failed, with the message.

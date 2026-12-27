@@ -10,6 +10,8 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -42,8 +44,12 @@ func (f *hostFake) saw(command string) bool {
 }
 
 const (
-	fakeRun    = `{"id":"r1","project":"shop","recipe":"check","runner":"just","state":"running","started":"2026-01-02T03:04:05Z","log":"/x/r1.log"}`
-	fakeQueued = `{"position":1,"id":"r2","project":"blog","recipe":"build","state":"queued","since":"2026-01-02T03:04:06Z"}`
+	runningID = "aaaaaaaaaaaa"
+	queuedID  = "bbbbbbbbbbbb"
+	// endedRun is the answer to a run that has ended on the fake.
+	endedRun   = `{"id":"` + runningID + `","project":"shop","recipe":"check","state":"passed","exit_code":0,"passed":2,"started":"2026-01-02T03:04:05Z","ended":"2026-01-02T03:05:05Z"}`
+	fakeRun    = `{"id":"` + runningID + `","project":"shop","recipe":"check","runner":"just","state":"running","started":"2026-01-02T03:04:05Z","log":"/x/r1.log"}`
+	fakeQueued = `{"position":1,"id":"` + queuedID + `","project":"blog","recipe":"build","state":"queued","since":"2026-01-02T03:04:06Z"}`
 )
 
 func startHostFake(t *testing.T) *hostFake {
@@ -85,7 +91,7 @@ func (f *hostFake) serve(c net.Conn) {
 		f.mu.Unlock()
 		switch req.Command {
 		case protocol.CmdHello:
-			say(`{"type":"hello","min":1,"max":2,"version":"9.9.9"}`)
+			say(`{"type":"hello","min":1,"max":5,"version":"9.9.9","instance":"0123456789abcdef0123456789abcdef"}`)
 		case protocol.CmdStatus:
 			say(`{"type":"runs","runs":[%s]}`, fakeRun)
 		case protocol.CmdQueue:
@@ -95,12 +101,14 @@ func (f *hostFake) serve(c net.Conn) {
 			say(`{"type":"log","text":"tests pass\n"}`)
 			say(`{"type":"done"}`)
 		case protocol.CmdCancel:
-			say(`{"type":"run","run":%s}`, fakeRun)
+			say(`{"type":"run","run":%s}`, strings.Replace(endedRun, `"passed","exit_code":0`, `"cancelled"`, 1))
+		case protocol.CmdShow:
+			say(`{"type":"run","run":%s}`, endedRun)
 		case protocol.CmdRun:
-			say(`{"type":"queued","run":%s}`, fakeQueued)
+			say(`{"type":"queued","run":%s}`, strings.Replace(fakeRun, `"running"`, `"queued"`, 1))
 			say(`{"type":"started","run":%s}`, fakeRun)
 			<-f.hold
-			say(`{"type":"ended","run":{"id":"r1","project":"shop","recipe":"check","state":"passed","exit_code":0,"started":"2026-01-02T03:04:05Z","ended":"2026-01-02T03:05:05Z"}}`)
+			say(`{"type":"ended","run":%s}`, endedRun)
 		}
 	}
 }
@@ -121,9 +129,9 @@ func read(t *testing.T, s testSource) {
 
 func TestRemoteSourceReadsRunsAndLogsOfAHost(t *testing.T) {
 	f := startHostFake(t)
-	s := newRemoteSource(core.Host{Name: "build1", Address: f.path})
+	s := testRemote(t, core.Host{Name: "build1", Address: f.path})
 	ctx := context.Background()
-	r := runs.Run{ID: "r1"}
+	r := runs.Run{ID: runningID}
 	if _, err := s.Tail(ctx, r, 10); err != nil {
 		t.Fatal(err)
 	}
@@ -133,7 +141,7 @@ func TestRemoteSourceReadsRunsAndLogsOfAHost(t *testing.T) {
 		t.Fatalf("active %+v, %v", active, err)
 	}
 	queue, _ := s.Queue(ctx)
-	if pos, err := s.Position(ctx, "r2"); err != nil || pos != 1 || len(queue) != 2 {
+	if pos, err := s.Position(ctx, queuedID); err != nil || pos != 1 || len(queue) != 2 {
 		t.Fatalf("position %d, %v, queue %+v", pos, err, queue)
 	}
 	if lines, _ := s.Tail(ctx, r, 10); len(lines) != 2 || lines[1] != "tests pass" {
@@ -142,13 +150,13 @@ func TestRemoteSourceReadsRunsAndLogsOfAHost(t *testing.T) {
 	if lines, _ := s.Tail(ctx, r, 1); len(lines) != 1 || lines[0] != "tests pass" {
 		t.Fatalf("last line %q", lines)
 	}
-	if got := s.Caps(); got != (sourceCaps{}) {
+	if got := s.Caps(); got != (sourceCaps{History: true, Results: true}) {
 		t.Fatalf("caps %+v", got)
 	}
 }
 
 func TestRemoteSourceNamesAHostThatDoesNotAnswer(t *testing.T) {
-	s := newRemoteSource(core.Host{Name: "gone", Address: filepath.Join(t.TempDir(), "none")})
+	s := testRemote(t, core.Host{Name: "gone", Address: filepath.Join(t.TempDir(), "none")})
 	read(t, s)
 	if _, err := s.Active(context.Background()); err == nil {
 		t.Fatal("no error for a host that is not there")
@@ -157,7 +165,7 @@ func TestRemoteSourceNamesAHostThatDoesNotAnswer(t *testing.T) {
 
 func TestRemoteRunBelongsToTheHostAndCancelGoesThroughTheProtocol(t *testing.T) {
 	f := startHostFake(t)
-	s := newRemoteSource(core.Host{Name: "build1", Address: f.path})
+	s := testRemote(t, core.Host{Name: "build1", Address: f.path})
 	h, err := s.Start(context.Background(), runs.Request{Project: "shop", Recipe: "check"})
 	if err != nil {
 		t.Fatal(err)
@@ -174,7 +182,7 @@ func TestRemoteRunBelongsToTheHostAndCancelGoesThroughTheProtocol(t *testing.T) 
 		t.Fatal("detaching cancelled the run of the host")
 	}
 
-	if msg, ok := s.(hostSource).CancelRun("r1")().(hostActionMsg); !ok || msg.err != nil || !f.saw(protocol.CmdCancel) {
+	if msg, ok := s.(hostSource).CancelRun(runningID)().(hostActionMsg); !ok || msg.err != nil || !f.saw(protocol.CmdCancel) {
 		t.Fatalf("cancel: %+v %v", msg, f.commands)
 	}
 }
@@ -182,10 +190,70 @@ func TestRemoteRunBelongsToTheHostAndCancelGoesThroughTheProtocol(t *testing.T) 
 func TestRemoteHandleFollowsTheRunToItsEnd(t *testing.T) {
 	f := startHostFake(t)
 	close(f.hold)
-	s := newRemoteSource(core.Host{Name: "build1", Address: f.path})
+	s := testRemote(t, core.Host{Name: "build1", Address: f.path})
 	h, _ := s.Start(context.Background(), runs.Request{Project: "shop", Recipe: "check"})
 	run, err := h.Wait()
 	if err != nil || run.State != runs.Passed || *run.ExitCode != 0 {
 		t.Fatalf("run %+v, %v", run, err)
+	}
+}
+
+// testRemote is a source on a host over a store of its own.
+func testRemote(t *testing.T, h core.Host) testSource {
+	t.Helper()
+	m := newStartModel(t)
+	return m.connect(h)
+}
+
+// onFake registers the fake as the host build1 of a model and starts a run there, which it leaves going.
+func onFake(t *testing.T) (*model, *hostFake, core.Host, runs.Run) {
+	t.Helper()
+	f, m := startHostFake(t), newStartModel(t)
+	h, err := m.store.AddHost(context.Background(), "build1", f.path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	run, err := m.connect(h).Start(context.Background(), runs.Request{Project: "shop", Recipe: "check"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	testwait.Until(t, 10*time.Second, "the run to start on the host", func() bool {
+		list, err := runs.FollowedOnHosts(context.Background(), m.store)
+		return err == nil && len(list) == 1 && list[0].State == runs.Running
+	})
+	run.(detacher).Detach()
+	<-run.Done()
+	list, err := runs.History(context.Background(), m.store, runs.Filter{})
+	if err != nil || len(list) != 1 || list[0].Host != "build1" || list[0].State != runs.Pending {
+		t.Fatalf("history %+v, %v", list, err)
+	}
+	return m, f, h, list[0]
+}
+
+func TestRunStartedOnAHostIsKeptAndCaughtUp(t *testing.T) {
+	m, _, h, r := onFake(t)
+	settle(m, m.startCatchUp(h))
+	ctx := context.Background()
+	s := m.connect(h)
+	past, err := s.History(ctx, 10)
+	if err != nil || len(past) != 1 || past[0].ID != r.ID || past[0].State != runs.Passed {
+		t.Fatalf("history of the host %+v, %v", past, err)
+	}
+	if res, err := s.Result(ctx, r.ID); err != nil || res == nil || res.Passed != 2 {
+		t.Fatalf("result %+v, %v", res, err)
+	}
+	if lines, err := s.Tail(ctx, past[0], 10); err != nil || !slices.Contains(lines, "tests pass") {
+		t.Fatalf("log %q, %v", lines, err)
+	}
+}
+
+func TestCancelOfAKeptRunGoesToItsHost(t *testing.T) {
+	m, f, _, r := onFake(t)
+	msg, ok := m.cancelOnHost(r.ID)().(hostActionMsg)
+	if !ok || msg.err != nil || !f.saw(protocol.CmdCancel) {
+		t.Fatalf("cancel: %+v %v", msg, f.commands)
+	}
+	if got, err := runs.Get(context.Background(), m.store, r.ID); err != nil || got.State != runs.Cancelled {
+		t.Fatalf("run %+v, %v", got, err)
 	}
 }

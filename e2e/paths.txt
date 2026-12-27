@@ -8,7 +8,7 @@
 ^internal/(service|client|protocol)/ basics
 ^(internal/core/|internal/cli/(test|project|flaky)|internal/service/|e2e/(sections/commit|statushook/)) commit
 ^(internal/core/(git|project|overview/)|internal/cli/(git_access|project|overview)|e2e/sections/git-access) git-access
-^(internal/cli/(host|remote)|internal/client/|internal/service/|internal/core/host|e2e/sections/host) host
+^(internal/cli/(host|remote)|internal/client/|internal/service/|internal/core/(host|runs/host)|e2e/sections/host) host
 ^(internal/service/|internal/core/(watch|project_watch)|internal/core/runs/poll|internal/cli/project|e2e/sections/watch) watch
 ^(internal/(daemon|service|client|protocol)/|internal/core/provision/|internal/cli/serv|internal/core/runs/(start|limits|owner|tree)|e2e/sections/service|\.github/workflows/ci\.yml$) service service-update
 ^(internal/cli/update|e2e/sections/update|e2e/fakerelease/) service-update

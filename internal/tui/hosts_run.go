@@ -2,6 +2,7 @@ package tui
 
 import (
 	"context"
+	"errors"
 	"slices"
 
 	tea "charm.land/bubbletea/v2"
@@ -33,11 +34,11 @@ func (m *model) openHostStart() {
 	m.projects.hostDialog = hostStartDialog
 }
 
-// openHostCancel asks whether to cancel the marked run of the host, if it is not over. The source of this device
-// cannot cancel a run.
+// openHostCancel asks whether to cancel the marked run on a host, if it is not over. Runs of this device cannot be
+// cancelled from the list.
 func (m *model) openHostCancel() {
 	r, ok := m.markedRun()
-	if _, onHost := m.onHost(); !onHost || !ok || m.projects.dialog != nil || (r.State != runs.Running && r.State != runs.Queued) {
+	if !ok || m.projects.dialog != nil || !m.cancellable(r) {
 		return
 	}
 	m.openDialog(dialogCancelOnHost, kit.DialogSpec{
@@ -50,9 +51,18 @@ func (m *model) openHostCancel() {
 	m.projects.hostDialog = hostCancelDialog
 }
 
-// startOnHost starts a run on the host of the area Tests. The run belongs to the service of the host.
-func (m *model) startOnHost(req runs.Request) tea.Cmd {
-	h, err := m.source.Start(context.Background(), req)
+// startOrRepeat starts the marked run of a host again from the list of this device, and asks for a new one on a host.
+func (m *model) startOrRepeat() tea.Cmd {
+	if r, ok := m.markedRun(); ok && m.hostedRepeatable(r) {
+		return m.repeatOnHost(r)
+	}
+	m.openHostStart()
+	return nil
+}
+
+// startOnSource starts a run on a host. The run belongs to the service of the host.
+func (m *model) startOnSource(src testSource, req runs.Request) tea.Cmd {
+	h, err := src.Start(context.Background(), req)
 	if err != nil {
 		m.fail(err)
 		return nil
@@ -70,6 +80,9 @@ func (m *model) hostRunMsg(msg tea.Msg) tea.Cmd {
 		if _, err := msg.h.Wait(); err != nil {
 			m.fail(m.startError(err))
 		}
+		if k, ok := msg.h.(interface{ HistoryError() error }); ok && k.HistoryError() != nil {
+			m.fail(errors.New(m.text.Lookup(textNotKept, k.HistoryError().Error())))
+		}
 		return m.sourceRefresh()
 	case hostActionMsg:
 		if msg.err != nil {
@@ -78,6 +91,8 @@ func (m *model) hostRunMsg(msg tea.Msg) tea.Cmd {
 		return m.sourceRefresh()
 	case serviceMsg:
 		m.serviceDone(msg)
+	case caughtUpMsg:
+		m.caughtUp(msg)
 	case sourceReadMsg:
 		if m.area == areaTests {
 			m.reloadTests()

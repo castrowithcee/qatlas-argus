@@ -215,10 +215,15 @@ func (m *model) hostsMsg(msg tea.Msg) tea.Cmd {
 		return tea.Batch(cmds...)
 	case hostsProbedMsg:
 		v.probing = false
+		var cmds []tea.Cmd
 		for i, h := range msg.hosts {
 			v.status[h.Name] = msg.status[i]
+			if msg.status[i].reachable {
+				cmds = append(cmds, m.startCatchUp(h))
+			}
 		}
 		m.fillHosts()
+		return tea.Batch(cmds...)
 	}
 	return nil
 }
@@ -375,9 +380,9 @@ func (m *model) hostDialogAnswer(answer kit.ActionID) tea.Cmd {
 		if len(f) != 2 {
 			return refuse(m.text.Lookup(textHostStartUsage))
 		}
-		cmd = m.startOnHost(runs.Request{Project: f[0], Recipe: f[1]})
+		cmd = m.startOnSource(m.source, runs.Request{Project: f[0], Recipe: f[1]})
 	case answer == actConfirm && pv.hostDialog == hostCancelDialog:
-		cmd = m.source.(hostSource).CancelRun(pv.removing)
+		cmd = m.cancelOnHost(pv.removing)
 	case answer != actBack:
 		return nil
 	}

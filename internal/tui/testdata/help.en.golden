@@ -9,15 +9,15 @@
   ║ Move through the rows with ↑ and ↓. enter or a click opens the place of ▐║──
 > ║ a row and marks it there: a run in Tests, a project in Projects, its    ▐║  
   ║ check in Code, a host in Hosts.                                         ▐║  
-  ║                                                                         ▐║  
+  ║                                                                         ▕║  
   ║ • Running: the running tests with their time, then the waiting ones with▕║  
-  ║   their place in the queue.                                             ▕║  
+  ║   their place in the queue. A run on a host names the host.             ▕║  
   ║ • Failed last: the recipes whose last finished run failed. A failure    ▕║  
   ║   goes away once the recipe has passed with the same arguments or       ▕║  
   ║   without any. A pass with other arguments leaves it, as it tested only ▕║  
-  ║   a part, and a cancelled or lost run counts for nothing.               ▕║  
+  ║   a part, and a cancelled or lost run counts for nothing. Failures on a ▕║  
+  ║   host count apart from those on this device.                           ▕║  
   ║ • Flaky tests, last 7 days: the tests that failed and passed on the same▕║  
-  ║   code in the last seven days. A row opens it on the tab Flaky of Tests.▕║  
   ║                                                                          ║  
   ║ o overview  / search  ←/→ topic  esc/? close                             ║  
   ╚══════════════════════════════════════════════════════════════════════════╝  

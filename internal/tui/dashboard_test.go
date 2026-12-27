@@ -611,3 +611,28 @@ func TestGoldenOverview(t *testing.T) {
 		}
 	}
 }
+
+func TestFailuresHereAndOnAHostHaveRowsOfTheirOwn(t *testing.T) {
+	m := newStartModel(t)
+	here := runs.Run{ProjectID: "p1", Project: "shop", Recipe: "check", Args: []string{}}
+	there := here
+	there.Host = "build1"
+	other := there
+	other.ProjectID, other.Project = "", "blog"
+	unregistered := there
+	unregistered.ProjectID = ""
+	keys := map[string]bool{}
+	for _, r := range []runs.Run{here, there, other, unregistered} {
+		keys[m.failedKey(r)] = true
+	}
+	if len(keys) != 4 {
+		t.Fatalf("keys %v", keys)
+	}
+}
+
+func TestRepeatOfARunOfAGoneHostStartsNothing(t *testing.T) {
+	m := newStartModel(t)
+	if cmd := m.repeatOnHost(runs.Run{Project: "shop", Recipe: "check", Host: "gone"}); cmd != nil || len(m.tests.started) != 0 {
+		t.Fatal("a run started for a host that is not registered")
+	}
+}

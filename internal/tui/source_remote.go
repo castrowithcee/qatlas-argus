@@ -25,11 +25,14 @@ var (
 	errRunUnknown = errors.New("the host does not list this run")
 )
 
-// remoteSource is the testSource over the protocol of the service of a host. It carries only what the protocol
-// does: the running and waiting runs, their logs, start and cancel. Each exchange opens a connection of its own
-// and closes it, so nothing stays open that a hanging host could hold.
+// remoteSource is the testSource over the protocol of the service of a host. The protocol carries the running and
+// waiting runs, their logs, start and cancel; the earlier runs and their results are those the history of this
+// machine holds of the host. Each exchange opens a connection of its own and closes it, so nothing stays open that
+// a hanging host could hold.
 type remoteSource struct {
-	host core.Host
+	host  core.Host
+	store *core.Store
+	work  *hostWork
 
 	mu     sync.Mutex
 	busy   bool
@@ -41,11 +44,11 @@ type remoteSource struct {
 	wanted map[string]bool
 }
 
-func newRemoteSource(h core.Host) testSource {
-	return &remoteSource{host: h, logs: map[string][]string{}, wanted: map[string]bool{}}
+func newRemoteSource(h core.Host, store *core.Store, work *hostWork) testSource {
+	return &remoteSource{host: h, store: store, work: work, logs: map[string][]string{}, wanted: map[string]bool{}}
 }
 
-func (*remoteSource) Caps() sourceCaps { return sourceCaps{} }
+func (*remoteSource) Caps() sourceCaps { return sourceCaps{History: true, Results: true} }
 
 func (*remoteSource) Budget(context.Context) (runs.BudgetInfo, error) {
 	return runs.BudgetInfo{}, errNotOnHost
@@ -55,9 +58,27 @@ func (*remoteSource) SetBudget(context.Context, map[string]string) (runs.BudgetI
 	return runs.BudgetInfo{}, errNotOnHost
 }
 
-func (*remoteSource) History(context.Context, int) ([]runs.Run, error) { return nil, nil }
+// History is what this machine keeps of its runs on the host; the running and waiting ones come from the host.
+func (s *remoteSource) History(ctx context.Context, limit int) ([]runs.Run, error) {
+	list, err := runs.HistoryOnHost(ctx, s.store, s.host, limit)
+	return slices.DeleteFunc(list, func(r runs.Run) bool { return r.State == runs.Running || r.State == runs.Queued }), err
+}
 
-func (*remoteSource) Result(context.Context, string) (*results.Result, error) { return nil, nil }
+func (s *remoteSource) Result(ctx context.Context, id string) (*results.Result, error) {
+	if _, err := s.kept(ctx, id); err != nil {
+		return nil, nil // a run the host names has no result here
+	}
+	return runs.Result(ctx, s.store, id)
+}
+
+// kept is the run with the ID in the history of this machine, if it was started on a host.
+func (s *remoteSource) kept(ctx context.Context, id string) (runs.Run, error) {
+	r, err := runs.Get(ctx, s.store, id)
+	if err != nil || r.Host == "" {
+		return runs.Run{}, errRunUnknown
+	}
+	return r, nil
+}
 
 // list is a copy of one list of the last read, or its error.
 func (s *remoteSource) list(pick func() []runs.Run) ([]runs.Run, error) {
@@ -77,15 +98,16 @@ func (s *remoteSource) Queue(context.Context) ([]runs.Run, error) {
 	return s.list(func() []runs.Run { return s.queue })
 }
 
-func (s *remoteSource) Get(_ context.Context, id string) (runs.Run, error) {
+func (s *remoteSource) Get(ctx context.Context, id string) (runs.Run, error) {
 	s.mu.Lock()
-	defer s.mu.Unlock()
-	for _, r := range slices.Concat(s.active, s.queue) {
+	listed := slices.Concat(s.active, s.queue)
+	s.mu.Unlock()
+	for _, r := range listed {
 		if r.ID == id {
 			return r, nil
 		}
 	}
-	return runs.Run{}, errRunUnknown
+	return s.kept(ctx, id)
 }
 
 func (s *remoteSource) Position(ctx context.Context, id string) (int, error) {
@@ -95,6 +117,10 @@ func (s *remoteSource) Position(ctx context.Context, id string) (int, error) {
 
 // Tail gives the end of the log as the last read found it and asks the next read for it.
 func (s *remoteSource) Tail(_ context.Context, r runs.Run, n int) ([]string, error) {
+	if r.Host != "" {
+		lines, err := runs.Tail(r.Log, n)
+		return lines, runs.LogError(r, err)
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.wanted[r.ID] = true
@@ -182,9 +208,13 @@ func (s *remoteSource) cancel(id string) error {
 
 // Start returns at once with the run as queued; the exchange goes on in the background and the handle follows it.
 func (s *remoteSource) Start(_ context.Context, req runs.Request) (runHandle, error) {
-	ctx, stop := context.WithCancel(context.Background())
+	ctx, stop := context.WithCancel(s.work.ctx)
 	h := &remoteHandle{src: s, stop: stop, done: make(chan struct{}),
 		run: runs.Run{Project: req.Project, Recipe: req.Recipe, Args: append([]string{}, req.Args...), State: runs.Queued, Started: time.Now()}}
-	go h.stream(ctx, req)
+	s.work.wg.Add(1)
+	go func() {
+		defer s.work.wg.Done()
+		h.stream(ctx, req)
+	}()
 	return h, nil
 }

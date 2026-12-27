@@ -29,6 +29,8 @@ type remoteHandle struct {
 	run      runs.Run
 	err      error
 	cancelIt bool
+	// historyErr is why the run is not, or not completely, in the history of this machine; set before done closes.
+	historyErr error
 }
 
 func (h *remoteHandle) Run() runs.Run {
@@ -43,6 +45,9 @@ func (h *remoteHandle) Wait() (runs.Run, error) {
 	<-h.done
 	return h.Run(), h.err
 }
+
+// HistoryError is why the history of this machine lacks the run; to be read after Done.
+func (h *remoteHandle) HistoryError() error { return h.historyErr }
 
 // Detach ends the connection and leaves the run to the service.
 func (h *remoteHandle) Detach() { h.stop() }
@@ -74,26 +79,22 @@ func (h *remoteHandle) take(raw json.RawMessage) {
 	}
 }
 
-// stream runs the exchange of test.run until the service reports the end of the run.
+// stream runs the exchange of test.run until the service reports the end of the run. The run is kept in the history
+// of this machine; where the interface leaves, its result stays due there.
 func (h *remoteHandle) stream(ctx context.Context, req runs.Request) {
 	defer close(h.done)
 	defer h.stop()
-	c, err := client.DialAddress(ctx, h.src.host.Address)
-	if err != nil {
-		h.err = err
-		return
-	}
-	defer c.Close()
-	raw, err := c.Run(ctx, req, func(m protocol.Message) {
+	got, err := client.RunOnHost(ctx, h.src.store, h.src.host, req, func(m protocol.Message, _ runs.Run) {
 		if len(m.Run) > 0 {
 			h.take(m.Run)
 		}
 	})
+	h.historyErr = got.HistoryErr
 	if err != nil {
 		if ctx.Err() == nil {
 			h.err = err
 		}
 		return
 	}
-	h.take(raw)
+	h.take(got.Raw)
 }

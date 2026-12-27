@@ -100,6 +100,20 @@ func hostHistory(ctx context.Context, s *core.Store, f Filter, p core.Project) (
 	return queryHostRuns(ctx, s, where+` ORDER BY h.started_at DESC, h.id DESC LIMIT ?`, append(args, f.Limit)...)
 }
 
+// HistoryOnHost are the runs this machine started on the host h, the newest first, at most limit.
+func HistoryOnHost(ctx context.Context, s *core.Store, h core.Host, limit int) ([]Run, error) {
+	return queryHostRuns(ctx, s, ` WHERE h.host = ? COLLATE NOCASE OR h.address = ? ORDER BY h.started_at DESC, h.id DESC LIMIT ?`,
+		h.Name, h.Address, limit)
+}
+
+// OwesResult reports whether a result or a part of a log that the host h can still send is due. It asks only the entries
+// here; which service answers at h is for the contact to tell.
+func OwesResult(ctx context.Context, s *core.Store, h core.Host) (bool, error) {
+	list, err := queryHostRuns(ctx, s, ` WHERE (h.host = ? COLLATE NOCASE OR h.address = ?) AND h.instance <> ''
+		AND (h.state IN ('queued', 'running') OR h.log_due = 1)`, h.Name, h.Address)
+	return slices.ContainsFunc(list, Run.Due), err
+}
+
 // FollowedOnHosts are the waiting and running runs on hosts that a process of this machine follows, the oldest first.
 // Whether one that nothing follows still goes on only its host knows, so it is Pending and not among them.
 func FollowedOnHosts(ctx context.Context, s *core.Store) ([]Run, error) {
