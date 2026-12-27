@@ -133,6 +133,8 @@ func (m *model) testAction(action kit.ActionID) tea.Cmd {
 			return m.startOrRepeat()
 		case actCancel:
 			m.openHostCancel()
+		case actFetch:
+			return m.fetchRunFiles()
 		}
 		return nil
 	}

@@ -56,10 +56,19 @@ func FetchFiles(ctx context.Context, s *core.Store, r runs.Run) (runs.FilesFetch
 	return out, err
 }
 
-func needsFiles(message string) *protocol.Error {
-	return &protocol.Error{Code: string(output.CodeInvalidRequest), Message: message,
-		NextStep: "Update qargus on the host with `qargus update` and restart the service."}
+// ErrHostTooOld is why the files of a run cannot be fetched from a host that runs an older qargus.
+var ErrHostTooOld = errors.New("the qargus on the host is too old to send files")
+
+func needsFiles(message string) error {
+	return oldHostError{&protocol.Error{Code: string(output.CodeInvalidRequest), Message: message,
+		NextStep: "Update qargus on the host with `qargus update` and restart the service."}}
 }
+
+// oldHostError is the refusal of the protocol that is also ErrHostTooOld.
+type oldHostError struct{ cause *protocol.Error }
+
+func (e oldHostError) Error() string   { return e.cause.Error() }
+func (e oldHostError) Unwrap() []error { return []error{e.cause, ErrHostTooOld} }
 
 // listFiles returns the files of a run, what the host could not name, and what is beyond maxHostFiles.
 func (c *Client) listFiles(ctx context.Context, id string) (listed []runs.HostFile, unnamed, extra runs.Omission, err error) {

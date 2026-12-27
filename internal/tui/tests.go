@@ -176,8 +176,8 @@ func (m *model) readLog() {
 	if r, err := m.source.Get(context.Background(), l.run.ID); err == nil {
 		l.run = r
 	}
-	// A run on a host has no files here.
-	if m.host == "" {
+	// A run the host only names has no files here; one this machine started there has what was fetched.
+	if m.host == "" || l.run.Host != "" {
 		l.files = m.runFiles(l.run, l.files)
 	}
 	lines, err := m.source.Tail(context.Background(), l.run, logLines)
@@ -284,11 +284,11 @@ func (m *model) testsWorkspace(room kit.Rect) string {
 		}
 		return head + "\n\n" + m.text.Lookup(empty)
 	}
-	listRows := max(room.Height-strings.Count(head, "\n")-1-testsDetailRows-2, 3)
-	detail := ""
+	detail, extra := "", 0
 	if r, ok := m.markedRun(); ok {
-		detail = m.runHeader(r, r.Duration(v.now))
+		detail, extra = m.runHeader(r, r.Duration(v.now)), len(m.hostFileLines(r))
 	}
+	listRows := max(room.Height-strings.Count(head, "\n")-1-testsDetailRows-extra-2, 3)
 	return m.drawList(v.list, room, head+"\n\n", listRows) + "\n\n" + detail
 }
 
@@ -300,6 +300,7 @@ func (m *model) runHeader(r runs.Run, elapsed time.Duration) string {
 	}
 	if r.Host != "" {
 		lines = append(lines, m.text.Lookup(textTestHost, r.Host))
+		lines = append(lines, m.hostFileLines(r)...)
 	}
 	if r.Commit != "" {
 		lines = append(lines, m.text.Lookup(textTestCommit, r.Commit))

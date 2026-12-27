@@ -44,6 +44,7 @@ var actionPages = map[kit.ActionID][]string{
 	actPrune:          {onData},
 	actCheckAccess:    {onAccess, onOptions},
 	actSort:           {onFiles},
+	actFetch:          {onTests},
 	actMark:           {onHistory},
 	actException:      {onCheck},
 	actFreeze:         {onCheck},

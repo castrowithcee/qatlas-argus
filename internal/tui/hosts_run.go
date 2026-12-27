@@ -95,6 +95,8 @@ func (m *model) hostRunMsg(msg tea.Msg) tea.Cmd {
 		m.caughtUp(msg)
 	case offloadPreviewMsg, offloadTryMsg, offloadEndMsg:
 		return m.offloadMsg(msg)
+	case filesFetchedMsg:
+		m.filesFetched(msg)
 	case sourceReadMsg:
 		if m.area == areaTests {
 			m.reloadTests()

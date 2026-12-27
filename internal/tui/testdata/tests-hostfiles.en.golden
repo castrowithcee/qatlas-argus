@@ -1,0 +1,24 @@
+◆ qargus                                                                        
+   ▣ Overview   ▦ Projects  [◈ Tests]  ▤ Code   ◎ Hosts   ⚙ Settings            
+  (Runs)  Flaky                                                                 
+────────────────────────────────────────────────────────────────────────────────
+ show log • start test • fetch files • back                      actions • help 
+Budget:   8 tests at a time                                                     
+Per test: CPU no limit · memory no limit · time 15m                             
+Running tests: 0                                                                
+Waiting: 0                                                                      
+Earlier runs: 1                                                                 
+                                                                                
+  PROJECT  RECIPE             STATE    TIME  EXIT  STARTED                      
+  ─────────────────────────────────────────────────────────────────             
+> shop     check (on build1)  passed  01:35     0  2026-01-02 03:04             
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+Test:     shop › just check                                                     
+State:    passed · 01:35                                                        
+Host:     build1                                                                
+On host:  3 files, 2.0 MB, not fetched yet                                      
+Exit:     0                                                                     
+Log:      /home/example/.qatlas/argus/logs/1a2b3c4d5e6f.log                     
