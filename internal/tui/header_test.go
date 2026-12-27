@@ -146,6 +146,7 @@ func TestGoldenHeaderFailed(t *testing.T) {
 		if err := m.rebuildText(); err != nil {
 			t.Fatal(err)
 		}
+		m.upd.updater = offlineUpdater(t, "v0.1.0")
 		inventDash(t, m)
 		m.area = areaProjects
 		m.refresh()

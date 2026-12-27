@@ -69,6 +69,8 @@ type model struct {
 	zone kit.FocusZone
 	// windows holds what lies over the page: a dialog, the command line, the menu, the help or the action overview.
 	windows *kit.WindowStack
+	// inbox keeps the warnings and failures that belong to no page, after their toast is gone.
+	inbox kit.Inbox
 	// toast is what just happened, and toasting says that a tick for it is on its way.
 	toast    kit.Toast
 	toasting bool
@@ -113,7 +115,7 @@ func newModel(dir string, profile kit.ColorProfile, charset kit.CharsetMode) (*m
 		return nil, err
 	}
 	if len(warnings) > 0 {
-		m.say(kit.MessageWarning, warnings[0].Format(m.text))
+		m.warn(warnings[0].Format(m.text))
 	}
 	m.restyle()
 	m.reloadHosts()

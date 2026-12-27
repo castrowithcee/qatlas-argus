@@ -321,18 +321,14 @@ func (m *model) updateAnswer(answer kit.ActionID) tea.Cmd {
 	return nil
 }
 
-// updateMarks is the mark of the header: the installation under way, the restart that is due, or the release
-// found. The last two are clickable.
-func (m *model) updateMarks() []kit.StatusMark {
+// updateStateMarks is the mark of the installation under way or of the restart that is due, which is clickable.
+func (m *model) updateStateMarks() []kit.StatusMark {
 	u, t := &m.upd, m.text
 	switch {
 	case u.installing:
 		return []kit.StatusMark{{Kind: kit.StatusBusy, Text: t.Lookup(textHeaderUpdating, u.target.Version), Rank: kit.MarkBeforeNormal}}
 	case u.done != nil:
 		return []kit.StatusMark{{Kind: kit.StatusWarn, Text: t.Lookup(textHeaderRestart), Rank: kit.MarkBeforeNormal, Action: actUpdate}}
-	case u.latest != "" && m.updateWanted():
-		return []kit.StatusMark{{Kind: kit.StatusOK, Text: t.Lookup(textHeaderUpdate, u.latest), Short: []string{u.latest},
-			Rank: kit.MarkBeforeNormal, Action: actUpdate}}
 	}
 	return nil
 }
