@@ -222,7 +222,8 @@ func TestALostWaitGivesTheCommitBack(t *testing.T) {
 	for _, c := range []struct {
 		name, reason string
 		cancel, runs int
-	}{{"waited for the vault", ReasonVaultLocked, 0, 1}, {"was to be cancelled", ReasonVaultLocked, 1, 0}, {"waited for a place", "", 0, 0}} {
+	}{{"waited for the vault", ReasonVaultLocked, 0, 1}, {"was to be cancelled", ReasonVaultLocked, 1, 0}, {"waited for a place", "", 0, 1},
+		{"was to be cancelled in the queue", "", 1, 0}} {
 		t.Run(c.name, func(t *testing.T) {
 			r, _ := vaultSetup(t, newSecret())
 			ctx := context.Background()
@@ -239,6 +240,58 @@ func TestALostWaitGivesTheCommitBack(t *testing.T) {
 				t.Fatalf("%d runs, want %d", len(got), c.runs)
 			}
 		})
+	}
+}
+
+// TestAStopGivesBackTheCommitOfARunInTheQueue stops the owner of an automatic run that has its values and waits for a
+// place. A cancel that somebody asked for gives nothing back, also when the owner stops before it sees it.
+func TestAStopGivesBackTheCommitOfARunInTheQueue(t *testing.T) {
+	r, v := vaultSetup(t, newSecret())
+	v.set(nil)
+	startOther(t, r.s, "slow")
+	h := r.next(t, "refs/heads/main")
+	if run := stateOf(t, r, h); run.State != Queued || run.Reason != "" {
+		t.Fatalf("run %s", show(run))
+	}
+	h.CancelWith(ReasonServiceStopped)
+	if run, err := h.Wait(); err != nil || run.State != Cancelled || run.Reason != ReasonServiceStopped {
+		t.Fatalf("run %s, err %v", show(run), err)
+	}
+	again := r.start(t)
+	if len(again) != 1 || again[0].Run().Commit != h.Run().Commit {
+		t.Fatalf("%d runs after the stop", len(again))
+	}
+	if got := r.start(t); len(got) != 0 {
+		t.Fatalf("%d more runs while the commit waits", len(got))
+	}
+
+	_, err := r.s.SQL().Exec(`UPDATE runs SET cancel_requested = 1 WHERE id = ?`, again[0].Run().ID)
+	must(t, err)
+	again[0].CancelWith(ReasonServiceStopped)
+	if run, err := again[0].Wait(); err != nil || run.State != Cancelled {
+		t.Fatalf("run %s, err %v", show(run), err)
+	}
+	if got := r.start(t); len(got) != 0 {
+		t.Fatalf("the cancelled commit started %d runs", len(got))
+	}
+}
+
+// TestACancelledRunInTheQueueGivesNothingBack covers a newer commit and a cancel somebody asked for.
+func TestACancelledRunInTheQueueGivesNothingBack(t *testing.T) {
+	r, v := vaultSetup(t, newSecret())
+	v.set(nil)
+	startOther(t, r.s, "slow")
+	older := r.next(t, "refs/heads/main")
+	newer := r.next(t, "refs/heads/main")
+	waitCancelled(t, older)
+	if got := r.start(t); len(got) != 0 {
+		t.Fatalf("the replaced commit started %d runs", len(got))
+	}
+	if run, err := Cancel(context.Background(), r.s, newer.Run().ID); err != nil || run.State != Cancelled || run.Reason != "" {
+		t.Fatalf("run %s, err %v", show(run), err)
+	}
+	if got := r.start(t); len(got) != 0 {
+		t.Fatalf("the cancelled commit started %d runs", len(got))
 	}
 }
 
