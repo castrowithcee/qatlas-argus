@@ -8,8 +8,10 @@ import (
 )
 
 // Problems runs all checks and returns the findings of severity error and warning, in the order of the registry.
-// Where ctx ends first, it returns the error of ctx with the problems of the checks that finished before.
+// Where ctx ends first, it returns the error of ctx with the problems of the checks that finished before. Nobody is asked
+// here, so no finding carries a repair.
 func Problems(ctx context.Context, o Options) ([]kit.Finding, error) {
+	o.Repair = nil
 	var mu sync.Mutex
 	finished := map[string]bool{}
 	reg, err := newRegistry(o, func(ch kit.Check) kit.Check {

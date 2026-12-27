@@ -3,6 +3,7 @@ package tui
 import (
 	"slices"
 
+	"github.com/castrowithcee/qatlas-kit/doctor/doctorview"
 	kit "github.com/castrowithcee/qatlas-kit/tui"
 
 	"github.com/castrowithcee/qatlas-argus/internal/core/runs"
@@ -22,6 +23,8 @@ var explains = map[kit.ActionID]kit.TextID{
 	actServiceStart: textExplainServiceStart, actServiceStop: textExplainServiceStop,
 	actServiceRestart: textExplainServiceRestart, actServiceSetup: textExplainServiceSetup,
 	actReload: textExplainDevice,
+
+	doctorview.ActionRepair: textExplainRepair,
 }
 
 // pageText is what an action says on one page where its short name or sentence in the table is too general.
@@ -226,7 +229,8 @@ func (m *model) canInCode(id kit.ActionID) bool {
 
 func (m *model) canInHosts(id kit.ActionID) bool {
 	if v := m.hosts.doctor; v != nil {
-		return id == actReload && !v.Busy()
+		f, marked := v.Selected()
+		return !v.Busy() && (id == actReload || id == doctorview.ActionRepair && marked && f.Repair != nil)
 	}
 	switch id {
 	case actEnter, actAdd:

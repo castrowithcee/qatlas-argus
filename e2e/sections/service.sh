@@ -11,6 +11,7 @@ section_service() {
 	svc project add "$work/service-demo" --name service-demo >/dev/null || fail "project add service-demo"
 
 	expect_fail svc service start
+	service_linger
 	out=$(svc --output json service install) || fail "service install"
 	service_has "$out" '"installed":true,"running":false'
 	service_has "$out" '"path":"'"$work/service-tools:"
@@ -82,6 +83,34 @@ service_journal() { XDG_RUNTIME_DIR=$service_run journalctl --user -u qargus.ser
 service_has() {
 	case $1 in *"$2"*) ;; *) fail "service: no $2 in: $1" ;; esac
 }
+
+# service_linger: install leaves lingering off without --confirm and goes through sudo with it; a sudo that refuses
+# fails nothing. loginctl and sudo are invented, so nothing changes for the real user.
+service_linger() {
+	service_fakes=$work/service-fakes
+	mkdir "$service_fakes"
+	printf '#!/bin/sh\ncase "$*" in *enable-linger*) exit 1 ;; esac\n[ -e "%s/on" ] && echo Linger=yes || echo Linger=no\n' \
+		"$service_fakes" >"$service_fakes/loginctl"
+	printf '#!/bin/sh\necho "$*" >>"%s/log"\n[ -e "%s/allow" ] || exit 1\n: >"%s/on"\n' \
+		"$service_fakes" "$service_fakes" "$service_fakes" >"$service_fakes/sudo"
+	chmod +x "$service_fakes/loginctl" "$service_fakes/sudo"
+	enable="loginctl enable-linger $(id -u)"
+
+	out=$(service_faked --output json service install </dev/null) || fail "service install without a confirmation"
+	service_has "$out" '"linger":false'
+	service_has "$out" 'loginctl enable-linger'
+	[ ! -e "$service_fakes/log" ] || fail "sudo ran without a confirmation"
+	out=$(service_faked --output json service install --confirm </dev/null) || fail "service install where sudo refuses"
+	service_has "$out" '"installed":true'
+	service_has "$out" "sudo $enable"
+	: >"$service_fakes/allow"
+	out=$(service_faked --output json service install --confirm </dev/null) || fail "service install --confirm"
+	service_has "$out" '"linger":true'
+	[ "$(sort -u "$service_fakes/log")" = "-n $enable" ] || fail "sudo ran $(cat "$service_fakes/log")"
+}
+
+# service_faked is svc with the invented programs before the real ones on the search path.
+service_faked() { (PATH=$service_fakes:$PATH && svc_exec "$@"); }
 
 # service_by_hand: beside `qargus serve` in a terminal, start refuses and systemd starts nothing.
 service_by_hand() {

@@ -4,8 +4,8 @@
  check again • search • back                                     actions • help 
 Checks of this device                                                           
   ✗ error 0 · ⚠ warning 2 · ? unchecked 1 · i info 1 · ✓ ok 10                  
-  SEVERITY     SUBJECT                          AREA                            
-  ──────────────────────────────────────────────────────                        
+  SEVERITY     SUBJECT                          AREA      REPAIR                
+  ──────────────────────────────────────────────────────────────                
 > ⚠ warning    just                             machine                        ▐
   ⚠ warning    user manager of systemd          service                        ▐
   ? unchecked  user service                     service                        ▐

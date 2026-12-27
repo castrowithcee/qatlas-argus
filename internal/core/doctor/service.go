@@ -4,7 +4,6 @@ import (
 	"context"
 
 	kit "github.com/castrowithcee/qatlas-kit/doctor"
-	"github.com/castrowithcee/qatlas-kit/userservice"
 
 	"github.com/castrowithcee/qatlas-argus/internal/core"
 	"github.com/castrowithcee/qatlas-argus/internal/core/runs"
@@ -37,8 +36,7 @@ func (c *checker) userManager(context.Context) ([]kit.Finding, error) {
 
 // installed says whether systemd starts the service at login.
 func installed(ctx context.Context, run func(context.Context, string, ...string) ([]byte, error)) (bool, error) {
-	u, err := userservice.New(userservice.Config{Program: runs.ServiceProgram, Args: []string{"serve"}},
-		userservice.WithRunner(run))
+	u, err := unit(run)
 	if err != nil {
 		return false, err
 	}
@@ -79,9 +77,10 @@ func (c *checker) linger(ctx context.Context) ([]kit.Finding, error) {
 	if on, _ := runs.Linger(ctx, c.host.Output); on {
 		return nil, nil
 	}
-	severity := kit.SeverityInfo
-	if installed, err := c.host.Installed(ctx); err == nil && installed {
-		severity = kit.SeverityWarning
+	if installed, err := c.host.Installed(ctx); err != nil || !installed {
+		return []kit.Finding{finding("linger", kit.SeverityInfo, c.msg(TitleLinger), c.msg(CauseNoLinger), c.msg(NextLinger))}, nil
 	}
-	return []kit.Finding{finding("linger", severity, c.msg(TitleLinger), c.msg(CauseNoLinger), c.msg(NextLinger))}, nil
+	f := finding("linger", kit.SeverityWarning, c.msg(TitleLinger), c.msg(CauseNoLinger), c.msg(NextLingerOffer))
+	f.Repair = c.lingerRepair()
+	return []kit.Finding{f}, nil
 }

@@ -316,7 +316,7 @@ func keyOf(a kit.Action) tea.KeyPressMsg {
 
 // notActions are the keys that move or answer; they are no actions of a page.
 var notActions = []kit.ActionID{actLeft, actRight, actUp, actDown, actPageUp, actPageDown, actFirst, actLast, actNext, actPrev,
-	actSuggestUp, actSuggestDown, actToggle, actConfirm, actOutline, actSearch, actForceQuit, actActions, actActionsF4, actHelpF9}
+	actSuggestUp, actSuggestDown, actToggle, actConfirm, actNo, actOutline, actSearch, actForceQuit, actActions, actActionsF4, actHelpF9}
 
 func TestOverviewHoldsWhatTheKeysDoNowAndNothingElse(t *testing.T) {
 	for _, st := range pageStates() {

@@ -15,6 +15,9 @@ const (
 	textExplainDevice kit.TextID = "argus.explain.check.device"
 	textDoctorTitle   kit.TextID = "argus.doctor.view.title"
 	textCmdDoctorDesc kit.TextID = "argus.cmd.doctor.desc"
+	textExplainRepair kit.TextID = "argus.explain.repair"
+	textExplainNo     kit.TextID = "argus.explain.no"
+	textRepairBusy    kit.TextID = "argus.doctor.view.busy"
 )
 
 // doctorText is the ID of a text of the checks in the catalog.
@@ -27,13 +30,22 @@ func doctorTexts(lang i18n.Lang) map[kit.TextID]string {
 		textExplainDevice: "Checks this device, its service and the projects.",
 		textDoctorTitle:   "Checks of this device",
 		textCmdDoctorDesc: "Checks this device, its service and the projects",
+		textExplainRepair: "Repairs the marked finding, after a question.",
+		textExplainNo:     "Answers a question with no.",
+		textRepairBusy:    "another change of this device is under way, try again once it is done",
 	}, doctor.English()
+	// The interface repairs itself, where the command line is named elsewhere.
+	checks[doctor.NextInstallOffer] = "Repair it here to install %s, which asks first, or install it by hand: %s"
+	checks[doctor.NextLingerOffer] = "Repair it here to turn it on, which asks first, or run `loginctl enable-linger` once."
 	if lang == i18n.German {
 		texts, checks = map[kit.TextID]string{
 			textKeyCheck:      "Rechner prüfen",
 			textExplainDevice: "Prüft diesen Rechner, seinen Dienst und die Projekte.",
 			textDoctorTitle:   "Prüfung dieses Rechners",
 			textCmdDoctorDesc: "Prüft diesen Rechner, seinen Dienst und die Projekte",
+			textExplainRepair: "Repariert den markierten Befund nach einer Rückfrage.",
+			textExplainNo:     "Beantwortet eine Rückfrage mit Nein.",
+			textRepairBusy:    "Eine andere Änderung an diesem Rechner läuft, versuche es danach erneut",
 		}, doctorGerman()
 	}
 	for id, text := range checks {
@@ -61,6 +73,10 @@ func machineGerman() map[doctor.MessageID]string {
 
 		doctor.CauseNotFound:        "%s liegt nicht im Suchpfad",
 		doctor.NextInstall:          "Installiere %s und sorge dafür, dass es im PATH liegt.",
+		doctor.NextInstallByHand:    "Installiere %s von Hand und sorge dafür, dass es im PATH liegt: %s",
+		doctor.NextInstallOffer:     "Repariere es hier, um %s nach einer Rückfrage zu installieren, oder installiere es von Hand: %s",
+		doctor.CauseNewPath:         "Es wurde gerade installiert, dieser Prozess kennt aber nur den alten Suchpfad",
+		doctor.NextNewPath:          "Öffne ein neues Terminal und führe dort noch einmal `qargus doctor` aus.",
 		doctor.CauseRunnerNeeded:    "Das Projekt hat eine Datei für %s, das nicht im Suchpfad liegt",
 		doctor.CauseRunnerOptional:  "%s liegt nicht im Suchpfad, kein Projekt braucht es",
 		doctor.CauseDataDirNotDir:   "Das ist kein Ordner",
@@ -93,7 +109,14 @@ func projectsGerman() map[doctor.MessageID]string {
 		doctor.CauseServiceUnit:   "Sein Zustand ist nicht lesbar: %s",
 		doctor.CauseNoLinger:      "Der Dienst endet nach der letzten Abmeldung",
 		doctor.NextLinger:         "Führe einmal `loginctl enable-linger` aus.",
+		doctor.NextLingerOffer:    "Repariere es hier, um es nach einer Rückfrage einzuschalten, oder führe einmal `loginctl enable-linger` aus.",
 		doctor.ReasonNoLoginctl:   "loginctl ist nicht verfügbar",
+
+		doctor.RepairInstall:    "%s mit %s installieren",
+		doctor.RepairLinger:     "Linger für deinen Benutzer einschalten, das betrifft alle deine Benutzerdienste",
+		doctor.StepIfRefused:    "Nur wenn das System das ablehnt: %s",
+		doctor.RepairNotCarried: "Die Paketverwaltung führt %s nicht. Installiere es von Hand: %s",
+		doctor.RepairFailed:     "%s. Führe es selbst in einem Terminal aus: `%s`",
 
 		doctor.CauseNoContainer:    "Weder docker noch podman ist installiert, qargus braucht keines davon",
 		doctor.NextNoContainer:     "Installiere nur dann eines, wenn deine Rezepte Container brauchen.",

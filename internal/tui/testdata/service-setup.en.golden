@@ -5,16 +5,16 @@
   NAME     ADDRESS  STATE        VERSION  RUNNING  WAITING                      
   ────────────────────────────────────────────────────────                      
 > › Local           this device                 0        0                      
-                                                                                
         ╔═ Service of this device ═════════════════════════════════ × ═╗        
         ║ ⚠ Set up the service of this device?                         ║        
         ║                                                              ║        
         ║ Setting up takes over the search path of this terminal. A    ║        
-        ║ running service uses it after a restart.                     ║        
+        ║ running service uses it after a restart. Linger is off: the  ║        
+        ║ service ends with your last logout. Turning it on affects    ║        
+        ║ all your user services, and sudo may ask for your password.  ║        
         ║                                                              ║        
-        ║                                       > Cancel <  [ Set up ] ║        
+        ║              [ Without linger ]  > Cancel <  [ With linger ] ║        
         ╚══════════════════════════════════════════════════════════════╝        
-                                                                                
                                                                                 
                                                                                 
 Service:  set up, running, process 4242, version 9.9.9, tests: 2                
