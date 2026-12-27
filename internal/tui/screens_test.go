@@ -107,6 +107,12 @@ func addWorldAccess(t *testing.T, s *core.Store) {
 // on between them makes a difference; clocks does not hide a time that a window covers in part.
 var screenTime = epoch.Add(48 * time.Hour)
 
+func stopAtScreenTime(m *model) {
+	standStill(m)
+	m.now = func() time.Time { return screenTime }
+	m.reloadDash() // the start of the model read the overview by the real clock
+}
+
 // clocks are the times of runs that go on, the only part of a screen that moves by itself.
 var clocks = regexp.MustCompile(`\d\d:\d\d`)
 
@@ -163,10 +169,7 @@ func (w world) start(t testing.TB, env tuitest.Env, open func(*model)) (*tuitest
 		}
 	}
 	t.Cleanup(stop)
-	standStill(m)
-	m.now = func() time.Time { return screenTime }
-	// The start of the model read the overview by the real clock.
-	m.reloadDash()
+	stopAtScreenTime(m)
 	m.clicks.Now = nil // a second click of these tests is one of its own unless it comes as fast as by hand
 	m.standard = func() runs.Budget { return runs.Budget{MaxRuns: 4, Timeout: 15 * time.Minute} }
 	// Nothing here has to survive a power cut, and waiting for the disk takes most of the time on Windows.
