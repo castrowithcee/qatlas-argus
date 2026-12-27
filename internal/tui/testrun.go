@@ -255,7 +255,7 @@ func (m *model) readTest() {
 			tv.run.Position, _ = m.local.Position(context.Background(), tv.run.ID)
 		}
 	}
-	tv.elapsed = tv.run.Duration(time.Now())
+	tv.elapsed = tv.run.Duration(m.now())
 	if lines, err := m.local.Tail(context.Background(), tv.run, 200); err == nil {
 		tv.lines = lines
 	}

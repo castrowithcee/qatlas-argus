@@ -86,10 +86,11 @@ func withHosts(t testing.TB, m *model) *fakeHost {
 			t.Fatal(err)
 		}
 	}
+	at := m.now()
 	fake := &fakeHost{
-		active: []runs.Run{{ID: "r1", Project: "shop", Recipe: "check", Args: []string{}, Runner: "just", State: runs.Running, Started: time.Now().Add(-time.Minute)}},
-		queue: []runs.Run{{ID: "r1", Project: "shop", Recipe: "check", Args: []string{}, State: runs.Running, Started: time.Now()},
-			{ID: "r2", Project: "blog", Recipe: "build", State: runs.Queued, Position: 1, Started: time.Now()}},
+		active: []runs.Run{{ID: "r1", Project: "shop", Recipe: "check", Args: []string{}, Runner: "just", State: runs.Running, Started: at.Add(-time.Minute)}},
+		queue: []runs.Run{{ID: "r1", Project: "shop", Recipe: "check", Args: []string{}, State: runs.Running, Started: at},
+			{ID: "r2", Project: "blog", Recipe: "build", State: runs.Queued, Position: 1, Started: at}},
 		log: []string{"compiling shop", "tests pass"},
 	}
 	m.probe = func(_ context.Context, h core.Host) hostStatus {

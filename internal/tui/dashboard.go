@@ -70,7 +70,7 @@ func (v *dashView) stop() {
 func (m *model) reloadDash() {
 	v := m.dash
 	q, err := overview.Read(context.Background(), m.store)
-	v.now, v.err = time.Now(), ""
+	v.now, v.err = m.now(), ""
 	if err != nil {
 		v.err = err.Error()
 		return
