@@ -42,10 +42,11 @@ func CheckPattern(p string) error {
 
 // Collect reads the result of a run that ended: the JUnit files that match pattern in dir and were written since
 // the run started, or, where they hold no test, the `go test -json` events in the log. Without a pattern only
-// the log is read. A file that cannot be read is skipped and named in problems; the result keeps the rest.
-func Collect(dir, pattern string, since time.Time, logPath string) (res Result, problems []string) {
+// the log is read. A file that cannot be read is skipped and named in problems; the result keeps the rest. Every name
+// passes through hide before it is shortened or changed, so that no part of a secret stays in it.
+func Collect(dir, pattern string, since time.Time, logPath string, hide func(string) string) (res Result, problems []string) {
 	if pattern != "" {
-		res, problems = collectJUnit(dir, pattern, since)
+		res, problems = collectJUnit(dir, pattern, since, hide)
 	}
 	if res.Total() > 0 {
 		return res, problems
@@ -55,7 +56,7 @@ func Collect(dir, pattern string, since time.Time, logPath string) (res Result, 
 		return res, append(problems, fmt.Sprintf("the log could not be read: %v", err))
 	}
 	defer f.Close()
-	goRes, err := ParseGoJSON(f)
+	goRes, err := ParseGoJSON(f, hide)
 	if err != nil {
 		problems = append(problems, "the log: "+err.Error())
 	}
@@ -65,7 +66,7 @@ func Collect(dir, pattern string, since time.Time, logPath string) (res Result, 
 // mtimeSlack covers file systems that store a coarse modification time.
 const mtimeSlack = 2 * time.Second
 
-func collectJUnit(dir, pattern string, since time.Time) (res Result, problems []string) {
+func collectJUnit(dir, pattern string, since time.Time, hide func(string) string) (res Result, problems []string) {
 	if err := CheckPattern(pattern); err != nil {
 		return res, []string{err.Error()}
 	}
@@ -91,9 +92,9 @@ func collectJUnit(dir, pattern string, since time.Time) (res Result, problems []
 			problems = append(problems, fmt.Sprintf("more than %d result files; the rest is ignored", MaxFiles))
 			break
 		}
-		part, err := parseFile(fsys, name)
+		part, err := parseFile(fsys, name, hide)
 		if err != nil {
-			problems = append(problems, fmt.Sprintf("%s: %v", clean(name), err))
+			problems = append(problems, fmt.Sprintf("%s: %v", clean(hide(name)), err))
 			continue
 		}
 		res.merge(part)
@@ -101,11 +102,11 @@ func collectJUnit(dir, pattern string, since time.Time) (res Result, problems []
 	return res, problems
 }
 
-func parseFile(fsys fs.FS, name string) (Result, error) {
+func parseFile(fsys fs.FS, name string, hide func(string) string) (Result, error) {
 	f, err := fsys.Open(name)
 	if err != nil {
 		return Result{}, err
 	}
 	defer f.Close()
-	return ParseJUnit(f)
+	return ParseJUnit(f, hide)
 }

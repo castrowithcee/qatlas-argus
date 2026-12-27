@@ -12,7 +12,7 @@ import (
 	"time"
 
 	"github.com/castrowithcee/qatlas-argus/internal/core"
-	"github.com/castrowithcee/qatlas-argus/internal/core/results"
+	"github.com/castrowithcee/qatlas-argus/internal/core/vault"
 )
 
 // grace is the time the processes of a cancelled run get to end after the polite signal, before they are killed.
@@ -37,6 +37,8 @@ type Request struct {
 	// Ref is the full name of the branch an automatic run is for; empty for any other run. A new run with a Ref
 	// and OriginPoll cancels the older ones of its project, ref and recipe.
 	Ref string
+	// watched is the full name of the branch or tag whose new commit an automatic run is for.
+	watched string
 	// Repeat overrides for this run whether a failed run on a commit is repeated once; nil takes the setting of the
 	// project. A run in the project directory is never repeated, as its code may change meanwhile.
 	Repeat *bool
@@ -113,7 +115,11 @@ type Handle struct {
 	cmd  *exec.Cmd
 	tree *tree
 	lock *os.File
-	log  *os.File
+	log  *runLog
+	out  *outputPipe
+	// values are the values of the vault the recipe and the cleanup recipe get.
+	values []vault.Value
+	asked  time.Time // when the vault was last asked for them
 	// budget is the budget in force when the run got its place.
 	budget Budget
 	ports  []int // given with its place
@@ -162,8 +168,13 @@ type plan struct {
 
 // startWith is start for a run whose directory and command are only known once it has its ID: prepare gets the
 // run, may set its recipe, runner and target, and returns the directory and the command. It leaves nothing behind when
-// it fails.
+// it fails. The values of the vault come first, so a run that cannot get them never exists, unless it waits for a
+// locked vault.
 func startWith(ctx context.Context, s *core.Store, r Run, prepare func(*Run) (plan, error)) (*Handle, error) {
+	values, err := startValues(ctx, s, &r)
+	if err != nil {
+		return nil, err
+	}
 	if err := MarkLost(ctx, s); err != nil {
 		return nil, err
 	}
@@ -181,15 +192,15 @@ func startWith(ctx context.Context, s *core.Store, r Run, prepare func(*Run) (pl
 	if err != nil {
 		return nil, err
 	}
-	h := &Handle{s: s, run: r, dir: todo.dir, argv: todo.argv, stopped: make(chan struct{}), done: make(chan struct{}),
-		abort: make(chan struct{}), begun: make(chan struct{}), repeat: repeat{wanted: todo.repeat}}
+	h := &Handle{s: s, run: r, dir: todo.dir, argv: todo.argv, values: values, asked: time.Now(), stopped: make(chan struct{}),
+		done: make(chan struct{}), abort: make(chan struct{}), begun: make(chan struct{}), repeat: repeat{wanted: todo.repeat}}
 	if err := h.open(); err != nil {
 		h.release()
 		return nil, err
 	}
 	err = s.Write(ctx, func(tx core.Tx) error {
-		_, err := tx.ExecContext(ctx, `INSERT INTO runs (id, project_id, recipe, runner, started_at, queued_at, state, log_path, commit_id, origin, args, ref, target_branch, target_commit, repeat_of)
-			VALUES (?, ?, ?, ?, ?, ?, 'queued', ?, ?, ?, ?, NULLIF(?, ''), ?, ?, ?)`, r.ID, r.ProjectID, r.Recipe, r.Runner, stamp(r.Started), stamp(r.Started), r.Log, r.Commit, r.Origin, encodeArgs(r.Args), r.Ref, r.TargetBranch, r.TargetCommit, r.RepeatOf)
+		_, err := tx.ExecContext(ctx, `INSERT INTO runs (id, project_id, recipe, runner, started_at, queued_at, state, log_path, commit_id, origin, args, ref, target_branch, target_commit, repeat_of, reason, watched_ref)
+			VALUES (?, ?, ?, ?, ?, ?, 'queued', ?, ?, ?, ?, NULLIF(?, ''), ?, ?, ?, NULLIF(?, ''), ?)`, r.ID, r.ProjectID, r.Recipe, r.Runner, stamp(r.Started), stamp(r.Started), r.Log, r.Commit, r.Origin, encodeArgs(r.Args), r.Ref, r.TargetBranch, r.TargetCommit, r.RepeatOf, r.Reason, r.watched)
 		if err != nil {
 			return err
 		}
@@ -218,8 +229,12 @@ func startWith(ctx context.Context, s *core.Store, r Run, prepare func(*Run) (pl
 	return h, nil
 }
 
-// tryGrant asks the budget for a place; it keeps the budget and the state of the run, or the place in the queue.
+// tryGrant asks the budget for a place, once the run has its values of the vault; it keeps the budget and the state of
+// the run, or the place in the queue.
 func (h *Handle) tryGrant(ctx context.Context) (bool, error) {
+	if waits, err := h.awaitValues(ctx); waits || err != nil {
+		return false, err
+	}
 	var b Budget
 	var position int
 	now := time.Now().UTC()
@@ -305,8 +320,11 @@ func (h *Handle) launch(ctx context.Context) error {
 		notice = NoticeLimitsUnavailable
 	}
 	h.cmd = exec.Command(argv[0], argv[1:]...)
-	h.cmd.Dir, h.cmd.Stdout, h.cmd.Stderr, h.cmd.Env = h.dir, h.log, h.log, h.recipeEnv()
+	h.cmd.Dir, h.cmd.Env = h.dir, h.recipeEnv()
 	err := h.makeRunDirs()
+	if err == nil {
+		h.out, err = h.log.connect(h.cmd)
+	}
 	if err == nil {
 		var t *tree
 		if t, err = startTree(h.cmd, lim); err == nil {
@@ -314,6 +332,7 @@ func (h *Handle) launch(ctx context.Context) error {
 		}
 	}
 	if err != nil {
+		h.out.end()
 		_, _ = fmt.Fprintf(h.log, "qargus: %s could not start: %v\n", strings.Join(argv, " "), err)
 		_, rerr := h.record(Failed, nil, nil)
 		h.release()
@@ -323,10 +342,10 @@ func (h *Handle) launch(ctx context.Context) error {
 		_, _ = fmt.Fprintf(h.log, "qargus: %s\n", detail)
 	}
 	h.mu.Lock()
-	h.run.PID, h.run.Notice = h.cmd.Process.Pid, notice
+	h.run.PID, h.run.Notice, h.run.Variables = h.cmd.Process.Pid, notice, variablesOf(h.values)
 	h.mu.Unlock()
-	_, _ = h.s.SQL().ExecContext(context.WithoutCancel(ctx), `UPDATE runs SET pid = ?, notice = NULLIF(?, '') WHERE id = ?`,
-		h.cmd.Process.Pid, notice, h.run.ID)
+	_, _ = h.s.SQL().ExecContext(context.WithoutCancel(ctx), `UPDATE runs SET pid = ?, notice = NULLIF(?, ''), variables = ? WHERE id = ?`,
+		h.cmd.Process.Pid, notice, encodeVariables(variablesOf(h.values)), h.run.ID)
 	if h.budget.Timeout > 0 {
 		h.timer = time.AfterFunc(h.budget.Timeout, h.timeout)
 	}
@@ -366,7 +385,11 @@ func (h *Handle) open() error {
 	}
 	// Not O_APPEND: on Windows that opens the file for appending only, and the MSYS shells that just and make
 	// start there cannot write to such a handle. Every process of the run shares the one offset anyway.
-	h.log, err = os.OpenFile(h.run.Log, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	f, err := os.OpenFile(h.run.Log, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	if err == nil {
+		h.log = &runLog{file: f}
+		h.log.mask.Store(maskOf(h.values))
+	}
 	return err
 }
 
@@ -428,6 +451,7 @@ func (h *Handle) watch() {
 		<-h.stopped
 	}
 	h.tree.close()
+	h.out.settle()
 	state := Passed
 	code := h.cmd.ProcessState.ExitCode()
 	switch {
@@ -445,6 +469,7 @@ func (h *Handle) watch() {
 	res := h.collect(h.cmd.Dir)
 	// The cleanup runs in the place of the run, so its ports and its place stay taken until it has ended.
 	h.cleanup()
+	h.out.end()
 	if state == Failed && !timedOut && code > 0 && h.repeat.wanted {
 		h.final, h.err = h.recordRepeated(exit, res)
 	} else {
@@ -452,39 +477,4 @@ func (h *Handle) watch() {
 	}
 	h.release()
 	close(h.done)
-}
-
-// record stores the end of the run and reports it to the status command.
-func (h *Handle) record(state State, code *int, res *results.Result) (Run, error) {
-	if err := h.store(state, code, res, false); err != nil {
-		return h.run, err
-	}
-	h.reportEnd(h.ended(state, code))
-	return getRun(context.Background(), h.s.SQL(), h.run.ID)
-}
-
-// store stores the end of the run, and that its repeat is due with repeat. It does not use the context of the
-// caller, which a signal may have ended.
-func (h *Handle) store(state State, code *int, res *results.Result, repeat bool) error {
-	ctx := context.Background()
-	h.mu.Lock()
-	reason := h.reason
-	h.mu.Unlock()
-	return h.s.Write(ctx, func(tx core.Tx) error {
-		_, err := tx.ExecContext(ctx, `UPDATE runs SET state = ?, ended_at = ?, exit_code = ?, reason = NULLIF(?, ''), repeat_pending = ? WHERE id = ?`,
-			string(state), stamp(time.Now()), code, reason, repeat, h.run.ID)
-		if err != nil {
-			return err
-		}
-		return saveResult(ctx, tx, h.run.ID, res)
-	})
-}
-
-// ended is the run as it ends now.
-func (h *Handle) ended(state State, code *int) Run {
-	h.mu.Lock()
-	defer h.mu.Unlock()
-	r := h.run
-	r.State, r.ExitCode, r.Ended, r.Reason = state, code, time.Now(), h.reason
-	return r
 }

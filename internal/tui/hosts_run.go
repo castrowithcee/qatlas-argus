@@ -68,7 +68,7 @@ func (m *model) hostRunMsg(msg tea.Msg) tea.Cmd {
 	case hostStartedMsg:
 		m.tests.started = slices.DeleteFunc(m.tests.started, func(h runHandle) bool { return h == msg.h })
 		if _, err := msg.h.Wait(); err != nil {
-			m.fail(err)
+			m.fail(m.startError(err))
 		}
 		return m.sourceRefresh()
 	case hostActionMsg:

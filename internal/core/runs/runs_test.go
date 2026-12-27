@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/castrowithcee/qatlas-argus/internal/core"
+	"github.com/castrowithcee/qatlas-argus/internal/core/vault"
 	"github.com/castrowithcee/qatlas-argus/internal/testwait"
 )
 
@@ -26,6 +27,9 @@ const (
 )
 
 func TestMain(m *testing.M) {
+	if len(os.Args) > 2 && os.Args[1] == vault.ServeCommand && os.Args[2] == vault.ServeVerb {
+		os.Exit(vaultChild())
+	}
 	if out := os.Getenv(statusOutEnv); out != "" {
 		os.Exit(statusChild(out))
 	}
