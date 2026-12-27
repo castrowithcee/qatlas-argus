@@ -12,6 +12,10 @@ import (
 // DefaultRemote is the remote a project is tested from unless it names another.
 const DefaultRemote = "origin"
 
+// NotOnRemote is the part of the refusal of EnsureCommit by which a client of the service knows that a host did not
+// find the commit on the remote.
+const NotOnRemote = "is on no branch or tag of remote"
+
 var (
 	commitID   = regexp.MustCompile(`^(?:[0-9a-f]{40}|[0-9a-f]{64})$`)
 	remoteName = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._/-]*$`)
@@ -77,8 +81,8 @@ func (s *Store) ensureCommit(ctx context.Context, p Project, remote, commit stri
 	out, err := Git(ctx, mirror, "for-each-ref", "--count=1", "--format=%(refname)", "--contains", commit,
 		"refs/heads", "refs/tags")
 	if err != nil || strings.TrimSpace(out) == "" {
-		return "", fmt.Errorf("%w: commit %s is on no branch or tag of remote %q; only commits of the project's own repository are tested",
-			ErrInvalid, commit, remote)
+		return "", fmt.Errorf("%w: commit %s %s %q; only commits of the project's own repository are tested",
+			ErrInvalid, commit, NotOnRemote, remote)
 	}
 	return mirror, nil
 }

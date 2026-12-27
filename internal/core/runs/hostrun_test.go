@@ -179,7 +179,7 @@ func TestFailuresOfHostsCountApart(t *testing.T) {
 		t.Fatalf("after a pass: %s", open())
 	}
 	end("aaaaaaaaaaa3", Failed)
-	if _, err := s.RemoveHost(ctx, "ci"); err != nil {
+	if _, _, err := s.RemoveHost(ctx, "ci"); err != nil {
 		t.Fatal(err)
 	}
 	if open() != "" {

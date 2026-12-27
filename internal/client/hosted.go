@@ -44,6 +44,11 @@ func RunOnHost(ctx context.Context, s *core.Store, h core.Host, req runs.Request
 		return HostedRun{}, err
 	}
 	defer c.Close()
+	return c.follow(ctx, s, h, req, on)
+}
+
+// follow is RunOnHost over the connection c to h.
+func (c *Client) follow(ctx context.Context, s *core.Store, h core.Host, req runs.Request, on func(protocol.Message, runs.Run)) (HostedRun, error) {
 	defer c.catchUpBeside(ctx, s)()
 	f := &follower{ctx: context.WithoutCancel(ctx), s: s, req: req, asked: time.Now(),
 		target: runs.HostTarget{Name: h.Name, Address: h.Address, Instance: c.instance()}}

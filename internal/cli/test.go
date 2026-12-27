@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"os"
@@ -74,6 +75,10 @@ const testRunLong = "Run a recipe of the project through its task runner (just o
 	"of the host. It needs --commit. A repeat is only made when the recipe itself ended with an error, not after a\n" +
 	"cancel, a time limit or a merge conflict. The exit code and the state of the run stay those of the failure,\n" +
 	"also when the repeat passed, and the summary names the repeat.\n\n" +
+	"Without --host and --local, the offload setting of this machine and of the project decides where the run goes\n" +
+	"(see `qargus help offloading`): a recipe it names starts on the first machine of the order that can take it, with\n" +
+	"the commit of the project directory unless --commit is given. Hosts passed over and the host chosen are named\n" +
+	"on standard error first. --local runs on this machine whatever the setting says.\n\n" +
 	"--host <name> runs the recipe on a host instead of this machine (see `qargus host`). It takes no place in the\n" +
 	"queue here. id and log are those of the host; the history of this machine keeps the run with its log and result\n" +
 	"under an id of its own, which standard error and the field local_id name. If this command or the connection ends\n" +
@@ -81,7 +86,7 @@ const testRunLong = "Run a recipe of the project through its task runner (just o
 
 func newTestRun(program *cobracli.Program, exit *int) *cobra.Command {
 	var commit, target string
-	var repeat bool
+	var repeat, local bool
 	cmd := &cobra.Command{
 		Use:   "run <project> <recipe> [-- <argument>...]",
 		Short: "Run a recipe of a project in the foreground and record the run",
@@ -99,43 +104,57 @@ func newTestRun(program *cobracli.Program, exit *int) *cobra.Command {
 				req.Repeat = &repeat
 			}
 			if host, ok := hostName(c); ok {
+				if local {
+					return failure(fmt.Errorf("%w: --host and --local contradict each other, give one of them", core.ErrInvalid))
+				}
 				return remoteRun(c, program, exit, host, req)
 			}
 			ctx, stop := signal.NotifyContext(c.Context(), os.Interrupt, syscall.SIGTERM, syscall.SIGHUP)
 			defer stop()
 			return withStore(func(s *core.Store) error {
-				h, err := runs.Start(ctx, s, req)
-				if err != nil {
-					return testFailure(err)
-				}
-				go func() {
-					select {
-					case <-ctx.Done():
-						h.Cancel()
-					case <-h.Done():
+				if !local {
+					if done, err := offloadedRun(c, program, exit, s, ctx, req); done {
+						return err
 					}
-				}()
-				announceRun(c, h)
-				followErr := h.Follow(c.ErrOrStderr())
-				r, err := h.Wait()
-				if err != nil {
-					return err
 				}
-				*exit = runExit(r)
-				res, rerr := runs.Result(c.Context(), s, r.ID)
-				err = errors.Join(followErr, rerr, encodeRun(c, program, s, r, res))
-				// A service cannot be told apart from one for another data directory, so this asks after
-				// every run; the daily limit keeps it from cleaning twice. The run is recorded and shown by now,
-				// and a failure of the clean-up is not one of the run.
-				_, _, _ = retention.RunDaily(c.Context(), s, time.Now())
-				return err
+				return localRun(c, program, exit, s, ctx, req)
 			})
 		},
 	}
+	cmd.Flags().BoolVar(&local, "local", false, "run on this machine whatever the offload setting says")
 	cmd.Flags().StringVar(&commit, "commit", "", "full ID of a commit of the remote of the project to test instead of the project directory")
 	cmd.Flags().BoolVar(&repeat, "repeat", false, "repeat the run once if it fails, overriding the project (needs --commit)")
 	cmd.Flags().StringVar(&target, "target", "", "branch of the remote to merge the commit with before the test (needs --commit)")
 	return cmd
+}
+
+// localRun runs req on this machine; sig ends with the signal that cancels the run.
+func localRun(c *cobra.Command, program *cobracli.Program, exit *int, s *core.Store, sig context.Context, req runs.Request) error {
+	h, err := runs.Start(sig, s, req)
+	if err != nil {
+		return testFailure(err)
+	}
+	go func() {
+		select {
+		case <-sig.Done():
+			h.Cancel()
+		case <-h.Done():
+		}
+	}()
+	announceRun(c, h)
+	followErr := h.Follow(c.ErrOrStderr())
+	r, err := h.Wait()
+	if err != nil {
+		return err
+	}
+	*exit = runExit(r)
+	res, rerr := runs.Result(c.Context(), s, r.ID)
+	err = errors.Join(followErr, rerr, encodeRun(c, program, s, r, res))
+	// A service cannot be told apart from one for another data directory, so this asks after
+	// every run; the daily limit keeps it from cleaning twice. The run is recorded and shown by now,
+	// and a failure of the clean-up is not one of the run.
+	_, _, _ = retention.RunDaily(c.Context(), s, time.Now())
+	return err
 }
 
 func newTestCancel(program *cobracli.Program) *cobra.Command {

@@ -44,6 +44,8 @@ func failure(err error) error {
 	switch {
 	case errors.As(err, &setting) && setting.Setting == core.SettingGitAccess && errors.Is(err, core.ErrNotFound):
 		return &cli.Failure{Code: output.CodeNotFound, Message: err.Error(), NextStep: "Run `qargus git-access list` to see the Git accesses."}
+	case errors.As(err, &setting) && setting.Setting == core.SettingOffloadOrder && errors.Is(err, core.ErrNotFound):
+		return &cli.Failure{Code: output.CodeNotFound, Message: err.Error(), NextStep: "Run `qargus host list` to see the hosts."}
 	case errors.Is(err, core.ErrNotFound):
 		return &cli.Failure{Code: output.CodeNotFound, Message: err.Error(), NextStep: "Run `qargus project list` to see the projects."}
 	case errors.Is(err, core.ErrExists):

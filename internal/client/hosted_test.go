@@ -32,6 +32,11 @@ type host struct {
 	instance string
 	// breaks ends the connection of a test.run after its first log line.
 	breaks bool
+	// restarting and refuses change the answers to hello and test.run; silent ends test.run without an answer.
+	restarting, silent bool
+	// noProject answers project.find with not-found, and mute not at all.
+	noProject, mute bool
+	refuses         *protocol.Error
 	// state is what the host answers for theRun: empty means it does not know the run.
 	state string
 	log   string
@@ -101,21 +106,17 @@ func (h *host) one(req protocol.Request, send func(protocol.Message)) bool {
 		send(protocol.Message{Type: protocol.TypeError, Min: 1, Max: h.max, Error: &protocol.Error{Code: protocol.CodeIncompatible}})
 		return false
 	case req.Command == protocol.CmdHello:
-		m := protocol.Message{Type: protocol.TypeHello, Min: 1, Max: h.max, Version: "1"}
+		m := protocol.Message{Type: protocol.TypeHello, Min: 1, Max: h.max, Version: "1", Restarting: h.restarting}
 		if h.max >= 5 {
 			m.Instance = h.instance
 		}
 		send(m)
 	case unknown:
 		send(protocol.Message{Type: protocol.TypeError, Error: &protocol.Error{Code: "not-found", Message: "no run"}})
+	case req.Command == protocol.CmdFind:
+		h.find(req, send)
 	case req.Command == protocol.CmdRun:
-		send(protocol.Message{Type: protocol.TypeStarted, Run: json.RawMessage(strings.Replace(string(runOf("running")), `"ended":"2026-01-01T10:00:02Z"`, `"ended":null`, 1))})
-		send(protocol.Message{Type: protocol.TypeLog, Text: "one\n"})
-		if h.breaks {
-			return false
-		}
-		send(protocol.Message{Type: protocol.TypeLog, Text: "two\n"})
-		send(protocol.Message{Type: protocol.TypeEnded, Run: runOf("failed"), Failures: failures})
+		return h.run(send, failures)
 	case req.Command == protocol.CmdLog:
 		send(protocol.Message{Type: protocol.TypeLog, Text: h.log})
 		send(protocol.Message{Type: protocol.TypeDone})
@@ -127,6 +128,36 @@ func (h *host) one(req protocol.Request, send func(protocol.Message)) bool {
 	default:
 		send(protocol.Message{Type: protocol.TypeRuns, Runs: json.RawMessage(`[]`)})
 	}
+	return true
+}
+
+// find answers project.find.
+func (h *host) find(req protocol.Request, send func(protocol.Message)) {
+	switch {
+	case h.mute:
+	case h.noProject:
+		send(protocol.Message{Type: protocol.TypeError, Error: &protocol.Error{Code: "not-found", Message: core.UnknownProject(req.Project)}})
+	default:
+		send(protocol.Message{Type: protocol.TypeDone})
+	}
+}
+
+// run answers test.run.
+func (h *host) run(send func(protocol.Message), failures []results.Failure) bool {
+	switch {
+	case h.silent:
+		return false
+	case h.refuses != nil:
+		send(protocol.Message{Type: protocol.TypeError, Error: h.refuses})
+		return true
+	}
+	send(protocol.Message{Type: protocol.TypeStarted, Run: json.RawMessage(strings.Replace(string(runOf("running")), `"ended":"2026-01-01T10:00:02Z"`, `"ended":null`, 1))})
+	send(protocol.Message{Type: protocol.TypeLog, Text: "one\n"})
+	if h.breaks {
+		return false
+	}
+	send(protocol.Message{Type: protocol.TypeLog, Text: "two\n"})
+	send(protocol.Message{Type: protocol.TypeEnded, Run: runOf("failed"), Failures: failures})
 	return true
 }
 
@@ -276,7 +307,7 @@ func TestOnlyTheHostOfTheRunSettlesIt(t *testing.T) {
 	ctx, s, h := context.Background(), openStore(t), &host{max: 5, instance: oneInstance, breaks: true}
 	reg := h.serve(t, s, "ci")
 	id := broken(t, s, reg).ID
-	if _, err := s.RemoveHost(ctx, "ci"); err != nil {
+	if _, _, err := s.RemoveHost(ctx, "ci"); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := Settle(ctx, s, mustGet(t, s, id)); !errors.Is(err, core.ErrNotFound) {

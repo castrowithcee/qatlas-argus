@@ -29,6 +29,7 @@ const (
 	onGeneral = onSettings + "/" + string(tabGeneral)
 	onBudget  = onSettings + "/" + string(tabBudget)
 	onData    = onSettings + "/" + string(tabData)
+	onOffload = onSettings + "/" + string(tabOffload)
 	onAccess  = onSettings + "/" + string(tabAccess)
 )
 
@@ -39,7 +40,7 @@ var actionPages = map[kit.ActionID][]string{
 	actRemoveAll:      {messagesScreen},
 	actStart:          {onRecipes, onTests},
 	actCancel:         {onRecipes, onTests},
-	actSave:           {onBudget, onData, onAccess, onOptions, onVault},
+	actSave:           {onBudget, onData, onOffload, onAccess, onOptions, onVault},
 	actPrune:          {onData},
 	actCheckAccess:    {onAccess, onOptions},
 	actSort:           {onFiles},

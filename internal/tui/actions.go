@@ -40,7 +40,7 @@ var pageTexts = map[kit.ActionID]map[string]pageText{
 		onProjects: {textHintProject, textExplainProject}, onProject: {textHintLastRun, textExplainProjectRun},
 		onRecipes: {textHintLastRun, textExplainRecipeRun},
 		onFiles:   {"", textExplainStepDown}, onHistory: {"", textExplainStepDown}, onCheck: {"", textExplainStepDown},
-		onOptions: {"", textExplainForm}, onGeneral: {"", textExplainForm}, onBudget: {"", textExplainForm}, onData: {"", textExplainForm}},
+		onOptions: {"", textExplainForm}, onGeneral: {"", textExplainForm}, onBudget: {"", textExplainForm}, onData: {"", textExplainForm}, onOffload: {"", textExplainForm}},
 	actCheckAccess: {onOptions: {"", textExplainCheckProject}},
 	actStart:       {onTests: {"", textExplainStartHost}},
 	actCancel:      {onTests: {"", textExplainCancelHost}},

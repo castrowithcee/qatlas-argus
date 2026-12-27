@@ -299,10 +299,15 @@ func (r WatchRule) matches(ref string) bool {
 		return false
 	}
 	for _, pat := range list {
-		re := "^" + strings.ReplaceAll(regexp.QuoteMeta(pat), `\*`, `.*`) + "$"
-		if ok, _ := regexp.MatchString(re, short); ok {
+		if globMatch(pat, short) {
 			return true
 		}
 	}
 	return false
+}
+
+// globMatch reports whether name matches the pattern, where "*" stands for any characters.
+func globMatch(pattern, name string) bool {
+	ok, _ := regexp.MatchString("^"+strings.ReplaceAll(regexp.QuoteMeta(pattern), `\*`, `.*`)+"$", name)
+	return ok
 }

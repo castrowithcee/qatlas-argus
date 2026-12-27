@@ -84,6 +84,15 @@ func (m *model) openStart() tea.Cmd {
 		m.say(kit.MessageWarning, why)
 		return nil
 	}
+	o, _ := m.opened()
+	away, err := m.offloaded(o.Name, rec.Name)
+	if err != nil {
+		m.fail(err)
+		return nil
+	}
+	if away {
+		return m.openOffloadStart(o.Name, rec)
+	}
 	if rec.Params == "" {
 		cmd, err := m.startRecipe(rec, nil)
 		if err != nil {
@@ -96,14 +105,22 @@ func (m *model) openStart() tea.Cmd {
 		Answers: []kit.Answer{{Action: actEnter, Label: textAnswerStart}, {Action: actBack, Label: textAnswerCancel}},
 		Default: actEnter, Keys: kit.DialogKeys{Enter: actEnter, Up: actUp, Down: actDown},
 	}, "")
-	m.projects.testDialog = startDialog
+	m.projects.testDialog, m.offload = startDialog, nil
 	return nil
 }
 
 // startRecipe starts a recipe of the open project with the arguments.
 func (m *model) startRecipe(rec core.Recipe, args []string) (tea.Cmd, error) {
 	o, _ := m.opened()
-	h, err := m.source.Start(context.Background(), runs.Request{Project: o.Name, Recipe: rec.Name, Args: args})
+	return m.startLocal(m.source, runs.Request{Project: o.Name, Recipe: rec.Name, Args: args})
+}
+
+// startLocal starts req on src, which is this machine, unless a test of the interface runs here already.
+func (m *model) startLocal(src testSource, req runs.Request) (tea.Cmd, error) {
+	if m.test != nil && m.test.handle != nil {
+		return nil, errors.New(m.text.Lookup(textTestBusy, m.test.run.Recipe, m.test.run.Project))
+	}
+	h, err := src.Start(context.Background(), req)
 	if err != nil {
 		return nil, m.startError(err)
 	}
@@ -171,20 +188,12 @@ func (m *model) testDialogAnswer(answer kit.ActionID) tea.Cmd {
 	case pv.testDialog >= exceptDialog:
 		return m.limitAnswer(answer)
 	case answer == actBack:
+		m.offload = nil
+	case answer == actNext && pv.testDialog == startDialog && m.offload != nil:
+		m.nextMachine()
+		return nil
 	case answer == actEnter && pv.testDialog == startDialog:
-		args, closed := splitArgs(pv.dialog.Value())
-		err := errors.New(m.text.Lookup(textArgsQuote))
-		var cmd tea.Cmd
-		if closed {
-			rec, _ := m.markedRecipe()
-			cmd, err = m.startRecipe(rec, args)
-		}
-		if err != nil {
-			pv.dialog.SetMessage(&kit.Message{Kind: kit.MessageError, Text: err.Error()})
-			return nil
-		}
-		pv.dialog, pv.testDialog = nil, noTestDialog
-		return cmd
+		return m.startAnswered()
 	case answer == actConfirm && pv.testDialog == cancelDialog:
 		if m.test != nil && m.test.handle != nil {
 			m.test.handle.Cancel()
@@ -194,6 +203,27 @@ func (m *model) testDialogAnswer(answer kit.ActionID) tea.Cmd {
 	}
 	pv.dialog, pv.testDialog = nil, noTestDialog
 	return nil
+}
+
+// startAnswered starts what the start dialog holds; a refusal stays in the dialog.
+func (m *model) startAnswered() tea.Cmd {
+	pv := m.projects
+	args, closed := splitArgs(pv.dialog.Value())
+	err := errors.New(m.text.Lookup(textArgsQuote))
+	var cmd tea.Cmd
+	switch {
+	case closed && m.offload != nil:
+		cmd, err = m.startChosen(m.offload, args)
+	case closed:
+		rec, _ := m.markedRecipe()
+		cmd, err = m.startRecipe(rec, args)
+	}
+	if err != nil {
+		pv.dialog.SetMessage(&kit.Message{Kind: kit.MessageError, Text: err.Error()})
+		return nil
+	}
+	pv.dialog, pv.testDialog, m.offload = nil, noTestDialog, nil
+	return cmd
 }
 
 // testMsg handles the tick of a running test and its end.

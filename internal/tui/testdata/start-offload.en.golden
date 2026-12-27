@@ -1,0 +1,24 @@
+◆ qargus                                                                        
+   ▣ Overview  [▦ Projects]  ◈ Tests   ▤ Code   ◎ Hosts   ⚙ Settings            
+   Overview  (Recipes)  Settings                                                
+────────────────────────────────────────────────────────────────────────────────
+ start test • back                                               actions • help 
+  shop ─────────────────────────────────────────────────────────────────────────
+  RECIPE╔═ Start test ═════════════════════════════════════════════ × ═╗        
+  ──────║ ⚠ Start check?                                               ║        
+  build ║                                                              ║        
+> check ║ The recipe is offloaded.                                     ║        
+  all   ║                                                              ║        
+        ║ Runs on: host build2, commit 1a2b3c4d1a2b                    ║        
+        ║ Left out: build1: the service restarts after an update as    ║        
+        ║ soon as its tests are done and takes no new ones until then  ║        
+        ║                                                              ║        
+        ║                     [ other machine ]  [ Cancel ]  > Start < ║        
+        ╚══════════════════════════════════════════════════════════════╝        
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+Arguments:   none                                                               
+                                                                                
+                                                                                

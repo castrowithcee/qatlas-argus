@@ -11,10 +11,10 @@
  > Recipe              ║ _                                                    ║▕
                        ╚══════════════════════════════════════════════════════╝▕
                        The recipe that starts for a new commit.                ▕
-                       [!] Automatic runs need a recipe. Correct the value and ▐
+                       [!] Automatic runs need a recipe. Correct the value and ▕
                        save again.                                             ▐
                        ╭──────────────────────────────────────────────────────╮▐
-   Target branch       │ empty                                                │▕
+   Target branch       │ empty                                                │▐
                        ╰──────────────────────────────────────────────────────╯▕
                        ╭──────────────────────────────────────────────────────╮▕
    Interval in seconds │ 60                                       default: 60 │▕

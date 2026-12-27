@@ -57,7 +57,10 @@ type model struct {
 	form    *pageForm
 	leaving func() tea.Cmd
 	// cleaning is set while a clean-up of the data runs in the background.
-	cleaning    bool
+	cleaning bool
+	// offload is the open start dialog of an offloaded recipe, and offloadSeq the number of the last one.
+	offload     *offloadStart
+	offloadSeq  int
 	workTargets []kit.Target
 	// usage is the space the data takes, nil until measured; measuring while a measurement runs, usageWanted
 	// while another one is due, and onUsage while the page that shows it is open.
@@ -332,7 +335,7 @@ func (m *model) handlePage(msg tea.Msg) tea.Cmd {
 		return m.testMsg(msg)
 	case hostsTickMsg, hostsProbedMsg:
 		return m.hostsMsg(msg)
-	case hostStartedMsg, hostActionMsg, sourceReadMsg, caughtUpMsg, serviceMsg:
+	case hostStartedMsg, hostActionMsg, sourceReadMsg, caughtUpMsg, serviceMsg, offloadPreviewMsg, offloadTryMsg, offloadEndMsg:
 		return m.hostRunMsg(msg)
 	case cleanedMsg, accessCheckedMsg, usageMsg:
 		m.jobDone(msg)

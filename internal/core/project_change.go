@@ -50,6 +50,7 @@ type ProjectChange struct {
 	// GitAccess is the ID or name of the Git access to assign; empty takes the assignment off.
 	GitAccess *string
 	Watch     WatchChange
+	Offload   OffloadChange
 }
 
 // ChangeProject makes all changes of c to the project with the ID, and those of also, in one transaction: a
@@ -105,6 +106,11 @@ func (p *Project) change(ctx context.Context, tx Tx, c ProjectChange) error {
 	}
 	if c.CleanupRecipe != nil {
 		if err := p.setCleanupRecipe(ctx, tx, *c.CleanupRecipe); err != nil {
+			return err
+		}
+	}
+	if c.Offload != (OffloadChange{}) {
+		if err := p.setOffload(ctx, tx, c.Offload); err != nil {
 			return err
 		}
 	}

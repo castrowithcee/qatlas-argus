@@ -17,6 +17,7 @@ overview:
 release-update:
 commit:
 host:
+offload:
 git-access:
 watch:
 doctor:

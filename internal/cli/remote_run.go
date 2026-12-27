@@ -35,41 +35,47 @@ func remoteRun(c *cobra.Command, program *cobracli.Program, exit *int, host stri
 			return hostFailure(host, err)
 		}
 		id := make(chan string, 1)
-		finish := cancelOnSignal(ctx, sig, abort, h, id)
+		finish := cancelOnSignal(ctx, sig, abort, func() (core.Host, bool) { return h, true }, id)
 		ran, err := client.RunOnHost(ctx, s, h, req, announceRemote(c, id))
-		cerr := finish()
-		if ran.HistoryErr != nil {
-			_, _ = fmt.Fprintf(c.ErrOrStderr(), "qargus: the history of this machine lacks the run on the host or a part of it: %v\n", ran.HistoryErr)
-		}
-		if cerr != nil {
-			return remoteFailure(host, cerr)
-		}
-		if err != nil {
-			if ran.Local.State == runs.Pending {
-				_, _ = fmt.Fprintf(c.ErrOrStderr(), "qargus: the run may go on on the host; `qargus test result %s` fetches its result\n", ran.Local.ID)
-			}
-			return remoteFailure(host, err)
-		}
-		fields, err := decodeFields(ran.Raw)
-		if err != nil {
-			return err
-		}
-		r := runs.Run{State: runs.State(fmt.Sprint(fieldValue(fields, "state")))}
-		if code, ok := fieldValue(fields, "exit_code").(int64); ok {
-			n := int(code)
-			r.ExitCode = &n
-		}
-		*exit = runExit(r)
-		err = encodeHostedRun(c, program, fields, h.Name, ran.Local.ID)
-		// As after a local run: a machine that only starts runs on hosts keeps their logs within limits too.
-		_, _, _ = retention.RunDaily(c.Context(), s, time.Now())
-		return err
+		return endRemoteRun(c, program, exit, s, h.Name, ran, finish(), err)
 	})
 }
 
-// cancelOnSignal cancels the run on the host once sig ends and the id of the run is known. If that fails, it
-// ends the request with abort. finish stops the watcher and returns what it failed with.
-func cancelOnSignal(ctx context.Context, sig context.Context, abort func(), host core.Host, id <-chan string) (finish func() error) {
+// endRemoteRun reports a run on a host that has ended or broken off: cerr is what cancelling it failed with, err what
+// the request failed with.
+func endRemoteRun(c *cobra.Command, program *cobracli.Program, exit *int, s *core.Store, host string, ran client.HostedRun, cerr, err error) error {
+	if ran.HistoryErr != nil {
+		_, _ = fmt.Fprintf(c.ErrOrStderr(), "qargus: the history of this machine lacks the run on the host or a part of it: %v\n", ran.HistoryErr)
+	}
+	if cerr != nil {
+		return remoteFailure(host, cerr)
+	}
+	if err != nil {
+		if ran.Local.State == runs.Pending {
+			_, _ = fmt.Fprintf(c.ErrOrStderr(), "qargus: the run may go on on the host; `qargus test result %s` fetches its result\n", ran.Local.ID)
+		}
+		return remoteFailure(host, err)
+	}
+	fields, err := decodeFields(ran.Raw)
+	if err != nil {
+		return err
+	}
+	r := runs.Run{State: runs.State(fmt.Sprint(fieldValue(fields, "state")))}
+	if code, ok := fieldValue(fields, "exit_code").(int64); ok {
+		n := int(code)
+		r.ExitCode = &n
+	}
+	*exit = runExit(r)
+	err = encodeHostedRun(c, program, fields, host, ran.Local.ID)
+	// As after a local run: a machine that only starts runs on hosts keeps their logs within limits too.
+	_, _, _ = retention.RunDaily(c.Context(), s, time.Now())
+	return err
+}
+
+// cancelOnSignal cancels the run on the host once sig ends and the id of the run is known. sent tells which host has
+// the request; while none has, the signal ends the requests with abort. A cancel that fails does so too. finish stops
+// the watcher and returns what it failed with.
+func cancelOnSignal(ctx context.Context, sig context.Context, abort func(), sent func() (core.Host, bool), id <-chan string) (finish func() error) {
 	finished, gone := make(chan struct{}), make(chan struct{})
 	failed := make(chan error, 1)
 	go func() {
@@ -79,9 +85,14 @@ func cancelOnSignal(ctx context.Context, sig context.Context, abort func(), host
 		case <-finished:
 			return
 		}
+		if _, ok := sent(); !ok {
+			abort()
+			return
+		}
 		select {
 		case runID := <-id:
 			// A second connection, as the first one carries the run.
+			host, _ := sent()
 			if err := cancelOnHost(ctx, host, runID); err != nil {
 				failed <- err
 				abort()

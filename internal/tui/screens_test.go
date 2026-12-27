@@ -327,6 +327,7 @@ func screenStates() []state {
 		{id: "hosts/service/cancel", page: onHosts, set: serviceTests, keys: []string{"S"}, window: true, screen: dialogCancelService.screen()},
 		{id: "settings/general/form", page: onGeneral, rows: true, window: true, screen: formScreen(onGeneral)},
 		{id: "settings/budget/form", page: onBudget, rows: true, window: true, screen: formScreen(onBudget)},
+		{id: "settings/offload/form", page: onOffload, rows: true, window: true, screen: formScreen(onOffload)},
 		{id: "settings/data/form", page: onData, rows: true, window: true, screen: formScreen(onData)},
 		{id: "settings/vault/entries", page: onVault, set: lockedVault, screen: onVault},
 		{id: "settings/vault/form", page: onVault, set: lockedVault, keys: []string{"n"}, window: true, screen: dialogVaultForm.screen()},
