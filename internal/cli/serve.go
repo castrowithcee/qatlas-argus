@@ -28,7 +28,8 @@ func newServeCommand(*cobracli.Program) *cobra.Command {
 			"socket is this user. One service runs per user. The runs it starts belong to it and go on when the client\n" +
 			"that asked goes away; when it stops, it cancels them with the reason service-stopped. It also asks the\n" +
 			"remotes of the projects that watch refs (see `qargus project set --help`) in their interval and starts a\n" +
-			"run for every new commit of a watched branch or tag. It never uses your SSH agent, and neither do the tests it\n" +
+			"run for every new commit of a watched branch or tag. If such a run still waits in the queue when the service\n" +
+			"ends, the next service starts one for the commit again. It never uses your SSH agent, and neither do the tests it\n" +
 			"starts; `qargus project set --help` says what a remote over SSH needs.\n\n" +
 			"At its start it checks in the background what `qargus doctor` checks and names errors and warnings on standard\n" +
 			"error.\n\n" +

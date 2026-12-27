@@ -72,13 +72,3 @@ func (h *Handle) CancelVaultWait(reason string) {
 		h.cancelLocked(reason)
 	}
 }
-
-// giveBack lets the next query of the remote find the commit of the run again, if the run still waits for the vault and
-// nobody asked for its cancel. Nothing changes where the ref has a newer commit by now. It runs in the transaction that
-// ends the run because its owner stopped or is gone, before that end is written.
-func giveBack(ctx context.Context, tx core.Tx, id string) error {
-	_, err := tx.ExecContext(ctx, `DELETE FROM watch_seen WHERE (project_id, ref, commit_id) IN
-		(SELECT project_id, watched_ref, commit_id FROM runs
-			WHERE id = ? AND state = 'queued' AND reason = ? AND cancel_requested = 0)`, id, ReasonVaultLocked)
-	return err
-}
