@@ -12,12 +12,13 @@ import (
 	"github.com/castrowithcee/qatlas-argus/internal/core"
 )
 
-// A page that is a form with Save and Discard is an entry of formPageOf: the form it opens with, read from what
-// is stored, and what saving does. The rest is here: the form is drawn in the work area, takes the keys while
-// the focus is in it and its clicks, and leaving it with unsaved changes asks first, on every way out.
+// A page that is a form is an entry of formPageOf: the form it opens with, read from what is stored, and, for a
+// form with Save and Discard, what saving does. The page General has neither, as its changes apply at once. The
+// rest is here: the form is drawn in the work area, takes the keys while the focus is in it and its clicks, and
+// leaving it with unsaved changes asks first, on every way out.
 
-// formPage is what a form page brings: its spec and what saving does with the values. A refusal stays in the
-// form with its message.
+// formPage is what a form page brings: its spec and, unless it applies at once, what saving does with the values. A
+// refusal stays in the form with its message.
 type formPage struct {
 	spec func(*model) (kit.FormSpec, error)
 	save func(*model, map[kit.FieldID]kit.FormValue) (tea.Cmd, error)
@@ -27,7 +28,7 @@ type formPage struct {
 func formPageOf(page string) (formPage, bool) {
 	switch page {
 	case onGeneral:
-		return formPage{(*model).generalSpec, (*model).saveGeneral}, true
+		return formPage{spec: (*model).generalSpec}, true
 	case onBudget:
 		return formPage{(*model).budgetSpec, (*model).saveBudget}, true
 	case onData:

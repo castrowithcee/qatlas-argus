@@ -40,6 +40,8 @@ type model struct {
 	prefs    uiprefs.Prefs
 	upd      updateView
 	schema   uiprefs.Schema
+	// applied is the command a change of the settings asks for.
+	applied tea.Cmd
 	// form is the open form of a settings page; leaving is what waits for the answer to the question about its
 	// unsaved changes; workTargets are the click targets of the work area.
 	form    *pageForm
@@ -233,7 +235,8 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 // update changes the state without drawing it.
 func (m *model) update(msg tea.Msg) tea.Cmd {
 	before := m.area
-	cmd := m.handle(msg)
+	cmd := tea.Batch(m.handle(msg), m.applied)
+	m.applied = nil
 	if m.showsService() && m.area != before {
 		cmd = tea.Batch(cmd, m.readService())
 	}

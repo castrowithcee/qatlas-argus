@@ -225,7 +225,6 @@ func TestTheSettingsOfThePointer(t *testing.T) {
 	}
 	openSettings(m, tabGeneral, kit.ZoneRows)
 	choose(t, m, fieldTheme, "nord")
-	save(m)
 	if again := reopen(t, dir); again.prefs.Theme != "nord" || !again.clicks.NoRightClick || !again.tooltip.Off {
 		t.Fatalf("saving lost a value: %+v", again.prefs)
 	}
