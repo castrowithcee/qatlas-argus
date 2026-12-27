@@ -212,6 +212,9 @@ func TestNextContactFetchesTheResult(t *testing.T) {
 	s, h := openStore(t), &host{max: 5, instance: oneInstance, breaks: true}
 	reg := h.serve(t, s, "ci")
 	id := broken(t, s, reg).ID
+	if asked := h.commands(); asked != "test.run" {
+		t.Fatalf("the run asked for itself: %s", asked)
+	}
 	h.set(func() { h.state = "running" })
 	catchUp(t, s, reg)
 	if r, log := get(t, s, id); r.State != runs.Pending || log != "one\n" {

@@ -44,6 +44,11 @@ func (c *Client) CatchUp(ctx context.Context, s *core.Store) error {
 	if err != nil {
 		return err
 	}
+	return c.catchUpWith(ctx, s, due)
+}
+
+// catchUpWith is CatchUp for the entries due.
+func (c *Client) catchUpWith(ctx context.Context, s *core.Store, due []runs.Run) error {
 	var errs []error
 	for _, r := range due {
 		if ctx.Err() != nil {
@@ -71,14 +76,18 @@ func (c *Client) beside(ctx context.Context, s *core.Store, r runs.Run) error {
 	return other.fetch(ctx, s, r)
 }
 
-// catchUpBeside is CatchUp in the background. The function it returns gives it a moment to end, then ends it and
-// waits until it no longer uses s.
+// catchUpBeside is CatchUp in the background for what is due now, so never for the run that is about to start. The
+// function it returns gives it a moment to end, then ends it and waits until it no longer uses s.
 func (c *Client) catchUpBeside(ctx context.Context, s *core.Store) (finish func()) {
+	due, err := runs.DueOnHost(ctx, s, c.instance())
+	if err != nil || len(due) == 0 {
+		return func() {}
+	}
 	ctx, cancel := context.WithTimeout(ctx, besideLimit)
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
-		_ = c.CatchUp(ctx, s) // what failed stays due
+		_ = c.catchUpWith(ctx, s, due) // what failed stays due
 	}()
 	return func() {
 		defer cancel()
