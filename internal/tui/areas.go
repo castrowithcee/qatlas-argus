@@ -24,6 +24,7 @@ const (
 	tabGeneral   kit.TabID  = "general"
 	tabBudget    kit.TabID  = "budget"
 	tabData      kit.TabID  = "data"
+	tabOffload   kit.TabID  = "offload"
 	tabAccess    kit.TabID  = "git"
 )
 
@@ -53,7 +54,8 @@ func areas() []area {
 			{ID: tabFiles, Title: textTabFiles}, {ID: tabHistory, Title: textTabHistory}, {ID: tabCheck, Title: textTabCheck}}}, work: (*model).codeWorkspace},
 		{Area: kit.Area{ID: areaHosts, Title: textAreaHosts}, empty: textEmptyHosts, work: (*model).hostsWorkspace},
 		{Area: kit.Area{ID: areaSettings, Title: textAreaSettings, Tabs: []kit.Tab{
-			{ID: tabGeneral, Title: textTabGeneral}, {ID: tabBudget, Title: textTabBudget}, {ID: tabData, Title: textTabData},
+			{ID: tabGeneral, Title: textTabGeneral}, {ID: tabBudget, Title: textTabBudget}, {ID: tabOffload, Title: textTabOffload},
+			{ID: tabData, Title: textTabData},
 			{ID: tabAccess, Title: textTabAccess}, {ID: tabVault, Title: textTabVault}}}, work: (*model).settingsWorkspace},
 	}
 }

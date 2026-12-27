@@ -1,0 +1,24 @@
+◆ qargus                                                                        
+   ▣ Übersicht   ▦ Projekte   ◈ Tests   ▤ Code   ◎ Hosts  [⚙ Einstellungen]     
+   Allgemein   Testbudget  (Auslagern)  Daten   Git-Zugänge   Tresor            
+────────────────────────────────────────────────────────────────────────────────
+ Zurück                                                        Aktionen • Hilfe 
+Welche Rezepte dieser Rechner auf andere Rechner auslagert. Gilt für jedes      
+Projekt, das nicht abweicht.                                                    
+                                                                                
+                      ╭───────────────────────────────────────────────────────╮ 
+   Rezepte            │ test,test-*                                           │ 
+                      ╰───────────────────────────────────────────────────────╯ 
+                      ╔═══════════════════════════════════════════════════════╗ 
+ > Reihenfolge        ║ build1,build2,:local_                                 ║ 
+                      ╚═══════════════════════════════════════════════════════╝ 
+                      Eingetragene Hosts mit Komma getrennt, :local ist dieser  
+                      Rechner. Der erste, der den Lauf nimmt, bekommt ihn.      
+                      ╭───────────────────────────────────────────────────────╮ 
+   Der Reihe nach     │ build1, build2, dieser Rechner                        │ 
+                      ╰───────────────────────────────────────────────────────╯ 
+                      ╭───────────────────────────────────────────────────────╮ 
+   Eingetragene Hosts │ build1, build2                                        │ 
+                      ╰───────────────────────────────────────────────────────╯ 
+                                                                                
+                                                                                

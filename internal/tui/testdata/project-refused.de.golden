@@ -11,10 +11,10 @@
  > Rezept              ║ _                                                    ║▕
                        ╚══════════════════════════════════════════════════════╝▕
                        Das Rezept, das für einen neuen Commit startet.         ▕
-                       [!] Automatische Läufe brauchen ein Rezept. Korrigiere  ▐
+                       [!] Automatische Läufe brauchen ein Rezept. Korrigiere  ▕
                        den Wert und speichere erneut.                          ▐
                        ╭──────────────────────────────────────────────────────╮▐
-   Zielbranch          │ leer                                                 │▕
+   Zielbranch          │ leer                                                 │▐
                        ╰──────────────────────────────────────────────────────╯▕
                        ╭──────────────────────────────────────────────────────╮▕
    Abstand in Sekunden │ 60                                      Standard: 60 │▕

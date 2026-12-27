@@ -1,0 +1,24 @@
+◆ qargus                                                                        
+   ▣ Overview   ▦ Projects   ◈ Tests   ▤ Code   ◎ Hosts  [⚙ Settings]           
+   General   Test budget  (Offload)  Data   Git accesses   Vault                
+────────────────────────────────────────────────────────────────────────────────
+ back                                                            actions • help 
+Which recipes this machine hands to other machines. Holds for every project     
+that does not deviate.                                                          
+                                                                                
+                    ╭─────────────────────────────────────────────────────────╮ 
+   Recipes          │ test,test-*                                             │ 
+                    ╰─────────────────────────────────────────────────────────╯ 
+                    ╔═════════════════════════════════════════════════════════╗ 
+ > Order            ║ build1,build2,:local_                                   ║ 
+                    ╚═════════════════════════════════════════════════════════╝ 
+                    Registered hosts separated by commas, :local is this        
+                    machine. The first that takes a run gets it.                
+                    ╭─────────────────────────────────────────────────────────╮ 
+   In turn          │ build1, build2, this machine                            │ 
+                    ╰─────────────────────────────────────────────────────────╯ 
+                    ╭─────────────────────────────────────────────────────────╮ 
+   Registered hosts │ build1, build2                                          │ 
+                    ╰─────────────────────────────────────────────────────────╯ 
+                                                                                
+                                                                                

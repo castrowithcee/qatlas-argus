@@ -12,6 +12,7 @@ Ein Formular mit dem, was qargus über dieses Projekt weiß. In das Projekt wird
 - **Statusbefehl:** ein Befehl, der das Ergebnis eines Tests an seinem Commit meldet.
 - **Rote Läufe wiederholen:** standardmäßig aus. Ein roter Lauf eines Commits wird einmal wiederholt. Besteht die Wiederholung, ist der Fehler instabil, der Lauf bleibt rot, und der Statusbefehl erhält ihn einmal, nach der Wiederholung.
 - **Aufräumrezept:** ein Rezept, das nach jedem Test in jedem Endzustand mit derselben Umgebung läuft.
+- **Auslagern:** wo die Tests dieses Projekts laufen. Je Wert: geerbt von diesem Rechner (mit seinem Wert), nie auslagern oder ein eigener Wert. Siehe die Seite Auslagern in den Einstellungen.
 - **Automatische Läufe:** welche Branches und Tags ein Rezept starten, siehe die Seite Automatische Läufe.
 - **Grenzwerte:** der Grenzwert jeder Regel der Codeprüfung. Leer oder der Wert des Standards heißt Standard, off schaltet die Regel ab.
 

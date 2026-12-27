@@ -92,6 +92,8 @@ func (f *hostFake) serve(c net.Conn) {
 		switch req.Command {
 		case protocol.CmdHello:
 			say(`{"type":"hello","min":1,"max":5,"version":"9.9.9","instance":"0123456789abcdef0123456789abcdef"}`)
+		case protocol.CmdFind:
+			say(`{"type":"done"}`)
 		case protocol.CmdStatus:
 			say(`{"type":"runs","runs":[%s]}`, fakeRun)
 		case protocol.CmdQueue:

@@ -44,6 +44,9 @@ func settingsTexts(lang i18n.Lang) map[kit.TextID]string {
 	maps.Copy(out, budgetTexts(lang))
 	maps.Copy(out, dataTexts(lang))
 	maps.Copy(out, formTexts(lang))
+	maps.Copy(out, offloadTexts(lang))
+	maps.Copy(out, offloadStartTexts(lang))
+	maps.Copy(out, offloadHostTexts(lang))
 	return out
 }
 

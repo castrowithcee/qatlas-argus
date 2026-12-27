@@ -1,6 +1,6 @@
 ◆ qargus                                                                        
    ▣ Overview   ▦ Projects   ◈ Tests   ▤ Code   ◎ Hosts  [⚙ Settings]           
-   General   Test budget   Data  (Git accesses)  Vault                          
+   General   Test budget   Offload   Data  (Git accesses)  Vault                
 ────────────────────────────────────────────────────────────────────────────────
  back                                                            actions • help 
 New Git access. The token comes from a credential helper or from the vault.     

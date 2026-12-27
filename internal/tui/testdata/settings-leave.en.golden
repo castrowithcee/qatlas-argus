@@ -1,6 +1,6 @@
 ◆ qargus                                                                        
    ▣ Overview   ▦ Projects   ◈ Tests   ▤ Code   ◎ Hosts  [⚙ Settings]           
->  General  (Test budget)  Data   Git accesses   Vault                          
+>  General  (Test budget)  Offload   Data   Git accesses   Vault                
 ────────────────────────────────────────────────────────────────────────────────
  save • open • back                                              actions • help 
 The budget of this machine. It also applies while a host is in use for tests.   

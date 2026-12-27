@@ -121,9 +121,18 @@ func (m *model) projectSpec() (kit.FormSpec, error) {
 		}
 		add(r.Name, sectionLimits, ruleLabels[r.Name], textHintRule, value, m.text.Lookup(textRuleDefault, r.Default, r.Name))
 	}
-	spec := formSpec("", fields)
-	spec.Sections = []kit.FormSection{{ID: sectionTests, Title: textAreaTests}, {ID: sectionWatch, Title: textSectionWatch},
-		{ID: sectionLimits, Title: textSectionLimits}}
+	return m.sectioned(ctx, p, fields)
+}
+
+// sectioned adds the deviation of the offload to the fields and puts all of them under their sections.
+func (m *model) sectioned(ctx context.Context, p core.Project, fields []kit.FormField) (kit.FormSpec, error) {
+	offload, err := m.projectOffloadFields(ctx, p)
+	if err != nil {
+		return kit.FormSpec{}, err
+	}
+	spec := formSpec("", append(fields, offload...))
+	spec.Sections = []kit.FormSection{{ID: sectionTests, Title: textAreaTests}, {ID: sectionOffload, Title: textTabOffload},
+		{ID: sectionWatch, Title: textSectionWatch}, {ID: sectionLimits, Title: textSectionLimits}}
 	return spec, nil
 }
 
@@ -184,6 +193,9 @@ func (m *model) projectChange(now, was map[kit.FieldID]kit.FormValue) (c core.Pr
 			return c, nil, &core.SettingError{Setting: core.SettingPorts, Err: errors.New(m.text.Lookup(textPortsNumber))}
 		}
 		c.Ports = &n
+	}
+	if err := m.offloadChange(&c, now, was); err != nil {
+		return c, nil, err
 	}
 	rules, slots := typedRules(now)
 	if before, _ := typedRules(was); !reflect.DeepEqual(rules, before) {

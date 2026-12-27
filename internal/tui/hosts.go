@@ -367,8 +367,10 @@ func (m *model) hostDialogAnswer(answer kit.ActionID) tea.Cmd {
 		m.reloadHosts()
 		cmd = m.probeHosts()
 	case answer == actConfirm && pv.hostDialog == hostRemoveDialog:
-		if _, _, err := m.store.RemoveHost(ctx, pv.removing); err != nil {
+		if h, use, err := m.store.RemoveHost(ctx, pv.removing); err != nil {
 			m.fail(err)
+		} else {
+			m.removedHost(h.Name, use)
 		}
 		delete(m.hosts.status, pv.removing)
 		if m.host == pv.removing {

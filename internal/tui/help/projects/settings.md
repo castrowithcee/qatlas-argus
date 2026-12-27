@@ -14,6 +14,7 @@ A form with what qargus knows about this project. Nothing is written into the pr
 - **Status command:** a command that reports the result of a test at its commit.
 - **Repeat failed runs:** off by default. A failed run on a commit is run once more. A pass shows that the failure is flaky, the run stays failed and the status command gets it once, after the repeat.
 - **Cleanup recipe:** a recipe that runs after every test, whatever its end, with the same environment.
+- **Offload:** where the tests of this project run. Per value: inherited from this machine (with its value), never offload, or a value of its own. See the page Offload of the settings.
 - **Automatic runs:** which branches and tags start a recipe; see the page Automatic runs.
 - **Limits:** the limit of each rule of the code check. Empty or the default value means the default, off switches the rule off.
 
