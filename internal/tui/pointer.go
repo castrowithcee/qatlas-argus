@@ -81,6 +81,10 @@ func (m *model) rowsClick(res kit.MouseResult) tea.Cmd {
 		m.projectsClick(res)
 		return nil
 	}
+	if v := m.shownDoctor(); v != nil {
+		cmd, _ := v.Click(res)
+		return cmd
+	}
 	if m.hasTabs() {
 		m.zone = kit.ZoneRows
 	}
@@ -99,6 +103,8 @@ func (m *model) pageWheel(res kit.MouseResult) {
 	case res.Zone == kit.ZoneForm && m.onFormPage():
 		m.formWheel(res.WheelSteps)
 	case res.Zone != kit.ZoneRows:
+	case m.doctorShown():
+		m.hosts.doctor.Wheel(res.WheelSteps)
 	case m.area == areaOverview:
 		m.dashWheel(res.WheelSteps)
 	case m.area == areaProjects && m.tab == tabProject:
@@ -134,7 +140,7 @@ func (m *model) openList() *kit.List {
 		return m.projects.recipeList
 	case m.area == areaTests:
 		return m.testsList()
-	case m.area == areaHosts:
+	case m.area == areaHosts && m.hosts.doctor == nil:
 		return m.hosts.list
 	case m.onAccessList():
 		return m.access.list

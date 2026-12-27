@@ -1,7 +1,7 @@
 ◆ qargus                                                                        
 >  ▣ Overview   ▦ Projects   ◈ Tests   ▤ Code  [◎ Hosts]  ⚙ Settings            
 ────────────────────────────────────────────────────────────────────────────────
- use host • start • set up • add host • remove                   actions • help 
+ use host • start • set up • check device • add host • remove    actions • help 
   NAME     ADDRESS  STATE        VERSION  RUNNING  WAITING                      
   ────────────────────────────────────────────────────────                      
 > › Local           this device                 0        0                      

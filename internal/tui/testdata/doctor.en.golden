@@ -1,0 +1,24 @@
+◆ qargus                                                                        
+>  ▣ Overview   ▦ Projects   ◈ Tests   ▤ Code  [◎ Hosts]  ⚙ Settings            
+────────────────────────────────────────────────────────────────────────────────
+ check again • search • back                                     actions • help 
+Checks of this device                                                           
+  ✗ error 0 · ⚠ warning 2 · ? unchecked 1 · i info 1 · ✓ ok 10                  
+  SEVERITY     SUBJECT                          AREA                            
+  ──────────────────────────────────────────────────────                        
+> ⚠ warning    just                             machine                        ▐
+  ⚠ warning    user manager of systemd          service                        ▐
+  ? unchecked  user service                     service                        ▐
+  i info       docker                           machine                        ▐
+  ✓ ok         git                              machine                        ▕
+  ✓ ok         data directory                   machine                        ▕
+  ✓ ok         free disk space                  machine                        ▕
+╭─ just ─────────────────────────────────────────────────────────── ⚠ warning ─╮
+│ ID: just                                                                     │
+│ Area: machine                                                                │
+│ Cause: just is not on the search path; no project needs it                   │
+│ Next step: Install just and make sure it is on PATH.                         │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯

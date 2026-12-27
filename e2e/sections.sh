@@ -19,6 +19,7 @@ commit:
 host:
 git-access:
 watch:
+doctor:
 service:
 service-update:
 settings:

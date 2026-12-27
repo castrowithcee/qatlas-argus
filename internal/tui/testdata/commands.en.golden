@@ -5,7 +5,7 @@
   NAME  ║   go projects           Opens the area Projects.            ▐║        
   ──────║   go projects overview  Opens Overview of the open project. ▐║        
 > blog  ║   go projects recipes   Opens Recipes of the open project.  ▐║        
-  old   ║   go projects settings  Opens Settings of the open project. ▐║        
+  old   ║   go projects settings  Opens Settings of the open project. ▕║        
   shop  ║   go tests              Opens the area Tests.               ▕║        
         ║   go tests runs         Opens Runs in Tests.                ▕║        
         ║   go tests flaky        Opens Flaky in Tests.               ▕║        

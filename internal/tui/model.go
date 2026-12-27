@@ -10,6 +10,7 @@ import (
 	"github.com/castrowithcee/qatlas-kit/uiprefs"
 
 	"github.com/castrowithcee/qatlas-argus/internal/core"
+	"github.com/castrowithcee/qatlas-argus/internal/core/doctor"
 	"github.com/castrowithcee/qatlas-argus/internal/core/runs"
 )
 
@@ -53,6 +54,8 @@ type model struct {
 	workTargets []kit.Target
 	// standard is the budget while nothing is set; tests replace it, as it depends on the machine.
 	standard func() runs.Budget
+	// doctorHost is what the checks take from the machine; tests replace it.
+	doctorHost doctor.Host
 
 	areas   []area
 	themes  *kit.ThemeSet
@@ -314,7 +317,7 @@ func (m *model) handlePage(msg tea.Msg) tea.Cmd {
 	case tea.MouseMsg:
 		return m.pointer(msg)
 	default:
-		return m.updateMsg(msg)
+		return m.doctorMsg(msg)
 	}
 	return nil
 }
@@ -340,6 +343,11 @@ func (m *model) key(msg tea.KeyPressMsg) tea.Cmd {
 	if f := m.focusedForm(); f != nil {
 		return m.formKey(f, msg)
 	}
+	if v := m.shownDoctor(); v != nil {
+		if cmd, handled := v.Update(msg); handled {
+			return cmd
+		}
+	}
 	if action, ok := m.pageKeys().Match(msg, kit.InputNavigation); ok {
 		return m.run(action)
 	}
@@ -352,6 +360,9 @@ func (m *model) keyboard(msg tea.Msg) tea.Cmd {
 	case tea.KeyPressMsg:
 		return m.key(msg)
 	case tea.PasteMsg:
+		if v := m.shownDoctor(); v != nil {
+			v.Paste(msg.Content)
+		}
 		if f := m.focusedForm(); f != nil {
 			m.dropNote()
 			f.Paste(msg.Content)
@@ -387,7 +398,8 @@ func (m *model) run(action kit.ActionID) tea.Cmd {
 		m.openCommands()
 	case actUpdate:
 		return m.updateAction()
-	case actStart, actCancel, actSort, actMark, actException, actFreeze, actLower, actPrune, actCheckAccess:
+	case actStart, actCancel, actSort, actMark, actException, actFreeze, actLower, actPrune, actCheckAccess,
+		actReload, actSearch:
 		return m.areaKey(action)
 	case actServiceStart, actServiceStop, actServiceRestart, actServiceSetup:
 		return m.serviceKey(action)
@@ -404,6 +416,7 @@ func (m *model) setArea(id kit.AreaID) {
 	}
 	m.dropResult()
 	m.closeProject()
+	m.hosts.doctor = nil
 	m.closeAccessForm()
 	m.area, m.zone = id, kit.ZoneTabs
 	m.tab = m.current().firstTab()
@@ -441,57 +454,6 @@ func (m *model) projectsAction(action kit.ActionID) tea.Cmd {
 		return m.settingsAction(action)
 	case areaProjects:
 		m.projectsMove(action)
-	}
-	return nil
-}
-
-// areaKey hands a key of one area to that area; each ignores it elsewhere.
-func (m *model) areaKey(action kit.ActionID) tea.Cmd {
-	switch action {
-	case actSort, actMark, actException, actFreeze, actLower:
-		m.codeAction(action)
-	case actPrune:
-		return m.pruneKey()
-	case actCheckAccess:
-		return m.checkAccess()
-	case actBack:
-		switch m.area {
-		case areaCode:
-			m.codeAction(action)
-		case areaSettings:
-			return m.settingsAction(action)
-		default:
-			return m.testAction(action)
-		}
-	default:
-		return m.testAction(action)
-	}
-	return nil
-}
-
-// testAction runs the keys of a test run in the areas Projects and Tests.
-func (m *model) testAction(action kit.ActionID) tea.Cmd {
-	if m.area == areaTests {
-		switch action {
-		case actBack:
-			m.testsAction(action)
-		case actStart:
-			m.openHostStart()
-		case actCancel:
-			m.openHostCancel()
-		}
-		return nil
-	}
-	if m.area != areaProjects {
-		return nil
-	}
-	switch action {
-	case actStart:
-		return m.openStart()
-	case actCancel:
-		m.openCancel()
-	case actBack:
-		m.projectBack()
 	}
 	return nil
 }

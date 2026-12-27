@@ -101,6 +101,7 @@ func copyEmptyStore(t *testing.T, dir string) {
 func standStill(m *model) {
 	at := time.Now()
 	m.now, m.toasting = func() time.Time { return at }, true
+	m.doctorHost = inventedDevice() // no test checks the real machine
 }
 
 // pass moves the clock on.

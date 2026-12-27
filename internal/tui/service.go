@@ -100,7 +100,7 @@ func (m *model) serviceDone(msg serviceMsg) {
 
 // serviceKey does a step of the service from its row, where the state allows it. Setting up asks first.
 func (m *model) serviceKey(step kit.ActionID) tea.Cmd {
-	if m.area != areaHosts || !m.onLocalRow() || m.projects.dialog != nil || m.serviceReason(step) != "" {
+	if m.area != areaHosts || !m.onLocalRow() || m.doctorShown() || m.projects.dialog != nil || m.serviceReason(step) != "" {
 		return nil
 	}
 	if step == actServiceSetup {

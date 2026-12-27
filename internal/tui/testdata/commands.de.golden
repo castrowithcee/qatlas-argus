@@ -5,7 +5,7 @@
   NAME  ║   go projekte                Öffnet den Bereich Projekte.   ▐║        
   ──────║   go projekte übersicht      Öffnet Übersicht des offenen … ▐║        
 > blog  ║   go projekte rezepte        Öffnet Rezepte des offenen Pr… ▐║        
-  old   ║   go projekte einstellungen  Öffnet Einstellungen des offe… ▐║        
+  old   ║   go projekte einstellungen  Öffnet Einstellungen des offe… ▕║        
   shop  ║   go tests                   Öffnet den Bereich Tests.      ▕║        
         ║   go tests läufe             Öffnet Läufe in Tests.         ▕║        
         ║   go tests instabil          Öffnet Instabil in Tests.      ▕║        
