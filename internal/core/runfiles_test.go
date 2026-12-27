@@ -62,7 +62,7 @@ func TestLinksAreNeverFollowed(t *testing.T) {
 	s := filesStore(t, map[string]int{"own": 5})
 	outside := t.TempDir()
 	precious := filepath.Join(outside, "precious")
-	writeSized(t, precious, 100)
+	writeSized(t, precious, 1<<20)
 	link(t, outside, filepath.Join(s.RunFilesDir("r"), "to-dir"))
 	link(t, precious, filepath.Join(s.RunFilesDir("r"), "to-file"))
 	if list, err := s.RunFileList(ctx, "r"); err != nil || len(list) != 1 {
@@ -88,7 +88,7 @@ func TestAFolderOfARunReplacedByALinkIsNotFollowed(t *testing.T) {
 	s := filesStore(t, nil)
 	outside := t.TempDir()
 	precious := filepath.Join(outside, "precious")
-	writeSized(t, precious, 100)
+	writeSized(t, precious, 1<<20)
 	if err := os.Remove(s.RunFilesDir("r")); err != nil {
 		t.Fatal(err)
 	}
@@ -99,7 +99,7 @@ func TestAFolderOfARunReplacedByALinkIsNotFollowed(t *testing.T) {
 	if n, _, err := s.TrimRunFiles(ctx, "r", 0); err != nil || n != 0 {
 		t.Fatalf("trim through a link: %d, %v", n, err)
 	}
-	if u, err := s.Usage(ctx); err != nil || u.Files >= 100 {
+	if u, err := s.Usage(ctx); err != nil || u.Files >= 1<<20 { // the link itself counts
 		t.Fatalf("usage counted through a link: %+v, %v", u, err)
 	}
 	if err := s.RemoveRunFiles("r"); err != nil {
