@@ -33,10 +33,20 @@ func formPageOf(page string) (formPage, bool) {
 		return formPage{(*model).budgetSpec, (*model).saveBudget}, true
 	case onData:
 		return formPage{(*model).dataSpec, (*model).saveData}, true
+	case onAccess:
+		return formPage{(*model).accessSpec, (*model).saveAccess}, true
 	case onOptions:
 		return formPage{(*model).projectSpec, (*model).saveProject}, true
 	}
 	return formPage{}, false
+}
+
+// openFormPage is formPageOf for what the open page shows now: the Git accesses are a list until one is opened.
+func (m *model) openFormPage() (formPage, bool) {
+	if m.onAccessList() {
+		return formPage{}, false
+	}
+	return formPageOf(m.page())
 }
 
 // pageForm is the open form, the page it belongs to and the values it opened with.
@@ -99,7 +109,7 @@ func (m *model) dropNote() {
 
 // onFormPage reports whether the open page is a form.
 func (m *model) onFormPage() bool {
-	_, ok := formPageOf(m.page())
+	_, ok := m.openFormPage()
 	return ok
 }
 
@@ -115,7 +125,7 @@ func formSpec(lead kit.TextID, fields []kit.FormField) kit.FormSpec {
 // without one.
 func (m *model) currentForm() *kit.Form {
 	page := m.page()
-	fp, ok := formPageOf(page)
+	fp, ok := m.openFormPage()
 	if !ok {
 		return nil
 	}
@@ -131,6 +141,7 @@ func (m *model) currentForm() *kit.Form {
 		m.fail(err)
 		return nil
 	}
+	m.warnAccess(f)
 	m.form = &pageForm{page: page, form: f, opened: f.Values()}
 	return f
 }
@@ -267,6 +278,12 @@ func (m *model) formWheel(steps int) {
 // formBack is back on a form: it asks before it drops changes, else it leaves the form for the line above, or
 // the open project for the list.
 func (m *model) formBack() tea.Cmd {
+	if m.access.editing && m.page() == onAccess {
+		return m.leave(func() tea.Cmd {
+			m.closeAccessForm()
+			return nil
+		})
+	}
 	if m.formDirty() {
 		return m.leave(func() tea.Cmd { return nil })
 	}
@@ -319,6 +336,7 @@ func (m *model) formSaved(fp formPage) {
 		m.form = nil
 		return
 	}
+	m.warnAccess(f)
 	f.SetProblems(nil)
 	f.MarkSaved()
 	m.form.opened = f.Values()
@@ -357,6 +375,7 @@ func (m *model) leaveAnswer(answer kit.ActionID) tea.Cmd {
 		m.dropNote()
 		then := m.leaving
 		m.leaving, m.projects.dialog, m.form = nil, nil, nil
+		m.closeAccessForm()
 		return then()
 	case actBack:
 		m.leaving, m.projects.dialog = nil, nil

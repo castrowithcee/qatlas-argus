@@ -71,7 +71,7 @@ func (s *Store) ensureCommit(ctx context.Context, p Project, remote, commit stri
 			return "", fmt.Errorf("cannot create the mirror: %w", err)
 		}
 	}
-	if err := fetchMirror(ctx, p, remote, url, mirror); err != nil {
+	if err := s.fetchMirror(ctx, p, remote, url, mirror); err != nil {
 		return "", err
 	}
 	out, err := Git(ctx, mirror, "for-each-ref", "--count=1", "--format=%(refname)", "--contains", commit,
@@ -83,14 +83,27 @@ func (s *Store) ensureCommit(ctx context.Context, p Project, remote, commit stri
 	return mirror, nil
 }
 
-// fetchMirror updates the branches and tags of the mirror from the URL of the remote.
-func fetchMirror(ctx context.Context, p Project, remote, url, mirror string) error {
+// fetchMirror updates the branches and tags of the mirror through the Git access for the remote or, when there is none,
+// from its URL.
+func (s *Store) fetchMirror(ctx context.Context, p Project, remote, url, mirror string) error {
+	refs := []string{"+refs/heads/*:refs/heads/*", "+refs/tags/*:refs/tags/*"}
+	fetch := []string{"fetch", "-q", "--no-tags", "--prune", "--force"}
+	access, err := s.accessFor(ctx, p, remote)
+	if err != nil {
+		return fmt.Errorf("cannot fetch remote %q: %w", remote, err)
+	}
+	if access.State != GitAccessNone {
+		if _, err := s.accessGit(ctx, access.Access, mirror, access.URL, fetch, refs); err != nil {
+			return fmt.Errorf("cannot fetch remote %q: %w", remote, err)
+		}
+		return nil
+	}
 	var args []string
 	if !strings.Contains(url, "=") {
 		// The project has resolved insteadOf already; its longest match, the URL itself, keeps Git from doing it again.
 		args = []string{"-c", "url." + url + ".insteadOf=" + url}
 	}
-	args = append(args, "fetch", "-q", "--no-tags", "--prune", "--force", "--", url, "+refs/heads/*:refs/heads/*", "+refs/tags/*:refs/tags/*")
+	args = append(append(append(args, fetch...), "--", url), refs...)
 	if _, err := gitRemote(ctx, p.Path, mirror, args...); err != nil {
 		return fmt.Errorf("cannot fetch remote %q: %s", remote, remoteReason(ctx, p, remote, url, err))
 	}

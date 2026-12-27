@@ -42,12 +42,29 @@ func (m *model) dashSections() []dashSection {
 		if rows := m.watchRows(); len(rows) > 0 {
 			sections = append(sections, dashSection{title: textDashWatch, rows: rows})
 		}
-		return append(sections, overLimit, hosts)
+		return m.withAccessRows(append(sections, overLimit, hosts))
 	}
 	if len(active.rows) > 0 {
-		return []dashSection{active, hosts}
+		return m.withAccessRows([]dashSection{active, hosts})
 	}
-	return []dashSection{hosts}
+	return m.withAccessRows([]dashSection{hosts})
+}
+
+// withAccessRows adds the Git accesses that need a look; without one there is no section.
+func (m *model) withAccessRows(sections []dashSection) []dashSection {
+	var rows []dashRow
+	for _, a := range m.dash.Expiring {
+		tone := kit.StyleWarn
+		if days, _ := a.DaysLeft(m.dash.now); days < 0 {
+			tone = kit.StyleFail
+		}
+		rows = append(rows, dashRow{key: "access:" + a.ID, label: a.Name, word: m.expiryWord(a, m.dash.now), note: a.Expires,
+			tone: tone, open: func() { m.openAccessRow(a.ID) }})
+	}
+	if len(rows) == 0 {
+		return sections
+	}
+	return append(sections, dashSection{title: textDashAccess, rows: rows})
 }
 
 // dashRows are the rows of all sections, which the keys move over.

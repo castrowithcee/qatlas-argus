@@ -238,6 +238,10 @@ func (m *model) dialogAnswer(answer kit.ActionID) tea.Cmd {
 	if m.upd.dialog != noUpdateDialog {
 		return m.updateAnswer(answer)
 	}
+	if pv.hostDialog == accessRemoveDialog {
+		m.accessRemoveAnswer(answer)
+		return nil
+	}
 	if pv.hostDialog == serviceDialog {
 		return m.serviceAnswer(answer)
 	}

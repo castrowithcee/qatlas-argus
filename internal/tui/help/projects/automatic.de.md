@@ -14,6 +14,8 @@ Der Dienst dieses Geräts kann für jeden neuen Commit ein Rezept starten. Die R
 
 Der erste Stand nach dem Einschalten wird nur vermerkt, ebenso der Stand nach der Änderung eines Musters: Dafür startet kein Test. In Tests ist ein solcher Lauf mit Abfrage gekennzeichnet.
 
-Der Dienst fragt nie nach einer Passphrase und nutzt deinen SSH-Agenten nicht. Ein Remote über SSH braucht einen Schlüssel ohne Passphrase, am besten einen Deploy-Key dieses Repositorys. Wähle sonst ein Remote mit HTTPS-Adresse.
+Für ein privates Repository legst du unter Einstellungen im Reiter Git-Zugänge einen Zugang an: qargus holt dann über HTTPS, auch bei einem Remote mit SSH-Adresse. Die Einstellungen des Projekts zeigen, welcher Zugang gilt.
+
+Der Dienst fragt nie nach einer Passphrase und nutzt deinen SSH-Agenten nicht. Ohne Git-Zugang braucht ein Remote über SSH einen Schlüssel ohne Passphrase, am besten einen Deploy-Key dieses Repositorys.
 
 `qargus project set --help` nennt die Einzelheiten.
