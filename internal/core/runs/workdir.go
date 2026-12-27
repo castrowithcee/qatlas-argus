@@ -13,7 +13,7 @@ import (
 // With a target branch it is the checkout of the merge; a commit that does not merge gets a run that fails at once.
 func startCommit(ctx context.Context, s *core.Store, p core.Project, req Request) (*Handle, error) {
 	commit := strings.ToLower(req.Commit)
-	return startWith(ctx, s, Run{ProjectID: p.ID, Project: p.Name, Args: req.Args, Commit: commit, Origin: req.Origin, Ref: req.Ref}, func(r *Run) (plan, error) {
+	return startWith(ctx, s, Run{ProjectID: p.ID, Project: p.Name, Args: req.Args, Commit: commit, Origin: req.Origin, Ref: req.Ref, watched: req.watched}, func(r *Run) (plan, error) {
 		dir := s.WorkDir(r.ID)
 		merge, err := checkoutFor(ctx, s, p, commit, req, dir)
 		if err != nil {
@@ -56,7 +56,7 @@ func (h *Handle) failMerge(conflict string) {
 	_, _ = fmt.Fprintf(h.log, "qargus: %s\n", conflict)
 	h.mu.Lock()
 	// exited keeps a cancel out, which could no longer change the end.
-	h.exited, h.run.State, h.reason = true, Failed, ReasonMergeConflict
+	h.exited, h.run.State, h.run.Reason, h.reason = true, Failed, ReasonMergeConflict, ReasonMergeConflict
 	h.mu.Unlock()
 	go h.finish(Failed)
 }

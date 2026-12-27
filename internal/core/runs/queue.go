@@ -10,13 +10,14 @@ import (
 
 // Places are given in the order the runs were queued, which is the order of their rows: rowid grows with each
 // insert, and inserts happen in write transactions, so the order holds across processes. A run that has no owner
-// any more is marked lost first, so it holds no place.
+// any more is marked lost first, so it holds no place. A run that waits for the vault holds none either; it gets the
+// one of its row once it has its values.
 
-// ahead counts the queued runs that were queued before the run.
+// ahead counts the runs waiting for a place that were queued before the run.
 func ahead(ctx context.Context, q rowQuerier, id string) (int, error) {
 	var n int
-	err := q.QueryRowContext(ctx, `SELECT COUNT(*) FROM runs WHERE state = 'queued'
-		AND rowid < (SELECT rowid FROM runs WHERE id = ?)`, id).Scan(&n)
+	err := q.QueryRowContext(ctx, `SELECT COUNT(*) FROM runs WHERE state = 'queued' AND reason IS NOT ?
+		AND rowid < (SELECT rowid FROM runs WHERE id = ?)`, ReasonVaultLocked, id).Scan(&n)
 	return n, err
 }
 
@@ -45,10 +46,12 @@ func grant(ctx context.Context, tx core.Tx, id string, now time.Time) (b Budget,
 	return info.Budget, 0, err
 }
 
-// Position returns the place of the run in the queue, 1 for the run that is next, and 0 if it is not queued.
+// Position returns the place of the run in the queue, 1 for the run that is next, and 0 if it is not queued
+// or waits for the vault.
 func Position(ctx context.Context, s *core.Store, id string) (int, error) {
-	var state string
-	if err := s.SQL().QueryRowContext(ctx, `SELECT state FROM runs WHERE id = ?`, id).Scan(&state); err != nil || state != string(Queued) {
+	var state, reason string
+	err := s.SQL().QueryRowContext(ctx, `SELECT state, COALESCE(reason, '') FROM runs WHERE id = ?`, id).Scan(&state, &reason)
+	if err != nil || state != string(Queued) || reason == ReasonVaultLocked {
 		if err == sql.ErrNoRows {
 			err = nil
 		}
@@ -59,13 +62,13 @@ func Position(ctx context.Context, s *core.Store, id string) (int, error) {
 }
 
 // Queue returns the running runs, then the queued runs in the order they get their places, each with its
-// position, after the runs whose owner has gone are marked lost.
+// position, then those that wait for the vault, after the runs whose owner has gone are marked lost.
 func Queue(ctx context.Context, s *core.Store) ([]Run, error) {
 	if err := MarkLost(ctx, s); err != nil {
 		return nil, err
 	}
 	rows, err := s.SQL().QueryContext(ctx, `SELECT id FROM runs WHERE state IN ('running', 'queued')
-		ORDER BY state = 'queued', rowid`)
+		ORDER BY state = 'queued', reason IS ?, rowid`, ReasonVaultLocked)
 	if err != nil {
 		return nil, err
 	}
@@ -90,7 +93,7 @@ func Queue(ctx context.Context, s *core.Store) ([]Run, error) {
 		if err != nil {
 			continue // ended since the list was read
 		}
-		if r.State == Queued {
+		if r.State == Queued && r.Reason != ReasonVaultLocked {
 			place++
 			r.Position = place
 		}

@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/castrowithcee/qatlas-argus/internal/core/mask"
@@ -15,7 +16,8 @@ import (
 // with values their output passes through a pipe, so that no value reaches the file.
 type runLog struct {
 	file *os.File // nil drops everything
-	mask *mask.Mask
+	// mask is set again when a waiting run gets its values, while the status command may write.
+	mask atomic.Pointer[mask.Mask]
 }
 
 // Write writes a whole message of qargus itself, with every value replaced.
@@ -23,10 +25,11 @@ func (l *runLog) Write(p []byte) (int, error) {
 	if l.file == nil {
 		return len(p), nil
 	}
-	if l.mask == nil {
+	m := l.mask.Load()
+	if m == nil {
 		return l.file.Write(p)
 	}
-	_, err := io.WriteString(l.file, l.mask.Apply(string(p)))
+	_, err := io.WriteString(l.file, m.Apply(string(p)))
 	return len(p), err
 }
 
@@ -43,7 +46,8 @@ func (l *runLog) connect(cmd *exec.Cmd) (*outputPipe, error) {
 	if l.file == nil {
 		return nil, nil
 	}
-	if l.mask == nil {
+	m := l.mask.Load()
+	if m == nil {
 		cmd.Stdout, cmd.Stderr = l.file, l.file
 		return nil, nil
 	}
@@ -53,7 +57,7 @@ func (l *runLog) connect(cmd *exec.Cmd) (*outputPipe, error) {
 	}
 	// A file and not a writer, for which Wait would wait until no process holds the pipe any more.
 	cmd.Stdout, cmd.Stderr = w, w
-	o := &outputPipe{r: r, w: w, to: l.mask.Writer(l.file), arrived: make(chan struct{}), drained: make(chan struct{})}
+	o := &outputPipe{r: r, w: w, to: m.Writer(l.file), arrived: make(chan struct{}), drained: make(chan struct{})}
 	go o.pump()
 	return o, nil
 }

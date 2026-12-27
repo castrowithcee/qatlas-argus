@@ -38,6 +38,8 @@ type Request struct {
 	// Ref is the full name of the branch an automatic run is for; empty for any other run. A new run with a Ref
 	// and OriginPoll cancels the older ones of its project, ref and recipe.
 	Ref string
+	// watched is the full name of the branch or tag whose new commit an automatic run is for.
+	watched string
 }
 
 // Start runs the recipe through its task runner in the project directory, or with a commit in a checkout of that
@@ -110,6 +112,7 @@ type Handle struct {
 	out  *outputPipe
 	// values are the values of the vault the recipe and the cleanup recipe get.
 	values []vault.Value
+	asked  time.Time // when the vault was last asked for them
 	// budget is the budget in force when the run got its place.
 	budget Budget
 	ports  []int // given with its place
@@ -155,9 +158,10 @@ type plan struct {
 
 // startWith is start for a run whose directory and command are only known once it has its ID: prepare gets the
 // run, may set its recipe, runner and target, and returns the directory and the command. It leaves nothing behind when
-// it fails. The values of the vault come first, so a run that cannot get them never exists.
+// it fails. The values of the vault come first, so a run that cannot get them never exists, unless it waits for a
+// locked vault.
 func startWith(ctx context.Context, s *core.Store, r Run, prepare func(*Run) (plan, error)) (*Handle, error) {
-	values, err := projectValues(ctx, s, r.ProjectID, r.Project)
+	values, err := startValues(ctx, s, &r)
 	if err != nil {
 		return nil, err
 	}
@@ -178,15 +182,15 @@ func startWith(ctx context.Context, s *core.Store, r Run, prepare func(*Run) (pl
 	if err != nil {
 		return nil, err
 	}
-	h := &Handle{s: s, run: r, dir: todo.dir, argv: todo.argv, values: values, stopped: make(chan struct{}),
+	h := &Handle{s: s, run: r, dir: todo.dir, argv: todo.argv, values: values, asked: time.Now(), stopped: make(chan struct{}),
 		done: make(chan struct{}), abort: make(chan struct{}), begun: make(chan struct{})}
 	if err := h.open(); err != nil {
 		h.release()
 		return nil, err
 	}
 	err = s.Write(ctx, func(tx core.Tx) error {
-		_, err := tx.ExecContext(ctx, `INSERT INTO runs (id, project_id, recipe, runner, started_at, queued_at, state, log_path, commit_id, origin, args, ref, target_branch, target_commit)
-			VALUES (?, ?, ?, ?, ?, ?, 'queued', ?, ?, ?, ?, NULLIF(?, ''), ?, ?)`, r.ID, r.ProjectID, r.Recipe, r.Runner, stamp(r.Started), stamp(r.Started), r.Log, r.Commit, r.Origin, encodeArgs(r.Args), r.Ref, r.TargetBranch, r.TargetCommit)
+		_, err := tx.ExecContext(ctx, `INSERT INTO runs (id, project_id, recipe, runner, started_at, queued_at, state, log_path, commit_id, origin, args, ref, target_branch, target_commit, reason, watched_ref)
+			VALUES (?, ?, ?, ?, ?, ?, 'queued', ?, ?, ?, ?, NULLIF(?, ''), ?, ?, NULLIF(?, ''), ?)`, r.ID, r.ProjectID, r.Recipe, r.Runner, stamp(r.Started), stamp(r.Started), r.Log, r.Commit, r.Origin, encodeArgs(r.Args), r.Ref, r.TargetBranch, r.TargetCommit, r.Reason, r.watched)
 		if err != nil {
 			return err
 		}
@@ -215,8 +219,12 @@ func startWith(ctx context.Context, s *core.Store, r Run, prepare func(*Run) (pl
 	return h, nil
 }
 
-// tryGrant asks the budget for a place; it keeps the budget and the state of the run, or the place in the queue.
+// tryGrant asks the budget for a place, once the run has its values of the vault; it keeps the budget and the state of
+// the run, or the place in the queue.
 func (h *Handle) tryGrant(ctx context.Context) (bool, error) {
+	if waits, err := h.awaitValues(ctx); waits || err != nil {
+		return false, err
+	}
 	var b Budget
 	var position int
 	now := time.Now().UTC()
@@ -366,7 +374,8 @@ func (h *Handle) open() error {
 	// start there cannot write to such a handle. Every process of the run shares the one offset anyway.
 	f, err := os.OpenFile(h.run.Log, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
 	if err == nil {
-		h.log = &runLog{file: f, mask: maskOf(h.values)}
+		h.log = &runLog{file: f}
+		h.log.mask.Store(maskOf(h.values))
 	}
 	return err
 }
@@ -455,6 +464,11 @@ func (h *Handle) record(state State, code *int, res *results.Result) (Run, error
 	reason := h.reason
 	h.mu.Unlock()
 	err := h.s.Write(ctx, func(tx core.Tx) error {
+		if reason == ReasonServiceStopped {
+			if err := giveBack(ctx, tx, h.run.ID); err != nil {
+				return err
+			}
+		}
 		_, err := tx.ExecContext(ctx, `UPDATE runs SET state = ?, ended_at = ?, exit_code = ?, reason = NULLIF(?, '') WHERE id = ?`,
 			string(state), stamp(time.Now()), code, reason, h.run.ID)
 		if err != nil {

@@ -9,9 +9,9 @@ import (
 	"github.com/castrowithcee/qatlas-kit/sqlite"
 )
 
-// TestDatabaseBeforeRunVariablesIsMigrated opens a database from before the variables of a run with one run and checks
-// that the run stays and has none.
-func TestDatabaseBeforeRunVariablesIsMigrated(t *testing.T) {
+// TestDatabaseBeforeRunVaultIsMigrated opens a database from before runs got values of the vault with one run and checks
+// that the run stays and has neither variables nor a watched ref.
+func TestDatabaseBeforeRunVaultIsMigrated(t *testing.T) {
 	dir := useTempDir(t)
 	names, err := fs.Glob(migrationFiles, "migrations/*.sql")
 	if err != nil {
@@ -19,7 +19,7 @@ func TestDatabaseBeforeRunVariablesIsMigrated(t *testing.T) {
 	}
 	old := fstest.MapFS{}
 	for _, name := range names {
-		if filepath.Base(name)[4:] == "_run_variables.sql" {
+		if filepath.Base(name)[4:] == "_run_vault.sql" {
 			break
 		}
 		b, err := fs.ReadFile(migrationFiles, name)
@@ -45,8 +45,8 @@ func TestDatabaseBeforeRunVariablesIsMigrated(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = s.Close() })
-	var recipe, variables string
-	if err := s.SQL().QueryRow("SELECT recipe, variables FROM runs WHERE id = 'r'").Scan(&recipe, &variables); err != nil || recipe != "check" || variables != "[]" {
-		t.Fatalf("recipe %q, variables %q, err %v", recipe, variables, err)
+	var recipe, variables, ref string
+	if err := s.SQL().QueryRow("SELECT recipe, variables, watched_ref FROM runs WHERE id = 'r'").Scan(&recipe, &variables, &ref); err != nil || recipe != "check" || variables != "[]" || ref != "" {
+		t.Fatalf("recipe %q, variables %q, ref %q, err %v", recipe, variables, ref, err)
 	}
 }

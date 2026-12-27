@@ -65,11 +65,14 @@ type Run struct {
 	// PID is the process the runner was started as; on Linux and macOS also the id of its process group.
 	PID int
 	Log string
-	// Position is the place in the queue, 1 for the run that is next; 0 unless the run is queued.
+	// Position is the place in the queue, 1 for the run that is next; 0 unless the run is queued, and 0 for one that
+	// waits for the vault, which takes no place.
 	Position int
-	// Reason is why a run failed or was cancelled: ReasonTimeout for one that ran into its time limit,
+	// Reason is a stable code, ReasonVaultLocked for a queued run that waits for the vault, and for a lost one that
+	// did. Otherwise it is why a run failed or was cancelled: ReasonTimeout for one that ran into its time limit,
 	// ReasonServiceStopped for one whose service stopped, ReasonSuperseded for one a newer commit replaced,
-	// ReasonMergeConflict for one whose commit does not merge with its target branch; empty otherwise.
+	// ReasonMergeConflict for one whose commit does not merge with its target branch, ReasonVaultFailed for one that
+	// did not get its values; empty otherwise. ReasonText gives its English text.
 	Reason string
 	// Commit is the full ID of the commit the run tested in a checkout of its own; empty for a run in the
 	// project directory.
@@ -91,6 +94,8 @@ type Run struct {
 	// enforced, NoticeStatusCommandFailed for a failed status command; empty otherwise, and the first one that
 	// arises stays. NoticeText gives its English text.
 	Notice string
+	// watched is the branch or tag an automatic run is for; it is only stored, not read.
+	watched string
 }
 
 // The origins of a run.
@@ -136,6 +141,32 @@ const ReasonServiceStopped = "service-stopped"
 // ReasonMergeConflict is the reason of a run that failed without a start because its commit does not merge with its
 // target branch; the log names the files.
 const ReasonMergeConflict = "merge-conflict"
+
+// ReasonVaultLocked is the reason of an automatic run that waits until the vault with the values of its project is open.
+const ReasonVaultLocked = "vault-locked"
+
+// ReasonVaultFailed is the reason of an automatic run that waited for the vault and then failed without a start because
+// it could not get its values; the log says why.
+const ReasonVaultFailed = "vault-failed"
+
+// ReasonText is the English text of a reason code; an unknown code stands for itself.
+func ReasonText(code string) string {
+	switch code {
+	case ReasonTimeout:
+		return "the run took longer than its time limit"
+	case ReasonSuperseded:
+		return "a newer commit replaced the run"
+	case ReasonServiceStopped:
+		return "the service that owned the run stopped"
+	case ReasonMergeConflict:
+		return "the commit does not merge with its target branch"
+	case ReasonVaultLocked:
+		return "the run needs values of the vault, which is locked"
+	case ReasonVaultFailed:
+		return "the values of the vault could not be read"
+	}
+	return code
+}
 
 // Duration is the time from the start to the end, or to now while the run is running.
 func (r Run) Duration(now time.Time) time.Duration {
@@ -209,6 +240,7 @@ func Get(ctx context.Context, s *core.Store, id string) (Run, error) {
 func lockPath(s *core.Store, id string) string { return filepath.Join(s.Dir(), "runs", id+".lock") }
 
 // MarkLost sets every queued or running run whose owner has ended to Lost; it gives up its place in the queue.
+// The commit of one that waited for the vault is given back to the automatic runs.
 func MarkLost(ctx context.Context, s *core.Store) error {
 	rows, err := s.SQL().QueryContext(ctx, `SELECT id, project_id FROM runs WHERE state IN ('queued', 'running')`)
 	if err != nil {
@@ -235,6 +267,9 @@ func MarkLost(ctx context.Context, s *core.Store) error {
 	err = s.Write(ctx, func(tx core.Tx) error {
 		marked = marked[:0]
 		for _, id := range lost {
+			if err := giveBack(ctx, tx, id); err != nil {
+				return err
+			}
 			// A run that never had a place started nothing, so only a running one gets its cleanup noted.
 			res, err := tx.ExecContext(ctx, `UPDATE runs SET state = 'lost', ended_at = ?, cleanup_pending = CASE WHEN state = 'running'
 				THEN COALESCE((SELECT cleanup_recipe FROM projects WHERE id = runs.project_id), '') ELSE '' END

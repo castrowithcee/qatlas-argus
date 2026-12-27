@@ -167,7 +167,8 @@ func cleanupLostRun(ctx context.Context, s *core.Store, id string) {
 	}
 	// The log is opened without O_APPEND, as for a run: the shells of just and make on Windows cannot write to a
 	// handle that only appends.
-	log := &runLog{mask: maskOf(values)}
+	log := &runLog{}
+	log.mask.Store(maskOf(values))
 	if f, err := os.OpenFile(r.Log, os.O_WRONLY|os.O_CREATE, 0o600); err == nil {
 		_, _ = f.Seek(0, io.SeekEnd)
 		log.file = f

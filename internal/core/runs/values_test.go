@@ -287,7 +287,8 @@ func runOther(t *testing.T, s *core.Store) {
 }
 
 // TestVaultOfARun goes through a real vault: only the assigned project gets the value, and while the vault is locked
-// its recipes do not run, neither started by hand nor on their own nor to clean up after a lost run.
+// its recipes do not run: one started by hand fails, one started on its own waits, and the cleanup of a lost run stays
+// noted.
 func TestVaultOfARun(t *testing.T) {
 	ctx, s, secret := context.Background(), openStore(t), newSecret()
 	v, shop := realVault(t, s, secret)
@@ -300,14 +301,18 @@ func TestVaultOfARun(t *testing.T) {
 	_, err := s.SetCleanupRecipe(ctx, "shop", "down")
 	must(t, err)
 	log := lostRun(t, s, shop, "gone", "")
-	for _, origin := range []string{OriginManual, OriginPoll} {
-		_, err := Start(ctx, s, Request{Project: "shop", Recipe: "ok", Origin: origin})
-		if !errors.Is(err, vault.ErrLocked) || errors.Is(err, core.ErrInvalid) || !strings.Contains(err.Error(), "shop") {
-			t.Fatalf("%s: %v", origin, err)
-		}
+	_, err = Start(ctx, s, Request{Project: "shop", Recipe: "ok"})
+	if !errors.Is(err, vault.ErrLocked) || errors.Is(err, core.ErrInvalid) || !strings.Contains(err.Error(), "shop") {
+		t.Fatal(err)
 	}
+	oldEvery := vaultEvery
+	t.Cleanup(func() { vaultEvery = oldEvery })
+	vaultEvery = 20 * time.Millisecond
+	waiting, err := Start(ctx, s, Request{Project: "shop", Recipe: "ok", Origin: OriginPoll})
+	must(t, err)
+	t.Cleanup(func() { waiting.Cancel(); _, _ = waiting.Wait() })
 	runOther(t, s)
-	if list, err := History(ctx, s, Filter{Project: "shop"}); err != nil || len(list) != 2 {
+	if list, err := History(ctx, s, Filter{Project: "shop"}); err != nil || len(list) != 3 || list[0].Reason != ReasonVaultLocked {
 		t.Fatalf("%d runs, %v", len(list), err)
 	}
 	CleanupLost(ctx, s, "")
@@ -316,6 +321,9 @@ func TestVaultOfARun(t *testing.T) {
 	}
 
 	must(t, v.Unlock(ctx, vaultPass()))
+	if r, err := waiting.Wait(); err != nil || r.State != Passed || !slices.Equal(r.Variables, []string{"TEST_KEY"}) {
+		t.Fatalf("the run that waited: %s, %v", show(r), err)
+	}
 	CleanupLost(ctx, s, "")
 	if b, _ := os.ReadFile(log); !strings.Contains(string(b), "down "+mask.Marker+"\n") {
 		t.Fatalf("log of the lost run %q", b)
