@@ -10,6 +10,7 @@ import (
 	"github.com/castrowithcee/qatlas-kit/uiprefs"
 
 	"github.com/castrowithcee/qatlas-argus/internal/core"
+	"github.com/castrowithcee/qatlas-argus/internal/core/doctor"
 	"github.com/castrowithcee/qatlas-argus/internal/core/runs"
 )
 
@@ -51,6 +52,8 @@ type model struct {
 	workTargets []kit.Target
 	// standard is the budget while nothing is set; tests replace it, as it depends on the machine.
 	standard func() runs.Budget
+	// doctorHost is what the checks take from the machine; tests replace it.
+	doctorHost doctor.Host
 
 	areas   []area
 	themes  *kit.ThemeSet
@@ -296,7 +299,7 @@ func (m *model) handlePage(msg tea.Msg) tea.Cmd {
 	case tea.MouseMsg:
 		return m.pointer(msg)
 	default:
-		return m.updateMsg(msg)
+		return m.doctorMsg(msg)
 	}
 	return nil
 }
@@ -312,6 +315,11 @@ func (m *model) key(msg tea.KeyPressMsg) tea.Cmd {
 	if f := m.focusedForm(); f != nil {
 		return m.formKey(f, msg)
 	}
+	if v := m.shownDoctor(); v != nil {
+		if cmd, handled := v.Update(msg); handled {
+			return cmd
+		}
+	}
 	if action, ok := m.pageKeys().Match(msg, kit.InputNavigation); ok {
 		return m.run(action)
 	}
@@ -324,6 +332,9 @@ func (m *model) keyboard(msg tea.Msg) tea.Cmd {
 	case tea.KeyPressMsg:
 		return m.key(msg)
 	case tea.PasteMsg:
+		if v := m.shownDoctor(); v != nil {
+			v.Paste(msg.Content)
+		}
 		if f := m.focusedForm(); f != nil {
 			m.dropNote()
 			f.Paste(msg.Content)
@@ -359,7 +370,7 @@ func (m *model) run(action kit.ActionID) tea.Cmd {
 		m.openCommands()
 	case actUpdate:
 		return m.updateAction()
-	case actStart, actCancel, actSort, actMark, actException, actFreeze, actLower, actPrune:
+	case actStart, actCancel, actSort, actMark, actException, actFreeze, actLower, actPrune, actReload, actSearch:
 		return m.areaKey(action)
 	case actServiceStart, actServiceStop, actServiceRestart, actServiceSetup:
 		return m.serviceKey(action)
@@ -376,6 +387,7 @@ func (m *model) setArea(id kit.AreaID) {
 	}
 	m.dropResult()
 	m.closeProject()
+	m.hosts.doctor = nil
 	m.area, m.zone = id, kit.ZoneTabs
 	m.tab = m.current().firstTab()
 	if id != areaTests {
@@ -416,6 +428,9 @@ func (m *model) projectsAction(action kit.ActionID) tea.Cmd {
 
 // areaKey hands a key of one area to that area; each ignores it elsewhere.
 func (m *model) areaKey(action kit.ActionID) tea.Cmd {
+	if m.area == areaHosts {
+		return m.checksKey(action)
+	}
 	switch action {
 	case actSort, actMark, actException, actFreeze, actLower:
 		m.codeAction(action)

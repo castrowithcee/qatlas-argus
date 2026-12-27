@@ -19,13 +19,6 @@ import (
 	"github.com/castrowithcee/qatlas-argus/internal/core/runs"
 )
 
-// The areas of the checks.
-const (
-	AreaMachine  = "machine"
-	AreaService  = "service"
-	AreaProjects = "projects"
-)
-
 // MinFreeBytes is the free space below which the disk of the data directory is reported.
 const MinFreeBytes = 1 << 30
 
@@ -133,8 +126,8 @@ func New(o Options) (*kit.Registry, error) {
 	return reg, errors.Join(errs...)
 }
 
-func (c *checker) check(id, area string, title MessageID, run func(context.Context) ([]kit.Finding, error), requires ...string) kit.Check {
-	return kit.Check{ID: id, Area: area, Title: c.msg(title), Requires: requires, Run: run}
+func (c *checker) check(id string, area, title MessageID, run func(context.Context) ([]kit.Finding, error), requires ...string) kit.Check {
+	return kit.Check{ID: id, Area: c.msg(area), Title: c.msg(title), Requires: requires, Run: run}
 }
 
 // open opens the database for reading.

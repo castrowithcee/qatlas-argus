@@ -148,6 +148,9 @@ func (m *model) input() kit.InputFocus {
 	if f := m.focusedForm(); f != nil {
 		return f.Input()
 	}
+	if v := m.shownDoctor(); v != nil {
+		return v.Input()
+	}
 	return kit.InputNavigation
 }
 

@@ -23,6 +23,8 @@ const (
 	actSave      = kit.ActionSave
 	actUpdate    = kit.ActionUpdate
 	actInbox     = kit.ActionInbox
+	// actReload opens the checks of this device and runs them again.
+	actReload = kit.ActionReload
 
 	actLeft        kit.ActionID = "left"
 	actRight       kit.ActionID = "right"
@@ -105,6 +107,7 @@ func keyTable() []kit.Action {
 		act(actServiceRestart, kit.LevelCtrl, textKeyServiceRestart, "ctrl+r"),
 		act(actServiceSetup, kit.LevelLetter, textKeyServiceSetup, "u"),
 		named(std[actRemove], textKeyRemove),
+		named(std[actReload], textKeyCheck),
 		act(actOutline, kit.LevelHelp, kit.TextHelpOutline, "o"),
 		kit.InboxAction(kit.LevelLetter, "M"),
 		act(actRemoveAll, kit.LevelLetter, kit.TextInboxRemoveAll, "X"),

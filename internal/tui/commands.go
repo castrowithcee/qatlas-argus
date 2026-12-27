@@ -8,6 +8,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/castrowithcee/qatlas-kit/doctor/doctorview"
 	kit "github.com/castrowithcee/qatlas-kit/tui"
 )
 
@@ -76,6 +77,9 @@ func (m *model) commands() []kit.Command {
 		cmds = append(cmds, kit.Command{Name: commandWord(m.text.Lookup(r.name)), Kind: kit.CommandDo, Description: r.desc,
 			Action: r.action, Available: m.commandAvailable(r.action)})
 	}
+	checks := doctorview.Command()
+	checks.Description = textCmdDoctorDesc // the one of the kit names repairs
+	cmds = append(cmds, checks)
 	return append(cmds, m.projectCommands()...)
 }
 
@@ -232,9 +236,15 @@ func (m *model) actionCommand(action kit.ActionID) tea.Cmd {
 		}
 		return nil
 	case actServiceStart, actServiceStop, actServiceRestart, actServiceSetup, actServiceRemove:
+		m.hosts.doctor = nil // the steps belong to the list
 		return m.goThen(onHosts, func() { m.setArea(areaHosts) }, func() tea.Cmd {
 			m.hosts.list.Select(localItem)
 			return m.serviceKey(action)
+		})
+	case doctorview.ActionOpen:
+		return m.goThen(onHosts, func() { m.setArea(areaHosts) }, func() tea.Cmd {
+			m.hosts.list.Select(localItem)
+			return m.openDoctor()
 		})
 	}
 	return m.run(action)

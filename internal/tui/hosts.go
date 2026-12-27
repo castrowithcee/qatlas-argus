@@ -11,6 +11,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/castrowithcee/qatlas-kit/doctor/doctorview"
 	kit "github.com/castrowithcee/qatlas-kit/tui"
 
 	"github.com/castrowithcee/qatlas-argus/internal/client"
@@ -69,6 +70,8 @@ type hostsView struct {
 	local   hostStatus
 	probing bool
 	service serviceView
+	// doctor shows the findings of the checks in place of the list; nil while the list shows.
+	doctor *doctorview.View
 }
 
 func newHostsList(m *model) (*kit.List, error) {
@@ -271,6 +274,9 @@ func (m *model) sourceRefresh() tea.Cmd {
 
 // hostsAction runs a key of the area Hosts.
 func (m *model) hostsAction(action kit.ActionID) tea.Cmd {
+	if m.doctorShown() {
+		return m.checksKey(action) // the list of hosts does not show
+	}
 	switch action {
 	case actEnter:
 		return m.useHost()
@@ -290,6 +296,9 @@ func (m *model) hostsAction(action kit.ActionID) tea.Cmd {
 // hostsWorkspace is the list of the area over the detail of the marked host.
 func (m *model) hostsWorkspace(room kit.Rect) string {
 	v := m.hosts
+	if v.doctor != nil {
+		return m.doctorWorkspace(room)
+	}
 	var detail []string
 	if h, ok := m.markedHost(); ok {
 		detail = []string{m.text.Lookup(textHostAddress, h.Address)}

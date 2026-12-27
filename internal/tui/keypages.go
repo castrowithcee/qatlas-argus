@@ -44,4 +44,5 @@ var actionPages = map[kit.ActionID][]string{
 	actServiceStop:    {onHosts},
 	actServiceRestart: {onHosts},
 	actServiceSetup:   {onHosts},
+	actReload:         {onHosts},
 }

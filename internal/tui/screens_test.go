@@ -14,6 +14,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
 
+	"github.com/castrowithcee/qatlas-kit/doctor/doctorview"
 	"github.com/castrowithcee/qatlas-kit/i18n"
 	"github.com/castrowithcee/qatlas-kit/selfupdate"
 	kit "github.com/castrowithcee/qatlas-kit/tui"
@@ -296,6 +297,7 @@ func screenStates() []state {
 		{id: "code/unexcept", page: onCheck, rows: true, keys: []string{"d"}, window: true, screen: dialogUnexcept.screen()},
 		{id: "code/freeze", page: onCheck, rows: true, keys: []string{"F"}, window: true, screen: dialogFreeze.screen()},
 		{id: "hosts/host", page: onHosts, keys: []string{"down"}},
+		{id: "hosts/doctor", page: onHosts, set: openChecks, screen: doctorview.ScreenID},
 		{id: "hosts/add", page: onHosts, keys: []string{"n"}, window: true, screen: dialogAddHost.screen()},
 		{id: "hosts/remove", page: onHosts, keys: []string{"down", "d"}, window: true, screen: dialogRemoveHost.screen()},
 		{id: "hosts/service/setup", page: onHosts, keys: []string{"u"}, window: true, screen: dialogSetupService.screen()},

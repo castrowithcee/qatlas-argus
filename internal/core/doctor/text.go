@@ -11,6 +11,10 @@ type MessageID string
 
 // The texts of the checks.
 const (
+	AreaMachine  MessageID = "area.machine"
+	AreaService  MessageID = "area.service"
+	AreaProjects MessageID = "area.projects"
+
 	TitleGit           MessageID = "title.git"
 	TitleDataDir       MessageID = "title.datadir"
 	TitleDisk          MessageID = "title.disk"
@@ -81,6 +85,8 @@ const (
 )
 
 var english = map[MessageID]string{
+	AreaMachine: "machine", AreaService: "service", AreaProjects: "projects",
+
 	TitleGit: "git", TitleDataDir: "data directory", TitleDisk: "free disk space", TitleState: "database",
 	TitleJust: "just", TitleMake: "make", TitleBudget: "budget", TitleUserManager: "user manager of systemd",
 	TitleService: "user service", TitleLinger: "lingering", TitleContainer: "container runtime",

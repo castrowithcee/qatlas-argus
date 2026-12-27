@@ -3,6 +3,7 @@ package tui
 import (
 	"maps"
 
+	"github.com/castrowithcee/qatlas-kit/doctor/doctorview"
 	"github.com/castrowithcee/qatlas-kit/i18n"
 	kit "github.com/castrowithcee/qatlas-kit/tui"
 )
@@ -73,6 +74,8 @@ func catalog() i18n.Catalogs[kit.TextID] {
 		maps.Copy(texts, projectPageTexts(lang))
 		maps.Copy(texts, commandTexts(lang))
 		maps.Copy(texts, updateTexts(lang))
+		maps.Copy(texts, doctorTexts(lang))
+		maps.Copy(texts, doctorview.Catalog()[lang])
 	}
 	return c
 }
