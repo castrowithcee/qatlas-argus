@@ -26,7 +26,8 @@ func newProjectShow(program *cobracli.Program) *cobra.Command {
 			"of the recipe stay beside it: a failure is gone once the recipe has passed with the same arguments or without\n" +
 			"any, see `qargus overview --help`.\n\n" +
 			"JSON and TOON have a list recipes with source and name for each recipe and, where it has run, last_run and\n" +
-			"the list open_failures, each run with id, args, state and started. The other formats have one line recipe for\n" +
+			"the list open_failures, each run with id, args, state and started, and repeat_of, repeat and repeat_state\n" +
+			"where it is a repeat or was repeated. The other formats have one line recipe for\n" +
 			"each with the same values, the arguments after --, and one line open_failure for each failure that is not the\n" +
 			"last run. Unknown arguments are left out of JSON and read " + runs.UnknownArgs + " in the other formats. A task\n" +
 			"runner whose recipes cannot be read has a note instead.",
@@ -73,6 +74,7 @@ func projectFields(p core.Project, format output.Format) []output.Field {
 		output.Field{Name: "status_command", Value: p.StatusCommand},
 		output.Field{Name: "status_queued", Value: p.StatusQueued},
 		output.Field{Name: "ports", Value: int64(p.Ports)},
+		output.Field{Name: "repeat_failed", Value: p.RepeatFailed},
 		output.Field{Name: "cleanup_recipe", Value: p.CleanupRecipe})
 	return append(fields, showWatch(p, format)...)
 }
@@ -115,12 +117,24 @@ func recipeFields(projectID string, r core.Recipes, last, failed []runs.Run, f o
 }
 
 func runItem(r runs.Run, text bool) map[string]any {
-	return map[string]any{"id": r.ID, "args": runs.ArgsValue(r, text), "state": string(r.State), "started": stamp(r.Started)}
+	item := map[string]any{"id": r.ID, "args": runs.ArgsValue(r, text), "state": string(r.State), "started": stamp(r.Started)}
+	for _, f := range runs.RepeatFields(r) {
+		if f.Value != "" {
+			item[f.Name] = f.Value
+		}
+	}
+	return item
 }
 
 // runLine is a run in one line, with its arguments last, as the command line takes them.
 func runLine(r runs.Run) []string {
 	parts := []string{r.Runner, r.Recipe, string(r.State), stamp(r.Started), r.ID}
+	if r.RepeatOf != "" {
+		parts = append(parts, "repeat of", r.RepeatOf)
+	}
+	if r.Repeat != "" {
+		parts = append(parts, "repeated as", r.Repeat, string(r.RepeatState))
+	}
 	if args, _ := runs.ArgsValue(r, true).(string); args != "" {
 		parts = append(parts, "--", args)
 	}

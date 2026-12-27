@@ -138,8 +138,8 @@ func (m *model) openList() *kit.List {
 		return m.projects.list
 	case m.area == areaProjects && m.tab == tabRecipes && m.shownTest() == nil:
 		return m.projects.recipeList
-	case m.area == areaTests && m.tests.log == nil:
-		return m.tests.list
+	case m.area == areaTests:
+		return m.testsList()
 	case m.area == areaHosts && m.hosts.doctor == nil:
 		return m.hosts.list
 	case m.onAccessList():

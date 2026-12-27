@@ -299,7 +299,7 @@ func screenStates() []state {
 		{id: "projects/recipes/cancel", page: onRecipes, rows: true, set: withRun, keys: []string{"x"}, window: true, screen: dialogCancelTest.screen()},
 		{id: "projects/settings/form", page: onOptions, rows: true, window: true, screen: formScreen(onOptions)},
 		{id: "projects/settings/leave", page: onOptions, rows: true, keys: []string{"x", "esc"}, window: true, screen: dialogLeaveForm.screen()},
-		{id: "tests/log", page: onTests, keys: []string{"enter"}, screen: onTests + "/log"},
+		{id: "tests/log", page: onTests, rows: true, keys: []string{"enter"}, screen: onTests + "/log"},
 		{id: "tests/host", page: onHosts, set: testsOfHost, screen: onTests + "/host"},
 		{id: "tests/start", page: onHosts, set: testsOfHost, keys: []string{"s"}, window: true, screen: dialogStartOnHost.screen()},
 		{id: "tests/cancel", page: onHosts, set: testsOfHost, keys: []string{"x"}, window: true, screen: dialogCancelOnHost.screen()},

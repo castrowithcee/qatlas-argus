@@ -153,6 +153,8 @@ func encodeRemoteRuns(c *cobra.Command, program *cobracli.Program, raw json.RawM
 		has["target"] = has["target"] || target != ""
 		has["origin"] = has["origin"] || fieldValue(fields, "origin") == runs.OriginPoll
 		has["reason"] = has["reason"] || why != ""
+		again, _ := fieldValue(fields, "repeat_of").(string)
+		has["repeat_of"] = has["repeat_of"] || again != ""
 	}
 	return output.Encode(c.OutOrStdout(), program.Format(), output.Collection{Columns: remoteColumns(columns, has), Rows: rows})
 }
@@ -167,7 +169,7 @@ func remoteColumns(columns []string, has map[string]bool) []string {
 	if list && has["target"] {
 		columns = append(columns, "target_branch", "target_commit")
 	}
-	for _, name := range []string{"origin", "reason"} {
+	for _, name := range []string{"origin", "reason", "repeat_of"} {
 		if has[name] {
 			columns = append(columns, name)
 		}

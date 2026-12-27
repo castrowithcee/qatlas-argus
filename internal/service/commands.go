@@ -53,18 +53,20 @@ func checkRun(req protocol.Request, version int) *protocol.Error {
 		return invalid("unknown field %q for %s in protocol %d; a commit needs protocol 2", "commit", req.Command, version)
 	case req.TargetBranch != "" && version < 3:
 		return invalid("unknown field %q for %s in protocol %d; a target branch needs protocol 3", "target_branch", req.Command, version)
+	case req.Repeat != nil && version < 4:
+		return invalid("unknown field %q for %s in protocol %d; a repeat needs protocol 4", "repeat", req.Command, version)
 	}
 	return nil
 }
 
-// testRun starts the run and sends its place in the queue, its start, its log and its end. A client that goes
-// away ends only the sending; the run goes on.
+// testRun starts the run and sends its place in the queue, its start, its log and its end, for a failed run that is
+// repeated after the repeat. A client that goes away ends only the sending; the run goes on.
 func (sv *server) testRun(ctx context.Context, req protocol.Request, version int, out sender) error {
 	if err := checkRun(req, version); err != nil {
 		return out.fail(err)
 	}
 	h, err := sv.start(ctx, runs.Request{Project: req.Project, Recipe: req.Recipe, Args: req.Args, Commit: req.Commit,
-		TargetBranch: req.TargetBranch})
+		TargetBranch: req.TargetBranch, Repeat: req.Repeat})
 	if err != nil {
 		return out.fail(failure(err))
 	}

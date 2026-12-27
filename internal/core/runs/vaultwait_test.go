@@ -241,3 +241,20 @@ func TestALostWaitGivesTheCommitBack(t *testing.T) {
 		})
 	}
 }
+
+func TestRepeatDoesNotWaitForTheVault(t *testing.T) {
+	r := repeatSetup(t)
+	v := useFakeVault(t, r.s, "shop", "value-of-the-first-run")
+	v.set(nil)
+	req := Request{Recipe: "gate", Commit: r.commit, Origin: OriginPoll, Ref: "refs/heads/main"}
+	h := r.begin(t, req)
+	testwait.Until(t, 20*time.Second, "the run to start", func() bool { return h.Run().State == Running })
+	v.set(vault.ErrLocked)
+	must(t, os.WriteFile(filepath.Join(r.s.CacheDir(h.run.ProjectID), "open"), nil, 0o600))
+	run, err := h.Wait()
+	must(t, err)
+	r.wantOneFailure(t, run)
+	if all := r.history(t); len(all) != 1 || run.Repeat != "" {
+		t.Errorf("the failure waited for a repeat that needs the vault: %+v", all)
+	}
+}

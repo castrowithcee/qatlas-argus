@@ -32,7 +32,7 @@ func remoteRun(c *cobra.Command, program *cobracli.Program, exit *int, host stri
 	defer cl.Close()
 	id := make(chan string, 1)
 	finish := cancelOnSignal(ctx, sig, abort, host, id)
-	raw, err := cl.Run(ctx, req.Project, req.Recipe, req.Commit, req.TargetBranch, req.Args, announceRemote(c, id))
+	raw, err := cl.Run(ctx, req, announceRemote(c, id))
 	if cerr := finish(); cerr != nil {
 		return remoteFailure(host, cerr)
 	}

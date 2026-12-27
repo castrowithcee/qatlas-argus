@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/castrowithcee/qatlas-argus/internal/core/runs"
 	"github.com/castrowithcee/qatlas-argus/internal/protocol"
 )
 
@@ -68,11 +69,11 @@ func TestOlderServiceStaysUsableAndRefusesTheTarget(t *testing.T) {
 	}
 	id := strings.Repeat("a", 40)
 	var perr *protocol.Error
-	if _, err := c.Run(ctx, "shop", "check", id, "main", nil, nil); !errors.As(err, &perr) || perr.Code != "invalid-request" ||
+	if _, err := c.Run(ctx, runs.Request{Project: "shop", Recipe: "check", Commit: id, TargetBranch: "main"}, nil); !errors.As(err, &perr) || perr.Code != "invalid-request" ||
 		!strings.Contains(perr.Message, "protocol 2") || !strings.Contains(perr.Message, "target branch needs protocol 3") || !strings.Contains(perr.NextStep, "qargus update") {
 		t.Fatalf("a target on an older service: %v", err)
 	}
-	if raw, err := c.Run(ctx, "shop", "check", id, "", nil, nil); err != nil || string(raw) != `{"id":"a1"}` {
+	if raw, err := c.Run(ctx, runs.Request{Project: "shop", Recipe: "check", Commit: id}, nil); err != nil || string(raw) != `{"id":"a1"}` {
 		t.Fatalf("a run without the option: %s, %v", raw, err)
 	}
 	if got := <-requests; !strings.Contains(got, id) || strings.Contains(got, "target_branch") {
@@ -87,7 +88,7 @@ func TestOldestServiceRefusesACommit(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer c.Close()
-	if _, err := c.Run(context.Background(), "shop", "check", strings.Repeat("a", 40), "", nil, nil); err == nil || !strings.Contains(err.Error(), "needs protocol 2") {
+	if _, err := c.Run(context.Background(), runs.Request{Project: "shop", Recipe: "check", Commit: strings.Repeat("a", 40)}, nil); err == nil || !strings.Contains(err.Error(), "needs protocol 2") {
 		t.Fatalf("a commit on protocol 1: %v", err)
 	}
 }
@@ -97,5 +98,31 @@ func TestServiceWithoutACommonProtocolStaysIncompatible(t *testing.T) {
 	var perr *protocol.Error
 	if _, err := DialAddress(context.Background(), address); !errors.As(err, &perr) || perr.Code != protocol.CodeIncompatible {
 		t.Fatalf("err %v", err)
+	}
+}
+
+func TestOlderServiceRefusesOnlyTheRepeat(t *testing.T) {
+	address, requests := olderService(t, 3)
+	ctx := context.Background()
+	c, err := DialAddress(ctx, address)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	req := runs.Request{Project: "shop", Recipe: "check", Commit: strings.Repeat("a", 40), TargetBranch: "main"}
+	for _, on := range []bool{true, false} {
+		req.Repeat = &on
+		var perr *protocol.Error
+		if _, err := c.Run(ctx, req, nil); !errors.As(err, &perr) || perr.Code != "invalid-request" ||
+			!strings.Contains(perr.Message, "repeat a failed run needs protocol 4") || !strings.Contains(perr.NextStep, "qargus update") {
+			t.Fatalf("repeat %v on an older service: %v", on, err)
+		}
+	}
+	req.Repeat = nil
+	if _, err := c.Run(ctx, req, nil); err != nil {
+		t.Fatal(err)
+	}
+	if got := <-requests; strings.Contains(got, "repeat") {
+		t.Fatalf("the service got %s first", got)
 	}
 }
