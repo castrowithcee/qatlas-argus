@@ -26,6 +26,7 @@ var fields = map[string][]string{
 	protocol.CmdQueue:  nil,
 	protocol.CmdLog:    {"run", "tail", "follow"},
 	protocol.CmdShow:   {"run"},
+	protocol.CmdFind:   {"project"},
 }
 
 // handle speaks the protocol on one connection: the handshake first, then one request after the other. A

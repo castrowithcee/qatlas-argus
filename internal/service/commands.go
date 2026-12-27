@@ -32,6 +32,8 @@ func (sv *server) do(ctx context.Context, req protocol.Request, version int, out
 			return out.fail(failure(err))
 		}
 		return sv.sendEnded(ctx, out, protocol.TypeRun, r, version)
+	case protocol.CmdFind:
+		return sv.projectFind(ctx, req, version, out)
 	case protocol.CmdShow:
 		return sv.testShow(ctx, req, version, out)
 	case protocol.CmdStatus:
@@ -101,6 +103,20 @@ func (sv *server) testRun(ctx context.Context, req protocol.Request, version int
 	}
 	// The end is sent also while the service stops, which ends ctx.
 	return sv.sendEnded(context.WithoutCancel(ctx), out, protocol.TypeEnded, r, version)
+}
+
+// projectFind tells whether this machine has the project, and nothing else about it.
+func (sv *server) projectFind(ctx context.Context, req protocol.Request, version int, out sender) error {
+	if version < 6 {
+		return out.fail(invalid("unknown command %q in protocol %d; it needs protocol 6", req.Command, version))
+	}
+	if req.Project == "" {
+		return out.fail(invalid("%s needs the project", req.Command))
+	}
+	if _, err := sv.store.FindProject(ctx, req.Project); err != nil {
+		return out.fail(failure(err))
+	}
+	return out.send(protocol.Message{Type: protocol.TypeDone})
 }
 
 // testShow sends a run of this machine in whatever state, also one that ended long ago.

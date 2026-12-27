@@ -14,6 +14,7 @@ import (
 
 	"github.com/castrowithcee/qatlas-argus/internal/core"
 	"github.com/castrowithcee/qatlas-argus/internal/core/runs"
+	"github.com/castrowithcee/qatlas-argus/internal/protocol"
 )
 
 // ErrRunning is returned by Serve while another service of this user runs.
@@ -27,10 +28,10 @@ var ErrUnsupported = fmt.Errorf("the qargus service is not supported on this sys
 var ErrRestart = errors.New("the service ends to start again with the installed version")
 
 // errRestarting refuses a run that is asked for while the service finishes its runs before a restart.
-var errRestarting = errors.New("the service restarts after an update as soon as its tests are done and takes no new ones until then")
+var errRestarting = errors.New(protocol.Restarting)
 
 // errStopping refuses a run that is asked for while the service stops.
-var errStopping = errors.New("the service is stopping")
+var errStopping = errors.New(protocol.Stopping)
 
 // writeGrace is how long a client still gets to read what is sent to it once the service stops.
 const writeGrace = 5 * time.Second

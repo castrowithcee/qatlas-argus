@@ -76,16 +76,21 @@ func (s *Store) Instance(ctx context.Context) (string, error) {
 	return id, err
 }
 
-// RemoveHost drops the entry of the host.
-func (s *Store) RemoveHost(ctx context.Context, name string) (Host, error) {
+// RemoveHost drops the entry of the host and takes it out of every order of machines, which it reports.
+func (s *Store) RemoveHost(ctx context.Context, name string) (Host, HostUse, error) {
 	h, err := s.FindHost(ctx, name)
 	if err != nil {
-		return Host{}, err
+		return Host{}, HostUse{}, err
 	}
-	return h, s.Write(ctx, func(tx Tx) error {
+	var use HostUse
+	err = s.Write(ctx, func(tx Tx) error {
+		if use, err = dropFromOrders(ctx, tx, h.Name); err != nil {
+			return err
+		}
 		_, err := tx.ExecContext(ctx, `DELETE FROM hosts WHERE name = ?`, h.Name)
 		return err
 	})
+	return h, use, err
 }
 
 // Hosts lists the hosts by name.

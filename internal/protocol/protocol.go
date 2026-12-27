@@ -17,11 +17,11 @@ import (
 
 // MinVersion and MaxVersion are the range of protocol versions this build speaks. Version 2 adds the commit of
 // test.run, version 3 its target branch and version 4 its repeat; version 5 adds test.show, the ID of the data
-// directory in the answer to hello and the names of the failed tests with the end of a run. A client that opened with an
-// earlier version neither sends nor gets them.
+// directory in the answer to hello and the names of the failed tests with the end of a run; version 6 adds project.find.
+// A client that opened with an earlier version neither sends nor gets them.
 const (
 	MinVersion = 1
-	MaxVersion = 5
+	MaxVersion = 6
 )
 
 // The commands of a request.
@@ -33,6 +33,7 @@ const (
 	CmdQueue  = "test.queue"
 	CmdLog    = "test.log"
 	CmdShow   = "test.show"
+	CmdFind   = "project.find"
 )
 
 // The types of a message. Queued, started and log come while a test.run goes on, log also for test.log.
@@ -47,6 +48,12 @@ const (
 	TypeDone    = "done"
 	TypeError   = "error"
 )
+
+// Restarting is the message of the error that refuses test.run while the service waits for its restart.
+const Restarting = "the service restarts after an update as soon as its tests are done and takes no new ones until then"
+
+// Stopping is the message of the error that refuses test.run while the service stops.
+const Stopping = "the service is stopping"
 
 // CodeIncompatible is the error code of a hello whose version the service does not speak. The other codes are
 // those of the command line, such as invalid-request and not-found.
@@ -63,7 +70,8 @@ type Request struct {
 	Command string `json:"command"`
 	// Protocol is the version of the client, for hello.
 	Protocol int `json:"protocol,omitempty"`
-	// Project, Recipe and Args are for test.run; Args go to the recipe as a list.
+	// Project, Recipe and Args are for test.run; Args go to the recipe as a list. Project is also for project.find,
+	// which answers done where the service has a project of that name and not-found where not, since version 6.
 	Project string   `json:"project,omitempty"`
 	Recipe  string   `json:"recipe,omitempty"`
 	Args    []string `json:"args,omitempty"`

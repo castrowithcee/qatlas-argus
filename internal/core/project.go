@@ -50,6 +50,8 @@ type Project struct {
 	RepeatFailed bool
 	// GitAccess is the ID of the Git access assigned to the project; empty lets its remote decide.
 	GitAccess string
+	// Offload is where the project deviates from the offload setting of this machine.
+	Offload ProjectOffload
 }
 
 // caseFold reports whether paths differ only by case on this system's usual file systems.
@@ -167,13 +169,17 @@ func findProject(ctx context.Context, q querier, name string) (Project, error) {
 			return p, nil
 		}
 	}
-	return Project{}, fmt.Errorf("%w: no project named %q", ErrNotFound, name)
+	return Project{}, fmt.Errorf("%w: %s", ErrNotFound, UnknownProject(name))
 }
+
+// UnknownProject is the message about a name no project has. A client of the service knows by it that a host does
+// not have the project, unlike other things that are not found there.
+func UnknownProject(name string) string { return fmt.Sprintf("no project named %q", name) }
 
 func queryProjects(ctx context.Context, q querier) ([]Project, error) {
 	rows, err := q.QueryContext(ctx, `SELECT id, name, path, created_at, junit_pattern, remote, status_command,
 		status_queued, watch_rules, watch_interval, watch_error, port_count, watch_cancel_running, cleanup_recipe, git_access,
-		repeat_failed FROM projects ORDER BY name COLLATE NOCASE, id`)
+		repeat_failed, offload_patterns, offload_order FROM projects ORDER BY name COLLATE NOCASE, id`)
 	if err != nil {
 		return nil, err
 	}
@@ -183,15 +189,17 @@ func queryProjects(ctx context.Context, q querier) ([]Project, error) {
 		var p Project
 		var created string
 		var rules string
+		var patterns, order sql.NullString
 		if err := rows.Scan(&p.ID, &p.Name, &p.Path, &created, &p.JUnit, &p.Remote, &p.StatusCommand,
 			&p.StatusQueued, &rules, &p.Watch.Interval, &p.Watch.Error, &p.Ports, &p.Watch.CancelRunning, &p.CleanupRecipe, &p.GitAccess,
-			&p.RepeatFailed); err != nil {
+			&p.RepeatFailed, &patterns, &order); err != nil {
 			return nil, err
 		}
 		if p.Watch.Rules, err = decodeRules(rules); err != nil {
 			return nil, err
 		}
 		p.CreatedAt, _ = time.Parse(time.RFC3339, created)
+		p.Offload = ProjectOffload{split(patterns), split(order)}
 		out = append(out, p)
 	}
 	return out, rows.Err()

@@ -4,6 +4,7 @@ package client
 
 import (
 	"bufio"
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -124,20 +125,8 @@ func (c *Client) Run(ctx context.Context, req runs.Request, on func(protocol.Mes
 // run is Run with the whole message of the end.
 func (c *Client) run(ctx context.Context, req runs.Request, on func(protocol.Message)) (protocol.Message, error) {
 	var ended protocol.Message
-	if req.Commit != "" {
-		if err := c.needs(2, "a test of a commit"); err != nil {
-			return ended, err
-		}
-	}
-	if req.TargetBranch != "" {
-		if err := c.needs(3, "merging a commit with a target branch"); err != nil {
-			return ended, err
-		}
-	}
-	if req.Repeat != nil {
-		if err := c.needs(4, "the choice to repeat a failed run"); err != nil {
-			return ended, err
-		}
+	if err := c.carries(req); err != nil {
+		return ended, err
 	}
 	err := c.exchange(ctx, protocol.Request{Command: protocol.CmdRun, Project: req.Project, Recipe: req.Recipe, Args: req.Args,
 		Commit: req.Commit, TargetBranch: req.TargetBranch, Repeat: req.Repeat},
@@ -154,10 +143,31 @@ func (c *Client) run(ctx context.Context, req runs.Request, on func(protocol.Mes
 	return ended, err
 }
 
+// carries refuses a request with a part the protocol of the connection does not know.
+func (c *Client) carries(req runs.Request) error {
+	var errs []error
+	if req.Commit != "" {
+		errs = append(errs, c.needs(2, "a test of a commit"))
+	}
+	if req.TargetBranch != "" {
+		errs = append(errs, c.needs(3, "merging a commit with a target branch"))
+	}
+	if req.Repeat != nil {
+		errs = append(errs, c.needs(4, "the choice to repeat a failed run"))
+	}
+	return cmp.Or(errs...)
+}
+
 // Cancel cancels the run, waits until it has ended and returns it.
 func (c *Client) Cancel(ctx context.Context, id string) (json.RawMessage, error) {
 	m, err := c.one(ctx, protocol.Request{Command: protocol.CmdCancel, Run: id}, protocol.TypeRun)
 	return m.Run, err
+}
+
+// find fails where the service has no project of the name; it needs protocol 6.
+func (c *Client) find(ctx context.Context, project string) error {
+	_, err := c.one(ctx, protocol.Request{Command: protocol.CmdFind, Project: project}, protocol.TypeDone)
+	return err
 }
 
 // show returns the message with a run of the service, also one that has ended.

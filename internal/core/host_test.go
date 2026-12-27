@@ -33,13 +33,13 @@ func TestHostsAddListFindRemove(t *testing.T) {
 	if _, err := s.AddHost(ctx, "CI", sock); !errors.Is(err, ErrExists) {
 		t.Fatalf("duplicate: %v", err)
 	}
-	if _, err := s.RemoveHost(ctx, "ci"); err != nil {
+	if _, _, err := s.RemoveHost(ctx, "ci"); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := s.FindHost(ctx, "ci"); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("find removed: %v", err)
 	}
-	if _, err := s.RemoveHost(ctx, "ci"); !errors.Is(err, ErrNotFound) {
+	if _, _, err := s.RemoveHost(ctx, "ci"); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("remove unknown: %v", err)
 	}
 }

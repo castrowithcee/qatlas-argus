@@ -95,7 +95,7 @@ func newHostRemove(program *cobracli.Program) *cobra.Command {
 				return hostFailure(args[0], err)
 			}
 			return gate.Run(cobracli.Request{Question: fmt.Sprintf("Remove the host %q from qargus?", h.Name)}, func() error {
-				if _, err := s.RemoveHost(c.Context(), h.Name); err != nil {
+				if _, _, err := s.RemoveHost(c.Context(), h.Name); err != nil {
 					return hostFailure(h.Name, err)
 				}
 				return output.Encode(c.OutOrStdout(), program.Format(),
