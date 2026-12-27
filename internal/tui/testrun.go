@@ -10,10 +10,13 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/castrowithcee/qatlas-kit/output"
 	kit "github.com/castrowithcee/qatlas-kit/tui"
 
 	"github.com/castrowithcee/qatlas-argus/internal/core"
 	"github.com/castrowithcee/qatlas-argus/internal/core/runs"
+	"github.com/castrowithcee/qatlas-argus/internal/core/vault"
+	"github.com/castrowithcee/qatlas-argus/internal/protocol"
 )
 
 // testView is the test run started from the recipes of a project; it takes their place on the page of this
@@ -102,10 +105,19 @@ func (m *model) startRecipe(rec core.Recipe, args []string) (tea.Cmd, error) {
 	o, _ := m.opened()
 	h, err := m.source.Start(context.Background(), runs.Request{Project: o.Name, Recipe: rec.Name, Args: args})
 	if err != nil {
-		return nil, err
+		return nil, m.startError(err)
 	}
 	m.test = &testView{handle: h, run: h.Run()}
 	return tea.Batch(testTick(), func() tea.Msg { <-h.Done(); return testEndedMsg{} }), nil
+}
+
+// startError puts the refusal of a locked vault, of this device or of a host, into words with what to do.
+func (m *model) startError(err error) error {
+	var perr *protocol.Error
+	if errors.Is(err, vault.ErrLocked) || errors.As(err, &perr) && perr.Code == string(output.CodeVaultLocked) {
+		return errors.New(m.text.Lookup(textStartVaultLocked))
+	}
+	return err
 }
 
 // splitArgs splits a line into arguments at spaces. Single or double quotes keep the spaces between them, and

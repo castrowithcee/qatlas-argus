@@ -12,6 +12,7 @@ const (
 
 	textHeaderUpdating kit.TextID = "argus.header.updating"
 	textHeaderRestart  kit.TextID = "argus.header.restart"
+	textUpdateNotes    kit.TextID = "argus.update.notes"
 
 	textUpdateNone        kit.TextID = "argus.update.none"
 	textUpdateDevelopment kit.TextID = "argus.update.development"
@@ -60,6 +61,7 @@ func updateGerman() map[kit.TextID]string {
 
 		textHeaderUpdating: "Installiere %s",
 		textHeaderRestart:  "Neustart nötig",
+		textUpdateNotes:    "Meldungen der neuen Version",
 
 		textUpdateNone:        "Dieses Programm kann sich nicht selbst aktualisieren.",
 		textUpdateDevelopment: "Ein Entwicklungsstand ohne Version kann sich nicht aktualisieren. Installiere zuerst ein Release.",
@@ -101,6 +103,7 @@ func updateEnglish() map[kit.TextID]string {
 
 		textHeaderUpdating: "Installing %s",
 		textHeaderRestart:  "Restart needed",
+		textUpdateNotes:    "Messages of the new version",
 
 		textUpdateNone:        "This program cannot update itself.",
 		textUpdateDevelopment: "A development build without a version cannot update. Install a release first.",

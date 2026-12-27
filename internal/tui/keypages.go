@@ -1,6 +1,9 @@
 package tui
 
-import kit "github.com/castrowithcee/qatlas-kit/tui"
+import (
+	"github.com/castrowithcee/qatlas-kit/doctor/doctorview"
+	kit "github.com/castrowithcee/qatlas-kit/tui"
+)
 
 // The pages of the key table, as pageName names them. An action with pages acts there only and its key is free
 // on every other page; an action without pages acts on every page. The moves, the answers of a dialog and the
@@ -49,4 +52,6 @@ var actionPages = map[kit.ActionID][]string{
 	actServiceRestart: {onHosts},
 	actServiceSetup:   {onHosts},
 	actReload:         {onHosts},
+
+	doctorview.ActionRepair: {onHosts},
 }

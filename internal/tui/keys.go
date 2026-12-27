@@ -3,6 +3,7 @@ package tui
 import (
 	"slices"
 
+	"github.com/castrowithcee/qatlas-kit/doctor/doctorview"
 	kit "github.com/castrowithcee/qatlas-kit/tui"
 )
 
@@ -39,6 +40,7 @@ const (
 	actSuggestUp   kit.ActionID = "suggest.up"
 	actSuggestDown kit.ActionID = "suggest.down"
 	actConfirm     kit.ActionID = "confirm"
+	actNo          kit.ActionID = "no"
 	actNext        kit.ActionID = "next"
 	actPrev        kit.ActionID = "prev"
 	actToggle      kit.ActionID = "toggle"
@@ -95,6 +97,7 @@ func keyTable() []kit.Action {
 		second(act(actSuggestUp, kit.LevelCtrl, kit.TextKeyUp, "ctrl+p"), actUp),
 		second(act(actSuggestDown, kit.LevelCtrl, kit.TextKeyDown, "ctrl+n"), actDown),
 		act(actConfirm, kit.LevelConfirm, kit.TextKeyYes, "y"),
+		act(actNo, kit.LevelConfirm, kit.TextKeyNo, "n"),
 		named(std[actAdd], textKeyAdd),
 		act(actStart, kit.LevelLetter, textKeyStart, "s"),
 		act(actCancel, kit.LevelLetter, textKeyCancel, "x"),
@@ -112,6 +115,7 @@ func keyTable() []kit.Action {
 		named(std[actRemove], textKeyRemove),
 		named(std[actReload], textKeyCheck),
 		act(actOutline, kit.LevelHelp, kit.TextHelpOutline, "o"),
+		doctorview.Actions()[0],
 		kit.InboxAction(kit.LevelLetter, "M"),
 		act(actRemoveAll, kit.LevelLetter, kit.TextInboxRemoveAll, "X"),
 	)

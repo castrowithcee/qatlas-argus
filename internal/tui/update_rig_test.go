@@ -52,6 +52,8 @@ func TestMain(m *testing.M) {
 		}
 		os.Exit(0)
 	}
+	// No test may run a command that changes this machine.
+	localProvision = refusingProvision
 	// A started interface waits for its first ticks, so the tests keep them short.
 	tickInterval, hostsInterval, vaultEvery = time.Millisecond, time.Millisecond, time.Millisecond
 	os.Exit(m.Run())

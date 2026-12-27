@@ -10,13 +10,16 @@ import (
 	"time"
 )
 
+// same hides nothing.
+func same(name string) string { return name }
+
 func TestParseJUnitNestedSuites(t *testing.T) {
 	f, err := os.Open("testdata/nested.xml")
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer f.Close()
-	r, err := ParseJUnit(f)
+	r, err := ParseJUnit(f, same)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -30,16 +33,16 @@ func TestParseJUnitNestedSuites(t *testing.T) {
 }
 
 func TestParseJUnitRefusals(t *testing.T) {
-	if _, err := ParseJUnit(strings.NewReader("<testsuite><testcase name=")); err == nil {
+	if _, err := ParseJUnit(strings.NewReader("<testsuite><testcase name="), same); err == nil {
 		t.Fatal("broken XML was accepted")
 	}
 	// The decoder resolves no external entity; it rejects the reference as undefined.
 	xxe := `<?xml version="1.0"?><!DOCTYPE x [<!ENTITY e SYSTEM "file:///etc/hostname">]><testsuite><testcase name="&e;"/></testsuite>`
-	if _, err := ParseJUnit(strings.NewReader(xxe)); err == nil {
+	if _, err := ParseJUnit(strings.NewReader(xxe), same); err == nil {
 		t.Fatal("an external entity was accepted")
 	}
 	big := "<testsuite>" + strings.Repeat(" ", MaxFileSize) + "</testsuite>"
-	if _, err := ParseJUnit(strings.NewReader(big)); !errors.Is(err, ErrTooLarge) {
+	if _, err := ParseJUnit(strings.NewReader(big), same); !errors.Is(err, ErrTooLarge) {
 		t.Fatalf("oversized file: %v", err)
 	}
 }
@@ -50,7 +53,7 @@ func TestParseGoJSON(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer f.Close()
-	r, err := ParseGoJSON(f)
+	r, err := ParseGoJSON(f, same)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -106,7 +109,7 @@ func TestCollectReadsFilesWrittenDuringTheRun(t *testing.T) {
 	write(t, dir, "reports/bad.xml", "<testsuite", now)
 	log := filepath.Join(t.TempDir(), "run.log")
 	write(t, filepath.Dir(log), "run.log", "no events\n", now)
-	r, problems := Collect(dir, "reports/*.xml", now.Add(-time.Minute), log)
+	r, problems := Collect(dir, "reports/*.xml", now.Add(-time.Minute), log, same)
 	if r.Total() != 6 || len(problems) != 1 || !strings.Contains(problems[0], "bad.xml") {
 		t.Fatalf("result %+v, problems %q", r, problems)
 	}
@@ -118,11 +121,11 @@ func TestCollectFallsBackToTheLog(t *testing.T) {
 	log := filepath.Join(t.TempDir(), "run.log")
 	write(t, filepath.Dir(log), "run.log", string(events), now)
 	for _, pattern := range []string{"", "none/*.xml"} {
-		if r, _ := Collect(dir, pattern, now, log); r.Format != FormatGoJSON || r.Total() != 3 {
+		if r, _ := Collect(dir, pattern, now, log, same); r.Format != FormatGoJSON || r.Total() != 3 {
 			t.Fatalf("pattern %q: %+v", pattern, r)
 		}
 	}
-	if r, _ := Collect(dir, "", now, filepath.Join(dir, "missing.log")); r.Total() != 0 {
+	if r, _ := Collect(dir, "", now, filepath.Join(dir, "missing.log"), same); r.Total() != 0 {
 		t.Fatalf("missing log: %+v", r)
 	}
 }
@@ -138,12 +141,12 @@ func TestCollectNeverLeavesTheProject(t *testing.T) {
 			t.Fatal(err)
 		}
 		for _, p := range []string{"link/*.xml", "file.xml"} {
-			if r, _ := Collect(project, p, now.Add(-time.Hour), filepath.Join(project, "no.log")); r.Total() != 0 {
+			if r, _ := Collect(project, p, now.Add(-time.Hour), filepath.Join(project, "no.log"), same); r.Total() != 0 {
 				t.Fatalf("%s left the project: %+v", p, r)
 			}
 		}
 	}
-	if r, problems := Collect(project, "../*/secret.xml", now, filepath.Join(project, "no.log")); r.Total() != 0 || len(problems) == 0 {
+	if r, problems := Collect(project, "../*/secret.xml", now, filepath.Join(project, "no.log"), same); r.Total() != 0 || len(problems) == 0 {
 		t.Fatalf("pattern with ..: %+v %q", r, problems)
 	}
 }

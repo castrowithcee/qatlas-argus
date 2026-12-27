@@ -12,6 +12,7 @@ import (
 	kit "github.com/castrowithcee/qatlas-kit/tui"
 
 	"github.com/castrowithcee/qatlas-argus/internal/core"
+	"github.com/castrowithcee/qatlas-argus/internal/core/mask"
 	"github.com/castrowithcee/qatlas-argus/internal/core/vault"
 )
 
@@ -47,6 +48,8 @@ type vaultResult struct {
 	message     kit.TextID
 	recoveryKey string
 	openErr     error
+	// short is set for a stored value that is too short to be replaced in a log.
+	short bool
 }
 
 type vaultDoneMsg struct {
@@ -156,6 +159,9 @@ func (m *model) vaultDone(msg vaultDoneMsg) tea.Cmd {
 		if err != nil {
 			m.warn(m.text.Lookup(textVaultNotOpen, err.Error()))
 		}
+	}
+	if msg.res.short {
+		m.warn(m.text.Lookup(textVaultShortValue, mask.MinLength))
 	}
 	if msg.res.recoveryKey != "" {
 		m.showRecoveryKey(msg.res.recoveryKey)

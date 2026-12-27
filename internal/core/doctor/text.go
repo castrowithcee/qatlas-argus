@@ -32,6 +32,10 @@ const (
 
 	CauseNotFound        MessageID = "cause.notfound"
 	NextInstall          MessageID = "next.install"
+	NextInstallByHand    MessageID = "next.install.byhand"
+	NextInstallOffer     MessageID = "next.install.offer"
+	CauseNewPath         MessageID = "cause.newpath"
+	NextNewPath          MessageID = "next.newpath"
 	CauseRunnerNeeded    MessageID = "cause.runner.needed"
 	CauseRunnerOptional  MessageID = "cause.runner.optional"
 	CauseDataDirNotDir   MessageID = "cause.datadir.notdir"
@@ -59,7 +63,14 @@ const (
 	CauseServiceUnit   MessageID = "cause.service.unit"
 	CauseNoLinger      MessageID = "cause.linger"
 	NextLinger         MessageID = "next.linger"
+	NextLingerOffer    MessageID = "next.linger.offer"
 	ReasonNoLoginctl   MessageID = "reason.linger.nologinctl"
+
+	RepairInstall    MessageID = "repair.install"
+	RepairLinger     MessageID = "repair.linger"
+	StepIfRefused    MessageID = "repair.step.ifrefused"
+	RepairNotCarried MessageID = "repair.notcarried"
+	RepairFailed     MessageID = "repair.failed"
 
 	CauseNoContainer    MessageID = "cause.container.none"
 	NextNoContainer     MessageID = "next.container.none"
@@ -94,6 +105,10 @@ var english = map[MessageID]string{
 
 	CauseNotFound:        "%s is not on the search path",
 	NextInstall:          "Install %s and make sure it is on PATH.",
+	NextInstallByHand:    "Install %s by hand and make sure it is on PATH: %s",
+	NextInstallOffer:     "Let `qargus doctor` install %s, which asks first, or install it by hand: %s",
+	CauseNewPath:         "it was installed just now, but this process still has the old search path",
+	NextNewPath:          "Open a new terminal and run `qargus doctor` again there.",
 	CauseRunnerNeeded:    "the project has a file for %s, which is not on the search path",
 	CauseRunnerOptional:  "%s is not on the search path; no project needs it",
 	CauseDataDirNotDir:   "it is not a directory",
@@ -121,7 +136,14 @@ var english = map[MessageID]string{
 	CauseServiceUnit:   "its state is not readable: %s",
 	CauseNoLinger:      "the service stops after the last logout",
 	NextLinger:         "Run `loginctl enable-linger` once.",
+	NextLingerOffer:    "Let `qargus doctor` turn it on, which asks first, or run `loginctl enable-linger` once.",
 	ReasonNoLoginctl:   "loginctl is not available",
+
+	RepairInstall:    "install %s with %s",
+	RepairLinger:     "turn on lingering for your user, which affects all your user services",
+	StepIfRefused:    "only if the system refuses that: %s",
+	RepairNotCarried: "the package manager does not carry %s; install it by hand: %s",
+	RepairFailed:     "%s; run it yourself in a terminal: `%s`",
 
 	CauseNoContainer:    "neither docker nor podman is installed; qargus needs neither",
 	NextNoContainer:     "Install one only if your recipes need containers.",

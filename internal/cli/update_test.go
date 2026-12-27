@@ -16,6 +16,8 @@ import (
 	"github.com/castrowithcee/qatlas-kit/transition"
 
 	"github.com/castrowithcee/qatlas-argus/internal/core"
+	"github.com/castrowithcee/qatlas-argus/internal/core/provision"
+	"github.com/castrowithcee/qatlas-argus/internal/daemon"
 	"github.com/castrowithcee/qatlas-argus/internal/protocol"
 	"github.com/castrowithcee/qatlas-argus/internal/releasefake"
 )
@@ -25,6 +27,13 @@ import (
 const programEnv = "QARGUS_TEST_AS_PROGRAM"
 
 func TestMain(m *testing.M) {
+	// No test and no newly installed program checks the real machine; doctorMachine narrows it further.
+	doctorOptions = hermeticDoctor()
+	// Nor does one change it: every repair and every call of systemctl or loginctl is refused until a test replaces it.
+	localProvision = func(ask func() bool) provision.Runner {
+		return (&fakeProvision{fail: errRefused}).runner(ask)
+	}
+	daemonHost = daemon.Host{Run: func(context.Context, string, ...string) ([]byte, error) { return nil, errRefused }}
 	// The vault process is this binary too, without the environment of the test.
 	if isVaultServe(os.Args[1:]) {
 		os.Exit(Run(os.Args[1:], os.Stdout, os.Stderr))

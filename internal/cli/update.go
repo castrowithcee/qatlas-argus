@@ -58,6 +58,8 @@ const updateLong = "update installs the newest stable release of qargus, or the 
 	"restarts with the installed version; update does not wait for it. A service started with `qargus serve` goes on\n" +
 	"with its old version until you restart it. The field service says which: restarts, by-hand, none, or failed when\n" +
 	"the service could not be asked.\n" +
+	"The newly installed program then checks what `qargus doctor` checks, for a few seconds, and names errors and\n" +
+	"warnings with their next step on standard error. They change neither the exit code nor the output.\n" +
 	"A development build cannot update; install a release first."
 
 func newUpdateCommand(program *cobracli.Program) *cobra.Command {

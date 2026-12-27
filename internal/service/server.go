@@ -103,13 +103,19 @@ func (sv *server) serve(ctx context.Context, l net.Listener, restart <-chan os.S
 }
 
 // drain refuses new runs, ends the watch loop and returns once every run has ended, also those that a query under
-// way still starts. The next service finds the commits that come meanwhile.
+// way still starts. A run that waits for the vault could hold that up for good, so it is cancelled. The next service
+// finds its commit again, and the commits that come meanwhile.
 func (sv *server) drain() {
 	sv.mu.Lock()
 	sv.draining = true
 	close(sv.drained)
 	sv.mu.Unlock()
 	sv.watching.Wait()
+	sv.mu.Lock()
+	for _, h := range sv.runs {
+		h.CancelVaultWait(runs.ReasonServiceStopped)
+	}
+	sv.mu.Unlock()
 	sv.owned.Wait()
 }
 

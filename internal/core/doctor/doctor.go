@@ -1,5 +1,6 @@
 // Package doctor holds the checks of this machine, the service and the projects, on the registry of the kit.
-// The checks change nothing: they read, and run only commands that report.
+// The checks change nothing: they read, and run only commands that report. A repair changes the machine; only a surface
+// that sets Options.Repair gets any, and it runs them after a yes.
 package doctor
 
 import (
@@ -11,11 +12,13 @@ import (
 	"runtime"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	kit "github.com/castrowithcee/qatlas-kit/doctor"
 
 	"github.com/castrowithcee/qatlas-argus/internal/core"
+	"github.com/castrowithcee/qatlas-argus/internal/core/provision"
 	"github.com/castrowithcee/qatlas-argus/internal/core/runs"
 )
 
@@ -100,6 +103,8 @@ type Options struct {
 	// Text returns the format of a message in the language of the surface; nil means English.
 	Text func(MessageID) string
 	Host Host
+	// Repair runs the steps of the repairs; without it no finding carries one.
+	Repair *provision.Runner
 }
 
 type checker struct {
@@ -108,12 +113,20 @@ type checker struct {
 	dirErr error
 	text   func(MessageID) string
 	host   Host
+	repair *provision.Runner
+	// newPath holds the programs a repair installed that this process does not find yet.
+	newPath sync.Map
 }
 
 // New returns the registry of all checks, the one list the command line and the terminal interface run. It
 // touches nothing until it runs.
 func New(o Options) (*kit.Registry, error) {
-	c := &checker{dir: o.DataDir, text: o.Text, host: o.Host.withDefaults()}
+	return newRegistry(o, func(ch kit.Check) kit.Check { return ch })
+}
+
+// newRegistry is New with every check passed through wrap.
+func newRegistry(o Options, wrap func(kit.Check) kit.Check) (*kit.Registry, error) {
+	c := &checker{dir: o.DataDir, text: o.Text, host: o.Host.withDefaults(), repair: o.Repair}
 	if c.dir == "" {
 		c.dir, c.dirErr = core.DataDir()
 	}
@@ -126,7 +139,7 @@ func New(o Options) (*kit.Registry, error) {
 		if ch.Timeout == 0 {
 			ch.Timeout = checkTimeout
 		}
-		errs = append(errs, reg.Register(ch))
+		errs = append(errs, reg.Register(wrap(ch)))
 	}
 	return reg, errors.Join(errs...)
 }

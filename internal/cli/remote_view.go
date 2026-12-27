@@ -4,12 +4,14 @@ import (
 	"bytes"
 	"encoding/json"
 	"slices"
+	"strings"
 
 	"github.com/spf13/cobra"
 
 	"github.com/castrowithcee/qatlas-kit/cobracli"
 	"github.com/castrowithcee/qatlas-kit/output"
 
+	"github.com/castrowithcee/qatlas-argus/internal/client"
 	"github.com/castrowithcee/qatlas-argus/internal/core"
 	"github.com/castrowithcee/qatlas-argus/internal/core/runs"
 )
@@ -43,9 +45,26 @@ func decodeFields(raw json.RawMessage) ([]output.Field, error) {
 			v, _ = json.Marshal(v)
 			v = json.RawMessage(v.([]byte))
 		}
+		if key == "variables" {
+			v = hostVariables(v)
+		}
 		fields = append(fields, output.Field{Name: key.(string), Value: v})
 	}
 	return fields, nil
+}
+
+// hostVariables are the names of variables a host sent, bounded as client.Variables does; nil for none.
+func hostVariables(v any) any {
+	list, _ := v.([]any)
+	var sent []string
+	for _, n := range list {
+		s, _ := n.(string)
+		sent = append(sent, s)
+	}
+	if names := client.Variables(sent); names != nil {
+		return names
+	}
+	return nil
 }
 
 func fieldValue(fields []output.Field, name string) any {
@@ -57,31 +76,48 @@ func fieldValue(fields []output.Field, name string) any {
 	return nil
 }
 
+// filesForPerson is the value of a field of the files of a run in the form a person reads it.
+func filesForPerson(f output.Field, fields []output.Field) any {
+	if n, ok := f.Value.(int64); ok {
+		return core.FormatBytes(n)
+	}
+	raw, ok := f.Value.(json.RawMessage)
+	var list []runs.File
+	if !ok || json.Unmarshal(raw, &list) != nil {
+		return f.Value
+	}
+	n := len(list)
+	if count, ok := fieldValue(fields, "files_count").(int64); ok {
+		n = int(count)
+	}
+	for i := range list {
+		list[i].Name = runs.CleanName(list[i].Name) // a host is not trusted to have done it
+	}
+	return runs.FilesText(list, n)
+}
+
 // forPerson gives a run of the protocol, which carries the JSON of the command line, the form the command line
 // prints for a person, as runs.Summary does: the notice as text, the commit in short form and the arguments in
 // one line. A run without arguments in its JSON, as an older service sends it, has unknown ones.
 func forPerson(fields []output.Field) []output.Field {
 	text := fieldValue(fields, "notice_text")
+	why, _ := fieldValue(fields, "reason").(string)
+	state, _ := fieldValue(fields, "state").(string)
+	waits := runs.Run{State: runs.State(state), Reason: why}.AwaitsVault()
 	for i, f := range fields {
 		switch s, _ := f.Value.(string); f.Name {
+		case "position":
+			if waits {
+				fields[i].Value = nil
+			}
+		case "variables":
+			if names, ok := f.Value.([]string); ok {
+				fields[i].Value = strings.Join(names, " ")
+			}
 		case "notice":
 			fields[i].Value = text
-		case "files":
-			var list []runs.File
-			if raw, ok := f.Value.(json.RawMessage); ok && json.Unmarshal(raw, &list) == nil {
-				n := len(list)
-				if count, ok := fieldValue(fields, "files_count").(int64); ok {
-					n = int(count)
-				}
-				for i := range list {
-					list[i].Name = runs.CleanName(list[i].Name) // a host is not trusted to have done it
-				}
-				fields[i].Value = runs.FilesText(list, n)
-			}
-		case "files_bytes", "files_removed_bytes":
-			if n, ok := f.Value.(int64); ok {
-				fields[i].Value = core.FormatBytes(n)
-			}
+		case "files", "files_bytes", "files_removed_bytes":
+			fields[i].Value = filesForPerson(f, fields)
 		case "commit", "target_commit":
 			if s != "" {
 				fields[i].Value = runs.CommitValue(runs.Run{Commit: s}, true)

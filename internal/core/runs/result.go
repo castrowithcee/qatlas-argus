@@ -20,7 +20,7 @@ func (h *Handle) collect(dir string) *results.Result {
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return nil
 	}
-	res, problems := results.Collect(dir, pattern, h.run.Started, h.run.Log)
+	res, problems := results.Collect(dir, pattern, h.run.Started, h.run.Log, h.log.mask.Load().Apply)
 	for _, p := range problems {
 		_, _ = fmt.Fprintf(h.log, "qargus: test result: %s\n", p)
 	}

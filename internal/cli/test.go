@@ -18,6 +18,7 @@ import (
 	"github.com/castrowithcee/qatlas-argus/internal/core/results"
 	"github.com/castrowithcee/qatlas-argus/internal/core/retention"
 	"github.com/castrowithcee/qatlas-argus/internal/core/runs"
+	"github.com/castrowithcee/qatlas-argus/internal/core/vault"
 )
 
 // exitCancelled is the exit code of a cancelled run, as a shell reports a program ended by Ctrl+C.
@@ -55,7 +56,9 @@ const testRunLong = "Run a recipe of the project through its task runner (just o
 	"processes, as `qargus test cancel` does.\n" +
 	"qargus exits with the exit code of the recipe, and with 130 when the run was cancelled.\n\n" +
 	"The recipe gets variables of its run, such as QARGUS_RUN_SLUG and QARGUS_TMP (see `qargus help\n" +
-	"recipe-environment`). Files the recipe writes into QARGUS_FILES are kept with the log of the run.\n\n" +
+	"recipe-environment`). The values of the vault for the project are variables too and are replaced in the log\n" +
+	"(see `qargus help test-values`). While the vault is locked and has values for the project, the test does\n" +
+	"not start. Files the recipe writes into QARGUS_FILES are kept with the log of the run.\n\n" +
 	"--commit <id> tests that commit instead of the project directory: the full ID (40 or 64 hex characters)\n" +
 	"of a commit that a branch or tag of the remote of the project holds (see `qargus project set --remote`).\n" +
 	"qargus fetches only branches and tags into a mirror of its own, checks the commit out into a directory of\n" +
@@ -181,6 +184,9 @@ func encodeRun(c *cobra.Command, program *cobracli.Program, s *core.Store, r run
 // testFailure gives the errors of test runs their next step.
 func testFailure(err error) error {
 	switch {
+	case errors.Is(err, vault.ErrLocked):
+		return &cli.Failure{Code: output.CodeVaultLocked, Message: err.Error(), Cause: err,
+			NextStep: "Run `qargus vault unlock`, then start the test again."}
 	case errors.Is(err, runs.ErrNoRecipe):
 		return &cli.Failure{Code: output.CodeNotFound, Message: err.Error(), NextStep: "Run `qargus test recipes <project>` to see the recipes."}
 	case errors.Is(err, runs.ErrNotRunning):

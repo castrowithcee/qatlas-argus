@@ -140,7 +140,7 @@ func TestDatabaseBeforeRunFilesIsMigrated(t *testing.T) {
 	}
 	old := fstest.MapFS{}
 	for _, e := range entries {
-		if e.Name() >= "0022" {
+		if e.Name() >= "0023" {
 			continue
 		}
 		b, err := migrationFiles.ReadFile("migrations/" + e.Name())

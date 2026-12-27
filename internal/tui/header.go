@@ -5,6 +5,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/castrowithcee/qatlas-kit/doctor/doctorview"
 	kit "github.com/castrowithcee/qatlas-kit/tui"
 )
 
@@ -38,6 +39,10 @@ func (m *model) headerMarks() []kit.StatusMark {
 	if m.sourceProblem() {
 		marks = append(marks, kit.StatusMark{Kind: kit.StatusWarn, Text: m.text.Lookup(textHeaderProblem), Rank: kit.MarkBeforeNormal, Action: openSource})
 	}
+	if problems, _ := m.self.state(); problems > 0 {
+		marks = append(marks, kit.StatusMark{Kind: kit.StatusWarn, Text: m.text.Lookup(textHeaderDevice, problems),
+			Short: []string{strconv.Itoa(problems)}, Rank: kit.MarkBeforeNormal, Action: doctorview.ActionOpen})
+	}
 	for i := range marks {
 		if m.atMark(marks[i].Action) {
 			marks[i].Action = ""
@@ -66,6 +71,8 @@ func (m *model) headerVersion() kit.HeaderVersion {
 // atMark reports whether the place of a mark is open already, so a click on it would do nothing.
 func (m *model) atMark(mark kit.ActionID) bool {
 	switch mark {
+	case doctorview.ActionOpen:
+		return m.doctorShown()
 	case openSource:
 		id, _ := m.hosts.list.Selected()
 		return m.area == areaHosts && id == m.sourceItem()
@@ -92,6 +99,8 @@ func (m *model) openMark(mark kit.ActionID) tea.Cmd {
 	case actInbox:
 		m.openMessages()
 		return nil
+	case doctorview.ActionOpen:
+		return m.goToDoctor()
 	case openVault:
 		return m.goThen(onVault, func() { m.setPage(areaSettings, tabVault) }, func() tea.Cmd { return nil })
 	case openSource:

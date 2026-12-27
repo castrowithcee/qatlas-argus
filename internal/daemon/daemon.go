@@ -20,12 +20,13 @@ import (
 
 	"github.com/castrowithcee/qatlas-argus/internal/client"
 	"github.com/castrowithcee/qatlas-argus/internal/core"
+	"github.com/castrowithcee/qatlas-argus/internal/core/provision"
 	"github.com/castrowithcee/qatlas-argus/internal/core/runs"
 	"github.com/castrowithcee/qatlas-argus/internal/protocol"
 	"github.com/castrowithcee/qatlas-argus/internal/service"
 )
 
-// LingerCommand lets the services of a user run without a login. qargus only names it.
+// LingerCommand lets the services of a user run without a login; EnableLinger does the same.
 const LingerCommand = "loginctl enable-linger"
 
 // answerTime is how long a started service gets to answer on its socket.
@@ -68,6 +69,8 @@ type Host struct {
 	Signal func(pid int) error
 	// Tests counts the runs the process owns.
 	Tests func(pid int) (int, error)
+	// Runner runs what EnableLinger needs administrator rights for; the zero value refuses it.
+	Runner provision.Runner
 	// Wait is how long a started service gets to answer.
 	Wait time.Duration
 }
@@ -161,8 +164,8 @@ func (s *Service) status(ctx context.Context, u *userservice.Service) (Status, e
 	if err == nil {
 		st.Version, st.Restarting, st.ByHand = hello.Version, hello.Restarting, !k.Running
 	}
-	// loginctl does not know a user who neither is logged in nor lingers.
-	st.Linger, _ = runs.Linger(ctx, s.h.Run)
+	// A state that is not readable counts as off.
+	st.Linger, _ = u.Linger(ctx)
 	if k.Running {
 		if st.Tests, err = s.h.Tests(k.PID); err != nil {
 			return Status{}, fmt.Errorf("cannot read the tests of the service: %w", err)
@@ -187,6 +190,16 @@ func (s *Service) Install(ctx context.Context) error {
 		return err
 	}
 	return u.Install(ctx)
+}
+
+// EnableLinger keeps the service, as every service of this user, running without a login. Ask before calling it. Where
+// the system leaves that to an administrator it goes through sudo; a *provision.Failed names the command that failed.
+func (s *Service) EnableLinger(ctx context.Context) error {
+	u, err := s.unit(ctx)
+	if err != nil {
+		return err
+	}
+	return provision.EnableLinger(ctx, u, s.h.Runner, os.Getuid() == 0)
 }
 
 // unitSafe is what the kit takes as an argument of a service.
