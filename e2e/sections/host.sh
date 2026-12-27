@@ -1,6 +1,7 @@
 # host: a second data folder runs `qargus serve` as a host, registered by its socket. A run with --host gives the
-# same JSON as a local run in that data folder, and host list shows the host as reachable. Skipped outside Linux,
-# where the service does not run.
+# same JSON as a local run in that data folder apart from the host, and host list shows the host as reachable. The
+# run stays in the history of the starting side with host, result and log, also with the host off. Skipped outside
+# Linux, where the service does not run.
 section_host() {
 	case $(uname -s) in
 	Linux) ;;
@@ -37,13 +38,23 @@ section_host() {
 		[ "$code" -eq "$lcode" ] || fail "$recipe: exit $code with --host, $lcode locally"
 		[ "$(host_mask "$remote")" = "$(host_mask "$local_out")" ] || fail "$recipe: $remote differs from $local_out"
 		case $remote in *'"log":"'"$host_data"*) ;; *) fail "$recipe: the run did not happen on the host: $remote" ;; esac
+		case $remote in *'"host":"build"'*'"local_id":"'*) ;; *) fail "$recipe: host or local id is missing: $remote" ;; esac
+		case $local_out in *'"host":'*) fail "$recipe: a local run names a host: $local_out" ;; esac
 	done
+	kept=$(printf '%s' "$remote" | sed -n 's/.*"local_id":"\([0-9a-f]*\)".*/\1/p')
 	host_stop
+
+	out=$("$qargus" --output json test history host-demo --recipe red) || fail "history of the run on the host"
+	case $out in *'"id":"'"$kept"'"'*'"state":"failed"'*'"exit_code":1'*'"host":"build"'*) ;; *) fail "history with the host off: $out" ;; esac
+	out=$("$qargus" --output json test result "$kept") || fail "result of the run on the host"
+	case $out in *'"state":"failed"'*'"host":"build"'*) ;; *) fail "result with the host off: $out" ;; esac
+	out=$("$qargus" test log "$kept") || fail "log of the run on the host"
+	case $out in *'demo build broken'*) ;; *) fail "log with the host off: $out" ;; esac
 }
 
-# host_mask hides what differs between two runs: id, times, duration and log path.
+# host_mask hides what differs between two runs: id, times, duration, log path and the host.
 host_mask() {
-	printf '%s' "$1" | sed -e 's/"id":"[^"]*"/"id":"X"/' -e 's/"started":"[^"]*"/"started":"X"/' -e 's/"ended":"[^"]*"/"ended":"X"/' \
+	printf '%s' "$1" | sed -E -e 's/,"(host|host_run|local_id)":(null|"[^"]*")//g' -e 's/"id":"[^"]*"/"id":"X"/' -e 's/"started":"[^"]*"/"started":"X"/' -e 's/"ended":"[^"]*"/"ended":"X"/' \
 		-e 's/"duration_ms":[0-9]*/"duration_ms":0/' -e 's/"log":"[^"]*"/"log":"X"/'
 }
 

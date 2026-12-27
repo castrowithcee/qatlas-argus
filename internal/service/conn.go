@@ -25,6 +25,7 @@ var fields = map[string][]string{
 	protocol.CmdStatus: nil,
 	protocol.CmdQueue:  nil,
 	protocol.CmdLog:    {"run", "tail", "follow"},
+	protocol.CmdShow:   {"run"},
 }
 
 // handle speaks the protocol on one connection: the handshake first, then one request after the other. A
@@ -34,7 +35,7 @@ func (sv *server) handle(ctx context.Context, c net.Conn) {
 	defer sv.untrack(c)
 	in := bufio.NewReaderSize(c, protocol.MaxRequest)
 	out := sender{c}
-	version, ok := sv.handshake(in, out)
+	version, ok := sv.handshake(ctx, in, out)
 	if !ok {
 		return
 	}
@@ -53,7 +54,7 @@ func (sv *server) handle(ctx context.Context, c net.Conn) {
 }
 
 // handshake returns the protocol version the client opened with, which the connection speaks.
-func (sv *server) handshake(in *bufio.Reader, out sender) (int, bool) {
+func (sv *server) handshake(ctx context.Context, in *bufio.Reader, out sender) (int, bool) {
 	req, err := next(in, out)
 	if err != nil || req == nil {
 		return 0, false
@@ -68,6 +69,10 @@ func (sv *server) handshake(in *bufio.Reader, out sender) (int, bool) {
 		hello.Type, hello.Error = protocol.TypeError, incompatible(req.Protocol)
 		_ = out.send(hello)
 		return 0, false
+	}
+	if req.Protocol >= 5 {
+		// Without it a client only cannot fetch results later.
+		hello.Instance, _ = sv.store.Instance(ctx)
 	}
 	return req.Protocol, out.send(hello) == nil
 }

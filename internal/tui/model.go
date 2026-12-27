@@ -34,8 +34,12 @@ type model struct {
 	host          string
 	hosts         *hostsView
 	// probe reads one host for the overview and connect makes the source on a host; tests replace them.
-	probe    func(context.Context, core.Host) hostStatus
-	connect  func(core.Host) testSource
+	probe   func(context.Context, core.Host) hostStatus
+	connect func(core.Host) testSource
+	// catching are the hosts whose due results are being fetched, and work are the exchanges with hosts that write to
+	// the store.
+	catching map[string]bool
+	work     *hostWork
 	projects *projectsView
 	test     *testView
 	tests    *testsView
@@ -130,9 +134,10 @@ func newModel(dir string, profile kit.ColorProfile, charset kit.CharsetMode) (*m
 		return nil, err
 	}
 	store.UseGitTokens(vault.New(dir))
-	m := &model{dir: dir, store: store, source: localSource{store}, local: localSource{store}, probe: probeHost, connect: newRemoteSource, standard: runs.DefaultBudget,
+	m := &model{dir: dir, store: store, source: localSource{store}, local: localSource{store}, probe: probeHost, catching: map[string]bool{}, work: newHostWork(), standard: runs.DefaultBudget,
 		hosts: &hostsView{status: map[string]hostStatus{}}, access: newAccessView(), projects: &projectsView{recipes: map[string]core.Recipes{}}, code: &codeView{sortBy: 1, hist: &historyView{}, check: &checkView{}}, tests: &testsView{}, dash: newDashView(store), vault: newVaultView(dir, store), prefs: prefs, upd: newUpdateView(), self: newSelfCheck(), schema: schema, areas: as, themes: themes, keys: keys, profile: profile,
 		charset: charset, area: kit.AreaID(prefs.Start), zone: kit.ZoneTabs, now: time.Now}
+	m.connect = func(h core.Host) testSource { return newRemoteSource(h, store, m.work) }
 	m.clicks.Now = func() time.Time { return m.now() }
 	m.clicks.NoRightClick, m.tooltip.Off = !prefs.RightClick, !tooltips
 	m.tab = m.current().firstTab()
@@ -219,6 +224,7 @@ func (m *model) close() error {
 	m.dash.stop()
 	m.stopTest()
 	m.leaveHostRuns()
+	m.work.end()
 	return m.store.Close()
 }
 
@@ -326,7 +332,7 @@ func (m *model) handlePage(msg tea.Msg) tea.Cmd {
 		return m.testMsg(msg)
 	case hostsTickMsg, hostsProbedMsg:
 		return m.hostsMsg(msg)
-	case hostStartedMsg, hostActionMsg, sourceReadMsg, serviceMsg:
+	case hostStartedMsg, hostActionMsg, sourceReadMsg, caughtUpMsg, serviceMsg:
 		return m.hostRunMsg(msg)
 	case cleanedMsg, accessCheckedMsg, usageMsg:
 		m.jobDone(msg)

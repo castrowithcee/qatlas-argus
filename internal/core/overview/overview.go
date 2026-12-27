@@ -15,12 +15,14 @@ import (
 // Quick is what the database answers without reading any project directory.
 type Quick struct {
 	Projects []core.Project
-	// Running are the runs that run now, the oldest first.
+	// Running are the runs that run now, the oldest first, those of this machine before those it follows on hosts.
 	Running []runs.Run
 	// Waiting are the queued runs in the order they get their places, with their Position, then those that wait for the
-	// vault, with the reason runs.ReasonVaultLocked and no Position.
+	// vault, with the reason runs.ReasonVaultLocked and no Position, then those this machine follows on hosts, with
+	// their place there.
 	Waiting []runs.Run
-	// Failed are the recipes whose last run with a verdict failed, the newest end first.
+	// Failed are the recipes whose last run with a verdict failed, the newest end first, those of this machine before
+	// those on hosts.
 	Failed []Failure
 	// Flaky are the tests that turned out flaky within FlakyPeriod, the latest failure first.
 	Flaky []runs.Flaky
@@ -60,7 +62,11 @@ func Read(ctx context.Context, s *core.Store) (Quick, error) {
 	if err != nil {
 		return Quick{}, err
 	}
-	for _, r := range queue {
+	onHosts, err := runs.FollowedOnHosts(ctx, s)
+	if err != nil {
+		return Quick{}, err
+	}
+	for _, r := range append(queue, onHosts...) {
 		if r.State == runs.Queued {
 			q.Waiting = append(q.Waiting, r)
 		} else {
@@ -71,7 +77,11 @@ func Read(ctx context.Context, s *core.Store) (Quick, error) {
 	if err != nil {
 		return Quick{}, err
 	}
-	for _, r := range failed {
+	failedOnHosts, err := runs.LatestFailedOnHosts(ctx, s)
+	if err != nil {
+		return Quick{}, err
+	}
+	for _, r := range append(failed, failedOnHosts...) {
 		res, _ := runs.Result(ctx, s, r.ID) // the counts are a plus: a failure shows without them
 		q.Failed = append(q.Failed, Failure{Run: r, Result: res})
 	}

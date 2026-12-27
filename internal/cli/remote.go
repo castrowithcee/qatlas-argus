@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/spf13/cobra"
 
@@ -48,22 +49,34 @@ func hostName(c *cobra.Command) (string, bool) {
 	return f.Value.String(), f.Changed
 }
 
-// dialHost looks the host up in the own table, the only use of the local database with --host, and connects.
-func dialHost(ctx context.Context, name string) (*client.Client, error) {
-	var address string
-	err := withStore(func(s *core.Store) error {
+// catchUpLimit bounds how long a command that has done its work fetches results still due from the host it spoke to.
+const catchUpLimit = 2 * time.Second
+
+// onHost looks the host up in the own table and runs fn with a connection to it. Then it fetches the results of
+// earlier runs that are still due from the host; what goes wrong there is no failure of the command.
+func onHost(ctx context.Context, name string, fn func(s *core.Store, cl *client.Client) error) error {
+	return withStore(func(s *core.Store) error {
 		h, err := s.FindHost(ctx, name)
-		address = h.Address
-		return err
+		if err != nil {
+			return hostFailure(name, err)
+		}
+		cl, err := client.DialAddress(ctx, h.Address)
+		if err != nil {
+			return hostFailure(name, err)
+		}
+		defer cl.Close()
+		if err := fn(s, cl); err != nil {
+			return err
+		}
+		catchUp(ctx, s, cl)
+		return nil
 	})
-	if err != nil {
-		return nil, hostFailure(name, err)
-	}
-	cl, err := client.DialAddress(ctx, address)
-	if err != nil {
-		return nil, hostFailure(name, err)
-	}
-	return cl, nil
+}
+
+func catchUp(ctx context.Context, s *core.Store, cl *client.Client) {
+	ctx, cancel := context.WithTimeout(ctx, catchUpLimit)
+	defer cancel()
+	_ = cl.CatchUp(ctx, s) // what failed stays due
 }
 
 // remoteFailure gives an error of a request to a host the diagnostic the command line gives it locally: the

@@ -26,7 +26,7 @@ import (
 // State is the state of a run.
 type State string
 
-// The states of a run; every state but Queued and Running is final.
+// The states of a run; every state but Queued, Running and Pending is final.
 const (
 	// Queued: the run waits for a place under the budget of the machine.
 	Queued    State = "queued"
@@ -36,6 +36,8 @@ const (
 	Cancelled State = "cancelled"
 	// Lost: the process that owned the run ended before it recorded the result.
 	Lost State = "lost"
+	// Pending: the result of a run on a host is still due, as nothing here follows the run any more. It is never stored.
+	Pending State = "pending"
 )
 
 // ErrNoRun is wrapped by the lookup of an unknown run; it wraps core.ErrNotFound.
@@ -69,11 +71,18 @@ type Run struct {
 	// Position is the place in the queue, 1 for the run that is next; 0 unless the run is queued, and 0 for one that
 	// waits for the vault, which takes no place.
 	Position int
+	// Host is the name of the host the run was started on from this machine, empty for a run of this machine. HostRun is
+	// its ID there, HostAddress the address it was started over and HostInstance the ID the host named itself with, empty
+	// for an older one. For such a run ID and Log are those of this machine, Repeat is an ID of the host, and Project is
+	// also set where the project is not registered here.
+	Host, HostRun, HostAddress, HostInstance string
+	// LogDue is set as long as the log of a run on a host may lack a part.
+	LogDue bool
 	// Reason is a stable code, ReasonVaultLocked for a queued run that waits for the vault, and for a lost one that
 	// did. Otherwise it is why a run failed or was cancelled: ReasonTimeout for one that ran into its time limit,
 	// ReasonServiceStopped for one whose service stopped, ReasonSuperseded for one a newer commit replaced,
 	// ReasonMergeConflict for one whose commit does not merge with its target branch, ReasonVaultFailed for one that
-	// did not get its values; empty otherwise.
+	// did not get its values, ReasonUnknownOnHost for a lost one its host no longer knows; empty otherwise.
 	Reason string
 	// Commit is the full ID of the commit the run tested in a checkout of its own; empty for a run in the
 	// project directory.
@@ -162,11 +171,18 @@ const ReasonVaultLocked = "vault-locked"
 // it could not get its values; the log says why.
 const ReasonVaultFailed = "vault-failed"
 
+// ReasonUnknownOnHost is the reason of a lost run whose host no longer knew it when its result was asked for.
+const ReasonUnknownOnHost = "unknown-on-host"
+
 // AwaitsVault reports whether the run is queued because the vault with its values is locked.
 func (r Run) AwaitsVault() bool { return r.State == Queued && r.Reason == ReasonVaultLocked }
 
-// Duration is the time from the start to the end, or to now while the run is running.
+// Duration is the time from the start to the end, or to now while the run is running. It is 0, for unknown, while the
+// result is due.
 func (r Run) Duration(now time.Time) time.Duration {
+	if r.State == Pending {
+		return 0
+	}
 	end := r.Ended
 	if end.IsZero() {
 		end = now
@@ -228,13 +244,28 @@ func scanRun(row interface{ Scan(...any) error }) (Run, error) {
 	return r, nil
 }
 
-// Get returns the run with the id, after the runs whose owner has gone are marked lost.
+// Get returns the run with the id, also one this machine started on a host, after the runs whose owner has gone are
+// marked lost.
 func Get(ctx context.Context, s *core.Store, id string) (Run, error) {
+	r, err := GetOwn(ctx, s, id)
+	if errors.Is(err, ErrNoRun) {
+		if hr, herr := getHostRun(ctx, s, id); !errors.Is(herr, ErrNoRun) {
+			return hr, herr
+		}
+	}
+	return r, err
+}
+
+// GetOwn is Get for the runs of this machine only.
+func GetOwn(ctx context.Context, s *core.Store, id string) (Run, error) {
 	if err := MarkLost(ctx, s); err != nil {
 		return Run{}, err
 	}
 	return getRun(ctx, s.SQL(), id)
 }
+
+// Settled reports whether the run of this machine has ended, with its repeat, and nothing writes to its log any more.
+func Settled(s *core.Store, r Run) bool { return !r.open() && ownerGone(lockPath(s, r.ID)) }
 
 func lockPath(s *core.Store, id string) string { return filepath.Join(s.Dir(), "runs", id+".lock") }
 

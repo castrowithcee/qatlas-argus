@@ -24,6 +24,8 @@ import (
 type Client struct {
 	conn net.Conn
 	in   *bufio.Reader
+	// network and addr are where another connection to the service opens.
+	network, addr string
 	// version is the protocol version the connection speaks.
 	version int
 	// Hello is the answer of the service to the handshake: its range of protocol versions and its version.
@@ -81,7 +83,7 @@ func open(ctx context.Context, network, addr string, version int) (*Client, erro
 	if err != nil {
 		return nil, fmt.Errorf("%w at %s: %w", ErrUnreachable, addr, err)
 	}
-	c := &Client{conn: conn, in: bufio.NewReaderSize(conn, protocol.MaxMessage), version: version}
+	c := &Client{network: network, addr: addr, conn: conn, in: bufio.NewReaderSize(conn, protocol.MaxMessage), version: version}
 	err = c.exchange(ctx, protocol.Request{Command: protocol.CmdHello, Protocol: version}, func(m protocol.Message) (bool, error) {
 		return true, expect(m, protocol.TypeHello)
 	})
@@ -115,27 +117,33 @@ func (c *Client) needs(version int, what string) error {
 // the repeat. on, when set, gets the messages before the end: queued with the position, started, and log with each
 // line. A service too old for a part of req gets no request; the error is a *protocol.Error.
 func (c *Client) Run(ctx context.Context, req runs.Request, on func(protocol.Message)) (json.RawMessage, error) {
+	m, err := c.run(ctx, req, on)
+	return m.Run, err
+}
+
+// run is Run with the whole message of the end.
+func (c *Client) run(ctx context.Context, req runs.Request, on func(protocol.Message)) (protocol.Message, error) {
+	var ended protocol.Message
 	if req.Commit != "" {
 		if err := c.needs(2, "a test of a commit"); err != nil {
-			return nil, err
+			return ended, err
 		}
 	}
 	if req.TargetBranch != "" {
 		if err := c.needs(3, "merging a commit with a target branch"); err != nil {
-			return nil, err
+			return ended, err
 		}
 	}
 	if req.Repeat != nil {
 		if err := c.needs(4, "the choice to repeat a failed run"); err != nil {
-			return nil, err
+			return ended, err
 		}
 	}
-	var run json.RawMessage
 	err := c.exchange(ctx, protocol.Request{Command: protocol.CmdRun, Project: req.Project, Recipe: req.Recipe, Args: req.Args,
 		Commit: req.Commit, TargetBranch: req.TargetBranch, Repeat: req.Repeat},
 		func(m protocol.Message) (bool, error) {
 			if m.Type == protocol.TypeEnded {
-				run = m.Run
+				ended = m
 				return true, nil
 			}
 			if on != nil {
@@ -143,13 +151,21 @@ func (c *Client) Run(ctx context.Context, req runs.Request, on func(protocol.Mes
 			}
 			return false, nil
 		})
-	return run, err
+	return ended, err
 }
 
 // Cancel cancels the run, waits until it has ended and returns it.
 func (c *Client) Cancel(ctx context.Context, id string) (json.RawMessage, error) {
 	m, err := c.one(ctx, protocol.Request{Command: protocol.CmdCancel, Run: id}, protocol.TypeRun)
 	return m.Run, err
+}
+
+// show returns the message with a run of the service, also one that has ended.
+func (c *Client) show(ctx context.Context, id string) (protocol.Message, error) {
+	if err := c.needs(5, "the result of an earlier run"); err != nil {
+		return protocol.Message{}, err
+	}
+	return c.one(ctx, protocol.Request{Command: protocol.CmdShow, Run: id}, protocol.TypeRun)
 }
 
 // Status returns the running runs, as the command line lists them.

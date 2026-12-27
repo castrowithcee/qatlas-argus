@@ -5,8 +5,6 @@ import (
 
 	"github.com/castrowithcee/qatlas-kit/doctor/doctorview"
 	kit "github.com/castrowithcee/qatlas-kit/tui"
-
-	"github.com/castrowithcee/qatlas-argus/internal/core/runs"
 )
 
 // This file is the one place that says whether an action is possible now. The action overview and the bar
@@ -193,9 +191,9 @@ func (m *model) canInTests(id kit.ActionID) bool {
 	case actEnter:
 		return m.zone != kit.ZoneRows || m.tests.log == nil && marked
 	case actStart:
-		return m.host != ""
+		return m.host != "" || marked && m.hostedRepeatable(r)
 	case actCancel:
-		return m.host != "" && marked && (r.State == runs.Running || r.State == runs.Queued)
+		return marked && m.cancellable(r)
 	}
 	return false
 }

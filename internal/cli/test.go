@@ -74,7 +74,10 @@ const testRunLong = "Run a recipe of the project through its task runner (just o
 	"of the host. It needs --commit. A repeat is only made when the recipe itself ended with an error, not after a\n" +
 	"cancel, a time limit or a merge conflict. The exit code and the state of the run stay those of the failure,\n" +
 	"also when the repeat passed, and the summary names the repeat.\n\n" +
-	"--host <name> runs the recipe on a host instead of this machine (see `qargus host`)."
+	"--host <name> runs the recipe on a host instead of this machine (see `qargus host`). It takes no place in the\n" +
+	"queue here. id and log are those of the host; the history of this machine keeps the run with its log and result\n" +
+	"under an id of its own, which standard error and the field local_id name. If this command or the connection ends\n" +
+	"before the run, the run goes on there and stands as pending here (see `qargus test history`)."
 
 func newTestRun(program *cobracli.Program, exit *int) *cobra.Command {
 	var commit, target string
@@ -140,17 +143,18 @@ func newTestCancel(program *cobracli.Program) *cobra.Command {
 		Use:   "cancel <run>",
 		Short: "Cancel a running test run, also one another qargus started",
 		Long: "Ask the qargus that owns the run to cancel it, wait until all processes of the run have ended and show\n" +
-			"the run. The id of a run is printed when `qargus test run` starts it. --host <name> cancels a run on a host\n" +
-			"(see `qargus host`).",
+			"the run. The id of a run is printed when `qargus test run` starts it. A run this machine started on a host is\n" +
+			"cancelled there with the id it has in the history here. --host <name> cancels any run on a host by the id it\n" +
+			"has there (see `qargus host`).",
 		Args: cobra.ExactArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
 			if host, ok := hostName(c); ok {
 				return remoteCancel(c, program, host, args[0])
 			}
 			return withStore(func(s *core.Store) error {
-				r, err := runs.Cancel(c.Context(), s, args[0])
+				r, err := cancelRun(c.Context(), s, args[0])
 				if err != nil {
-					return testFailure(err)
+					return err
 				}
 				res, err := runs.Result(c.Context(), s, r.ID)
 				if err != nil {

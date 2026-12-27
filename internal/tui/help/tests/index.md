@@ -14,4 +14,6 @@ The tests of all projects: the running ones first, then the waiting ones with th
 
 A test waits while the budget is used up, and starts by itself. Start a test on the page Recipes of its project. While a host is in use, the list shows the tests of that host instead.
 
+The list of this device also holds the runs it started on a host, named with that host. A run whose result is still out is pending. For a marked run of a host, {test.cancel} cancels it there while it has not ended, and {test.start} starts it again on the same host.
+
 `qargus test --help` has the commands for tests.

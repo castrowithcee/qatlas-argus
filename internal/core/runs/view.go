@@ -50,6 +50,15 @@ func TargetFields(r Run, text bool) []output.Field {
 	return f
 }
 
+// HostFields are the host a run was started on and its ID there, null for a run of this machine.
+func HostFields(r Run) []output.Field {
+	f := []output.Field{{Name: "host"}, {Name: "host_run"}}
+	if r.Host != "" {
+		f[0].Value, f[1].Value = r.Host, r.HostRun
+	}
+	return f
+}
+
 // VariablesField is the names of the variables of the vault the run got: a list, in one line as text, and null for
 // none, so that no empty field appears.
 func VariablesField(r Run, text bool) output.Field {
@@ -96,7 +105,7 @@ func Summary(r Run, res *results.Result, files FileList, now time.Time, text boo
 		output.Field{Name: "reason", Value: r.Reason}, output.Field{Name: "ref", Value: r.Ref})
 	fields = append(append(fields, RepeatFields(r)...),
 		output.Field{Name: "notice", Value: notice}, output.Field{Name: "notice_text", Value: NoticeText(r.Notice)})
-	fields = append(fields, ResultFields(res)...)
+	fields = append(append(fields, HostFields(r)...), ResultFields(res)...)
 	return output.Object{Fields: append(fields, FileFields(r, files, text)...)}
 }
 
@@ -122,8 +131,8 @@ func OriginField(r Run) output.Field { return output.Field{Name: "origin", Value
 
 // List is a list of runs with ListColumns, and the column commit after them when a run of the list has one, the
 // columns target_branch and target_commit when one was merged with a target branch, the column origin when a run of
-// the list started on its own, the column reason when one has a reason and the column repeat_of when one repeats a
-// failed run, so a list without them stays as it was. short gives the commits in short form and the arguments as text, for tables.
+// the list started on its own, the column reason when one has a reason, the column repeat_of when one repeats a
+// failed run and the column host when one was started on a host, so a list without them stays as it was. short gives the commits in short form and the arguments as text, for tables.
 func List(list []Run, now time.Time, short bool) output.Collection {
 	columns := ListColumns
 	for _, extra := range []struct {
@@ -135,6 +144,7 @@ func List(list []Run, now time.Time, short bool) output.Collection {
 		{[]string{"origin"}, func(r Run) bool { return r.Origin == OriginPoll }},
 		{[]string{"reason"}, func(r Run) bool { return r.Reason != "" }},
 		{[]string{"repeat_of"}, func(r Run) bool { return r.RepeatOf != "" }},
+		{[]string{"host"}, func(r Run) bool { return r.Host != "" }},
 	} {
 		if slices.ContainsFunc(list, extra.in) {
 			columns = append(slices.Clone(columns), extra.columns...)
@@ -145,7 +155,7 @@ func List(list []Run, now time.Time, short bool) output.Collection {
 		rows[i] = output.Row{"id": r.ID, "project": r.Project, "recipe": r.Recipe, "args": ArgsValue(r, short),
 			"runner": r.Runner, "state": string(r.State), "exit_code": exitValue(r), "started": shown(r.Started),
 			"duration_ms": r.Duration(now).Milliseconds(), "log": r.Log, "commit": CommitValue(r, short), "origin": originOf(r), "reason": r.Reason,
-			"repeat_of": r.RepeatOf}
+			"repeat_of": r.RepeatOf, "host": HostFields(r)[0].Value}
 		for _, f := range TargetFields(r, short) {
 			rows[i][f.Name] = f.Value
 		}

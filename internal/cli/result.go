@@ -24,6 +24,9 @@ func newResultCommand(program *cobracli.Program) *cobra.Command {
 			"the JUnit files count. A run without either shows no numbers; its state still follows the exit code.\n" +
 			"The fields files_* name the folder of the files the run kept (see `qargus help recipe-environment`).\n" +
 			"The variables of the vault the run got are listed by name, never with a value.\n" +
+			"A run this machine started on a host has the fields host and host_run, its id there; repeat is an id of the\n" +
+			"host too, and the files of the run stay on the host. If its result is still due (state pending), the host is\n" +
+			"asked for it first. A host before protocol 5 sends no names of failed tests.\n" +
 			"--failures lists the failed tests with their package or class instead, at most " + strconv.Itoa(results.MaxFailures) + " of them.",
 		Args: cobra.ExactArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
@@ -32,6 +35,7 @@ func newResultCommand(program *cobracli.Program) *cobra.Command {
 				if err != nil {
 					return testFailure(err)
 				}
+				r = settle(c, s, r, settleResultLimit)
 				res, err := runs.Result(c.Context(), s, r.ID)
 				if err != nil {
 					return testFailure(err)
@@ -45,6 +49,7 @@ func newResultCommand(program *cobracli.Program) *cobra.Command {
 					{Name: "state", Value: string(r.State)},
 					{Name: "commit", Value: runs.CommitValue(r, text)}}, runs.TargetFields(r, text)...)
 				fields = append(append(fields, runs.OriginField(r), runs.VariablesField(r, text)), runs.RepeatFields(r)...)
+				fields = append(fields, runs.HostFields(r)...)
 				fields = append(fields, runs.ResultFields(res)...)
 				files, err := runs.Files(c.Context(), s, r.ID)
 				if err != nil {

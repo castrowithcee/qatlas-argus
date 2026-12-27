@@ -10,6 +10,8 @@ The state, time and exit code of the run, its failed tests where they were read,
 
 - {back} returns to the list of the tests.
 
+A run on a host names the host. Its log is the copy this device keeps.
+
 The line Log names the file with the whole output. Files the recipe kept are listed after the end of the run, with their folder; `qargus help recipe-environment` explains how a recipe keeps files.
 
 `qargus test log --help` prints a log.

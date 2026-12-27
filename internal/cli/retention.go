@@ -29,8 +29,9 @@ func newRetentionCommand(program *cobracli.Program) *cobra.Command {
 			"recipe-environment`) go with its log, and folders without a run go too. The cache of a project goes when no\n" +
 			"run has used it for its period, and with the project. The latest run of\n" +
 			"each project, recipe and ref always stays, with its log, and so does every run that waits or runs and the\n" +
-			"cache of its project. Only the data directory of qargus is touched; code metrics history, Docker images and\n" +
-			"everything outside it stay.\n\n" +
+			"cache of its project. Runs this machine started on hosts keep to the same periods, with the latest ended run\n" +
+			"of each host, project and recipe; one whose result is still due goes with the history. Only the data\n" +
+			"directory of qargus is touched; code metrics history, Docker images and everything outside it stay.\n\n" +
 			"The service cleans up when it starts and then hourly, at most once a day. Without a service, `qargus test\n" +
 			"run` cleans up after it has ended, at most once a day. `qargus retention prune` cleans up at once.\n" +
 			"Without a setting, logs are kept for 14 days, the history for 90 days and a cache for 30 days, and the\n" +

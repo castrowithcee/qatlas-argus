@@ -109,19 +109,16 @@ func (m *model) reloadTests() {
 	if err == nil && caps.History {
 		past, err = m.source.History(ctx, historyRuns)
 	}
+	// A host that does not answer leaves what this machine keeps of its runs.
+	var hostErr error
+	if err != nil && m.host != "" && caps.History {
+		hostErr, active, queue = err, nil, nil
+		past, err = m.source.History(ctx, historyRuns)
+	}
 	if err == nil {
-		v.runs, v.running, v.waiting = active, len(active), 0
-		for _, r := range queue {
-			if r.State == runs.Queued {
-				v.runs, v.waiting = append(v.runs, r), v.waiting+1
-			}
-		}
-		for _, r := range past {
-			if r.State != runs.Running && r.State != runs.Queued {
-				v.runs = append(v.runs, r)
-			}
-		}
+		v.runs, v.running, v.waiting = shownRuns(active, queue, past)
 		m.keepPinned(ctx)
+		err = hostErr
 	}
 	if err != nil {
 		v.err = err.Error()
@@ -161,6 +158,7 @@ func (m *model) fillTests() {
 		if r.Origin == runs.OriginPoll {
 			recipe += " (" + m.text.Lookup(textOriginPoll) + ")"
 		}
+		recipe += m.onHostText(r)
 		items[i] = kit.ListItem{ID: kit.ItemID(r.ID), Cells: []string{kit.Escape(r.Project), recipe,
 			m.stateText(r), clock(r.Duration(v.now)), exit, r.Started.Local().Format("2006-01-02 15:04")}}
 	}
@@ -270,10 +268,15 @@ func (m *model) testsWorkspace(room kit.Rect) string {
 	if v.log != nil {
 		return m.runScreen(room, v.log.run, v.log.run.Duration(v.now), v.log.files, v.log.lines)
 	}
+	failure := ""
 	if v.err != "" {
-		return m.testsHead() + "\n\n" + kit.Escape(m.text.Lookup(textCodeError, v.err))
+		failure = kit.Escape(m.text.Lookup(textCodeError, v.err))
+		if m.host == "" || len(v.runs) == 0 {
+			return m.testsHead() + "\n\n" + failure
+		}
+		failure = "\n" + failure
 	}
-	head := m.testsHead()
+	head := m.testsHead() + failure
 	if len(v.runs) == 0 {
 		empty := textEmptyTests
 		if m.host != "" {
@@ -294,6 +297,9 @@ func (m *model) runHeader(r runs.Run, elapsed time.Duration) string {
 	lines := []string{
 		m.text.Lookup(textTestRecipe, r.Project, r.Runner, m.recipeText(r)),
 		m.text.Lookup(textTestState, m.stateText(r), clock(elapsed)),
+	}
+	if r.Host != "" {
+		lines = append(lines, m.text.Lookup(textTestHost, r.Host))
 	}
 	if r.Commit != "" {
 		lines = append(lines, m.text.Lookup(textTestCommit, r.Commit))

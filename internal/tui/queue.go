@@ -74,7 +74,8 @@ func (m *model) budgetHead() []string {
 
 var reasonTexts = map[string]kit.TextID{runs.ReasonTimeout: textReasonTimeout, runs.ReasonSuperseded: textReasonSuperseded,
 	runs.ReasonMergeConflict: textReasonConflict, runs.ReasonServiceStopped: textReasonStopped,
-	runs.ReasonVaultLocked: textReasonVaultLocked, runs.ReasonVaultFailed: textReasonVaultFailed}
+	runs.ReasonVaultLocked: textReasonVaultLocked, runs.ReasonVaultFailed: textReasonVaultFailed,
+	runs.ReasonUnknownOnHost: textReasonUnknownHost}
 
 // variablesWidth is the most a head of a run shows of the names of its variables.
 const variablesWidth = 160

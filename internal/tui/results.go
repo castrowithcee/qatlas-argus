@@ -14,7 +14,8 @@ const maxFailureLines = 5
 // resultOf is the result read for an ended run, nil when it has none. It is read once per run and kept.
 func (m *model) resultOf(r runs.Run) *results.Result {
 	v := m.tests
-	if r.State == runs.Running || !m.source.Caps().Results {
+	// An open run has no result yet, so none is kept for it.
+	if r.State == runs.Running || r.State == runs.Queued || r.State == runs.Pending || !m.source.Caps().Results {
 		return nil
 	}
 	if res, ok := v.results[r.ID]; ok {

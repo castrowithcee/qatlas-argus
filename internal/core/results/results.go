@@ -85,3 +85,22 @@ func clean(s string) string {
 	}
 	return s
 }
+
+// Checked is the result another machine sent, with every value brought within the bounds of a result read here. It is
+// nil for one that counts no test.
+func Checked(sent Result) *Result {
+	r := Result{Passed: count(sent.Passed), Failed: count(sent.Failed), Skipped: count(sent.Skipped)}
+	if r.Total() == 0 {
+		return nil
+	}
+	if sent.Format == FormatJUnit || sent.Format == FormatGoJSON {
+		r.Format = sent.Format
+	}
+	for _, f := range sent.Failures[:min(len(sent.Failures), MaxFailures)] {
+		r.Failures = append(r.Failures, Failure{Suite: clean(f.Suite), Name: clean(f.Name)})
+	}
+	return &r
+}
+
+// count keeps the number of tests of a result within what one can hold: every file and the log at their bound.
+func count(n int) int { return min(max(n, 0), MaxTests) }

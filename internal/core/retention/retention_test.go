@@ -212,9 +212,12 @@ func TestWaitingRunningAndPendingLostRunsStay(t *testing.T) {
 }
 
 // hold keeps the lock of the run, as its owner does, so that the run is not marked lost.
-func (f *fixture) hold(id string) {
+func (f *fixture) hold(id string) { f.t.Helper(); f.holdIn("runs", id) }
+
+// holdIn keeps the lock with the id in the directory of the data.
+func (f *fixture) holdIn(dir, id string) {
 	f.t.Helper()
-	p := f.path("runs", id+".lock")
+	p := f.path(dir, id+".lock")
 	if err := os.MkdirAll(filepath.Dir(p), 0o700); err != nil {
 		f.t.Fatal(err)
 	}

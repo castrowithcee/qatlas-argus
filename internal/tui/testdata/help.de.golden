@@ -8,16 +8,16 @@
   ║ andere wählst.                                                          ▐║  
   ║                                                                         ▐║──
 > ║ Gehe mit ↑ und ↓ durch die Zeilen. enter oder ein Klick öffnet die      ▐║  
-  ║ Stelle einer Zeile und markiert sie dort: einen Lauf in Tests, ein      ▐║  
+  ║ Stelle einer Zeile und markiert sie dort: einen Lauf in Tests, ein      ▕║  
   ║ Projekt in Projekte, seine Prüfung in Code, einen Host in Hosts.        ▕║  
   ║                                                                         ▕║  
   ║ • Läuft: die laufenden Tests mit ihrer Zeit, dann die wartenden mit     ▕║  
-  ║   ihrem Platz in der Warteschlange.                                     ▕║  
+  ║   ihrem Platz in der Warteschlange. Ein Lauf auf einem Host nennt den   ▕║  
+  ║   Host.                                                                 ▕║  
   ║ • Zuletzt fehlgeschlagen: die Rezepte, deren letzter beendeter Lauf     ▕║  
   ║   fehlschlug. Ein Fehlschlag verschwindet, sobald das Rezept mit        ▕║  
   ║   denselben Argumenten oder ohne Argumente bestanden hat. Ein           ▕║  
   ║   bestandener Lauf mit anderen Argumenten lässt ihn stehen, weil er nur ▕║  
-  ║   einen Teil geprüft hat. Abgebrochene und verlorene Läufe zählen nicht.▕║  
   ║                                                                          ║  
   ║ o Übersicht  / Suchen  ←/→ Thema  esc/? Schließen                        ║  
   ╚══════════════════════════════════════════════════════════════════════════╝  

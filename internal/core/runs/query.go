@@ -7,6 +7,7 @@ import (
 	"io"
 	"io/fs"
 	"os"
+	"slices"
 	"time"
 
 	"github.com/castrowithcee/qatlas-argus/internal/core"
@@ -37,7 +38,7 @@ func LogError(r Run, err error) error {
 	return err
 }
 
-// Active returns the running runs of all projects, the oldest first.
+// Active returns the running runs of this machine of all projects, the oldest first; those on hosts are in FollowedOnHosts.
 func Active(ctx context.Context, s *core.Store) ([]Run, error) {
 	if err := MarkLost(ctx, s); err != nil {
 		return nil, err
@@ -45,26 +46,45 @@ func Active(ctx context.Context, s *core.Store) ([]Run, error) {
 	return queryRuns(ctx, s, ` WHERE r.state = 'running' ORDER BY r.started_at, r.id`)
 }
 
-// History returns the runs that match the filter, the newest first.
+// History returns the runs that match the filter, the newest first, those started on a host among them.
 func History(ctx context.Context, s *core.Store, f Filter) ([]Run, error) {
 	if err := MarkLost(ctx, s); err != nil {
 		return nil, err
 	}
-	where, args := ` WHERE 1 = 1`, []any{}
+	if f.Limit <= 0 {
+		f.Limit = DefaultLimit
+	}
+	var p core.Project
 	if f.Project != "" {
-		p, err := s.FindProject(ctx, f.Project)
+		var err error
+		if p, err = s.FindProject(ctx, f.Project); errors.Is(err, core.ErrNotFound) {
+			// The project may be registered on a host only.
+			if list, herr := hostHistory(ctx, s, f, p); herr != nil || len(list) > 0 {
+				return list, herr
+			}
+		}
 		if err != nil {
 			return nil, err
 		}
+	}
+	where, args := ` WHERE 1 = 1`, []any{}
+	if p.ID != "" {
 		where, args = where+` AND r.project_id = ?`, append(args, p.ID)
 	}
 	if f.Recipe != "" {
 		where, args = where+` AND r.recipe = ?`, append(args, f.Recipe)
 	}
-	if f.Limit <= 0 {
-		f.Limit = DefaultLimit
+	own, err := queryRuns(ctx, s, where+` ORDER BY r.started_at DESC, r.id DESC LIMIT ?`, append(args, f.Limit)...)
+	if err != nil {
+		return nil, err
 	}
-	return queryRuns(ctx, s, where+` ORDER BY r.started_at DESC, r.id DESC LIMIT ?`, append(args, f.Limit)...)
+	onHosts, err := hostHistory(ctx, s, f, p)
+	if err != nil || len(onHosts) == 0 {
+		return own, err
+	}
+	all := append(own, onHosts...)
+	slices.SortStableFunc(all, func(a, b Run) int { return b.Started.Compare(a.Started) })
+	return all[:min(len(all), f.Limit)], nil
 }
 
 func queryRuns(ctx context.Context, s *core.Store, tail string, args ...any) ([]Run, error) {

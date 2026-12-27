@@ -128,7 +128,7 @@ func (m *model) testAction(action kit.ActionID) tea.Cmd {
 		case actBack:
 			m.testsAction(action)
 		case actStart:
-			m.openHostStart()
+			return m.startOrRepeat()
 		case actCancel:
 			m.openHostCancel()
 		}

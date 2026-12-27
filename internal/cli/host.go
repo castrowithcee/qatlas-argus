@@ -120,7 +120,7 @@ func newHostList(program *cobracli.Program) *cobra.Command {
 				if err != nil {
 					return err
 				}
-				rows := probeHosts(c.Context(), all)
+				rows := probeHosts(c.Context(), s, all)
 				return output.Encode(c.OutOrStdout(), program.Format(),
 					output.Collection{Columns: []string{"name", "address", "status", "version"}, Rows: rows})
 			})
@@ -129,14 +129,14 @@ func newHostList(program *cobracli.Program) *cobra.Command {
 }
 
 // probeHosts asks every host for its status at once; the row of a host is name, address, status and version.
-func probeHosts(ctx context.Context, all []core.Host) []output.Row {
+func probeHosts(ctx context.Context, s *core.Store, all []core.Host) []output.Row {
 	rows := make([]output.Row, len(all))
 	var wg sync.WaitGroup
 	for i, h := range all {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			status, version := probeHost(ctx, h)
+			status, version := probeHost(ctx, s, h)
 			rows[i] = output.Row{"name": h.Name, "address": h.Address, "status": status, "version": version}
 		}()
 	}
@@ -144,8 +144,9 @@ func probeHosts(ctx context.Context, all []core.Host) []output.Row {
 	return rows
 }
 
-// probeHost connects to the host and returns its status and the version of its qargus.
-func probeHost(ctx context.Context, h core.Host) (status, version string) {
+// probeHost connects to the host and returns its status and the version of its qargus. Results of earlier runs that are
+// still due from it are fetched on the way.
+func probeHost(ctx context.Context, s *core.Store, h core.Host) (status, version string) {
 	cl, err := client.DialAddress(ctx, h.Address)
 	if err != nil {
 		var f *cli.Failure
@@ -155,5 +156,6 @@ func probeHost(ctx context.Context, h core.Host) (status, version string) {
 		return string(output.CodeUnreachable), ""
 	}
 	defer cl.Close()
+	catchUp(ctx, s, cl)
 	return statusReachable, cl.Hello.Version
 }

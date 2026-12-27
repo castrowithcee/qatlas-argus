@@ -46,7 +46,7 @@ type job struct {
 }
 
 // steps are the removals a clean-up makes, in order; a step that fails does not stop the others.
-var steps = []func(*job, context.Context) error{(*job).runsAndLogs, (*job).mirrors, (*job).leftovers, (*job).caches, (*job).runFiles}
+var steps = []func(*job, context.Context) error{(*job).runsAndLogs, (*job).hostRuns, (*job).mirrors, (*job).leftovers, (*job).caches, (*job).runFiles}
 
 // protected is the condition for runs that are never removed: runs that wait or run, lost runs whose clean-up
 // recipe is still to run, failed runs that wait for their repeat, and the latest run, and the latest ended run, of
