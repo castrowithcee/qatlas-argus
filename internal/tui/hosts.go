@@ -83,7 +83,7 @@ func newHostsList(m *model) (*kit.List, error) {
 		},
 		Keys: kit.ListKeys{Up: actUp, Down: actDown, PageUp: actPageUp, PageDown: actPageDown, First: actFirst, Last: actLast,
 			Left: actLeft, Right: actRight, Enter: actEnter, Back: actBack},
-		Search: kit.SearchNone, Empty: textEmptyHosts,
+		Search: kit.SearchNone, Menu: true, Empty: textEmptyHosts,
 	}, m.keys, m.text)
 }
 

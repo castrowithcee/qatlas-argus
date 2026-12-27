@@ -14,7 +14,7 @@ Every page sits below the same lines: the header, the areas, a second line of ta
 
 **Header:** beside the name stands the running version. Once a newer release is known, the note "Update v1.4.0 → v1.5.0" stands in its place, and {update} or a click on it installs the release after a question. At the right stands only what matters now: the host in use, running and waiting tests, recipes that failed last, a source that cannot be read, an installation or a restart that is due, and the number of messages. A click on a mark opens its place.
 
-**Mouse:** a click marks a row, and a double click does what {enter} does. On the overview and on the last run of a project, one click opens. The wheel moves the mark or rolls the text under the pointer, and scroll bars can be dragged. Switch the mouse off in Settings.
+**Mouse:** a click marks a row, and a double click does what {enter} does. On the overview and on the last run of a project, one click opens. The wheel moves the mark or rolls the text under the pointer, and scroll bars can be dragged. What can be clicked lights up under the pointer, and resting it on a button shows what the button does and its key. A right click, alt+click or a long press on a row marks it and shows what can be done with it now; each of these actions is also in the list of {keys}. Switch the mouse off in Settings.
 
 **Keys:** {save} saves a form, {delete} or d removes what is marked. In a question, the answers stand at the bottom right, the main one last.
 

@@ -8,10 +8,21 @@ const (
 	prefsFormat    = 2
 )
 
-// prefsSchema is the schema of the settings file of the device.
-func prefsSchema(themes, areas []string) uiprefs.Schema {
-	return uiprefs.Schema{Themes: themes, Areas: areas, DefaultArea: areas[0], ReleaseCheck: true,
-		Rewrite: dropUnchosenStart, WriteKeys: map[string]any{prefsFormatKey: prefsFormat}}
+// tooltipsKey switches the tooltips; uiprefs has no setting for them.
+const tooltipsKey = "tooltips"
+
+// prefsSchema is the schema of the settings file of the device. Loading puts into tooltips what the file says about
+// them, on where it says nothing; a save writes what WriteKeys holds then.
+func prefsSchema(themes, areas []string, tooltips *bool) uiprefs.Schema {
+	*tooltips = true
+	return uiprefs.Schema{Themes: themes, Areas: areas, DefaultArea: areas[0], ReleaseCheck: true, RightClick: true,
+		Rewrite: func(raw map[string]any) {
+			dropUnchosenStart(raw)
+			if on, ok := raw[tooltipsKey].(bool); ok {
+				*tooltips = on
+			}
+		},
+		WriteKeys: map[string]any{prefsFormatKey: prefsFormat, tooltipsKey: true}}
 }
 
 // dropUnchosenStart treats the start page of a file without the format mark as not set. Earlier versions
